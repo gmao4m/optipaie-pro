@@ -268,11 +268,59 @@ namespace OptiPaie.Desktop.Documents
         /// Label and amount share the SAME row by construction (explicit column indices).</summary>
         private void RowAt(TableDescriptor table, uint r, string label, string baseText, string tauxText, decimal? gain, decimal? retenue)
         {
-            Cell(table.Cell().Row(r).Column(1), label, false, false);
+            LabelCell(table.Cell().Row(r).Column(1), label);
             Cell(table.Cell().Row(r).Column(2), baseText, true, true);
             Cell(table.Cell().Row(r).Column(3), tauxText, true, false);
             Cell(table.Cell().Row(r).Column(4), gain.HasValue ? Money(gain.Value) : string.Empty, true, true);
             Cell(table.Cell().Row(r).Column(5), retenue.HasValue ? Money(retenue.Value) : string.Empty, true, true);
+        }
+
+        /// <summary>
+        /// The Libellé cell. The PDF library has no bidi: an Arabic label that also carries a number
+        /// ("عمل يوم الراحة +100 %") would be laid out as ONE right-to-left run and print "% 001+".
+        /// So an Arabic label with a trailing Latin/number part is printed as TWO runs that never
+        /// share a line run: the number part on its own (left-to-right) and the Arabic words on their
+        /// own, ordered so an Arabic reader reads the words first, then the rate.
+        /// </summary>
+        private static void LabelCell(IContainer c, string label)
+        {
+            if (!SplitArabicSuffix(label, out string arabic, out string suffix))
+            {
+                Cell(c, label, false, false);
+                return;
+            }
+
+            c.BorderBottom(0.6f).BorderColor(Divider).PaddingVertical(3.5f).PaddingHorizontal(8).Row(row =>
+            {
+                row.AutoItem().AlignMiddle().Text(suffix).FontSize(9).FontColor(Ink);
+                row.ConstantItem(4);
+                // The words take the remaining width and may wrap: a very long Arabic label never breaks the layout.
+                row.RelativeItem().AlignMiddle().Text(arabic).FontSize(9).FontColor(Ink);
+            });
+        }
+
+        /// <summary>
+        /// "عمل يوم الراحة +100 %" → ("عمل يوم الراحة", "+100 %"). True only when the text contains Arabic
+        /// letters AND a trailing part (after the last Arabic letter) holding a digit.
+        /// </summary>
+        internal static bool SplitArabicSuffix(string text, out string arabic, out string suffix)
+        {
+            arabic = suffix = null;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            int last = -1;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                if (ch >= '\u0600' && ch <= '\u06FF') last = i;
+            }
+            if (last < 0 || last == text.Length - 1) return false;
+            string tail = text.Substring(last + 1).Trim();
+            bool hasDigit = false;
+            foreach (char ch in tail) if (char.IsDigit(ch)) { hasDigit = true; break; }
+            if (!hasDigit || tail.Length > 16) return false; // only a short rate ("+100 %") is split off
+            arabic = text.Substring(0, last + 1).Trim();
+            suffix = tail;
+            return true;
         }
 
         private static void Cell(IContainer c, string text, bool right, bool mono)

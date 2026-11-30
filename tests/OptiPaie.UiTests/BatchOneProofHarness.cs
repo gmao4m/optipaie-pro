@@ -205,6 +205,28 @@ namespace OptiPaie.UiTests
                 md.AppendLine("The payslip shows the hours and the rate (Base = hours, Taux = rate per hour): `docs/batch1/proof3-guard-payslip-fr.png`, Arabic `proof3-guard-payslip-ar.png`.");
                 Png(s, company3, s.Employees.Get(guard), withHours, false, "proof3-guard-payslip-fr");
                 Png(s, company3, s.Employees.Get(guard), withHours, true, "proof3-guard-payslip-ar");
+
+                // ---------------------------------------------------------------- EVERY NEW LABEL, IN ARABIC
+                // One payslip carrying all of them: a hire on the 8th (24 / 31), a prime that follows the days
+                // (days x daily rate), a percentage prime, overtime (day + night), rest-day and holiday hours.
+                long all = Hire(s, co3, "BOUKHALFA", "Amine", 40000m, new DateTime(Year, Month, 8));
+                Require(s.StandingPay.Assign(transport.Id, new[] { all }, v3000, null, null));
+                Require(s.StandingPay.Assign(iep.Id, new[] { all }, v15, null, null));
+                Require(s.Attendance.SetDayHours(all, new DateTime(Year, 1, 13), 3m, 2m, false)); // Tue 13: 3 h, 2 at night
+                Require(s.Attendance.SetDayHours(all, new DateTime(Year, 1, 12), 8m, 0m, true));  // holiday
+                Require(s.Attendance.SetDayHours(all, new DateTime(Year, 1, 16), 8m, 0m, true));  // Friday
+                PayrollGenerationRequest reqAll = batch.BuildRequest(co3, all, Year, Month);
+                OptiPaie.Core.Primitives.Result<long> genAll = s.Payroll.Generate(reqAll, true);
+                if (genAll.IsFailure) throw new InvalidOperationException(genAll.Error);
+                Payslip pAll = s.Archive.GetPayslip(genAll.Value);
+                md.AppendLine();
+                md.AppendLine("## Every new label, rendered in Arabic and French");
+                md.AppendLine();
+                md.AppendLine("One payslip carrying all of them (hire on the 8th, transport following the days, IEP 15 %, overtime day + night, a holiday and a Friday worked): `docs/batch1/all-labels-payslip-ar.png` and `all-labels-payslip-fr.png`.");
+                md.AppendLine();
+                AppendLines(md, pAll);
+                Png(s, company3, s.Employees.Get(all), pAll, true, "all-labels-payslip-ar");
+                Png(s, company3, s.Employees.Get(all), pAll, false, "all-labels-payslip-fr");
             }
             catch (Exception ex)
             {

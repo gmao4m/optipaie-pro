@@ -403,7 +403,8 @@ namespace OptiPaie.Services
                 Deduction = deduction,
                 Basis = basis,
                 Divisor = divisor,
-                NoAttendance = noAtt
+                NoAttendance = noAtt,
+                HoursOnly = !noAtt && summary != null && summary.RecordedDays > 0m && summary.HoursOnlyDays >= summary.RecordedDays
             };
         }
 

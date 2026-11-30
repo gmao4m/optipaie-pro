@@ -632,6 +632,11 @@ namespace OptiPaie.Services
             foreach (AttendanceRecord r in records)
             {
                 summary.RecordedDays++;
+                if (r.Status == AttendanceStatus.RestWorked
+                    || (r.Status == AttendanceStatus.Present && r.OvertimeHours > 0m && string.IsNullOrWhiteSpace(r.CheckIn)))
+                {
+                    summary.HoursOnlyDays++;
+                }
                 summary.WorkedHours += r.WorkedHours;
                 summary.OvertimeHours += r.OvertimeHours;
                 summary.LateMinutes += r.LateMinutes;

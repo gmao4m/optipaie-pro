@@ -108,14 +108,21 @@
                       HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
                       ColumnHeaderStyle="{StaticResource GridHeader}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="{loc:Loc Payroll_Col_Label}" Binding="{Binding Rubrique}" Width="*">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="8,0,0,0" /></Style>
-                        </DataGridTextColumn.ElementStyle>
-                        <DataGridTextColumn.EditingElementStyle>
-                            <Style TargetType="TextBox"><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="6,0" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
-                        </DataGridTextColumn.EditingElementStyle>
-                    </DataGridTextColumn>
+                    <!-- Display shows RubriqueDisplay (a Latin label kept as ONE left-to-right run, so "+50 %" never
+                         jumps sides in the Arabic, right-to-left screen); editing edits Rubrique itself. -->
+                    <DataGridTemplateColumn Header="{loc:Loc Payroll_Col_Label}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding RubriqueDisplay}" VerticalAlignment="Center" Margin="8,0,8,0"
+                                           FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                            <DataTemplate>
+                                <TextBox Text="{Binding Rubrique, UpdateSourceTrigger=PropertyChanged}" BorderThickness="0" Padding="6,0" VerticalContentAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{loc:Loc Payroll_Col_Base}" Binding="{Binding Base, UpdateSourceTrigger=PropertyChanged}" Width="120"
                                         ElementStyle="{StaticResource RightText}" EditingElementStyle="{StaticResource RightEdit}" />
                     <DataGridTextColumn Header="{loc:Loc Payroll_Col_Rate}" Binding="{Binding Taux, UpdateSourceTrigger=PropertyChanged}" Width="100"

@@ -135,7 +135,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             IsSpecialDay ? "Att_Hours_LabelSpecial" : "Att_Hours_LabelOvertime"];
 
         /// <summary>The rate these hours are paid at (from the work calendar), e.g. "Payées +100 %".</summary>
-        public string RateHint { get; set; }
+        public string RateHint => string.Join(" ", RateParts);
 
         public decimal Hours => _hours;
         public bool HasHours => _hours > 0m;
@@ -144,6 +144,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public string HoursText => _hours > 0m
             ? (IsSpecialDay ? "" : "+") + _hours.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " h"
             : (IsSpecialDay ? "⏱ h" : "h+");
+
+        /// <summary>
+        /// The rate hint as separate pieces ("Payées", "+50 %", "·", "nuit", "+75 %"): the screen lays them out
+        /// in its own reading order and each number is its own left-to-right piece, so the Arabic screen
+        /// never prints "% 50+".
+        /// </summary>
+        public System.Collections.Generic.IReadOnlyList<string> RateParts { get; set; } = System.Array.Empty<string>();
 
         public ICommand OpenHoursCommand => _openHoursCommand ?? (_openHoursCommand = new RelayCommand(() =>
         {
@@ -322,8 +329,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                         Array.Empty<AttendanceStatus>(), Array.Empty<AttendanceStatus>())
                     {
                         IsSpecialDay = true,
-                        RateHint = L("Att_Hours_PaidAt") + " +" + (isHoliday ? cal?.EffectiveHolidayPercent : cal?.EffectiveRestDayPercent)
-                            ?.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                        RateParts = cal == null ? Array.Empty<string>() : new[]
+                        {
+                            L("Att_Hours_PaidAt"),
+                            "+" + (isHoliday ? cal.EffectiveHolidayPercent : cal.EffectiveRestDayPercent).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                        }
                     };
                     special.SetHours(rec != null && rec.Status == AttendanceStatus.RestWorked
                         ? (rec.WorkedHours > 0m ? rec.WorkedHours : StandardHours()) : 0m);
@@ -335,9 +345,14 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 AttendanceStatus st = byEmployee.TryGetValue(e.Id, out AttendanceStatus s) ? s : AttendanceStatus.Present;
                 var row = new DailyRowViewModel(e.Id, name, dept, st, PrimaryStatuses, MoreStatuses)
                 {
-                    RateHint = cal == null ? null
-                        : L("Att_Hours_PaidAt") + " +" + cal.EffectiveOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"))
-                          + " %  ·  " + L("Att_Hours_NightShort") + " +" + cal.EffectiveNightOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                    RateParts = cal == null ? Array.Empty<string>() : new[]
+                    {
+                        L("Att_Hours_PaidAt"),
+                        "+" + cal.EffectiveOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %",
+                        "·",
+                        L("Att_Hours_NightShort"),
+                        "+" + cal.EffectiveNightOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                    }
                 };
                 row.SetHours(rec?.OvertimeHours ?? 0m);
                 row.Picked += status => SetStatus(row, status);

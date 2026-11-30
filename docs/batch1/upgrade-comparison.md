@@ -114,7 +114,6 @@ New tables: none
 | #22 | 30000 | 0.00 | 0 | 30000.00 | 31 | yes | None |
 
 **Tables whose original data changed: 2.**
-
 ### The two tables marked "NO", explained
 
 - **SchemaMigrations** — one row added: `(46, 0046_StandingPayAndHours)`. Expected: that is the migration itself.

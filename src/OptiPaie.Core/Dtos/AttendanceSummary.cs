@@ -53,6 +53,9 @@ namespace OptiPaie.Core.Dtos
         /// <summary>Days with a recorded attendance row.</summary>
         public decimal RecordedDays { get; set; }
 
+        /// <summary>Records that are only an hours entry (a rest day / holiday worked, or overtime typed without times).</summary>
+        public decimal HoursOnlyDays { get; set; }
+
         /// <summary>Days actually PAID by payroll — mirrors the engine gate (monthDays − AbsentDays when
         /// any day was recorded, else the full month). Derived, never stored; reconciles the Synthèse with
         /// what the payslip pays in the exception-only pointage flow. Decimal, so a half day is exact.</summary>

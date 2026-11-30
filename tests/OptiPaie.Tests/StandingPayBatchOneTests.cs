@@ -472,6 +472,24 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void HoursEntriesAlone_NeverAddTheReviewStep_ButARealAbsenceStillDoes()
+        {
+            long guard = AddEmployee("GARDE", 40000m);
+            long other = AddEmployee("AUTRE", 40000m);
+            _attendance.SetDayHours(guard, new DateTime(Year, 1, 16), 8m, 0m, true);
+            _attendance.SetDayHours(guard, new DateTime(Year, 1, 13), 2m, 0m, false);
+
+            IReadOnlyList<PayrollReviewRow> rows = _batch.BuildReview(_companyId, Year, Month);
+            Assert.That(rows.Single(r => r.EmployeeId == guard).HoursOnly, Is.True);
+            Assert.That(OptiPaie.Core.Payroll.PayrollReviewPolicy.NeedsReview(rows), Is.False,
+                "a guard's hours do not stop the month run (no new step)");
+
+            _attendance.SetDayStatus(other, new DateTime(Year, 1, 14), AttendanceStatus.Absent);
+            Assert.That(OptiPaie.Core.Payroll.PayrollReviewPolicy.NeedsReview(_batch.BuildReview(_companyId, Year, Month)), Is.True,
+                "an unjustified absence still opens the review, as before");
+        }
+
+        [Test]
         public void TheMonthRun_AndTheReviewRow_AgreeOnAPartialMonth()
         {
             long hire = AddEmployee("TOUMI", 40000m, new DateTime(Year, Month, 8));

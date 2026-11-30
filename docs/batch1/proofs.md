@@ -88,3 +88,21 @@ Arithmetic:
 - the two nets differ by **7 502,43** DA. Before this version both nets were 34 128,00.
 
 The payslip shows the hours and the rate (Base = hours, Taux = rate per hour): `docs/batch1/proof3-guard-payslip-fr.png`, Arabic `proof3-guard-payslip-ar.png`.
+
+## Every new label, rendered in Arabic and French
+
+One payslip carrying all of them (hire on the 8th, transport following the days, IEP 15 %, overtime day + night, a holiday and a Friday worked): `docs/batch1/all-labels-payslip-ar.png` and `all-labels-payslip-fr.png`.
+
+| Libellé | Base | Taux | Gain | Retenue |
+|---|---:|---:|---:|---:|
+| Salaire de base |  |  | 30 967,74 |  |
+| Heures supplémentaires +50 % | 1 | 346,16 | 346,16 |  |
+| Heures sup. de nuit +75 % | 2 | 403,85 | 807,70 |  |
+| Jour de repos travaillé +100 % | 8 | 461,54 | 3 692,32 |  |
+| Jour férié travaillé +100 % | 8 | 461,54 | 3 692,32 |  |
+| Indemnité d'Expérience Professionnelle | 30 967,74 | 15 % | 4 645,16 |  |
+| Prime de Transport | 24 | 96,77 | 2 322,48 |  |
+| CNAS 9 % | 44 151,40 | 9 % | | 3 973,63 |
+| IRG | 40 177,77 | barème | | 3 145,90 |
+| **Brut 46 473,88 · Net à payer** | | | | **39 354,35** |
+

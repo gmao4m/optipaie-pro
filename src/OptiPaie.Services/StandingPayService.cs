@@ -348,7 +348,7 @@ namespace OptiPaie.Services
 
                 // A percentage of the base: the engine applies it to the month's (prorated) base salary.
                 line.DisplayBase = employee.BaseSalary;
-                line.DisplayTaux = pct.ToString("0.##", CultureInfo.InvariantCulture) + "%";
+                line.DisplayTaux = pct.ToString("0.##", Fr) + "%";
                 line.Entry = new PayrollElementEntry
                 {
                     ElementId = el.Id,
@@ -373,7 +373,7 @@ namespace OptiPaie.Services
                 // Follows the days: worked days × daily rate (rounded to the centime, as printed).
                 decimal daily = Math.Round(amount / pr.WorkableDays, 2, MidpointRounding.AwayFromZero);
                 line.DisplayBase = pr.WorkedDays;
-                line.DisplayTaux = daily.ToString("0.##", CultureInfo.InvariantCulture);
+                line.DisplayTaux = daily.ToString("0.##", Fr);
                 line.Entry = new PayrollElementEntry
                 {
                     ElementId = el.Id,
@@ -432,19 +432,19 @@ namespace OptiPaie.Services
                 Kind = StandingLineKind.Hours,
                 ElementId = 0,
                 LabelFr = fr + " " + pct,
-                // No "+100 %" inside the Arabic label: the PDF has no bidi and would print it reversed
-                // ("% 001+"). The rate is on the line anyway (Taux = the rate per hour).
-                LabelAr = ar,
+                // The rate stays in the Arabic label; the payslip prints the Arabic words and the "+100 %"
+                // as SEPARATE text runs (FichePaieDocument), so the PDF never reverses the number.
+                LabelAr = ar + " " + pct,
                 IsGain = true,
                 DisplayBase = hours,
-                DisplayTaux = unit.ToString("0.##", CultureInfo.InvariantCulture),
+                DisplayTaux = unit.ToString("0.##", Fr),
                 Entry = new PayrollElementEntry
                 {
                     ElementId = 0,
                     IsManual = true,
                     ManualType = ElementType.Gain,
                     ManualLabel = fr + " " + pct,
-                    ManualLabelAr = ar,
+                    ManualLabelAr = ar + " " + pct,
                     // hours × (hourly rate × multiplier), the rate rounded to the centime as printed.
                     LineAmount = hours * unit,
                     Quantity = hours,

@@ -37,6 +37,13 @@ namespace OptiPaie.Core.Dtos
         public bool NoAttendance { get; set; }
 
         /// <summary>
+        /// The employee's only records this month are hours entries (overtime / a rest day or holiday
+        /// worked, 1.46). That is not "the company keeps attendance": it never triggers the review on
+        /// its own, so entering a guard's Friday does not add a confirmation step to the month run.
+        /// </summary>
+        public bool HoursOnly { get; set; }
+
+        /// <summary>
         /// True when this row is worth stopping the run for: a number would actually change the
         /// payslip (unjustified absence or a half day → a deduction), or attendance is missing for
         /// the employee. A clean, fully-present month is NOT noteworthy — the run goes straight

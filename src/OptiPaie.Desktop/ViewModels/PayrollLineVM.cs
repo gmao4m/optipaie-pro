@@ -52,7 +52,21 @@ namespace OptiPaie.Desktop.ViewModels
         public string Rubrique
         {
             get => _rubrique;
-            set => Set(ref _rubrique, value);
+            set { if (Set(ref _rubrique, value)) Raise(nameof(RubriqueDisplay)); }
+        }
+
+        /// <summary>
+        /// What the grid shows. A label with no Arabic letter is wrapped in Unicode LRE…PDF marks so the
+        /// right-to-left (Arabic) screen keeps it as one left-to-right run — "Heures supplémentaires +50 %"
+        /// never turns into "% Heures supplémentaires +50". Display only: the label stored, sent to the
+        /// engine and printed is <see cref="Rubrique"/> itself, without any mark.
+        /// </summary>
+        public string RubriqueDisplay
+        {
+            get
+            {
+                return _rubrique ?? string.Empty;
+            }
         }
 
         /// <summary>

@@ -24,7 +24,8 @@ namespace OptiPaie.Core.Payroll
             if (rows == null || rows.Count == 0) return false;
 
             bool anyDeduction = rows.Any(r => r.Absent > 0m || r.Half > 0m || r.Deduction > 0m);
-            bool anyRecorded = rows.Any(r => !r.NoAttendance);
+            // Hours-only entries (1.46) are not "attendance in use": they never stop the run by themselves.
+            bool anyRecorded = rows.Any(r => !r.NoAttendance && !r.HoursOnly);
             bool anyMissing = rows.Any(r => r.NoAttendance);
 
             return anyDeduction || (anyRecorded && anyMissing);
