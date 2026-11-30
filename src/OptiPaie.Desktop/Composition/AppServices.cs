@@ -240,6 +240,9 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>Company-wide payroll + the pre-run review table. Set post-construction (needs the license gate).</summary>
         public IBatchPayrollService Batch { get; set; }
 
+        /// <summary>Primes that come back every month + the hours the month pays (one resolution for both payroll screens).</summary>
+        public IStandingPayService StandingPay { get; set; }
+
         /// <summary>ATS/DRT official attestations — fills the CNAS .docx templates from employee files.</summary>
         public IAtsDrtDocumentService AtsDrtDocuments { get; }
     }

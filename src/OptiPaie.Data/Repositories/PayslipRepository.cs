@@ -67,12 +67,12 @@ namespace OptiPaie.Data.Repositories
                 "(RunId, EmployeeId, SalaireBrut, BaseCotisable, CnasEmployee, CnasEmployer, BaseImposable, " +
                 " IrgBrut, Abattement, Irg, NetSalaire, CnasEmployeeRateUsed, CnasEmployerRateUsed, " +
                 " WorkedDays, WorkedHours, EngineVersion, GeneratedAtUtc, CreatedAtUtc, " +
-                " Status, SupersedesPayslipId, RevisionReason, RevisedByUser, RevisedAtUtc, LegalDeductionsApplied) " +
+                " Status, SupersedesPayslipId, RevisionReason, RevisedByUser, RevisedAtUtc, LegalDeductionsApplied, WorkableDays) " +
                 "VALUES " +
                 "(@RunId, @EmployeeId, @SalaireBrut, @BaseCotisable, @CnasEmployee, @CnasEmployer, @BaseImposable, " +
                 " @IrgBrut, @Abattement, @Irg, @NetSalaire, @CnasEmployeeRateUsed, @CnasEmployerRateUsed, " +
                 " @WorkedDays, @WorkedHours, @EngineVersion, @GeneratedAtUtc, @CreatedAtUtc, " +
-                " @Status, @SupersedesPayslipId, @RevisionReason, @RevisedByUser, @RevisedAtUtc, @LegalDeductionsApplied); " +
+                " @Status, @SupersedesPayslipId, @RevisionReason, @RevisedByUser, @RevisedAtUtc, @LegalDeductionsApplied, @WorkableDays); " +
                 "SELECT last_insert_rowid();";
 
             long id = Connection.ExecuteScalar<long>(sql, ToRow(payslip), Transaction);
@@ -133,7 +133,8 @@ namespace OptiPaie.Data.Repositories
                 p.RevisedByUser,
                 p.RevisedAtUtc,
                 // Frozen at calculation time; reprints read THIS, never the current setting.
-                LegalDeductionsApplied = p.LegalDeductionsApplied ? 1 : 0
+                LegalDeductionsApplied = p.LegalDeductionsApplied ? 1 : 0,
+                p.WorkableDays
             };
         }
     }

@@ -149,6 +149,12 @@ namespace OptiPaie.Desktop.Documents
                     Id(left, "Nom et prénom", EmployeeName());
                     Id(left, "N° Sécurité Soc.", Value(_m.Employee?.Nss));
                     Id(left, "Situation fam.", SituationFamiliale());
+                    // "24 / 31": why a partial month's pay is lower. Only on payslips that know the divisor.
+                    if (_m.WorkableDays.HasValue && _m.WorkableDays.Value > 0m)
+                    {
+                        Id(left, _m.IsArabic ? "أيام العمل" : "Jours travaillés",
+                            _m.WorkedDays.ToString("0.##", Fr) + " / " + _m.WorkableDays.Value.ToString("0.##", Fr));
+                    }
                 });
                 row.RelativeItem().Column(rightc =>
                 {

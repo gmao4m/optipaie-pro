@@ -23,5 +23,8 @@ namespace OptiPaie.Core.Interfaces.Repositories
 
         /// <summary>Permanently removes an assignment.</summary>
         void Delete(long id);
+
+        /// <summary>Every assignment of one element (all employees).</summary>
+        IEnumerable<EmployeeElement> GetByElement(long elementId);
     }
 }

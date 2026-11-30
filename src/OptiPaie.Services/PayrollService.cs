@@ -250,10 +250,14 @@ namespace OptiPaie.Services
                     {
                         ElementId = 0,
                         LabelFr = string.IsNullOrWhiteSpace(entry.ManualLabel) ? "Élément" : entry.ManualLabel,
-                        LabelAr = string.IsNullOrWhiteSpace(entry.ManualLabel) ? "عنصر" : entry.ManualLabel,
+                        LabelAr = !string.IsNullOrWhiteSpace(entry.ManualLabelAr) ? entry.ManualLabelAr
+                            : string.IsNullOrWhiteSpace(entry.ManualLabel) ? "عنصر" : entry.ManualLabel,
                         ElementType = entry.ManualType,
                         CalculationMethod = CalculationMethod.FixedAmount,
                         Amount = entry.LineAmount ?? 0m,
+                        // Shown on the payslip (e.g. 8 h x 461,56). The amount stays the fixed LineAmount.
+                        Quantity = entry.Quantity,
+                        UnitPrice = entry.UnitPrice,
                         IsCnasApplicable = isGain,
                         IsIrgApplicable = isGain,
                         CnasFactor = isGain ? 1m : 0m,
@@ -289,8 +293,12 @@ namespace OptiPaie.Services
                     // When the worksheet supplies the evaluated amount (Base × Taux),
                     // use it directly as a fixed amount — keeps the element's CNAS/IRG
                     // treatment while honouring exactly what the accountant sees.
-                    CalculationMethod = entry.LineAmount.HasValue ? CalculationMethod.FixedAmount : element.CalculationMethod,
-                    CalculationBase = element.CalculationBase,
+                    CalculationMethod = entry.LineAmount.HasValue ? CalculationMethod.FixedAmount
+                        : entry.MethodOverride ?? element.CalculationMethod,
+                    // A percentage given on the employee (method override) is a percentage of the base salary.
+                    CalculationBase = !entry.LineAmount.HasValue && UsesBase(entry.MethodOverride)
+                        ? (element.CalculationBase ?? CalculationBase.SalaireDeBase)
+                        : element.CalculationBase,
                     Amount = entry.LineAmount ?? entry.Amount ?? element.DefaultAmount,
                     Rate = entry.Rate ?? element.DefaultRate,
                     Quantity = entry.Quantity ?? element.DefaultQuantity,
@@ -322,6 +330,15 @@ namespace OptiPaie.Services
         {
             foreach (EmployeeElement assignment in uow.EmployeeElements.GetByEmployee(employeeId, activeOnly: true))
             {
+                // Only assignments written before 1.46 (Mode null) are read here, exactly as before. A
+                // standing prime (1.46+) is resolved by StandingPayService — with its months, its mode
+                // (a percentage is stored as 15, not 0.15) and its proration — and sent explicitly by the
+                // month run / worksheet. Reading it here would apply it outside its months or 100× too big.
+                if (assignment.Mode.HasValue)
+                {
+                    continue;
+                }
+
                 yield return new PayrollElementEntry
                 {
                     ElementId = assignment.ElementId,
@@ -332,6 +349,9 @@ namespace OptiPaie.Services
                 };
             }
         }
+
+        private static bool UsesBase(CalculationMethod? method) =>
+            method == CalculationMethod.Percentage || method == CalculationMethod.BaseRate;
 
         private static decimal ClampFactor(decimal value)
         {
@@ -410,6 +430,7 @@ namespace OptiPaie.Services
                         outcome.Snapshot.CnasEmployerRate,
                         outcome.Context.WorkedDays,
                         outcome.Context.WorkedHours);
+                    payslip.WorkableDays = outcome.Context.WorkableDays > 0m ? outcome.Context.WorkableDays : (decimal?)null;
                     uow.Payslips.Insert(payslip);
 
                     foreach (PayrollLineResult line in result.Lines)

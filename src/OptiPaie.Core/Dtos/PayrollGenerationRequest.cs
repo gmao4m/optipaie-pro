@@ -40,5 +40,11 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>The element entries to apply this month.</summary>
         public IList<PayrollElementEntry> Elements { get; set; } = new List<PayrollElementEntry>();
+
+        /// <summary>
+        /// What the request builder could NOT apply (a configured prime that was dropped, and why), in
+        /// French and Arabic. Never read by the engine; shown to the user so nothing is dropped in silence.
+        /// </summary>
+        public IList<PayrollNotice> Notices { get; } = new List<PayrollNotice>();
     }
 }

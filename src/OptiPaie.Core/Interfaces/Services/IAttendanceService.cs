@@ -30,6 +30,21 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         Result SetDayStatus(long employeeId, DateTime workDate, AttendanceStatus status);
 
+        /// <summary>
+        /// Records the hours a person worked beyond the normal day. On a rest day or a public holiday
+        /// (<paramref name="specialDay"/>) the day becomes "worked rest/holiday" with these hours; on a
+        /// normal day they are overtime, <paramref name="nightHours"/> of which were worked at night.
+        /// 0 hours removes the entry. The payroll pays them at the company's rates.
+        /// </summary>
+        Result SetDayHours(long employeeId, DateTime workDate, decimal hours, decimal nightHours, bool specialDay);
+
+        /// <summary>
+        /// The month's paid hours by rate category: overtime (day / night) on normal days, hours on the
+        /// weekly rest day, hours on a public holiday (<paramref name="holidays"/>). A rest/holiday day
+        /// marked worked without hours counts as one standard day.
+        /// </summary>
+        PaidHours GetPaidHours(long employeeId, int year, int month, System.Collections.Generic.ISet<DateTime> holidays);
+
         /// <summary>Applies many status-only entries atomically (bulk matrix operations).</summary>
         Result SetDayStatusBulk(IEnumerable<AttendanceDayStatus> entries);
 

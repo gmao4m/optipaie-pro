@@ -40,14 +40,14 @@ namespace OptiPaie.Data.Repositories
                 " DefaultRate, DefaultQuantity, DefaultUnitPrice, Periodicity, IsCnasApplicable, IsIrgApplicable, " +
                 " CnasPercent, IrgPercent, " +
                 " IsIncludedInGross, ExemptionCeiling, IsEditable, IsEnabled, IsSystem, DisplayOrder, " +
-                " InternalCode, IsPrintable, IncludedInLissage, IsAutomatic, " +
+                " InternalCode, IsPrintable, IncludedInLissage, IsAutomatic, ProrateWithDays, " +
                 " CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
                 "VALUES " +
                 "(@NameFr, @NameAr, @Description, @ElementType, @CalculationMethod, @CalculationBase, @DefaultAmount, " +
                 " @DefaultRate, @DefaultQuantity, @DefaultUnitPrice, @Periodicity, @IsCnasApplicable, @IsIrgApplicable, " +
                 " @CnasPercent, @IrgPercent, " +
                 " @IsIncludedInGross, @ExemptionCeiling, @IsEditable, @IsEnabled, @IsSystem, @DisplayOrder, " +
-                " @InternalCode, @IsPrintable, @IncludedInLissage, @IsAutomatic, " +
+                " @InternalCode, @IsPrintable, @IncludedInLissage, @IsAutomatic, @ProrateWithDays, " +
                 " @CreatedAtUtc, @UpdatedAtUtc, @IsDeleted); " +
                 "SELECT last_insert_rowid();";
 
@@ -70,7 +70,7 @@ namespace OptiPaie.Data.Repositories
                 "IsIncludedInGross = @IsIncludedInGross, ExemptionCeiling = @ExemptionCeiling, IsEditable = @IsEditable, " +
                 "IsEnabled = @IsEnabled, IsSystem = @IsSystem, DisplayOrder = @DisplayOrder, " +
                 "InternalCode = @InternalCode, IsPrintable = @IsPrintable, IncludedInLissage = @IncludedInLissage, " +
-                "IsAutomatic = @IsAutomatic, UpdatedAtUtc = @UpdatedAtUtc, " +
+                "IsAutomatic = @IsAutomatic, ProrateWithDays = @ProrateWithDays, UpdatedAtUtc = @UpdatedAtUtc, " +
                 "IsDeleted = @IsDeleted, RowVersion = RowVersion + 1 " +
                 "WHERE Id = @Id AND RowVersion = @RowVersion;";
 
@@ -81,6 +81,13 @@ namespace OptiPaie.Data.Repositories
             }
 
             element.RowVersion += 1;
+        }
+
+        public void SetProrateWithDays(long id, bool? prorate)
+        {
+            Connection.Execute(
+                "UPDATE PayrollElements SET ProrateWithDays = @v, UpdatedAtUtc = @now, RowVersion = RowVersion + 1 WHERE Id = @id;",
+                new { id, v = prorate.HasValue ? (int?)(prorate.Value ? 1 : 0) : null, now = DateTime.UtcNow }, Transaction);
         }
 
         public void SoftDelete(long id)

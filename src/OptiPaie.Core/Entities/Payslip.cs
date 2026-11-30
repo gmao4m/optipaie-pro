@@ -56,6 +56,12 @@ namespace OptiPaie.Core.Entities
         /// <summary>Worked hours used in the calculation.</summary>
         public decimal WorkedHours { get; set; }
 
+        /// <summary>
+        /// The month's days the pay was prorated against (31, 30 or the working days) - printed as
+        /// "24 / 31". Null on every payslip saved before 1.46 (they print exactly as before).
+        /// </summary>
+        public decimal? WorkableDays { get; set; }
+
         /// <summary>Version of the payroll engine that produced this payslip.</summary>
         public string EngineVersion { get; set; }
 

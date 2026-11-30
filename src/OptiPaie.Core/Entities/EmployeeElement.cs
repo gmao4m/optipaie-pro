@@ -26,5 +26,28 @@ namespace OptiPaie.Core.Entities
 
         /// <summary>Whether this assignment is currently active.</summary>
         public bool IsActive { get; set; }
+
+        /// <summary>
+        /// How the standing value is read. Null = an assignment written before 1.46 (paid exactly as
+        /// before: <see cref="Amount"/> as a fixed amount, never prorated). Set on every new assignment.
+        /// </summary>
+        public OptiPaie.Core.Enums.StandingValueMode? Mode { get; set; }
+
+        /// <summary>First month it applies (first day of that month). Null = from the start.</summary>
+        public System.DateTime? StartMonth { get; set; }
+
+        /// <summary>Last month it applies (first day of that month). Null = no end.</summary>
+        public System.DateTime? EndMonth { get; set; }
+
+        public System.DateTime? UpdatedAtUtc { get; set; }
+
+        /// <summary>True when the assignment applies to the given month (start/end months inclusive).</summary>
+        public bool AppliesTo(int year, int month)
+        {
+            var m = new System.DateTime(year, month, 1);
+            if (StartMonth.HasValue && m < new System.DateTime(StartMonth.Value.Year, StartMonth.Value.Month, 1)) return false;
+            if (EndMonth.HasValue && m > new System.DateTime(EndMonth.Value.Year, EndMonth.Value.Month, 1)) return false;
+            return true;
+        }
     }
 }

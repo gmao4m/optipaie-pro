@@ -155,15 +155,34 @@ namespace OptiPaie.Services
         public ProrationResult ResolveForPayroll(long companyId, long employeeId, int year, int month,
             AttendanceSummary summary, bool attendanceEnabled)
         {
-            ProrationBasis basis = GetSettings(companyId).ProrationBasis;
+            CompanyWorkCalendar settings = GetSettings(companyId);
+            ProrationBasis basis = settings.ProrationBasis;
+
+            bool hasAttendance = attendanceEnabled && summary != null && summary.RecordedDays > 0m;
+            decimal deduct = hasAttendance ? summary.DeductibleAbsenceDays : 0m;
+
+            // A hire after the 1st or an exit before the month's end is paid ITS days only — under the
+            // company's own basis, never a second rule. A full month takes the historical path below,
+            // byte-for-byte unchanged.
+            Employee employee = null;
+            if (ValidPeriod(year, month))
+            {
+                using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+                {
+                    employee = uow.Employees.GetById(employeeId);
+                }
+            }
+
+            if (employee != null && TryEmploymentWindow(employee, year, month, out DateTime from, out DateTime to))
+            {
+                return PartialMonth(employee, settings, basis, year, month, from, to, deduct, hasAttendance);
+            }
 
             // Divisor per basis. GetWorkableDays is only needed for the WorkingDays basis (a per-employee
             // query), so the default path (MonthDays) stays a pure calendar calculation — exactly today.
             int workableCalendar = basis == ProrationBasis.WorkingDays ? GetWorkableDays(employeeId, year, month) : 0;
             decimal divisor = Denominator(basis, year, month, workableCalendar);
 
-            bool hasAttendance = attendanceEnabled && summary != null && summary.RecordedDays > 0m;
-            decimal deduct = hasAttendance ? summary.DeductibleAbsenceDays : 0m;
             decimal workedDays = Math.Max(0m, divisor - deduct);
 
             return new ProrationResult
@@ -173,8 +192,88 @@ namespace OptiPaie.Services
                 Basis = basis,
                 Divisor = divisor,
                 DeductibleDays = deduct,
-                HasAttendance = hasAttendance
+                HasAttendance = hasAttendance,
+                EmployedFrom = ValidPeriod(year, month) ? new DateTime(year, month, 1) : (DateTime?)null,
+                EmployedTo = ValidPeriod(year, month) ? new DateTime(year, month, DateTime.DaysInMonth(year, month)) : (DateTime?)null
             };
+        }
+
+        public ISet<DateTime> GetHolidayDates(long companyId, int year, int month)
+        {
+            return ValidPeriod(year, month) ? HolidaysForMonth(companyId, year, month) : new HashSet<DateTime>();
+        }
+
+        /// <summary>
+        /// True when the employee started after the 1st or left before the last day of the month; then
+        /// <paramref name="from"/>..<paramref name="to"/> is the part of the month they were employed.
+        /// </summary>
+        internal static bool TryEmploymentWindow(Employee e, int year, int month, out DateTime from, out DateTime to)
+        {
+            var monthStart = new DateTime(year, month, 1);
+            var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+            from = e.HireDate.Date > monthStart ? e.HireDate.Date : monthStart;
+            to = e.ExitDate.HasValue && e.ExitDate.Value.Date < monthEnd ? e.ExitDate.Value.Date : monthEnd;
+            return from > monthStart || to < monthEnd;
+        }
+
+        /// <summary>
+        /// The days of a partial month under the company's basis. The divisor is the FULL month's
+        /// (31, 30 or the month's working days); the worked days are only those of the employment
+        /// window, minus any recorded unpaid absence:
+        ///   month days  → worked = calendar days employed            (hired 08/01 → 24 / 31)
+        ///   thirtieths  → worked = 30 − calendar days not employed   (hired 08/01 → 23 / 30)
+        ///   working days→ worked = working days inside the window    (hired 08/01 → its working days / the month's)
+        /// </summary>
+        private ProrationResult PartialMonth(Employee e, CompanyWorkCalendar settings, ProrationBasis basis,
+            int year, int month, DateTime from, DateTime to, decimal deduct, bool hasAttendance)
+        {
+            var monthStart = new DateTime(year, month, 1);
+            var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+
+            decimal divisor;
+            decimal employed;
+            switch (basis)
+            {
+                case ProrationBasis.FixedThirtieths:
+                    divisor = 30m;
+                    int notEmployed = (from - monthStart).Days + (monthEnd - to).Days;
+                    employed = Math.Min(30m, Math.Max(0m, 30m - notEmployed));
+                    break;
+                case ProrationBasis.WorkingDays:
+                    HashSet<DateTime> holidays = HolidaysForMonth(e.CompanyId, year, month);
+                    divisor = CountWorkable(e, settings, monthStart, monthEnd, holidays);
+                    employed = CountWorkable(e, settings, from, to, holidays);
+                    break;
+                default:
+                    divisor = DateTime.DaysInMonth(year, month);
+                    employed = to >= from ? (to - from).Days + 1 : 0;
+                    break;
+            }
+
+            if (to < from) employed = 0m;
+
+            return new ProrationResult
+            {
+                WorkedDays = Math.Max(0m, employed - deduct),
+                WorkableDays = divisor,
+                Basis = basis,
+                Divisor = divisor,
+                DeductibleDays = deduct,
+                HasAttendance = hasAttendance,
+                IsPartialMonth = true,
+                EmployedFrom = from,
+                EmployedTo = to
+            };
+        }
+
+        private static int CountWorkable(Employee e, CompanyWorkCalendar settings, DateTime start, DateTime end, HashSet<DateTime> holidays)
+        {
+            int count = 0;
+            for (DateTime d = start; d <= end; d = d.AddDays(1))
+            {
+                if (e.WorksOn(d.DayOfWeek, settings) && !holidays.Contains(d.Date)) count++;
+            }
+            return count;
         }
 
         private HashSet<DateTime> HolidaysForMonth(long companyId, int year, int month)

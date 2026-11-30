@@ -43,12 +43,14 @@ namespace OptiPaie.Data.Repositories
 
             const string sql =
                 "INSERT INTO EmployeeElements " +
-                "(EmployeeId, ElementId, Amount, Rate, Quantity, UnitPrice, IsActive, CreatedAtUtc) " +
+                "(EmployeeId, ElementId, Amount, Rate, Quantity, UnitPrice, IsActive, CreatedAtUtc, " +
+                " Mode, StartMonth, EndMonth, UpdatedAtUtc) " +
                 "VALUES " +
-                "(@EmployeeId, @ElementId, @Amount, @Rate, @Quantity, @UnitPrice, @IsActive, @CreatedAtUtc); " +
+                "(@EmployeeId, @ElementId, @Amount, @Rate, @Quantity, @UnitPrice, @IsActive, @CreatedAtUtc, " +
+                " @Mode, @StartMonth, @EndMonth, @UpdatedAtUtc); " +
                 "SELECT last_insert_rowid();";
 
-            long id = Connection.ExecuteScalar<long>(sql, assignment, Transaction);
+            long id = Connection.ExecuteScalar<long>(sql, Row(assignment), Transaction);
             assignment.Id = id;
             return id;
         }
@@ -57,11 +59,38 @@ namespace OptiPaie.Data.Repositories
         {
             const string sql =
                 "UPDATE EmployeeElements SET " +
-                "Amount = @Amount, Rate = @Rate, Quantity = @Quantity, UnitPrice = @UnitPrice, IsActive = @IsActive " +
+                "Amount = @Amount, Rate = @Rate, Quantity = @Quantity, UnitPrice = @UnitPrice, IsActive = @IsActive, " +
+                "Mode = @Mode, StartMonth = @StartMonth, EndMonth = @EndMonth, UpdatedAtUtc = @UpdatedAtUtc " +
                 "WHERE Id = @Id;";
 
-            Connection.Execute(sql, assignment, Transaction);
+            assignment.UpdatedAtUtc = DateTime.UtcNow;
+            Connection.Execute(sql, Row(assignment), Transaction);
         }
+
+        public IEnumerable<EmployeeElement> GetByElement(long elementId)
+        {
+            return Connection.Query<EmployeeElement>(
+                "SELECT * FROM EmployeeElements WHERE ElementId = @elementId ORDER BY Id;",
+                new { elementId }, Transaction);
+        }
+
+        /// <summary>The parameter row: the mode as its number, months as plain "yyyy-MM-01" text.</summary>
+        private static object Row(EmployeeElement a)
+        {
+            return new
+            {
+                a.Id, a.EmployeeId, a.ElementId, a.Amount, a.Rate, a.Quantity, a.UnitPrice,
+                IsActive = a.IsActive ? 1 : 0,
+                a.CreatedAtUtc,
+                Mode = a.Mode.HasValue ? (int?)a.Mode.Value : null,
+                StartMonth = MonthText(a.StartMonth),
+                EndMonth = MonthText(a.EndMonth),
+                a.UpdatedAtUtc
+            };
+        }
+
+        private static string MonthText(DateTime? m) =>
+            m.HasValue ? m.Value.ToString("yyyy-MM-01", System.Globalization.CultureInfo.InvariantCulture) : null;
 
         public void Delete(long id)
         {

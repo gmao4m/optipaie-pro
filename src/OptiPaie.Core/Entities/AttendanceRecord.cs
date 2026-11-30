@@ -34,6 +34,9 @@ namespace OptiPaie.Core.Entities
         /// <summary>Hours beyond the standard working day (derived) — feeds payroll.</summary>
         public decimal OvertimeHours { get; set; }
 
+        /// <summary>Part of <see cref="OvertimeHours"/> worked at night (paid at the night rate). Null = 0.</summary>
+        public decimal? NightHours { get; set; }
+
         public string Notes { get; set; }
 
         public DateTime? UpdatedAtUtc { get; set; }

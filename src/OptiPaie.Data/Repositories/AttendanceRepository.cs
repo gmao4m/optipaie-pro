@@ -83,10 +83,10 @@ namespace OptiPaie.Data.Repositories
             const string sql =
                 "INSERT INTO AttendanceRecords " +
                 "(EmployeeId, WorkDate, Status, CheckIn, CheckOut, WorkedHours, LateMinutes, " +
-                " OvertimeHours, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
+                " OvertimeHours, NightHours, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
                 "VALUES " +
                 "(@EmployeeId, @WorkDate, @Status, @CheckIn, @CheckOut, @WorkedHours, @LateMinutes, " +
-                " @OvertimeHours, @Notes, @CreatedAtUtc, @UpdatedAtUtc, @IsDeleted); " +
+                " @OvertimeHours, @NightHours, @Notes, @CreatedAtUtc, @UpdatedAtUtc, @IsDeleted); " +
                 "SELECT last_insert_rowid();";
 
             long id = Connection.ExecuteScalar<long>(sql, record, Transaction);
@@ -103,7 +103,7 @@ namespace OptiPaie.Data.Repositories
                 "UPDATE AttendanceRecords SET " +
                 "EmployeeId = @EmployeeId, WorkDate = @WorkDate, Status = @Status, " +
                 "CheckIn = @CheckIn, CheckOut = @CheckOut, WorkedHours = @WorkedHours, " +
-                "LateMinutes = @LateMinutes, OvertimeHours = @OvertimeHours, Notes = @Notes, " +
+                "LateMinutes = @LateMinutes, OvertimeHours = @OvertimeHours, NightHours = @NightHours, Notes = @Notes, " +
                 "UpdatedAtUtc = @UpdatedAtUtc, IsDeleted = @IsDeleted, RowVersion = RowVersion + 1 " +
                 "WHERE Id = @Id AND RowVersion = @RowVersion;";
 
@@ -128,14 +128,14 @@ namespace OptiPaie.Data.Repositories
             const string sql =
                 "INSERT INTO AttendanceRecords " +
                 "(EmployeeId, WorkDate, Status, CheckIn, CheckOut, WorkedHours, LateMinutes, " +
-                " OvertimeHours, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
+                " OvertimeHours, NightHours, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
                 "VALUES " +
                 "(@EmployeeId, @WorkDate, @Status, @CheckIn, @CheckOut, @WorkedHours, @LateMinutes, " +
-                " @OvertimeHours, @Notes, @CreatedAtUtc, @UpdatedAtUtc, 0) " +
+                " @OvertimeHours, @NightHours, @Notes, @CreatedAtUtc, @UpdatedAtUtc, 0) " +
                 "ON CONFLICT(EmployeeId, WorkDate) WHERE IsDeleted = 0 DO UPDATE SET " +
                 "  Status = excluded.Status, CheckIn = excluded.CheckIn, CheckOut = excluded.CheckOut, " +
                 "  WorkedHours = excluded.WorkedHours, LateMinutes = excluded.LateMinutes, " +
-                "  OvertimeHours = excluded.OvertimeHours, Notes = excluded.Notes, " +
+                "  OvertimeHours = excluded.OvertimeHours, NightHours = excluded.NightHours, Notes = excluded.Notes, " +
                 "  UpdatedAtUtc = excluded.UpdatedAtUtc;";
 
             Connection.Execute(sql, record, Transaction);

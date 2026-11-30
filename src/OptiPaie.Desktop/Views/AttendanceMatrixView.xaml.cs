@@ -39,6 +39,42 @@ namespace OptiPaie.Desktop.Views
             DataContextChanged += OnDataContextChanged;
         }
 
+        /// <summary>The hours popup opens with the cursor already in the hours box: type, Enter.</summary>
+        private void OnHoursPopupOpened(object sender, EventArgs e)
+        {
+            if (!(sender is System.Windows.Controls.Primitives.Popup popup) || popup.Child == null) return;
+            TextBox box = FindHoursBox(popup.Child);
+            if (box == null) return;
+            box.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                box.Focus();
+                System.Windows.Input.Keyboard.Focus(box);
+                box.SelectAll();
+            }), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private static TextBox FindHoursBox(DependencyObject root)
+        {
+            if (root is TextBox t && Equals(t.Tag, "hours")) return t;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                TextBox found = FindHoursBox(VisualTreeHelper.GetChild(root, i));
+                if (found != null) return found;
+            }
+            if (root is FrameworkElement fe)
+            {
+                foreach (object child in LogicalTreeHelper.GetChildren(fe))
+                {
+                    if (child is DependencyObject d)
+                    {
+                        TextBox found = FindHoursBox(d);
+                        if (found != null) return found;
+                    }
+                }
+            }
+            return null;
+        }
+
         private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if (_vm != null) _vm.LayoutChanged -= OnLayoutChanged;

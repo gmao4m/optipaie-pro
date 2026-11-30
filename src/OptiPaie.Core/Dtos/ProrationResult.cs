@@ -22,5 +22,14 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>False when the employee has no attendance record for the month (then full month, said plainly).</summary>
         public bool HasAttendance { get; set; }
+
+        /// <summary>True when the employee was hired after the 1st or left before the month's last day.</summary>
+        public bool IsPartialMonth { get; set; }
+
+        /// <summary>First day employed in the month (the 1st for a full month).</summary>
+        public System.DateTime? EmployedFrom { get; set; }
+
+        /// <summary>Last day employed in the month (the last day for a full month).</summary>
+        public System.DateTime? EmployedTo { get; set; }
     }
 }

@@ -106,6 +106,66 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             foreach (DailyChipViewModel c in PrimaryChips) c.IsActive = c.Status == status;
             foreach (DailyChipViewModel c in MoreChips) c.IsActive = c.Status == status;
         }
+
+        // ---- hours (overtime on a normal day; worked hours on a rest day / holiday) ----------------
+
+        private bool _hoursOpen;
+        private string _hoursInput = string.Empty;
+        private string _nightInput = string.Empty;
+        private decimal _hours;
+        private ICommand _openHoursCommand;
+        private ICommand _saveHoursCommand;
+        private ICommand _closeHoursCommand;
+
+        /// <summary>True on a rest day / holiday row: the hours are the day's worked hours (paid at that day's rate).</summary>
+        public bool IsSpecialDay { get; set; }
+
+        /// <summary>Raised with (hours, night hours) when the user confirms the popup.</summary>
+        public event Action<decimal, decimal> HoursSaved;
+
+        public bool HoursOpen { get => _hoursOpen; set => Set(ref _hoursOpen, value); }
+        public string HoursInput { get => _hoursInput; set => Set(ref _hoursInput, value); }
+        public string NightInput { get => _nightInput; set => Set(ref _nightInput, value); }
+
+        /// <summary>The night field only makes sense for overtime on a normal day.</summary>
+        public bool ShowNight => !IsSpecialDay;
+
+        /// <summary>"Heures supplémentaires" on a normal day, "Heures travaillées" on a rest day / holiday.</summary>
+        public string HoursLabel => OptiPaie.Desktop.Localization.TranslationSource.Instance[
+            IsSpecialDay ? "Att_Hours_LabelSpecial" : "Att_Hours_LabelOvertime"];
+
+        /// <summary>The rate these hours are paid at (from the work calendar), e.g. "Payées +100 %".</summary>
+        public string RateHint { get; set; }
+
+        public decimal Hours => _hours;
+        public bool HasHours => _hours > 0m;
+
+        /// <summary>What the hours button shows: "h+" when empty, "+2 h" (overtime) or "8 h" (rest day / holiday).</summary>
+        public string HoursText => _hours > 0m
+            ? (IsSpecialDay ? "" : "+") + _hours.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) + " h"
+            : (IsSpecialDay ? "⏱ h" : "h+");
+
+        public ICommand OpenHoursCommand => _openHoursCommand ?? (_openHoursCommand = new RelayCommand(() =>
+        {
+            HoursInput = _hours > 0m ? _hours.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : string.Empty;
+            HoursOpen = true;
+        }));
+
+        public ICommand SaveHoursCommand => _saveHoursCommand ?? (_saveHoursCommand = new RelayCommand(() =>
+        {
+            decimal h = 0m, n = 0m;
+            if (!string.IsNullOrWhiteSpace(HoursInput) && !OptiPaie.Common.Text.FlexibleNumber.TryParse(HoursInput, out h)) h = -1m;
+            if (!string.IsNullOrWhiteSpace(NightInput) && !OptiPaie.Common.Text.FlexibleNumber.TryParse(NightInput, out n)) n = -1m;
+            HoursSaved?.Invoke(h, n);
+        }));
+
+        public ICommand CloseHoursCommand => _closeHoursCommand ?? (_closeHoursCommand = new RelayCommand(() => HoursOpen = false));
+
+        public void SetHours(decimal hours)
+        {
+            _hours = hours < 0m ? 0m : hours;
+            Raise(nameof(Hours)); Raise(nameof(HasHours)); Raise(nameof(HoursText));
+        }
     }
 
     /// <summary>
@@ -156,6 +216,14 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         }
 
         public ObservableCollection<DailyRowViewModel> Rows { get; } = new ObservableCollection<DailyRowViewModel>();
+
+        /// <summary>
+        /// On a rest day or a public holiday: everyone NOT expected that day, each with one "hours" button
+        /// (a guard who works the Friday or the Aïd). The day is otherwise left empty — nothing to enter.
+        /// </summary>
+        public ObservableCollection<DailyRowViewModel> SpecialRows { get; } = new ObservableCollection<DailyRowViewModel>();
+
+        public bool HasSpecialRows => SpecialRows.Count > 0;
         public ObservableCollection<LegendItemViewModel> Legend { get; } = new ObservableCollection<LegendItemViewModel>();
 
         public DateTime Date
@@ -200,6 +268,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public void Load()
         {
             Rows.Clear();
+            SpecialRows.Clear();
 
             Company company = _services.CompanyContext.Active;
             HasCompany = company != null;
@@ -207,7 +276,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             {
                 HasEmployees = false;
                 IsRestDay = false; RestDayText = string.Empty;
-                Raise(nameof(HasRows)); Recompute();
+                Raise(nameof(HasRows)); Raise(nameof(HasSpecialRows)); Recompute();
                 return;
             }
 
@@ -225,10 +294,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             bool isHoliday = holiday != null;
             DayOfWeek dow = Date.DayOfWeek;
 
-            // Today's recorded statuses (one query), keyed by employee.
-            var byEmployee = _services.Attendance.GetCompanyDay(company.Id, Date)
+            // Today's records (one query), keyed by employee: the status, and the hours already entered.
+            var records = _services.Attendance.GetCompanyDay(company.Id, Date)
                 .GroupBy(r => r.EmployeeId)
-                .ToDictionary(g => g.Key, g => g.First().Status);
+                .ToDictionary(g => g.Key, g => g.First());
+            var byEmployee = records.ToDictionary(kv => kv.Key, kv => kv.Value.Status);
 
             List<Employee> employees = _services.Employees.GetByCompany(company.Id)
                 .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase)
@@ -241,13 +311,37 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 // (own weekly schedule when set, otherwise the company calendar). A guard whose own pattern
                 // works Friday is expected on Friday even though it is the company's rest day.
                 bool expected = !isHoliday && (cal == null || e.WorksOn(dow, cal));
-                if (!expected) continue;
-
-                AttendanceStatus st = byEmployee.TryGetValue(e.Id, out AttendanceStatus s) ? s : AttendanceStatus.Present;
                 string name = (e.LastNameFr + " " + e.FirstNameFr).Trim();
                 string dept = string.IsNullOrWhiteSpace(e.Department) ? "—" : e.Department;
-                var row = new DailyRowViewModel(e.Id, name, dept, st, PrimaryStatuses, MoreStatuses);
+                records.TryGetValue(e.Id, out AttendanceRecord rec);
+
+                if (!expected)
+                {
+                    // Not expected today (rest day / holiday): one "hours" button, nothing else.
+                    var special = new DailyRowViewModel(e.Id, name, dept, AttendanceStatus.Rest,
+                        Array.Empty<AttendanceStatus>(), Array.Empty<AttendanceStatus>())
+                    {
+                        IsSpecialDay = true,
+                        RateHint = L("Att_Hours_PaidAt") + " +" + (isHoliday ? cal?.EffectiveHolidayPercent : cal?.EffectiveRestDayPercent)
+                            ?.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                    };
+                    special.SetHours(rec != null && rec.Status == AttendanceStatus.RestWorked
+                        ? (rec.WorkedHours > 0m ? rec.WorkedHours : StandardHours()) : 0m);
+                    special.HoursSaved += (h, n) => SaveHours(special, h, n);
+                    SpecialRows.Add(special);
+                    continue;
+                }
+
+                AttendanceStatus st = byEmployee.TryGetValue(e.Id, out AttendanceStatus s) ? s : AttendanceStatus.Present;
+                var row = new DailyRowViewModel(e.Id, name, dept, st, PrimaryStatuses, MoreStatuses)
+                {
+                    RateHint = cal == null ? null
+                        : L("Att_Hours_PaidAt") + " +" + cal.EffectiveOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"))
+                          + " %  ·  " + L("Att_Hours_NightShort") + " +" + cal.EffectiveNightOvertimePercent.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " %"
+                };
+                row.SetHours(rec?.OvertimeHours ?? 0m);
                 row.Picked += status => SetStatus(row, status);
+                row.HoursSaved += (h, n) => SaveHours(row, h, n);
                 Rows.Add(row);
             }
 
@@ -273,8 +367,41 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 RestDayText = string.Empty;
             }
 
+            if (!IsRestDay) SpecialRows.Clear(); // the list of everyone is for rest days / holidays only
+
             Raise(nameof(HasRows));
+            Raise(nameof(HasSpecialRows));
             Recompute();
+        }
+
+        private decimal StandardHours()
+        {
+            try { return _services.Attendance.GetSettings().StandardHours; }
+            catch { return 8m; }
+        }
+
+        /// <summary>Saves the hours typed in a row's popup (0 / empty removes them). One call, auto-saved.</summary>
+        private void SaveHours(DailyRowViewModel row, decimal hours, decimal night)
+        {
+            if (hours < 0m || night < 0m)
+            {
+                StatusMessage = L("Att_Hours_Invalid");
+                return;
+            }
+
+            Result result = _services.Attendance.SetDayHours(row.EmployeeId, Date, hours, night, row.IsSpecialDay);
+            if (result.IsFailure)
+            {
+                StatusMessage = result.Error;
+                return;
+            }
+
+            row.SetHours(hours);
+            row.HoursOpen = false;
+            row.NightInput = string.Empty;
+            StatusMessage = row.Name + " · " + (hours > 0m
+                ? hours.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + " h " + (row.IsSpecialDay ? L("Att_Hours_SavedSpecial") : L("Att_Hours_SavedOvertime"))
+                : L("Att_Hours_Removed"));
         }
 
         private void SetStatus(DailyRowViewModel row, AttendanceStatus status)

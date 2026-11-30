@@ -18,6 +18,9 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// <summary>Updates an existing element.</summary>
         void Update(PayrollElement element);
 
+        /// <summary>Sets only the "follows the days worked" choice (null = the default rule).</summary>
+        void SetProrateWithDays(long id, bool? prorate);
+
         /// <summary>Marks an element as deleted (soft delete).</summary>
         void SoftDelete(long id);
 

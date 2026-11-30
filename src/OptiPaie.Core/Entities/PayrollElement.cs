@@ -98,6 +98,20 @@ namespace OptiPaie.Core.Entities
         /// <summary>Whether the element is applied automatically (vs. entered manually each month).</summary>
         public bool IsAutomatic { get; set; }
 
+        /// <summary>
+        /// Whether a fixed amount follows the days actually worked in a partial month (hire, exit,
+        /// unpaid absence). Null = the default rule (<see cref="ProratesByDefault"/>): a monthly gain
+        /// prorates; a one-off, quarterly or annual element and every deduction never do.
+        /// </summary>
+        public bool? ProrateWithDays { get; set; }
+
+        /// <summary>The rule applied when <see cref="ProrateWithDays"/> was never set.</summary>
+        public bool ProratesByDefault =>
+            ElementType == ElementType.Gain && Periodicity == ElementPeriodicity.Monthly;
+
+        /// <summary>The effective choice: the stored one, or the default rule.</summary>
+        public bool Prorates => ProrateWithDays ?? ProratesByDefault;
+
         /// <summary>UTC timestamp of the last update. Null if never updated.</summary>
         public DateTime? UpdatedAtUtc { get; set; }
 

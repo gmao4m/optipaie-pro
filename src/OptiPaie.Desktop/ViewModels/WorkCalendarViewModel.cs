@@ -28,6 +28,11 @@ namespace OptiPaie.Desktop.ViewModels
         private ProrationBasis _basis;
         private string _restDayRate;
         private string _halfDayHours;
+        private string _overtimePercent;
+        private string _nightOvertimePercent;
+        private string _restDayPercent;
+        private string _holidayPercent;
+        private string _monthlyHours;
         private string _exampleText = string.Empty;
 
         public WorkCalendarViewModel(AppServices services)
@@ -40,6 +45,12 @@ namespace OptiPaie.Desktop.ViewModels
             _basis = _model.ProrationBasis;
             _restDayRate = _model.RestDayRate.ToString("0.##", CultureInfo.InvariantCulture);
             _halfDayHours = _model.HalfDayHours.ToString("0.##", CultureInfo.InvariantCulture);
+            // The rates in force (the shipped default until the company changes one).
+            _overtimePercent = _model.EffectiveOvertimePercent.ToString("0.##", Fr);
+            _nightOvertimePercent = _model.EffectiveNightOvertimePercent.ToString("0.##", Fr);
+            _restDayPercent = _model.EffectiveRestDayPercent.ToString("0.##", Fr);
+            _holidayPercent = _model.EffectiveHolidayPercent.ToString("0.##", Fr);
+            _monthlyHours = _model.EffectiveMonthlyHours.ToString("0.##", Fr);
 
             SaveCommand = new RelayCommand(Save);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
@@ -60,6 +71,34 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string RestDayRate { get => _restDayRate; set => Set(ref _restDayRate, value); }
         public string HalfDayHours { get => _halfDayHours; set => Set(ref _halfDayHours, value); }
+
+        // Overtime and special-day rates — majoration in % (the ONE place, shipped with Algerian defaults).
+        public string OvertimePercent { get => _overtimePercent; set { if (Set(ref _overtimePercent, value)) Raise(nameof(RatesExample)); } }
+        public string NightOvertimePercent { get => _nightOvertimePercent; set { if (Set(ref _nightOvertimePercent, value)) Raise(nameof(RatesExample)); } }
+        public string RestDayPercent { get => _restDayPercent; set { if (Set(ref _restDayPercent, value)) Raise(nameof(RatesExample)); } }
+        public string HolidayPercent { get => _holidayPercent; set { if (Set(ref _holidayPercent, value)) Raise(nameof(RatesExample)); } }
+        public string MonthlyHours { get => _monthlyHours; set { if (Set(ref _monthlyHours, value)) Raise(nameof(RatesExample)); } }
+
+        /// <summary>What one hour pays at each rate for a 40 000 DA salary — so the user sees the effect.</summary>
+        public string RatesExample
+        {
+            get
+            {
+                if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_monthlyHours, out decimal mh) || mh <= 0m) return string.Empty;
+                decimal hourly = Math.Round(40000m / mh, 2, MidpointRounding.AwayFromZero);
+                string Line(string label, string pct)
+                {
+                    if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(pct, out decimal p)) return label + " : —";
+                    decimal unit = Math.Round(hourly * (100m + p) / 100m, 2, MidpointRounding.AwayFromZero);
+                    return label + " : " + unit.ToString("N2", Fr) + " DA / h";
+                }
+                return "Exemple, salaire 40 000 DA → 1 h = " + hourly.ToString("N2", Fr) + " DA  ·  مثال: أجر 40 000 دج" + Environment.NewLine
+                    + Line("   Heure sup.  ساعة إضافية", _overtimePercent) + Environment.NewLine
+                    + Line("   Heure sup. de nuit  ساعة إضافية ليلية", _nightOvertimePercent) + Environment.NewLine
+                    + Line("   Jour de repos  يوم الراحة", _restDayPercent) + Environment.NewLine
+                    + Line("   Jour férié  يوم العطلة", _holidayPercent);
+            }
+        }
 
         // Proration basis — three honest, bilingual radio options.
         public bool IsMonthDays { get => _basis == ProrationBasis.MonthDays; set { if (value) SetBasis(ProrationBasis.MonthDays); } }
@@ -124,6 +163,12 @@ namespace OptiPaie.Desktop.ViewModels
             }
         }
 
+        private static bool TryPercent(string text, out decimal value)
+        {
+            string s = (text ?? string.Empty).Trim().TrimEnd('%').Trim();
+            return OptiPaie.Common.Text.FlexibleNumber.TryParse(s, out value) && value >= 0m && value <= 400m;
+        }
+
         private void Save()
         {
             if (_companyId <= 0) { Dialogs.Error("Sélectionnez une entreprise."); return; }
@@ -136,10 +181,27 @@ namespace OptiPaie.Desktop.ViewModels
                 Dialogs.Error("Heures demi-journée invalides.  ·  ساعات نصف اليوم غير صالحة."); return;
             }
 
+            if (!TryPercent(_overtimePercent, out decimal ot) || !TryPercent(_nightOvertimePercent, out decimal night)
+                || !TryPercent(_restDayPercent, out decimal rest) || !TryPercent(_holidayPercent, out decimal holiday))
+            {
+                Dialogs.Error("Une majoration doit être un pourcentage entre 0 et 400.  ·  يجب أن تكون الزيادة نسبة بين 0 و 400.");
+                return;
+            }
+            if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_monthlyHours, out decimal monthly) || monthly <= 0m || monthly > 400m)
+            {
+                Dialogs.Error("Heures par mois invalides (ex. 173,33).  ·  ساعات الشهر غير صالحة (مثلًا 173,33).");
+                return;
+            }
+
             _model.CompanyId = _companyId;
             _model.ProrationBasis = _basis;
             _model.RestDayRate = rate;
             _model.HalfDayHours = half;
+            _model.OvertimePercent = ot;
+            _model.NightOvertimePercent = night;
+            _model.RestDayPercent = rest;
+            _model.HolidayPercent = holiday;
+            _model.MonthlyHours = monthly;
 
             Result result = _services.WorkCalendar.SaveSettings(_model);
             if (result.IsFailure) { Dialogs.Error(result.Error); return; }

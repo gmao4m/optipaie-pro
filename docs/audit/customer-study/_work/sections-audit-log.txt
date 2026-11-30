@@ -1,0 +1,309 @@
+﻿live DB refused from test host: True
+trial started on TEMP db (stored in temp SQLite): active True
+license gate usable (modules feeding payroll): True
+seeded company #1 'SARL Atlas Industrie', employees 20, demo month 2026-10
+
+==================== SOCIETES
+  company: Company { NameFr=SARL Atlas Industrie; NameAr=ش.ذ.م.م أطلس للصناعة; LegalForm=SARL; AddressFr=Zone industrielle, Lot 24, Boufarik, Blida; AddressAr=المنطقة الصناعية، رقم 24، بوفاريك، البليدة; Nif=000916025478931; Nis=000916025478931; Rc=09/00-1245789 B 16; ArticleImposition=16050124789; CnasEmployerNumber=091-024-5789; ManagerName=null; City=null; Cacobatph=null; BtphSector=False; CacobatphEnabled=False; Bank=BEA - Agence Boufarik; BankAccount=002 00456 1120045789 12; Currency=DZD; Phone=025 41 22 30; Email=contact@atlas-industrie.dz; Logo=[2828 items]; UpdatedAtUtc=null; IsDeleted=False; IsDemo=True; RowVersion=0; Id=1; CreatedAtUtc=11/30/2026 02:00:19; }
+  create 2nd company: ok #2
+  companies now: 2
+  employees of 2nd company: 0 (isolation)
+  dashboard masse 2nd company: 0
+  departments of demo company: Production, Commercial, Administration, Informatique, Générale
+  Company entity has an 'establishment' concept: False
+
+==================== EMPLOYES
+  count 20, active 20
+  by contract type: Cdi=16, Cdd=4
+  by payment mode: BankTransfer=20
+  with NSS: 20, with RIB: 20, with Arabic name: 20
+  Employee fields: CompanyId LastNameFr LastNameAr FirstNameFr FirstNameAr Gender Nss NationalId BirthDate BirthPlace Address HireDate ExitDate Category Department Poste ContractType MaritalStatus Dependents BaseSalary PaymentMode Rib IsActive UpdatedAtUtc IsDeleted RowVersion UsesOwnSchedule SchedMon SchedTue SchedWed SchedThu SchedFri SchedSat SchedSun Id CreatedAtUtc
+  sample: Employee { CompanyId=1; LastNameFr=AMRANI; LastNameAr=عمراني; FirstNameFr=Salima; FirstNameAr=سليمة; Gender=Female; Nss=019861000013; NationalId=109000000000000013; BirthDate=03/14/1986 01:00:00; BirthPlace=null; Address=null; HireDate=03/15/2017 01:00:00; ExitDate=null; Category=Exécution; Department=Administration; Poste=Comptable; ContractType=Cdi; MaritalStatus=Married; Dependents=2; BaseSalary=60000; PaymentMode=BankTransfer; Rib=00200456112010001323; IsActive=True; UpdatedAtUtc=11/30/2026 02:00:19; IsDeleted=False; RowVersion=1; UsesOwnSchedule=False; SchedMon=True; SchedTue=True; SchedWed=True; SchedThu=True; SchedFri=False; SchedSat=False; SchedSun=True; Id=14; CreatedAtUtc=11/30/2026 02:00:19; }
+  export xlsx: 11321 bytes
+  import template columns: Nom / اللقب,Prénom / الاسم,Nom (arabe) / اللقب بالعربية,Prénom (arabe) / الاسم بالعربية,Sexe / الجنس,Date de naissance / تاريخ الميلاد,Lieu de naissance / مكان الميلاد,N° pièce d'identité / رقم بطاقة التعريف,N° sécurité sociale / رقم الضمان الاجتماعي,Adresse / العنوان,Date de recrutement / تاريخ التوظيف,Date de sortie / تاريخ المغادرة,Catégorie / الفئة,Département / القسم,Poste / المنصب,Type de contrat / نوع العقد,Situation familiale / الحالة العائلية,Personnes à charge / عدد المكفولين,Salaire de base / الأجر القاعدي,Mode de paiement / طريقة الدفع,RIB / الحساب البنكي (RIB),Actif (Oui/Non) / نشط (نعم/لا)
+  elements assigned (sum over staff): 0
+
+==================== PARAMETRES (legal + catalog)
+  SNMG 24000, CNAS employee 0.09, employer 0.26
+  legal deductions enabled: True
+  overtime majoration setting: 0.5
+  legal snapshot: LegalSnapshot { CnasEmployeeRate=0.09; CnasEmployerRate=0.26; Snmg=24000; Rounding=RoundingPolicy; }
+  catalog elements: 14
+    [IEP] Indemnité d'Expérience Professionnelle | Gain | BaseRate/SalaireDeBase | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_RENDEMENT] Prime de Rendement | Gain | Percentage/SalaireDeBase | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_RESP] Prime de Responsabilité | Gain | FixedAmount/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_RISQUE] Prime de Risque / Nuisance | Gain | FixedAmount/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_NUIT] Prime de Nuit | Gain | QuantityUnitPrice/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [HEURES_SUP] Heures Supplémentaires | Gain | QuantityUnitPrice/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_PANIER] Prime de Panier | Gain | QuantityUnitPrice/ | CNAS False IRG False | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [PRIME_TRANSPORT] Prime de Transport | Gain | FixedAmount/ | CNAS False IRG False | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [CONGE_PAYE] Indemnité de Congé Payé | Gain | FixedAmount/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [RAPPEL] Rappel | Gain | FixedAmount/ | CNAS True IRG True | ceiling  | OneOff | auto False | sys True | default amt  rate 
+    [PRIME_EXCEP] Prime Exceptionnelle | Gain | FixedAmount/ | CNAS True IRG True | ceiling  | OneOff | auto False | sys True | default amt  rate 
+    [RET_ABSENCE] Retenue Absence | Deduction | QuantityUnitPrice/ | CNAS True IRG True | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [ACOMPTE] Acompte | Deduction | FixedAmount/ | CNAS False IRG False | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    [AVANCE] Avance | Deduction | FixedAmount/ | CNAS False IRG False | ceiling  | Monthly | auto False | sys True | default amt  rate 
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=ANNUAL; LabelAr=العطلة السنوية; LabelFr=Congé annuel; BaseType=Annual; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=True; LegalDurationDays=null; OncePerCareer=False; IsActive=True; SortOrder=1; UpdatedAtUtc=null; IsDeleted=False; Id=1; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=SICK; LabelAr=عطلة مرضية; LabelFr=Congé de maladie; BaseType=Sick; PaymentCategory=SocialSecurity; DecrementsAnnualBalance=False; LegalDurationDays=null; OncePerCareer=False; IsActive=True; SortOrder=2; UpdatedAtUtc=null; IsDeleted=False; Id=2; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=MATERNITY; LabelAr=عطلة الأمومة; LabelFr=Congé de maternité; BaseType=Maternity; PaymentCategory=SocialSecurity; DecrementsAnnualBalance=False; LegalDurationDays=150; OncePerCareer=False; IsActive=True; SortOrder=3; UpdatedAtUtc=null; IsDeleted=False; Id=3; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=UNPAID; LabelAr=عطلة بدون أجر; LabelFr=Congé sans solde; BaseType=Unpaid; PaymentCategory=Unpaid; DecrementsAnnualBalance=False; LegalDurationDays=null; OncePerCareer=False; IsActive=True; SortOrder=4; UpdatedAtUtc=null; IsDeleted=False; Id=4; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=RECOVERY; LabelAr=عطلة الاسترجاع; LabelFr=Congé de récupération; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=null; OncePerCareer=False; IsActive=True; SortOrder=5; UpdatedAtUtc=null; IsDeleted=False; Id=12; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_MARRIAGE; LabelAr=زواج العامل; LabelFr=Mariage du travailleur; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=10; UpdatedAtUtc=null; IsDeleted=False; Id=5; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_BIRTH; LabelAr=ازدياد مولود; LabelFr=Naissance d'un enfant; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=11; UpdatedAtUtc=null; IsDeleted=False; Id=6; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_CHILD_MARRIAGE; LabelAr=زواج أحد الأبناء; LabelFr=Mariage d'un descendant; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=12; UpdatedAtUtc=null; IsDeleted=False; Id=7; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_DEATH_RELATIVE; LabelAr=وفاة أصل أو فرع أو قريب من الدرجة الأولى; LabelFr=Décès ascendant/descendant/collatéral 1er degré; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=13; UpdatedAtUtc=null; IsDeleted=False; Id=8; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_DEATH_SPOUSE; LabelAr=وفاة الزوج; LabelFr=Décès du conjoint; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=14; UpdatedAtUtc=null; IsDeleted=False; Id=9; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=FAMILY_CIRCUMCISION; LabelAr=ختان أحد الأبناء; LabelFr=Circoncision d'un enfant; BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=3; OncePerCareer=False; IsActive=True; SortOrder=15; UpdatedAtUtc=null; IsDeleted=False; Id=10; CreatedAtUtc=01/01/2026 00:00:00; }
+    leave type: LeaveTypeDefinition { CompanyId=null; Code=PILGRIMAGE; LabelAr=الحج; LabelFr=Pèlerinage (Hadj); BaseType=Special; PaymentCategory=EmployerPaid; DecrementsAnnualBalance=False; LegalDurationDays=null; OncePerCareer=True; IsActive=True; SortOrder=20; UpdatedAtUtc=null; IsDeleted=False; Id=11; CreatedAtUtc=01/01/2026 00:00:00; }
+  exposure report: PayrollExposureReport { ExemptElements=[2 items]; CeilingElements=[0 items]; HasExposure=True; }
+
+==================== PAIE (batch)
+  plan: BatchPayrollPlan { CompanyId=1; Year=2026; Month=10; AlreadyArchived=False; Employees=[20 items]; TotalActive=20; Ready=20; Blocked=0; Warnings=0; }
+  review rows: 20; sample PayrollReviewRow { EmployeeId=14; Employee=AMRANI Salima; DaysDue=31; Worked=29.0; Absent=2; Leave=0; Half=0; Deduction=3870.97; Basis=MonthDays; Divisor=31; NoAttendance=False; Noteworthy=True; }
+  run: BatchPayrollResult { CompanyId=1; Year=2026; Month=10; RunId=1; Results=[20 items]; Succeeded=20; Skipped=0; Failed=0; IsComplete=True; }
+  run #1 2026-10 status Generated: payslips 20, brut 1,124,903.22, cotisable 1,124,903.22, CNAS sal 101,241.28, CNAS pat 292,474.84, IRG 123,733.95, net 869,927.99
+  min net 31,797.63, min cotisable 36,483.87
+  lines used: Salaire de base×20 | Remboursement prêt×2
+  PDF fiche-fr.pdf: 428,242 bytes, 1 page(s)
+    keywords found: CNAS, Adhérent, employeur, signature, Cachet, Matricule, Période
+    contains Arabic: False
+    first 400 chars: SARL Atlas Industrie Zone industrielle, Lot 24, Boufarik, Blida N° Adhérent CNAS : 091-024-5789 Période Octobre 2026 BULLETIN DE PAIE Fonction : Matricule : Comptable 0014 Nom et prénom : Catégorie : AMRANI Salima Exécution N° Sécurité Soc. : Date d'entrée : 019861000013 15/03/2017 Situation fam. : N° Compte : Marié(e) 00200456112010001323 Libellé Base Taux Gain Retenue Salaire de base 56 129,03 5…
+  PDF fiche-ar.pdf: 476,991 bytes, 1 page(s)
+    keywords found: CNAS, Adhérent, employeur, signature, Cachet, Matricule, Période
+    contains Arabic: True
+    first 400 chars: ﺔﻋﺎﻨﺼﻠﻟ ﺲﻠﻃأ م.م.ذ.ش ةﺪﻴﻠﺒﻟا ،ﻚﻳرﺎﻓﻮﺑ ،   ﻢﻗر ،ﺔﻴﻋﺎﻨﺼﻟا ﺔﻘﻄﻨﻤﻟا N° Adhérent CNAS : 091-024-5789 Période Octobre 2026 BULLETIN DE PAIE Matricule : Fonction : 0014 Comptable Nom et prénom : Catégorie : ﺔﻤﻴﻠﺳ ﱐاﺮﻤﻋ Exécution N° Sécurité Soc. : Date d'entrée : 019861000013 15/03/2017 Situation fam. : N° Compte : Marié(e) 00200456112010001323 Libellé Base Taux Gain Retenue 56 129,03 56 129,03 يﺪﻋﺎﻘﻟا ﺮ…
+  batch export: BatchResult { Exported=20; Failed=[0 items]; }, file 577739 bytes
+  loan repayments recorded by payroll: 2
+
+==================== PAIE — exemption ceiling, SNMG, overtime, cash
+  baseline lowest-paid REBAI base 38000: brut 38000 cotisable 38000 imposable 34580.00 IRG 1914.27 net 32665.73
+  + panier 22 x 1500 (=33000, far above any usual daily cap): brut 71000 cotisable 38000 imposable 34580.00 IRG 1914.27 net 65665.73  (messages )
+  + transport 40000: brut 78000 cotisable 38000 imposable 34580.00 IRG 1914.27
+  set panier ExemptionCeiling=5000 in catalog: ok; read back 5000
+  + panier 33000 WITH ceiling 5000: cotisable 38000 imposable 34580.00 IRG 1914.27 -> ceiling enforced: False
+  + heures sup qty 10 no unit price: brut 38000 (delta 0) ok True messages 
+  + heures sup qty 10 rate 150: brut delta 0
+  + prime de nuit qty 10 no unit price: brut delta 0
+  SNMG test base 12000 full month: inspect PayslipSanityReport { Warnings=[1 items]; HasWarnings=True; CodeList=BelowSnmgFullTime; SummaryFr= • Base cotisable (12000 DA) inférieure au SNMG (24000 DA) pour un mois complet — un temps plein ne peut être payé sous le SNMG.; SummaryAr= • الوعاء الخاضع للاشتراك (12000 دج) أقلّ من الأجر الأدنى SNMG (24000 دج) لشهر كامل — لا يجوز دفع أجر دون SNMG لعامل بدوام كامل.; }
+  Generate below SNMG without acknowledging: refused: Paie suspecte, émission bloquée :
+ • Base cotisable (12000 DA) inférieure au SNMG (24000 DA) pour un mois complet — un temps plein ne peut être payé sous le SNMG.
+  Generate below SNMG acknowledging warnings: refused: Une paie existe déjà pour cet employé sur cette période.
+  preview ok True brut 12000 cotisable 12000 messages 
+  overtime hours recorded in attendance (all staff, demo month): 0
+  BuildRequest elements for lowest-paid: 
+  overtime-like elements in catalog: Heures Supplémentaires(QuantityUnitPrice, rate )
+  cash-paid employees: 0; mixed mode supported by entity: 1
+
+==================== PAIE — correction / rappel
+  correct: new payslip #21
+  old status Superseded net 65560.56; new status Active net 68663.29 supersedes 20
+  history rows: 1
+  any 'rappel' line created in a later month: False
+  DAC after correction: CnasDacReport { CompanyId=1; Year=2026; Months=[1 items]; CnasEmployerNumber=091-024-5789; EmployerNumberMissing=False; EmployerNumberMalformed=False; Effectif=20; Assiette=1129741.93; RateSalariale=0.09; RatePatronale=0.26; CotisationSalariale=101676.7737; CotisationPatronale=293732.9018; CotisationTotale=395409.6755; FrozenCnasEmployee=101676.76; FrozenCnasEmployer=293732.90; OfficialBranches=[6 items]; OfficialRateSalariale=0.09; OfficialRatePatronale=0.255; OfficialCotisationSalariale=101676.7737; OfficialCotisationPatronale=288084.19215; EcartPatronaleDa=5648.70965; EcartPatronalePoints=0.500; HasRateGap=True; }
+
+==================== ACOMPTES ET PRETS
+  loans 3: LoanSummary { LoanId=1; EmployeeId=14; EmployeeName=AMRANI Salima; Status=Active; Principal=120000; MonthlyInstallment=10000; Repaid=40000; Outstanding=80000; RemainingInstallments=8; IsLate=False; MissedInstallments=0; MissedAmount=0; } | LoanSummary { LoanId=3; EmployeeId=18; EmployeeName=BOUZID Walid; Status=Active; Principal=200000; MonthlyInstallment=20000; Repaid=180000; Outstanding=20000; RemainingInstallments=1; IsLate=False; MissedInstallments=0; MissedAmount=0; } | LoanSummary { LoanId=2; EmployeeId=6; EmployeeName=KADDOUR Amine; Status=Active; Principal=30000; MonthlyInstallment=15000; Repaid=0; Outstanding=30000; RemainingInstallments=2; IsLate=False; MissedInstallments=0; MissedAmount=0; }
+  portfolio: LoanPortfolio { ActiveCount=3; TotalOutstanding=130000; }
+  ledger: LoanLedgerReport { CompanyId=1; CompanyName=SARL Atlas Industrie; EmployeeName=null; FromYear=2025; FromMonth=1; ToYear=2026; ToMonth=12; Lines=[3 items]; TotalLent=350000; TotalRecoveredInPeriod=220000; TotalRecovered=220000; TotalRemaining=130000; LateCount=0; }
+  PDF prets-registre.pdf: 77,949 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: SARL Atlas Industrie État des prêts et avances —                       Toute l'entreprise ·              · janvier 2025   décembre 2026 Employé Type Prêté Recouvré (pér.) Recouvré (total) Restant État AMRANI Salima Prêt 120 000,00 40 000,00 40 000,00 80 000,00 En cours BOUZID Walid Prêt 200 000,00 180 000,00 180 000,00 20 000,00 En cours KADDOUR Amine Avance 30 000,00 0,00 0,00 30 000,00 En cours …
+  report 'loans' rows 3
+
+==================== CONTRATS
+  contracts 20: Cdi/Active=16, Cdd/Active=4
+  sample: ContractSummary { ContractId=14; EmployeeId=14; EmployeeName=AMRANI Salima; Type=Cdi; Status=Active; Reference=CT-AMR-2017; Position=Comptable; BaseSalary=60000; StartDate=03/15/2017 01:00:00; EndDate=null; DaysUntilExpiry=null; IsOverdue=False; IsExpiringSoon=False; }
+  expiring within 30 days: 1, within 90: 3
+  with trial period days > 0: 1; values 0,90
+  PDF contrat.pdf: 187,478 bytes, 1 page(s)
+    keywords found: employeur, NSS
+    contains Arabic: False
+    first 400 chars: SARL Atlas Industrie Zone industrielle, Lot 24, Boufarik, Blida CONTRAT DE TRAVAIL À DURÉE DÉTERMINÉE Entre les soussignés : SARL Atlas Industrie, ci-après « l'employeur », et M./Mme HADDAD Bilal (NSS : 019921000007), ci-après « le salarié ». Il a été convenu ce qui suit : Article 1 — Nature du contrat Le présent contrat est conclu à titre de CDD, pour une durée déterminée. Article 2 — Fonctions L…
+  terminate CDI: ok; employee active True->False, exit ->2026/11/30 12:00:00 AM
+  assets still held by that employee: 0
+  leave settlement (reliquat) for that employee: FinalSettlement { EmployeeId=14; EmployeeName=AMRANI Salima; ExitDate=11/30/2026 00:00:00; Acquired=27.5; Taken=0; RemainingDays=27.5; MonthlySalary=60000; DailyRate=2000; Amount=55000.0; ShowSalary=True; }
+  renew CDD: new contract #21; employee base salary now 41000 (was 39000)
+
+==================== RECRUTEMENT
+  seeded postings: 0, candidates 0
+  save posting: #1
+  save candidate: #1
+   move next: Screening
+   move next: Interview
+   move next: Offer
+  hire: HireResult { EmployeeId=21; ContractId=22; PostingFilled=True; }
+  employees 20->21, contracts 21->22
+  counts: RecruitmentCounts { OpenPostings=0; Candidates=1; }
+  report 'recruitment' cols Poste|Statut|Postes|Candidats|Recrutés rows 1
+
+==================== DOCUMENTS ET ATTESTATIONS
+  seeded certificates 2: SalaryCertificate=1, WorkCertificate=1
+  WorkCertificate: ref ATT-2026-0003, monthly salary shown 60000, seniority 9y8m (employee base 60000)
+  PDF cert-WorkCertificate.pdf: 219,244 bytes, 1 page(s)
+    keywords found: NIF, RC, CNAS, Fait à
+    contains Arabic: True
+    first 400 chars: SARL Atlas Industrie ﺔﻋﺎﻨﺼﻠﻟ ﺲﻠﻃأ م.م.ذ.ش Zone industrielle, Lot 24, Boufarik, Blida ةﺪﻴﻠﺒﻟا ،ﻚﻳرﺎﻓﻮﺑ ،   ﻢﻗر ،ﺔﻴﻋﺎﻨﺼﻟا ﺔﻘﻄﻨﻤﻟا RC : 09/00-1245789 B 16 NIF : 000916025478931 CNAS : 091-024-5789 ATTESTATION DE TRAVAIL ﻞﻤﻋ ةدﺎﻬﺷ Réf. : ATT-2026-0003 Nous soussignés attestons ce qui suit : ّ : ﻲﻠﻳ ﺎﻤﺑ هﺎﻧدأ نﻮﻌﻗﻮﻤﻟا ﻦﺤﻧ ﺪﻬﺸﻧ Nom & prénom : ﺔﻤﻴﻠﺳ ﱐاﺮﻤﻋ ﺐﻘﻠﻟاو ﻢﺳﻻا N° sécurité sociale : 019861000013 ﻲﻋ…
+  WorkExperience: ref CERT-2026-0004, monthly salary shown 60000, seniority 9y8m (employee base 60000)
+  PDF cert-WorkExperience.pdf: 221,028 bytes, 2 page(s)
+    keywords found: NIF, RC, CNAS, Fait à
+    contains Arabic: True
+    first 400 chars: SARL Atlas Industrie ﺔﻋﺎﻨﺼﻠﻟ ﺲﻠﻃأ م.م.ذ.ش Zone industrielle, Lot 24, Boufarik, Blida ةﺪﻴﻠﺒﻟا ،ﻚﻳرﺎﻓﻮﺑ ،   ﻢﻗر ،ﺔﻴﻋﺎﻨﺼﻟا ﺔﻘﻄﻨﻤﻟا RC : 09/00-1245789 B 16 NIF : 000916025478931 CNAS : 091-024-5789 CERTIFICAT DE TRAVAIL ﻞﻤﻋ ﺔﻳﺎﻬﻧ ةدﺎﻬﺷ Réf. : CERT-2026-0004 Nous soussignés attestons ce qui suit : ّ : ﻲﻠﻳ ﺎﻤﺑ هﺎﻧدأ نﻮﻌﻗﻮﻤﻟا ﻦﺤﻧ ﺪﻬﺸﻧ Nom & prénom : ﺔﻤﻴﻠﺳ ﱐاﺮﻤﻋ ﺐﻘﻠﻟاو ﻢﺳﻻا N° sécurité sociale : 019861000…
+  SalaryCertificate: ref SAL-2026-0005, monthly salary shown 60000, seniority 9y8m (employee base 60000)
+  PDF cert-SalaryCertificate.pdf: 220,978 bytes, 2 page(s)
+    keywords found: NIF, RC, CNAS, Fait à
+    contains Arabic: True
+    first 400 chars: SARL Atlas Industrie ﺔﻋﺎﻨﺼﻠﻟ ﺲﻠﻃأ م.م.ذ.ش Zone industrielle, Lot 24, Boufarik, Blida ةﺪﻴﻠﺒﻟا ،ﻚﻳرﺎﻓﻮﺑ ،   ﻢﻗر ،ﺔﻴﻋﺎﻨﺼﻟا ﺔﻘﻄﻨﻤﻟا RC : 09/00-1245789 B 16 NIF : 000916025478931 CNAS : 091-024-5789 ATTESTATION DE SALAIRE ﺮﺟأ ةدﺎﻬﺷ Réf. : SAL-2026-0005 Nous soussignés attestons ce qui suit : ّ : ﻲﻠﻳ ﺎﻤﺑ هﺎﻧدأ نﻮﻌﻗﻮﻤﻟا ﻦﺤﻧ ﺪﻬﺸﻧ Nom & prénom : ﺔﻤﻴﻠﺳ ﱐاﺮﻤﻋ ﺐﻘﻠﻟاو ﻢﺳﻻا N° sécurité sociale : 019861000013 ﻲﻋ…
+  ATS 12-month grid from payroll: 12 months, non-empty 12
+  first contribution row: MonthlyContribution { MonthLabel=null; DaysWorked=null; AbsenceReason=null; ContributionBase=null; IsActive=False; EmployeeShare=null; }
+  ATS pdf: C:/Users/PC/AppData/Local/Temp/claude/1c0ce47d44173886/41f83509-89aa-418a-93d7-98a06fa73bb7/scratchpad/audit-out-trial\ats.pdf 997020 bytes
+  PDF ats-copy.pdf: 997,020 bytes, 2 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: 09 102 457 89 SARL Atlas Industrie Zone industrielle, Lot 24, Boufarik, Blida AMRANI Salima 01 9861 0000 13 1 4 0 3 8 6 1 4 0 3 8 6 Comptable 1 5 0 3 1 7  Octobre 2026 29 56129.03 DA 5051.61 DA 30/11/2026  
+  DRT pdf: 1652825 bytes
+
+==================== DECLARATIONS CNAS
+  readiness: CnasReadinessReport { CompanyId=1; Year=2026; CnasEmployerNumber=091-024-5789; EmployerNumberMissing=False; EmployerNumberMalformed=False; Employees=[21 items]; EmployeesWithIssues=[1 items]; ReadyCount=20; IsReady=False; }
+  DAC: CnasDacReport { CompanyId=1; Year=2026; Months=[1 items]; CnasEmployerNumber=091-024-5789; EmployerNumberMissing=False; EmployerNumberMalformed=False; Effectif=20; Assiette=1129741.93; RateSalariale=0.09; RatePatronale=0.26; CotisationSalariale=101676.7737; CotisationPatronale=293732.9018; CotisationTotale=395409.6755; FrozenCnasEmployee=101676.76; FrozenCnasEmployer=293732.90; OfficialBranches=[6 items]; OfficialRateSalariale=0.09; OfficialRatePatronale=0.255; OfficialCotisationSalariale=101676.7737; OfficialCotisationPatronale=288084.19215; EcartPatronaleDa=5648.70965; EcartPatronalePoints=0.500; HasRateGap=True; }
+  movements: 1
+  PDF cnas-dac.pdf: 188,763 bytes, 1 page(s)
+    keywords found: CNAS, employeur, période
+    contains Arabic: False
+    first 400 chars: Déclaration d'assiette de cotisation (DAC) SARL Atlas Industrie · 10/2026 N° employeur CNAS : 091-024-5789 Effectif déclaré : 20 Assiette cotisable 1 129 741,93 DA Cotisation salariale (9 %) 101 676,77 DA Cotisation patronale (26 %) 293 732,90 DA Total des cotisations 395 409,68 DA À recopier sur le portail CNAS (saisie manuelle). Le portail calcule les cotisations à partir de l'assiette et de l'e…
+  DAS export validation: valid True, blockers 0
+  DAS: CnasDasReport { CompanyId=1; Year=2026; EmployerNumber=091-024-5789; Employees=[20 items]; QuarterTotals=[4 items]; AnnualTotal=1129741.93; WorkerCount=20; HasEstimatedDurations=False; }
+  DAS build: DasEncodingException Champ « N° employeur » : « 091-024-5789 » dépasse 10 caractères — l'export est refusé, jamais tronqué.
+  set employer number digits-only: ok
+  DAS files (digits-only number): header 223 bytes, detail 3938 bytes, lines 20; verify True 
+  IRG / G50 declaration type in assemblies: NONE
+  report available: headcount — Effectif (roster) (Effectif)
+  report available: turnover — Mouvements du personnel (turnover) (Effectif)
+  report available: attendance — Synthèse de présence (Présence)
+  report available: leave_liability — Passif de congés (Congés)
+  report available: loans — Encours des prêts (Prêts)
+  report available: training — Conformité formation (Formation)
+  report available: assets — Inventaire du matériel (Matériel)
+  report available: recruitment — Entonnoir de recrutement (Recrutement)
+
+==================== EVALUATION
+  templates 5, periods 4
+   period PeriodSummary { PeriodId=4; Name=Campagne 2026 — en cours; Cadence=Monthly; StartDate=11/01/2026 01:00:00; EndDate=11/30/2026 01:00:00; Status=Open; Total=6; Done=6; } board 20
+   period PeriodSummary { PeriodId=3; Name=Évaluation 2025; Cadence=Yearly; StartDate=01/01/2025 01:00:00; EndDate=12/31/2025 01:00:00; Status=Closed; Total=20; Done=20; } board 20
+   period PeriodSummary { PeriodId=2; Name=Évaluation 2024; Cadence=Yearly; StartDate=01/01/2024 01:00:00; EndDate=12/31/2024 01:00:00; Status=Closed; Total=20; Done=20; } board 20
+   period PeriodSummary { PeriodId=1; Name=Évaluation 2023; Cadence=Yearly; StartDate=01/01/2023 01:00:00; EndDate=12/31/2023 01:00:00; Status=Closed; Total=20; Done=20; } board 20
+  general report: GeneralReport { CompanyId=1; CompanyName=SARL Atlas Industrie; HasData=True; CompanyAverage=72.9; EmployeeCount=20; EvaluatedCount=19; Departments=[4 items]; TopPerformers=[5 items]; NeedSupport=[1 items]; Trend=[4 items]; BestEmployee=BestEmployeeInfo; }
+  best employee: BestEmployeeInfo { EmployeeId=6; EmployeeName=KADDOUR Amine; Department=Production; Score=80.6; PeriodName=Campagne 2026 — en cours; }
+  overview: OverviewData { HasData=True; CompanyAverage=72.9; CompanyBand=Good; EmployeeCount=20; EvaluatedCount=19; PendingCount=14; NotEvaluatedCount=1; BestEmployee=BestEmployeeInfo; Improved=[5 items]; Declined=[1 items]; NeedSupport=[1 items]; Alerts=[2 items]; RecentActivity=[15 items]; ActivePeriodId=4; ActivePeriodName=Campagne 2026 — en cours; HasActivePeriod=True; }
+  reminders: 14
+  behaviours logged: 17
+  employee report: EmployeeReport { EmployeeId=14; EmployeeName=AMRANI Salima; Department=Administration; Poste=Comptable; HasData=True; LatestScore=80.6; LatestBand=VeryGood; Trend=[3 items]; Strengths=[3 items]; Weaknesses=[3 items]; PositiveBehaviors=1; NegativeBehaviors=0; RecentBehaviors=[1 items]; RecommendationKey=Perf_Reco_Promotion; IsDeclining=False; }
+
+==================== FORMATION
+  sessions 3, upcoming 1
+   TrainingSummary { SessionId=3; CompanyId=1; Title=Bureautique avancée sur Excel; Category=Bureautique; Provider=Centre de formation Blida; Status=Planned; StartDate=12/21/2026 01:00:00; EndDate=null; Cost=60000; ParticipantCount=2; CompletedCount=0; }
+   TrainingSummary { SessionId=1; CompanyId=1; Title=Sécurité et prévention des risques; Category=Sécurité; Provider=INPRP; Status=Completed; StartDate=08/30/2026 01:00:00; EndDate=09/02/2026 01:00:00; Cost=120000; ParticipantCount=5; CompletedCount=5; }
+   TrainingSummary { SessionId=2; CompanyId=1; Title=Développement .NET avancé; Category=Informatique; Provider=INFP Boufarik; Status=Completed; StartDate=06/30/2026 01:00:00; EndDate=07/05/2026 01:00:00; Cost=180000; ParticipantCount=3; CompletedCount=3; }
+  report 'training' cols Formation|Domaine|Statut|Participants|Réussis|Coût rows 3
+  employee history sample: 0
+
+==================== MATERIEL
+  assets 6, assigned 5: Assigned=5, UnderRepair=1
+  total purchase value: 6482000
+  sample AssetSummary { AssetId=1; CompanyId=1; Name=Ordinateur portable Dell Latitude 5540; Category=Laptop; Status=Assigned; SerialNumber=DL5540-2023-014; PurchaseValue=165000; IsShared=False; HolderId=18; HolderName=BOUZID Walid; AssignedDate=01/30/2026 01:00:00; }
+  report 'assets' cols Matériel|Catégorie|N° série|Valeur|Détenteur|Statut rows 6
+
+==================== ARCHIVE
+  runs 1; payslips per employee sample 1
+  archive document: null
+
+==================== TABLEAU DE BORD ET RAPPORTS
+  overview: DashboardOverview { AsOf=11/30/2026 00:00:00; PeriodStart=10/01/2026 00:00:00; PeriodEnd=10/31/2026 00:00:00; ShowSalaryFigures=True; MasseSalariale=1125000; SalaireMoyen=56250; MasseTrend=[6 items]; ActiveContracts=19; ContractsExpiringSoon=0; PendingLeave=2; ActiveLoans=3; LoanOutstanding=130000; PresentToday=0; OnLeaveToday=0; OnMissionToday=0; AttendanceRecordedToday=False; OpenPostings=0; Candidates=1; AssetsAssigned=5; TrainingUpcoming=1; Workforce=WorkforceAnalytics; Approvals=[2 items]; Deadlines=[0 items]; }
+  workforce: WorkforceAnalytics { AsOf=11/30/2026 00:00:00; PeriodStart=10/01/2026 00:00:00; PeriodEnd=10/31/2026 00:00:00; Headcount=20; HeadcountIds=[20 items]; AverageAge=36.1; AgeKnownCount=19; AgeTotalCount=20; Entries=1; EntryIds=[1 items]; Exits=0; ExitIds=[0 items]; HeadcountStart=20; HeadcountEnd=20; RetirementSoonCount=0; RetirementPassedCount=0; RetirementUnknownCount=1; RetirementCandidates=[0 items]; AverageHeadcount=20; TurnoverRate=0; ByContract=WorkforceDistribution; ByCategory=WorkforceDistribution; ByMaritalStatus=WorkforceDistribution; ByGender=WorkforceDistribution; ByAgeBand=WorkforceDistribution; BySeniority=WorkforceDistribution; ByDepartment=WorkforceDistribution; ByPoste=WorkforceDistribution; }
+  report headcount: 'Effectif — roster' cols [N°|Employé|Département|Poste|Contrat|Embauche|Salaire de base] rows 20
+  PDF rapport-headcount.pdf: 189,453 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Effectif — roster SARL Atlas Industrie · 20 employé(s) actif(s) N° Employé Département Poste Contrat Embauche Salaire de base 0011 BELKACEM Sabrina Commercial Commerciale CDI 15/03/2021 52 000,00 0001 BENALI Karim Production Chef de production CDI 15/03/2016 95 000,00 0005 BOUDIAF Rachid Production Opérateur de production CDI 15/03/2019 42 000,00 0018 BOUZID Walid Informatique Développeur CDI 15/0…
+  report turnover: 'Mouvements du personnel — 2026' cols [Mois|Entrées|Sorties|Solde] rows 13
+  PDF rapport-turnover.pdf: 186,539 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Mouvements du personnel — 2026 SARL Atlas Industrie · 2 entrée(s), 1 sortie(s) Mois Entrées Sorties Solde Janvier 0 0 0 Février 0 0 0 Mars 0 0 0 Avril 0 0 0 Mai 0 0 0 Juin 0 0 0 Juillet 0 0 0 Août 0 0 0 Septembre 0 0 0 Octobre 1 0 1 Novembre 1 1 0 Décembre 0 0 0 TOTAL 2 1 1 OptiPaie PRO — 1 / 1  
+  report attendance: 'Synthèse de présence' cols [Employé|Présents|Absents|Retards|Congés|Heures|H. supp.] rows 21
+  PDF rapport-attendance.pdf: 188,398 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Synthèse de présence SARL Atlas Industrie · Octobre 2026 Employé Présents Absents Retards Congés Heures H. supp. AMRANI Salima 19 2 5 0 152 0 BELKACEM Sabrina 20 1 4 0 160 0 BENALI Karim 19 2 4 0 152 0 BOUDIAF Rachid 18 1 0 2 144 0 BOUZID Walid 20 1 4 0 160 0 CHERIF Mourad 19 2 4 0 152 0 Candidat Test 0 0 0 0 0 0 FERHAT Yasmine 18 3 0 0 144 0 GHERBI Karima 19 2 4 0 152 0 HADDAD Bilal 19 2 4 0 152 …
+  report leave_liability: 'Passif de congés — 2026' cols [Employé|Droit|Pris|En attente|Restant] rows 21
+  PDF rapport-leave_liability.pdf: 187,814 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Passif de congés — 2026 SARL Atlas Industrie · 576 jour(s) restants au total Employé Droit Pris En attente Restant AMRANI Salima 27,5 0 0 27,5 BELKACEM Sabrina 30 0 0 30 BENALI Karim 30 0 0 30 BOUDIAF Rachid 30 0 0 30 BOUZID Walid 30 0 6 30 CHERIF Mourad 30 0 0 30 Candidat Test 5 0 0 5 FERHAT Yasmine 30 0 0 30 GHERBI Karima 30 0 0 30 HADDAD Bilal 30 0 0 30 HAMADI Soﬁane 30 0 0 30 KADDOUR Amine 30 …
+  report loans: 'Encours des prêts' cols [Employé|Montant|Remboursé|Reste dû|Statut] rows 3
+  PDF rapport-loans.pdf: 186,107 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Encours des prêts SARL Atlas Industrie · encours actif 130 000,00 DA Employé Montant Remboursé Reste dû Statut AMRANI Salima 120 000,00 40 000,00 80 000,00 En cours BOUZID Walid 200 000,00 180 000,00 20 000,00 En cours KADDOUR Amine 30 000,00 0,00 30 000,00 En cours OptiPaie PRO — 1 / 1  
+  report training: 'Conformité formation' cols [Formation|Domaine|Statut|Participants|Réussis|Coût] rows 3
+  PDF rapport-training.pdf: 186,411 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Conformité formation SARL Atlas Industrie · budget total 360 000,00 DA Formation Domaine Statut Participants Réussis Coût Bureautique avancée sur Excel Bureautique Planiﬁée 2 0 60 000,00 Sécurité et prévention des risques Sécurité Terminée 5 5 120 000,00 Développement .NET avancé Informatique Terminée 3 3 180 000,00 OptiPaie PRO — 1 / 1  
+  report assets: 'Inventaire du matériel' cols [Matériel|Catégorie|N° série|Valeur|Détenteur|Statut] rows 6
+  PDF rapport-assets.pdf: 187,352 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Inventaire du matériel SARL Atlas Industrie · valeur totale 6 482 000,00 DA Matériel Catégorie N° série Valeur Détenteur Statut Ordinateur portable Dell Latitude 5540 Ordinateur DL5540-2023-014 165 000,00 BOUZID Walid Attribué Ordinateur portable HP ProBook 450 Ordinateur HP450-2022-031 145 000,00 MEDJANI Imene Attribué Téléphone Samsung Galaxy A54 Téléphone SG-A54-77120 42 000,00 TOUATI Lila Attr…
+  report recruitment: 'Entonnoir de recrutement' cols [Poste|Statut|Postes|Candidats|Recrutés] rows 1
+  PDF rapport-recruitment.pdf: 185,661 bytes, 1 page(s)
+    keywords found: 
+    contains Arabic: False
+    first 400 chars: Entonnoir de recrutement SARL Atlas Industrie · 1 candidat(s), 1 recruté(s) Poste Statut Postes Candidats Recrutés Comptable Pourvue 1 1 1 OptiPaie PRO — 1 / 1  
+  audit journal entries (company): 2
+   AuditEntry { EntityType=Contract; EntityId=14; CompanyId=1; Action=StatusChanged; Summary=Contrat résilié; OldValue=En vigueur; NewValue=Résilié; Actor=Utilisateur; Id=70; CreatedAtUtc=11/30/2026 02:00:27; }
+   AuditEntry { EntityType=Payslip; EntityId=21; CompanyId=1; Action=Updated; Summary=Correction du bulletin 10/2026 : audit: augmentation oubliée; OldValue=65560.56; NewValue=68663.29; Actor=Utilisateur; Id=69; CreatedAtUtc=11/30/2026 02:00:27; }
+  audit recent (all): 70 by type/company: Contract/StatusChanged/c1=1, Payslip/Updated/c1=1, Asset/Assigned/c=5, Loan/Updated/c=12, Loan/Created/c=3, Leave/Rejected/c=1, Leave/Created/c=5, Leave/Approved/c=2, Contract/StatusChanged/c=20, Employee/Created/c=20
+
+==================== EMPLOYES — dossier PDF
+  dossier: contracts 1, payslips 1, leave 0, loans 1, assets 0, training 0
+  PDF dossier-employe.pdf: 279,192 bytes, 2 page(s)
+    keywords found: Matricule, Période
+    contains Arabic: False
+    first 400 chars: Sorti DOSSIER EMPLOYÉ SARL Atlas Industrie Matricule 0014 AMRANI Salima Embauche 15/03/2017 Comptable · Administration Contrat CDI Présence — novembre 2026 Congés (solde) Dernière évaluation Présents 0 · Absents 0 · Retards 0 · Droit 27,5 · Pris 0 · Restant 27,5 · En 80,6 / 100 (Très bien) Congés 0 attente 0 Contrats Type Poste Salaire Période Statut CDI Comptable 60 000,00 15/03/2017 → 30/11/2026…
+
+==================== STC PROBE (leaver paid in his last month)
+  terminated ZEROUAL effective 2026-11-15: ok; active False exit 2026-11-15
+  batch plan for 2026-11: BatchPayrollPlan { CompanyId=1; Year=2026; Month=11; AlreadyArchived=False; Employees=[21 items]; TotalActive=21; Ready=20; Blocked=1; Warnings=20; }
+  leaver included in batch plan: True
+  single payroll request for leaver: worked 30 / workable 30, elements 0
+  preview: ok True brut 90000 net 67430.00 messages 
+  leave indemnity (reliquat) at exit: 27.5 days = 82500.0 DA; on the payslip automatically: False
+  outstanding loan balance at exit: 0
+  PDF reliquat-conge.pdf: 323,787 bytes, 1 page(s)
+    keywords found: Signature, cachet
+    contains Arabic: True
+    first 400 chars: SARL Atlas Industrie Reliquat de congé (solde de tout compte) ﻞﻄﻌﻟا ﺪﻴﺻر ﺔﻴﻔﺼﺗ Employé / الموظف : ZEROUAL Nadia Date de sortie / تاريخ المغادرة : 15/11/2026 Droit acquis (prorata) / المكتسب : 27.5 jours Déjà pris / المستهلك : 0 jours Jours dus / الأيام المستحقة : 27.5 jours Salaire mensuel / الأجر الشهري : 90000 Taux journalier / الأجر اليومي : 3000 Montant du reliquat / مبلغ التصفية : 82500 Signa…
+
+==================== UTILISATEURS ET ROLES
+  users initially: 0, login enabled False
+   create Admin: ok
+   create Manager: ok
+   create Manager: Ce nom d'utilisateur existe déjà.
+   create Payroll: ok
+   create Accountant: ok
+   create ReadOnly: ok
+  CanOpen matrix (role: allowed screens)
+   Admin: dashboard companies employees payroll cnas attestations loans contracts recruitment certificates performance training assets archive reports settings leave attendance | seeSalary True exportPayroll True
+   Manager: dashboard employees payroll attestations loans contracts recruitment certificates performance training assets archive reports leave attendance | seeSalary True exportPayroll False
+   Manager: dashboard employees payroll attestations loans contracts recruitment certificates performance training assets archive reports leave attendance | seeSalary True exportPayroll False
+   Payroll: dashboard employees payroll cnas attestations loans contracts certificates archive reports leave attendance | seeSalary True exportPayroll True
+   Accountant: dashboard employees payroll cnas attestations loans contracts certificates training assets archive reports leave attendance | seeSalary True exportPayroll True
+   ReadOnly: dashboard employees attestations loans contracts recruitment certificates performance training assets archive reports leave attendance | seeSalary False exportPayroll False
+  per-company restriction field on User: False
+  permissions enum: ManageCompanies,ManageSettings,ManageUsers,EditEmployees,ManageLeave,ManageContracts,ManagePerformance,ManageTraining,ManageAssets,ManageCertificates,ManageRecruitment,RunPayroll,ManageCnas,ManageLoans,ManagePayrollElements,ManageAttendance,ViewSalary,RestoreDatabase
+
+==================== PARAMETRES (screen)
+  SettingsViewModel public props: CanRemoveDemo DemoCompanyText ConfirmDemoRemoval ShowDemoMessage LegalDeductionsOn CanEditLegalDeductions ConfirmTurnOff Languages Language CnasRateText VersionText AccessStateText CustomerText LicenseTypeText ProductText LicenseKeyText ExpirationText ActivatedText DeviceIdText ModulesText LastUpdateCheckText IsSyncingLicense ShowLicenseReport LastLicenseSync
+
+DONE

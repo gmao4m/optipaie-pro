@@ -1,0 +1,189 @@
+﻿Live database refused from test host: True
+Temp DB folder: (temp, deleted after run)
+LicenseGate.IsEnabled(attendance) on a fresh unlicensed temp DB = False ; (leave) = False
+Batch used: BatchPayrollService with modules ON (licensed customer)
+
+Demo seed: company #1
+
+==== CATALOGUES ====
+Leave types offered (company view):
+  ANNUAL | Congé annuel | paiement=EmployerPaid | decompte solde=True | duree legale=- | une fois=False
+  SICK | Congé de maladie | paiement=SocialSecurity | decompte solde=False | duree legale=- | une fois=False
+  MATERNITY | Congé de maternité | paiement=SocialSecurity | decompte solde=False | duree legale=150 | une fois=False
+  UNPAID | Congé sans solde | paiement=Unpaid | decompte solde=False | duree legale=- | une fois=False
+  RECOVERY | Congé de récupération | paiement=EmployerPaid | decompte solde=False | duree legale=- | une fois=False
+  FAMILY_MARRIAGE | Mariage du travailleur | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  FAMILY_BIRTH | Naissance d'un enfant | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  FAMILY_CHILD_MARRIAGE | Mariage d'un descendant | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  FAMILY_DEATH_RELATIVE | Décès ascendant/descendant/collatéral 1er degré | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  FAMILY_DEATH_SPOUSE | Décès du conjoint | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  FAMILY_CIRCUMCISION | Circoncision d'un enfant | paiement=EmployerPaid | decompte solde=False | duree legale=3 | une fois=False
+  PILGRIMAGE | Pèlerinage (Hadj) | paiement=EmployerPaid | decompte solde=False | duree legale=- | une fois=True
+Leave settings defaults: DaysPerMonth=2.5, AnnualCap=30, ExcludeRestDays=True, WeekendDays=Friday+Saturday, ExcludeHolidays=False, CalendarDayCount=False, ReferenceJulyToJune=False, AccrualExcludesUnpaid=False, StrictCnasTreatment=False, FirstMonthRuleArt44=False, MaternityDays=150
+Attendance settings defaults: debut 08:00, heures/jour 8, tolerance 10 min
+Work calendar defaults: Fri=False Sat=False, HalfDayHours=4, RestDayRate=1, ProrationBasis=MonthDays
+Settings.GetOvertimeMajoration() = 0.5
+Holidays stored for 2026 before any action: 0
+EnsureCivilForYear(2026) added 5: 01/01, 12/01, 01/05, 05/07, 01/11
+Payroll element catalogue (all):
+  Indemnité d'Expérience Professionnelle | Gain | BaseRate | defaut=- | qte=- | PU=- | auto=False | code=IEP
+  Prime de Rendement | Gain | Percentage | defaut=- | qte=- | PU=- | auto=False | code=PRIME_RENDEMENT
+  Prime de Responsabilité | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=PRIME_RESP
+  Prime de Risque / Nuisance | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=PRIME_RISQUE
+  Prime de Nuit | Gain | QuantityUnitPrice | defaut=- | qte=- | PU=- | auto=False | code=PRIME_NUIT
+  Heures Supplémentaires | Gain | QuantityUnitPrice | defaut=- | qte=- | PU=- | auto=False | code=HEURES_SUP
+  Prime de Panier | Gain | QuantityUnitPrice | defaut=- | qte=- | PU=- | auto=False | code=PRIME_PANIER
+  Prime de Transport | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=PRIME_TRANSPORT
+  Indemnité de Congé Payé | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=CONGE_PAYE
+  Rappel | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=RAPPEL
+  Prime Exceptionnelle | Gain | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=PRIME_EXCEP
+  Retenue Absence | Deduction | QuantityUnitPrice | defaut=- | qte=- | PU=- | auto=False | code=RET_ABSENCE
+  Acompte | Deduction | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=ACOMPTE
+  Avance | Deduction | FixedAmount | defaut=- | qte=- | PU=- | auto=False | code=AVANCE
+Employee fields containing zone/wilaya/sud:  (empty = none)
+Company fields containing zone/wilaya/sud:  (empty = none)
+LeaveSettings fields containing sud/south/zone/report/carry:  (empty = none)
+AttendanceRecord fields: EmployeeId,WorkDate,Status,CheckIn,CheckOut,WorkedHours,LateMinutes,OvertimeHours,Notes,UpdatedAtUtc,IsDeleted,RowVersion,Id,CreatedAtUtc
+ILeaveService methods: Save, Submit, ReturnToDraft, Approve, Reject, Cancel, Delete, Get, GetByEmployee, GetByCompanyYear, GetBalance, GetCompanyBalances, CountDays, GetSettings, SaveSettings, GetTypes, Preview, GetAccrualDetail, ComputeFinalSettlement
+
+==== CASE 1 - hired 15 March 2026, balance on 31 Dec 2026 ====
+Employee hired 15/03/2026, base 50 000 DA. No manual input of any kind.
+  GetBalance  2026: acquis 25, pris 0, en attente 0, restant 25, disponible 25, autres congés 0, dont sans solde 0
+  Accrual detail 2026 (month:accrued): 1:0 2:0 3:2.5 4:2.5 5:2.5 6:2.5 7:2.5 8:2.5 9:2.5 10:2.5 11:2.5 12:2.5
+  GetBalance takes (employeeId, year) only - there is no 'as of date' parameter, so the same figure is shown in April as in December.
+  With option FirstMonthRuleArt44 ON: 2026: acquis 22.5, pris 0, en attente 0, restant 22.5, disponible 22.5, autres congés 0, dont sans solde 0
+  Accrual detail (art.44 ON): 1:0 2:0 3:2.5 4:2.5 5:2.5 6:2.5 7:2.5 8:2.5 9:2.5 10:2.5 11:2.5 12:2.5 (detail view ignores the art.44 rule)
+  Annual leave 01/04/2026-30/04/2026 (2 weeks after hire): approved, days counted = 22
+  After it: 2026: acquis 25, pris 22, en attente 0, restant 3, disponible 3, autres congés 0, dont sans solde 0
+  Year 2027 seen today: 2027: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 0, dont sans solde 0
+  With ReferenceJulyToJune ON: 2026: acquis 10, pris 22, en attente 0, restant -12, disponible -12, autres congés 0, dont sans solde 0 | 2027: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 0, dont sans solde 0
+
+==== CASE 2 - 2.5 days/month: setting and scope ====
+Default DaysPerMonth for A = 2.5, cap 30
+  A full year: 2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 0, dont sans solde 0
+Saved on company B: DaysPerMonth=3.33, cap=40 -> ok
+  Company B now: DaysPerMonth 3.33 -> 2026: acquis 39.96, pris 0, en attente 0, restant 39.96, disponible 39.96, autres congés 0, dont sans solde 0
+  Company A (never touched) now: DaysPerMonth 3.33 -> 2026: acquis 39.96, pris 0, en attente 0, restant 39.96, disponible 39.96, autres congés 0, dont sans solde 0
+  restored 2.5 / 30.
+
+==== CASE 3 - southern wilayas ====
+No setting, employee field or company field for a southern wilaya / zone (see CATALOGUES reflection lines).
+Only workaround available: raise DaysPerMonth/AnnualCap - which is GLOBAL (CASE 2 shows it changes every company and every employee).
+Other workaround: add a configurable leave type 'Conge Sud' that does not decrement the balance - nothing computes its 10 days.
+
+==== CASE 4 - reliquat (carry-over) ====
+Employee hired 01/01/2024. Takes 10 working days in 2025, leaving 20 unused.
+  approved, days counted = 10
+  2025: acquis 30, pris 10, en attente 0, restant 20, disponible 20, autres congés 0, dont sans solde 0
+  2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 0, dont sans solde 0   <- the 20 unused 2025 days are NOT carried
+  Request 01/07/2026-20/08/2026 (uses 2025 reliquat + 2026 right): SAVE REFUSED [Leave_InsufficientBalance] Solde de congé annuel insuffisant pour 2026 : demandé 37 j, disponible 30 j.
+  Solde de tout compte at exit 30/06/2026: acquis 15, pris 0, jours dus 15, salaire 45,000.00, taux jour (salaire/30) 1,500.00, MONTANT 22,500.00   (ignores the 20 days of 2025)
+
+==== CASE 5 - conge de recuperation ====
+Two rest days worked recorded in September 2026 (status 'Travail repos/ferie'). pointage 2026-09: enregistres 2, presents 0, absents 0, conges 0, feries 0, repos travailles 2, heures 0, h.sup 0
+  Balance after that: 2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 0, dont sans solde 0   <- no recovery credit appears anywhere
+  Recovery leave 2 days: approved, days counted = 2
+  Employee who NEVER worked a rest day asks 20 days of recovery: approved, days counted = 20
+  His annual balance after: 2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 20, dont sans solde 0
+
+==== CASES 6/7/8 - sick 3 days, unpaid 3 days, approved leave -> payslip ====
+All: base 50 000 DA, hired 2024, October 2026 (31 days). Nobody touched attendance except through leave approval.
+A baseline (no leave):           jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+B sick Sun 11 -> Tue 13 Oct (3 days): approved, days counted = 3
+   pointage 2026-10: enregistres 3, presents 0, absents 0, conges 3, feries 0, repos travailles 0, heures 0, h.sup 0
+   payslip: jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+   balance: 2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 3, dont sans solde 0
+C sick Thu 15 -> Sat 17 Oct (3 calendar days on the CNAS certificate): approved, days counted = 1
+   pointage 2026-10: enregistres 1, presents 0, absents 0, conges 1, feries 0, repos travailles 0, heures 0, h.sup 0
+D unpaid Sun 18 -> Tue 20 Oct (3 days): approved, days counted = 3
+   pointage 2026-10: enregistres 3, presents 0, absents 3, conges 0, feries 0, repos travailles 0, heures 0, h.sup 0
+   payslip: jours travailles/dus 28/31, heures 0 ; brut 45,161.29, CNAS 9% 4,064.52, IRG 3,394.30, NET 37,702.47
+      lignes: Salaire de base +45,161.29
+   balance: 2026: acquis 30, pris 0, en attente 0, restant 30, disponible 30, autres congés 3, dont sans solde 3
+   pre-run review row: dus 31, travailles 28, absents 3, retenue 4,838.71, base MonthDays
+   D with proration basis FixedThirtieths: jours travailles/dus 27/30, heures 0 ; brut 45,000.00, CNAS 9% 4,050.00, IRG 3,356.50, NET 37,593.50
+      lignes: Salaire de base +45,000.00
+   D with proration basis WorkingDays: jours travailles/dus 18/21, heures 0 ; brut 42,857.14, CNAS 9% 3,857.14, IRG 2,870.00, NET 36,130.00
+      lignes: Salaire de base +42,857.14
+E annual leave Sun 4 -> Thu 15 Oct (2 weeks): approved, days counted = 10
+   pointage 2026-10: enregistres 10, presents 0, absents 0, conges 10, feries 0, repos travailles 0, heures 0, h.sup 0
+   payslip: jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+   balance: 2026: acquis 30, pris 10, en attente 0, restant 20, disponible 20, autres congés 0, dont sans solde 0
+F sick 11 -> 13 Oct with company option StrictCnasTreatment ON: approved, days counted = 3
+   pointage 2026-10: enregistres 3, presents 0, absents 3, conges 0, feries 0, repos travailles 0, heures 0, h.sup 0
+   payslip: jours travailles/dus 28/31, heures 0 ; brut 45,161.29, CNAS 9% 4,064.52, IRG 3,394.30, NET 37,702.47
+      lignes: Salaire de base +45,161.29
+   B (approved BEFORE the option) recomputed now: jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+Batch run October 2026: A-BASELINE Test Succeeded net 40,915.00 [Aucune présence saisie — mois complet supposé] ; B-MALADIE Test Succeeded net 40,915.00 ; C-MALADIE-WE Test Succeeded net 40,915.00 ; D-SANSSOLDE Test Succeeded net 37,702.47 ; E-ANNUEL Test Succeeded net 40,915.00 ; F-MALADIE-STRICT Test Succeeded net 37,702.47
+   archived A-BASELINE Test: WorkedDays 31, brut 50,000.00, net 40,915.00, lines: Salaire de base 50,000.00
+   archived B-MALADIE Test: WorkedDays 31, brut 50,000.00, net 40,915.00, lines: Salaire de base 50,000.00
+   archived C-MALADIE-WE Test: WorkedDays 31, brut 50,000.00, net 40,915.00, lines: Salaire de base 50,000.00
+   archived D-SANSSOLDE Test: WorkedDays 28, brut 45,161.29, net 37,702.47, lines: Salaire de base 45,161.29
+   archived E-ANNUEL Test: WorkedDays 31, brut 50,000.00, net 40,915.00, lines: Salaire de base 50,000.00
+   archived F-MALADIE-STRICT Test: WorkedDays 28, brut 45,161.29, net 37,702.47, lines: Salaire de base 45,161.29
+   AttendanceNote style info: B summary pointage 2026-10: enregistres 3, presents 0, absents 0, conges 3, feries 0, repos travailles 0, heures 0, h.sup 0
+G payslip saved first: net 40,915.00
+   then unpaid 3 days approved for 18-20 Oct: approved, days counted = 3
+   saved payslip net now: 40,915.00 ; a fresh preview would give 37,702.47 ; notifications: n/a
+
+==== HIRE MONTH - hired 15 March, March payslip, no attendance ====
+Hired 15/03/2026, March 2026 payslip: jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+Full-month employee, March 2026:       jours travailles/dus 31/31, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+WorkCalendar.GetWorkableDays(hired 15/03, March) = 13 (only used when basis = WorkingDays)
+Same with basis WorkingDays: jours travailles/dus 13/13, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+
+==== ATTENDANCE - 30 employees, daily screen, no-attendance behaviour ====
+Demo company + 10 added = 30 employees (active 30).
+Daily screen November 2026: days with a list 21, rest/holiday banner days 9, rows shown in total 630
+  On 02/11 the screen shows 30 rows, all status Present; SummaryLine: Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+  Records stored for 02/11 after opening the screen: 0  <- 'Present' is displayed, not saved
+  After clicking 'Present' on AJOUT01 Test: stored records that day = 0
+Pre-run review November with nothing clicked: rows 30, NoAttendance 30, NeedsReview=False
+Exceptions entered on the daily screen for the month: 2 absences, 2 late, 1 half day -> clicks 7
+Pre-run review after that: rows 30, flagged 'no attendance' 26, with deduction 2 (total 3,666.67), NeedsReview=True
+Batch plan: Warning 'Aucune présence saisie — mois complet supposé' x26, Ok x4
+   deduction AJOUT03 Test: absents 2, demi 0, retenue 2,900.00
+   deduction AJOUT08 Test: absents 0, demi 1, retenue 766.67
+Matrix alternative (one click per cell, no row/column fill found in the VM): 30 x 21 working days = 630 clicks for a fully recorded month.
+Company with attendance never touched: NoAttendance 2/2, NeedsReview=False; plan: Warning 'Aucune présence saisie — mois complet supposé', Warning 'Aucune présence saisie — mois complet supposé'
+  payslip UN: jours travailles/dus 30/30, heures 0 ; brut 50,000.00, CNAS 9% 4,500.00, IRG 4,585.00, NET 40,915.00
+      lignes: Salaire de base +50,000.00
+
+==== OVERTIME / SPECIAL DAYS - night guard ====
+Aid el-Adha 27 and 28 May 2026 had to be ADDED by hand (religious holidays are not pre-filled): added
+Holidays known for May 2026: 01/05, 27/05, 28/05
+Guard (base 40 000) works Fri 15 May (weekly rest) + 27 and 28 May (Aid). Reference guard: same salary, nothing recorded.
+  reference payslip: jours travailles/dus 31/31, heures 0 ; brut 40,000.00, CNAS 9% 3,600.00, IRG 2,272.00, NET 34,128.00
+      lignes: Salaire de base +40,000.00
+  Daily screen ven. 15/05: rows 0, banner=True 'Jour de repos — rien à saisir.'
+  Daily screen mer. 27/05: rows 0, banner=True 'Jour férié'
+  Daily screen ven. 01/05: rows 0, banner=True 'Jour férié'
+  Matrix status 'Travail repos/ferie' on the 3 days: ok ; pointage 2026-05: enregistres 3, presents 0, absents 0, conges 0, feries 0, repos travailles 3, heures 0, h.sup 0
+  guard payslip: jours travailles/dus 31/31, heures 0 ; brut 40,000.00, CNAS 9% 3,600.00, IRG 2,272.00, NET 34,128.00
+      lignes: Salaire de base +40,000.00
+  Work calendar RestDayRate set to 2 (saved), stored value now 2
+  guard payslip after RestDayRate=2: jours travailles/dus 31/31, heures 0 ; brut 40,000.00, CNAS 9% 3,600.00, IRG 2,272.00, NET 34,128.00
+      lignes: Salaire de base +40,000.00
+  Clock 08:00-20:00 on Mon 04/05: saved -> record: Present in 08:00 out 20:00 worked 12 h, overtime 4 h
+  Clock 07:00-19:00 on Tue 05/05: saved -> record: Present in 07:00 out 19:00 worked 12 h, overtime 4 h
+  Night shift 20:00 -> 06:00 on Wed 06/05: REFUSED: L'heure de sortie doit suivre l'heure d'arrivée.
+  Evening 18:00 -> 23:59 on Thu 07/05: saved -> Late in 18:00 out 23:59 worked 5.98 h, overtime 0 h
+  pointage 2026-05: enregistres 6, presents 3, absents 0, conges 0, feries 0, repos travailles 3, heures 29.98, h.sup 8
+  guard payslip with those overtime hours on file: jours travailles/dus 31/31, heures 29.98 ; brut 40,000.00, CNAS 9% 3,600.00, IRG 2,272.00, NET 34,128.00
+      lignes: Salaire de base +40,000.00
+  Created element 'Heures supplementaires 50%' (quantity x unit price): ok
+  Assigned to guard with quantity 8 h x 346.16 DA (=2,769.28): ok
+  BuildRequest element lines: id15 amount=0.00 qty=null
+  guard payslip with the assigned overtime element: jours travailles/dus 31/31, heures 29.98 ; brut 40,000.00, CNAS 9% 3,600.00, IRG 2,272.00, NET 34,128.00
+      lignes: Salaire de base +40,000.00 | Heures supplementaires 50% +0.00
+  same element sent with quantity/price (no worksheet amount): brut 42,769.28, net 36,068.44 ; lines Salaire de base 40,000.00 | Heures supplementaires 50% 2,769.28
+  Payroll screen worksheet for the guard: Salaire de base base='40000,00' taux='' montant=40,000.00 | Heures supplementaires 50% base='0,00' taux='' montant=0.00 ; brut 40 000,00 DA, net 34 128,00 DA
+  manual worksheet line '3 jours x 8 h x taux horaire x 2' typed by the user: brut 51,077.14, net 41,630.60
+

@@ -48,6 +48,9 @@ namespace OptiPaie.Desktop.Documents
         public decimal NetSalaire { get; set; }
         public decimal WorkedDays { get; set; }
 
+        /// <summary>The month's days the pay was prorated against; null = not known (payslips before 1.46).</summary>
+        public decimal? WorkableDays { get; set; }
+
         /// <summary>When set, a bilingual "bulletin rectificatif" badge is printed under the header to
         /// signal this is a corrected version replacing an earlier one. Null on an ordinary bulletin.
         /// The text is a single resource string resolved by the caller (one-value edit).</summary>

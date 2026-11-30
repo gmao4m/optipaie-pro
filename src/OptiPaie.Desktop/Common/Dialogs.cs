@@ -99,6 +99,19 @@ namespace OptiPaie.Desktop.Common
             return window.ShowDialog() == true;
         }
 
+        /// <summary>« Primes fixes » — the primes that come back every month (one or many employees).</summary>
+        public static void ShowStandingPrimes(StandingPrimesViewModel vm)
+        {
+            var window = new OptiPaie.Desktop.Views.StandingPrimesWindow
+            {
+                DataContext = vm,
+                Owner = Application.Current.MainWindow
+            };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+        }
+
         public static void ShowPayrollItemsManager(PayrollItemsViewModel vm)
         {
             var window = new PayrollItemsWindow

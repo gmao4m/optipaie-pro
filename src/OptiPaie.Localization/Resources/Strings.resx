@@ -1054,7 +1054,7 @@
   <data name="Att_St_Present" xml:space="preserve"><value>Présent</value></data>
   <data name="Att_Today_Title" xml:space="preserve"><value>Présence du jour</value></data>
   <data name="Att_Today_Subtitle" xml:space="preserve"><value>Tout le monde est présent par défaut — ne touchez que les exceptions. L'enregistrement est automatique.</value></data>
-  <data name="Att_Today_RestDay" xml:space="preserve"><value>Jour de repos — rien à saisir.</value></data>
+  <data name="Att_Today_RestDay" xml:space="preserve"><value>Jour de repos.</value></data>
   <data name="Att_Today_Holiday" xml:space="preserve"><value>Jour férié</value></data>
   <data name="Att_Today_Present" xml:space="preserve"><value>Présents</value></data>
   <data name="Att_Today_Absent" xml:space="preserve"><value>Absents</value></data>
@@ -2096,4 +2096,41 @@ Sauvegarde faite avant la suppression :
 {1}</value></data>
   <data name="Demo_NotFound" xml:space="preserve"><value>Aucune donnée de démonstration n'a été reconnue. Rien n'a été supprimé.</value></data>
   <data name="PayItem_CotisableIsTaxable" xml:space="preserve"><value>Un élément cotisable est toujours imposable à 100 % (0 % seulement s'il est exonéré d'IRG par la loi). Les parts 50 / 30 / 10 % ne s'appliquent qu'aux éléments non cotisables.</value></data>
+  <data name="Payroll_Primes" xml:space="preserve"><value>Primes fixes</value></data>
+  <data name="Payroll_Primes_Tip" xml:space="preserve"><value>Les primes que chaque employé reçoit tous les mois — versées automatiquement par « Traiter tout le mois ».</value></data>
+  <data name="Prime_Title" xml:space="preserve"><value>Primes fixes du mois</value></data>
+  <data name="Prime_Subtitle" xml:space="preserve"><value>Choisissez une prime, puis donnez-la à un ou plusieurs employés. Elle sera versée chaque mois automatiquement — rien à retaper.</value></data>
+  <data name="Prime_ListHeader" xml:space="preserve"><value>Primes</value></data>
+  <data name="Prime_Prorate" xml:space="preserve"><value>Suit les jours travaillés (embauche, départ, absence non payée)</value></data>
+  <data name="Prime_PercentNote" xml:space="preserve"><value>Un pourcentage du salaire de base suit toujours les jours travaillés.</value></data>
+  <data name="Prime_CheckAll" xml:space="preserve"><value>Tout cocher</value></data>
+  <data name="Prime_BulkLabel" xml:space="preserve"><value>Valeur (5000 ou 15%)</value></data>
+  <data name="Prime_From" xml:space="preserve"><value>À partir de</value></data>
+  <data name="Prime_To" xml:space="preserve"><value>Jusqu'à</value></data>
+  <data name="Prime_Apply" xml:space="preserve"><value>Appliquer aux cochés</value></data>
+  <data name="Prime_Remove" xml:space="preserve"><value>Retirer des cochés</value></data>
+  <data name="Prime_Col_Department" xml:space="preserve"><value>Service</value></data>
+  <data name="Prime_Col_Base" xml:space="preserve"><value>Salaire de base</value></data>
+  <data name="Prime_Col_Value" xml:space="preserve"><value>Valeur</value></data>
+  <data name="Prime_Col_Period" xml:space="preserve"><value>Période</value></data>
+  <data name="Prime_RowHint" xml:space="preserve"><value>Tapez 5000 ou 15% puis Entrée. Vide = retirer la prime.</value></data>
+  <data name="Prime_ProrateOn" xml:space="preserve"><value>Cette prime suit désormais les jours travaillés. · هذه المنحة تتبع الآن أيام العمل.</value></data>
+  <data name="Prime_ProrateOff" xml:space="preserve"><value>Cette prime est désormais versée en entier, même pour un mois partiel. · تُصرف هذه المنحة كاملة حتى في شهر جزئي.</value></data>
+  <data name="Prime_ValueInvalid" xml:space="preserve"><value>Tapez un montant (ex. 5000) ou un pourcentage du salaire de base (ex. 15%). · اكتب مبلغًا (مثلًا 5000) أو نسبة (مثلًا 15%).</value></data>
+  <data name="Prime_Removed" xml:space="preserve"><value>retirée</value></data>
+  <data name="Prime_NoneChecked" xml:space="preserve"><value>Cochez au moins un employé. · حدّد موظفًا واحدًا على الأقل.</value></data>
+  <data name="Prime_Applied" xml:space="preserve"><value>« {0} » donnée à {1} employé(s). Elle sera versée chaque mois.</value></data>
+  <data name="Prime_RemovedMany" xml:space="preserve"><value>« {0} » retirée de {1} employé(s). Les paies déjà enregistrées ne changent pas.</value></data>
+  <data name="Att_Hours_Tip" xml:space="preserve"><value>Heures supplémentaires de ce jour</value></data>
+  <data name="Att_Hours_TipSpecial" xml:space="preserve"><value>Heures travaillées ce jour de repos / férié</value></data>
+  <data name="Att_Hours_LabelOvertime" xml:space="preserve"><value>Heures supplémentaires</value></data>
+  <data name="Att_Hours_LabelSpecial" xml:space="preserve"><value>Heures travaillées ce jour</value></data>
+  <data name="Att_Hours_Night" xml:space="preserve"><value>dont heures de nuit</value></data>
+  <data name="Att_Hours_Invalid" xml:space="preserve"><value>Nombre d'heures invalide (de 0 à 24). · عدد الساعات غير صالح (من 0 إلى 24).</value></data>
+  <data name="Att_Hours_SavedOvertime" xml:space="preserve"><value>supplémentaires enregistrées</value></data>
+  <data name="Att_Hours_SavedSpecial" xml:space="preserve"><value>enregistrées (jour de repos / férié)</value></data>
+  <data name="Att_Hours_Removed" xml:space="preserve"><value>heures retirées</value></data>
+  <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>Quelqu'un a travaillé aujourd'hui ? Cliquez sur ses heures, tapez le nombre, Entrée. Elles seront payées avec la paie du mois.</value></data>
+  <data name="Att_Hours_PaidAt" xml:space="preserve"><value>Payées</value></data>
+  <data name="Att_Hours_NightShort" xml:space="preserve"><value>nuit</value></data>
 </root>

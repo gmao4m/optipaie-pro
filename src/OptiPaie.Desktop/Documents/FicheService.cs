@@ -40,7 +40,7 @@ namespace OptiPaie.Desktop.Documents
             }
         }
 
-        public FichePaieModel FromResult(Company company, Employee employee, int year, int month, PayrollResult result, bool isArabic, decimal workedDays, decimal cnasEmployeeRate)
+        public FichePaieModel FromResult(Company company, Employee employee, int year, int month, PayrollResult result, bool isArabic, decimal workedDays, decimal cnasEmployeeRate, decimal workableDays = 0m)
         {
             PayrollTotals t = result.Totals;
             var model = new FichePaieModel
@@ -61,7 +61,8 @@ namespace OptiPaie.Desktop.Documents
                 Lissage = LissageFromTrace(result),
                 LegalDeductionsApplied = result.LegalDeductionsApplied,
                 NetSalaire = t.NetSalaire,
-                WorkedDays = workedDays
+                WorkedDays = workedDays,
+                WorkableDays = workableDays > 0m ? workableDays : (decimal?)null
             };
 
             int i = 1;
@@ -102,6 +103,8 @@ namespace OptiPaie.Desktop.Documents
                 Irg = payslip.Irg,
                 NetSalaire = payslip.NetSalaire,
                 WorkedDays = payslip.WorkedDays,
+                // Null on payslips saved before 1.46: they print exactly as before (no days row).
+                WorkableDays = payslip.WorkableDays,
                 // A reprint ALWAYS uses the flag frozen on THIS payslip, never the current setting.
                 LegalDeductionsApplied = payslip.LegalDeductionsApplied,
                 // A corrected version (it supersedes an earlier payslip) prints the rectificatif badge.

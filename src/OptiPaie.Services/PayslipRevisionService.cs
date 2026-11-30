@@ -145,6 +145,8 @@ namespace OptiPaie.Services
                         snapshot.CnasEmployeeRate, snapshot.CnasEmployerRate,
                         amended.WorkedDays, amended.WorkedHours,
                         PayslipStatus.Active, original.Id);
+                    // A correction keeps the month's divisor of the payslip it replaces (null before 1.46).
+                    corrected.WorkableDays = original.WorkableDays;
                     long newId = uow.Payslips.Insert(corrected);
 
                     foreach (PayrollLineResult line in result.Lines)

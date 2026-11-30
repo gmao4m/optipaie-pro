@@ -31,6 +31,37 @@ namespace OptiPaie.Core.Entities
         /// <summary>How a partial month is prorated. Default <see cref="ProrationBasis.MonthDays"/> = today.</summary>
         public ProrationBasis ProrationBasis { get; set; } = ProrationBasis.MonthDays;
 
+        // ---- Overtime and special-day rates (ONE place). Null = the shipped default. ----------------
+
+        /// <summary>Shipped default: overtime on a normal day, +50 % (Loi 90-11 art. 32 minimum).</summary>
+        public const decimal DefaultOvertimePercent = 50m;
+        /// <summary>Shipped default: overtime worked at night, +75 %.</summary>
+        public const decimal DefaultNightOvertimePercent = 75m;
+        /// <summary>Shipped default: hours worked on the weekly rest day, +100 %.</summary>
+        public const decimal DefaultRestDayPercent = 100m;
+        /// <summary>Shipped default: hours worked on a public holiday, +100 %.</summary>
+        public const decimal DefaultHolidayPercent = 100m;
+        /// <summary>Shipped default: legal monthly hours (40 h x 52 / 12) - the hourly rate's divisor.</summary>
+        public const decimal DefaultMonthlyHours = 173.33m;
+
+        public decimal? OvertimePercent { get; set; }
+        public decimal? NightOvertimePercent { get; set; }
+        public decimal? RestDayPercent { get; set; }
+        public decimal? HolidayPercent { get; set; }
+        public decimal? MonthlyHours { get; set; }
+
+        public decimal EffectiveOvertimePercent => Valid(OvertimePercent) ?? DefaultOvertimePercent;
+        public decimal EffectiveNightOvertimePercent => Valid(NightOvertimePercent) ?? DefaultNightOvertimePercent;
+
+        /// <summary>The rest-day rate. An older explicit "taux jour de repos/ferie" above 1 (e.g. 2 = x2) is honoured.</summary>
+        public decimal EffectiveRestDayPercent => Valid(RestDayPercent) ?? (RestDayRate > 1m ? (RestDayRate - 1m) * 100m : DefaultRestDayPercent);
+        public decimal EffectiveHolidayPercent => Valid(HolidayPercent) ?? (RestDayRate > 1m ? (RestDayRate - 1m) * 100m : DefaultHolidayPercent);
+        public decimal EffectiveMonthlyHours => MonthlyHours.HasValue && MonthlyHours.Value > 0m && MonthlyHours.Value <= 400m ? MonthlyHours.Value : DefaultMonthlyHours;
+
+        /// <summary>A stored rate is used only when it is a sane percentage (0-400); anything else = the default.</summary>
+        private static decimal? Valid(decimal? percent) =>
+            percent.HasValue && percent.Value >= 0m && percent.Value <= 400m ? percent : (decimal?)null;
+
         public DateTime? CreatedAtUtc { get; set; }
         public DateTime? UpdatedAtUtc { get; set; }
 

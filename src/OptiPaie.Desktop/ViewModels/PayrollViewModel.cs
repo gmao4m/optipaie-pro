@@ -42,6 +42,8 @@ namespace OptiPaie.Desktop.ViewModels
 
         private PayrollResult _lastResult;
         private PayrollGenerationRequest _lastRequest;
+        private string _standingNotes;
+        private bool _userEdited;   // true once the user touched the worksheet (never thrown away by a refresh)
 
         public PayrollViewModel(AppServices services)
         {
@@ -62,6 +64,23 @@ namespace OptiPaie.Desktop.ViewModels
             ResetCommand = new RelayCommand(LoadWorksheet);
             ManageItemsCommand = new RelayCommand(ManageItems);
             BatchCommand = new RelayCommand(OpenBatch);
+            PrimesCommand = new RelayCommand(OpenPrimes);
+        }
+
+        /// <summary>
+        /// Opens « Primes fixes »: the primes each employee receives every month. On close the worksheet
+        /// reloads, so a prime just given appears at once.
+        /// </summary>
+        private void OpenPrimes()
+        {
+            if (SelectedCompany == null)
+            {
+                Dialogs.Info("Sélectionnez d'abord une entreprise.");
+                return;
+            }
+
+            Dialogs.ShowStandingPrimes(new StandingPrimesViewModel(_services, SelectedCompany.Id));
+            LoadWorksheet();
         }
 
         /// <summary>
@@ -164,6 +183,7 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand ResetCommand { get; }
         public ICommand ManageItemsCommand { get; }
         public ICommand BatchCommand { get; }
+        public ICommand PrimesCommand { get; }
 
         /// <summary>The role may run/save payroll (hides Batch, Add line and Save).</summary>
         public bool CanEditPayroll => Composition.ScreenAccess.CanEdit(_services, "payroll");
@@ -181,7 +201,15 @@ namespace OptiPaie.Desktop.ViewModels
 
             // The active company comes from the single global selector in the header
             // (its setter reloads this company's employees — payroll logic is unchanged).
+            Company before = SelectedCompany;
             SelectedCompany = _services.CompanyContext.Active;
+
+            // Coming back to the same company: refresh an UNTOUCHED worksheet, so primes given or hours
+            // entered meanwhile appear at once. A worksheet the user edited is never thrown away.
+            if (ReferenceEquals(before, SelectedCompany) && SelectedEmployee != null && !_userEdited)
+            {
+                LoadWorksheet();
+            }
         }
 
         private void ReloadEmployees()
@@ -221,26 +249,58 @@ namespace OptiPaie.Desktop.ViewModels
                 Base = FmtBase(SelectedEmployee.BaseSalary)
             });
 
-            foreach (EmployeeElement assignment in _services.Employees.GetElements(SelectedEmployee.Id))
+            // Standing primes + paid hours — the SAME resolution the month run uses (BatchPayrollService),
+            // each line carrying the exact entry the month run would send.
+            _standingNotes = null;
+            if (_services.StandingPay != null && SelectedCompany != null)
             {
-                if (!assignment.IsActive)
+                ProrationResult pr = ResolveDays(out _, out _, out _, out _);
+                StandingPayResolution standing = _services.StandingPay.Resolve(
+                    SelectedCompany.Id, SelectedEmployee, SelectedYear, SelectedMonth, pr,
+                    _services.LicenseGate.IsEnabled(ModuleKeys.Attendance));
+                foreach (StandingPayLine s in standing.Lines)
                 {
-                    continue;
+                    var line = new PayrollLineVM(Recompute)
+                    {
+                        ElementId = s.ElementId,
+                        IsGain = s.IsGain,
+                        IsManual = s.Kind == StandingLineKind.Hours,
+                        Rubrique = s.LabelFr,
+                        Base = FmtBase(s.DisplayBase),
+                        Taux = s.DisplayTaux
+                    };
+                    line.StandingEntry = s.Entry; // last: setting Base/Taux above would clear it
+                    Lines.Add(line);
                 }
 
-                PayrollElement el = _services.PayrollElements.Get(assignment.ElementId);
-                if (el == null || el.IsDeleted || !el.IsEnabled)
+                if (standing.Notices.Count > 0)
                 {
-                    continue;
+                    _standingNotes = string.Join(Environment.NewLine, standing.Notices.Select(n => n.Both));
                 }
-
-                Lines.Add(new PayrollLineVM(Recompute)
+            }
+            else
+            {
+                foreach (EmployeeElement assignment in _services.Employees.GetElements(SelectedEmployee.Id))
                 {
-                    ElementId = el.Id,
-                    IsGain = el.ElementType == ElementType.Gain,
-                    Rubrique = el.NameFr,
-                    Base = FmtBase(assignment.Amount ?? el.DefaultAmount ?? 0m)
-                });
+                    if (!assignment.IsActive)
+                    {
+                        continue;
+                    }
+
+                    PayrollElement el = _services.PayrollElements.Get(assignment.ElementId);
+                    if (el == null || el.IsDeleted || !el.IsEnabled)
+                    {
+                        continue;
+                    }
+
+                    Lines.Add(new PayrollLineVM(Recompute)
+                    {
+                        ElementId = el.Id,
+                        IsGain = el.ElementType == ElementType.Gain,
+                        Rubrique = el.NameFr,
+                        Base = FmtBase(assignment.Amount ?? el.DefaultAmount ?? 0m)
+                    });
+                }
             }
 
             // Loans integration — automatic, input only. When the Loans module is
@@ -265,6 +325,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             _loading = false;
             Recompute();
+            _userEdited = false;
         }
 
         private void AddElement()
@@ -329,6 +390,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             _recomputing = true;
+            _userEdited = true;
             try
             {
                 // A negative « Base » would be silently ignored by the engine (it falls back to the
@@ -402,6 +464,14 @@ namespace OptiPaie.Desktop.ViewModels
                     continue;
                 }
 
+                // An untouched automatic line (standing prime / paid hours) sends exactly what the month
+                // run sends; an edited one is this month's override (Base x Taux, like any line).
+                if (line.StandingEntry != null)
+                {
+                    elements.Add(line.StandingEntry);
+                    continue;
+                }
+
                 elements.Add(new PayrollElementEntry
                 {
                     ElementId = line.IsManual ? 0 : line.ElementId,
@@ -412,35 +482,34 @@ namespace OptiPaie.Desktop.ViewModels
                 });
             }
 
-            decimal monthDays = DateTime.DaysInMonth(SelectedYear, SelectedMonth);
-            decimal workedDays = monthDays;
-            decimal workedHours = 0m;
-
             // Attendance integration — automatic, no import/export. When the Attendance
             // module is licensed AND the period has recorded days, absences reduce the
             // worked days and the recorded hours feed hour-based elements. Without
             // records the behaviour is byte-for-byte the previous one. This only changes
             // the ENGINE INPUTS: no formula, rate or legal rule is touched.
             AttendanceNote = null;
-            decimal workableDays = monthDays;
-            if (_services.LicenseGate.IsEnabled(ModuleKeys.Attendance))
+            ProrationResult days = ResolveDays(out decimal workedDays, out decimal workableDays, out decimal workedHours,
+                out AttendanceSummary summary);
+            if (summary != null && summary.RecordedDays > 0)
             {
-                AttendanceSummary summary =
-                    _services.Attendance.GetMonthlySummary(SelectedEmployee.Id, SelectedYear, SelectedMonth);
-                if (summary != null && summary.RecordedDays > 0)
-                {
-                    workedHours = summary.WorkedHours;
-                    AttendanceNote = "Présence : " + summary.AbsentDays + " absence(s) injustifiée(s) · "
-                        + summary.HalfDays + " demi-journée(s) · "
-                        + summary.WorkedHours.ToString("0.##", Fr) + " h travaillées · "
-                        + summary.OvertimeHours.ToString("0.##", Fr) + " h supplémentaires";
-                }
+                AttendanceNote = "Présence : " + summary.AbsentDays + " absence(s) injustifiée(s) · "
+                    + summary.HalfDays + " demi-journée(s) · "
+                    + summary.WorkedHours.ToString("0.##", Fr) + " h travaillées · "
+                    + summary.OvertimeHours.ToString("0.##", Fr) + " h supplémentaires";
+            }
 
-                // The company's proration basis drives worked/workable days (default = today).
-                ProrationResult pr = _services.WorkCalendar.ResolveForPayroll(
-                    SelectedCompany.Id, SelectedEmployee.Id, SelectedYear, SelectedMonth, summary, true);
-                workedDays = pr.WorkedDays;
-                workableDays = pr.WorkableDays;
+            if (days != null && days.IsPartialMonth && days.EmployedFrom.HasValue && days.EmployedTo.HasValue)
+            {
+                string note = "Mois partiel : employé du " + days.EmployedFrom.Value.ToString("dd/MM", Fr) + " au "
+                    + days.EmployedTo.Value.ToString("dd/MM", Fr) + " → " + workedDays.ToString("0.##", Fr) + " / "
+                    + workableDays.ToString("0.##", Fr) + " jours · شهر جزئي: " + workedDays.ToString("0.##", Fr) + " / "
+                    + workableDays.ToString("0.##", Fr) + " يوم";
+                AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? note : AttendanceNote + Environment.NewLine + note;
+            }
+
+            if (!string.IsNullOrEmpty(_standingNotes))
+            {
+                AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? _standingNotes : AttendanceNote + Environment.NewLine + _standingNotes;
             }
 
             return new PayrollGenerationRequest
@@ -629,7 +698,7 @@ namespace OptiPaie.Desktop.ViewModels
             FichePaieModel model = _fiche.FromResult(
                 SelectedCompany, SelectedEmployee, SelectedYear, SelectedMonth,
                 _lastResult, _services.Localization.IsRightToLeft, _lastRequest.WorkedDays,
-                _services.ConfigurationService.GetCnasEmployeeRate());
+                _services.ConfigurationService.GetCnasEmployeeRate(), _lastRequest.WorkableDays);
 
             try
             {
@@ -672,6 +741,48 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Seeds the editable Base cell as clean 2-decimal text (the user may re-type it
         /// afterwards with a comma or a dot — <see cref="PayrollLineVM.BaseValue"/> parses both).</summary>
         private static string FmtBase(decimal v) => v.ToString("0.00", Fr);
+
+        /// <summary>
+        /// The month's worked / workable days and hours — mirrors BatchPayrollService.ResolveDays: with
+        /// attendance, the company's basis, absences and the hire / exit dates; without attendance, the
+        /// full month as before EXCEPT a hire or exit inside the month (paid its real days).
+        /// </summary>
+        private ProrationResult ResolveDays(out decimal workedDays, out decimal workableDays, out decimal workedHours,
+            out AttendanceSummary summary)
+        {
+            decimal monthDays = DateTime.DaysInMonth(SelectedYear, SelectedMonth);
+            workedDays = monthDays;
+            workableDays = monthDays;
+            workedHours = 0m;
+            summary = null;
+            ProrationResult pr = null;
+            if (SelectedEmployee == null || SelectedCompany == null) return null;
+
+            if (_services.LicenseGate.IsEnabled(ModuleKeys.Attendance))
+            {
+                summary = _services.Attendance.GetMonthlySummary(SelectedEmployee.Id, SelectedYear, SelectedMonth);
+                if (summary != null && summary.RecordedDays > 0) workedHours = summary.WorkedHours;
+
+                // The company's proration basis drives worked/workable days (default = today).
+                pr = _services.WorkCalendar.ResolveForPayroll(
+                    SelectedCompany.Id, SelectedEmployee.Id, SelectedYear, SelectedMonth, summary, true);
+                workedDays = pr.WorkedDays;
+                workableDays = pr.WorkableDays;
+            }
+            else if (_services.WorkCalendar != null)
+            {
+                ProrationResult p = _services.WorkCalendar.ResolveForPayroll(
+                    SelectedCompany.Id, SelectedEmployee.Id, SelectedYear, SelectedMonth, null, false);
+                if (p.IsPartialMonth)
+                {
+                    pr = p;
+                    workedDays = p.WorkedDays;
+                    workableDays = p.WorkableDays;
+                }
+            }
+
+            return pr ?? new ProrationResult { WorkedDays = workedDays, WorkableDays = workableDays, Divisor = workableDays };
+        }
 
         private static List<EnumOption> BuildMonths()
         {

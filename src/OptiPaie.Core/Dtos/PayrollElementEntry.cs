@@ -47,5 +47,16 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Gain/deduction nature of a free element (when <see cref="IsManual"/> is true).</summary>
         public ElementType ManualType { get; set; }
+
+        /// <summary>Arabic label of a free element. Null keeps the French label (historical behaviour).</summary>
+        public string ManualLabelAr { get; set; }
+
+        /// <summary>
+        /// How THIS month's line is computed when no <see cref="LineAmount"/> is given - e.g. a
+        /// standing prime set as "15 % of the base" on an element whose catalog method is a fixed
+        /// amount. Null keeps the element's own stored method (historical behaviour). Input only:
+        /// the engine's formulas are unchanged.
+        /// </summary>
+        public CalculationMethod? MethodOverride { get; set; }
     }
 }

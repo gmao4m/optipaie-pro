@@ -28,15 +28,20 @@ namespace OptiPaie.Data.Repositories
             const string sql =
                 "INSERT INTO CompanyWorkCalendar " +
                 "(CompanyId, WorkMon, WorkTue, WorkWed, WorkThu, WorkFri, WorkSat, WorkSun, " +
-                " HalfDayHours, RestDayRate, ProrationBasis, CreatedAtUtc, UpdatedAtUtc) " +
+                " HalfDayHours, RestDayRate, ProrationBasis, CreatedAtUtc, UpdatedAtUtc, " +
+                " OvertimePercent, NightOvertimePercent, RestDayPercent, HolidayPercent, MonthlyHours) " +
                 "VALUES " +
                 "(@CompanyId, @WorkMon, @WorkTue, @WorkWed, @WorkThu, @WorkFri, @WorkSat, @WorkSun, " +
-                " @HalfDayHours, @RestDayRate, @ProrationBasis, @CreatedAtUtc, @UpdatedAtUtc) " +
+                " @HalfDayHours, @RestDayRate, @ProrationBasis, @CreatedAtUtc, @UpdatedAtUtc, " +
+                " @OvertimePercent, @NightOvertimePercent, @RestDayPercent, @HolidayPercent, @MonthlyHours) " +
                 "ON CONFLICT(CompanyId) DO UPDATE SET " +
                 "  WorkMon = excluded.WorkMon, WorkTue = excluded.WorkTue, WorkWed = excluded.WorkWed, " +
                 "  WorkThu = excluded.WorkThu, WorkFri = excluded.WorkFri, WorkSat = excluded.WorkSat, " +
                 "  WorkSun = excluded.WorkSun, HalfDayHours = excluded.HalfDayHours, " +
                 "  RestDayRate = excluded.RestDayRate, ProrationBasis = excluded.ProrationBasis, " +
+                "  OvertimePercent = excluded.OvertimePercent, NightOvertimePercent = excluded.NightOvertimePercent, " +
+                "  RestDayPercent = excluded.RestDayPercent, HolidayPercent = excluded.HolidayPercent, " +
+                "  MonthlyHours = excluded.MonthlyHours, " +
                 "  UpdatedAtUtc = excluded.UpdatedAtUtc;";
 
             Connection.Execute(sql, new
@@ -53,7 +58,12 @@ namespace OptiPaie.Data.Repositories
                 c.RestDayRate,
                 ProrationBasis = (int)c.ProrationBasis,
                 c.CreatedAtUtc,
-                c.UpdatedAtUtc
+                c.UpdatedAtUtc,
+                c.OvertimePercent,
+                c.NightOvertimePercent,
+                c.RestDayPercent,
+                c.HolidayPercent,
+                c.MonthlyHours
             }, Transaction);
         }
     }

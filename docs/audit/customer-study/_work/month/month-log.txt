@@ -1,0 +1,463 @@
+﻿CUSTOMER MONTH STUDY — January 2026 — temp DB C:\Users\PC\AppData\Local\Temp\optipaie-month-19cf4dfcdc614486aa7343ad6bd1593c
+PC date (DateTime.Today) = 30/11/2026
+Modules before trial: usable=False attendance=False loans=False
+Modules after local trial: usable=True attendance=True loans=True
+
+==================== SETUP ====================
+Demo seeded: #1
+Company: SARL Atlas Industrie | form SARL | NIF 000916025478931 | NIS 000916025478931 | RC 09/00-1245789 B 16 | AI 16050124789 | CNAS 091-024-5789 | manager  | city  | addr Zone industrielle, Lot 24, Boufarik, Blida | bank BEA - Agence Boufarik 002 00456 1120045789 12
+  [screenshot 01-companies.png]
+  [screenshot 02-company-edit-identifiers.png]
+Holidays 2026 before prefill: 0 · 0 jour(s) férié(s) en 2026
+After prefill: 5 fête(s) civile(s) ajoutée(s).
+  01/01/2026 رأس السنة الميلادية religious=False
+  12/01/2026 رأس السنة الأمازيغية (يناير) religious=False
+  01/05/2026 عيد العمال religious=False
+  05/07/2026 عيد الاستقلال religious=False
+  01/11/2026 ذكرى ثورة أول نوفمبر religious=False
+  [screenshot 03-holidays-2026.png]
+  >> FRICTION: Holiday calendar: « pré-remplir » adds only the 5 civil holidays; Aïd el-Fitr (2 days), Aïd el-Adha (2 days), Awal Mouharram, Achoura and Mawlid must be typed by hand every year; the add form takes only an Arabic name.
+Work calendar: RestDayRate=1
+  [screenshot 04-work-calendar.png]
+Payroll catalog:
+  #1 Indemnité d'Expérience Professionnelle | Gain | method BaseRate | cnas True irg True | default amt  rate  | code IEP
+  #2 Prime de Rendement | Gain | method Percentage | cnas True irg True | default amt  rate  | code PRIME_RENDEMENT
+  #3 Prime de Responsabilité | Gain | method FixedAmount | cnas True irg True | default amt  rate  | code PRIME_RESP
+  #4 Prime de Risque / Nuisance | Gain | method FixedAmount | cnas True irg True | default amt  rate  | code PRIME_RISQUE
+  #5 Prime de Nuit | Gain | method QuantityUnitPrice | cnas True irg True | default amt  rate  | code PRIME_NUIT
+  #6 Heures Supplémentaires | Gain | method QuantityUnitPrice | cnas True irg True | default amt  rate  | code HEURES_SUP
+  #7 Prime de Panier | Gain | method QuantityUnitPrice | cnas False irg False | default amt  rate  | code PRIME_PANIER
+  #8 Prime de Transport | Gain | method FixedAmount | cnas False irg False | default amt  rate  | code PRIME_TRANSPORT
+  #9 Indemnité de Congé Payé | Gain | method FixedAmount | cnas True irg True | default amt  rate  | code CONGE_PAYE
+  #10 Rappel | Gain | method FixedAmount | cnas True irg True | default amt  rate  | code RAPPEL
+  #11 Prime Exceptionnelle | Gain | method FixedAmount | cnas True irg True | default amt  rate  | code PRIME_EXCEP
+  #12 Retenue Absence | Deduction | method QuantityUnitPrice | cnas True irg True | default amt  rate  | code RET_ABSENCE
+  #13 Acompte | Deduction | method FixedAmount | cnas False irg False | default amt  rate  | code ACOMPTE
+  #14 Avance | Deduction | method FixedAmount | cnas False irg False | default amt  rate  | code AVANCE
+  [screenshot 05-payroll-catalog.png]
+Demo staff (20):
+  #14 AMRANI Salima | Comptable | hired 15/03/2017 | 60,000.00 | Married | NSS 019861000013 | elements 0 | Cdi Active 15/03/2017-…
+  #11 BELKACEM Sabrina | Commerciale | hired 15/03/2021 | 52,000.00 | Married | NSS 019951000010 | elements 0 | Cdi Active 15/03/2021-…
+  #1 BENALI Karim | Chef de production | hired 15/03/2016 | 95,000.00 | Married | NSS 019851000000 | elements 0 | Cdi Active 15/03/2016-…
+  #5 BOUDIAF Rachid | Opérateur de production | hired 15/03/2019 | 42,000.00 | Married | NSS 019891000004 | elements 0 | Cdi Active 15/03/2019-…
+  #18 BOUZID Walid | Développeur | hired 15/03/2020 | 72,000.00 | Single | NSS 019901000017 | elements 0 | Cdi Active 15/03/2020-…
+  #9 CHERIF Mourad | Magasinier | hired 15/03/2021 | 43,000.00 | Married | NSS 019931000008 | elements 0 | Cdi Active 15/03/2021-…
+  #13 FERHAT Yasmine | Chargée de clientèle | hired 15/03/2020 | 47,000.00 | Married | NSS 019851000012 | elements 0 | Cdi Active 15/03/2020-…
+  #15 GHERBI Karima | Assistante RH | hired 15/03/2019 | 48,000.00 | Single | NSS 019871000014 | elements 0 | Cdi Active 15/03/2019-…
+  #8 HADDAD Bilal | Opérateur de production | hired 15/03/2023 | 39,000.00 | Single | NSS 019921000007 | elements 0 | Cdd Active 30/12/2024-20/12/2026
+  #2 HAMADI Sofiane | Directeur commercial | hired 15/03/2017 | 98,000.00 | Married | NSS 019861000001 | elements 0 | Cdi Active 15/03/2017-…
+  #6 KADDOUR Amine | Opérateur de production | hired 15/03/2020 | 40,000.00 | Single | NSS 019901000005 | elements 0 | Cdi Active 15/03/2020-…
+  #16 LOUNICI Djamel | Agent administratif | hired 15/03/2021 | 41,000.00 | Married | NSS 019881000015 | elements 0 | Cdi Active 15/03/2021-…
+  #20 MEDJANI Imene | Développeuse | hired 15/03/2022 | 65,000.00 | Single | NSS 019921000019 | elements 0 | Cdd Active 15/03/2022-18/02/2027
+  #4 MEZIANE Yacine | Responsable informatique | hired 15/03/2018 | 92,000.00 | Single | NSS 019881000003 | elements 0 | Cdi Active 15/03/2018-…
+  #12 OULD ALI Nassim | Commercial terrain | hired 15/03/2022 | 50,000.00 | Single | NSS 019961000011 | elements 0 | Cdd Active 15/03/2022-14/01/2027
+  #17 REBAI Hafida | Standardiste | hired 01/10/2026 | 38,000.00 | Single | NSS 019891000016 | elements 0 | Cdd Active 01/10/2026-01/10/2027
+  #7 SAADI Farid | Technicien de maintenance | hired 15/03/2018 | 48,000.00 | Married | NSS 019911000006 | elements 0 | Cdi Active 15/03/2018-…
+  #19 SLIMANI Ryad | Administrateur systèmes | hired 15/03/2019 | 68,000.00 | Married | NSS 019911000018 | elements 0 | Cdi Active 15/03/2019-…
+  #10 TOUATI Lila | Commerciale | hired 15/03/2019 | 55,000.00 | Single | NSS 019941000009 | elements 0 | Cdi Active 15/03/2019-…
+  #3 ZEROUAL Nadia | Responsable administratif | hired 15/03/2015 | 90,000.00 | Married | NSS 019871000002 | elements 0 | Cdi Active 15/03/2015-…
+  (not employed in January 2026: REBAI hired 01/10/2026)
+  [screenshot 06-employee-new-belkacemi.png]
+  + BELKACEMI Rachid (Chauffeur, hired 12/05/2010, 24,000) → #21, draft contract #21
+  + ZEROUAL Mokhtar (Gardien de nuit, hired 01/09/2019, 30,000) → #22, draft contract #22
+  + HADJ Sofiane (Agent de saisie, hired 25/07/2025, 32,000) → #23, draft contract #23
+  + SAIDI Nadia (Comptable, hired 01/02/2021, 52,000) → #24, draft contract #24
+  + BOUKHALFA Amine (Magasinier, hired 06/03/2022, 35,000) → #25, draft contract #25
+  + LARBI Imane (Assistante RH, hired 04/10/2020, 42,000) → #26, draft contract #26
+  + CHERIFI Yacine (Technicien maintenance, hired 14/01/2018, 45,000) → #27, draft contract #27
+  + OUALI Samir (Agent de sécurité, hired 11/06/2023, 31,000) → #28, draft contract #28
+  + MANSOURI Lina (Commerciale, hired 07/04/2024, 48,000) → #29, draft contract #29
+Employees now: 29
+Batch plan for January BEFORE activating drafts: 28 on run, blocked 9
+   blocked: BELKACEMI Rachid — Aucun contrat couvrant ce mois
+   blocked: BOUKHALFA Amine — Aucun contrat couvrant ce mois
+   blocked: CHERIFI Yacine — Aucun contrat couvrant ce mois
+   blocked: HADJ Sofiane — Aucun contrat couvrant ce mois
+   blocked: LARBI Imane — Aucun contrat couvrant ce mois
+   blocked: MANSOURI Lina — Aucun contrat couvrant ce mois
+   blocked: OUALI Samir — Aucun contrat couvrant ce mois
+   blocked: SAIDI Nadia — Aucun contrat couvrant ce mois
+   blocked: ZEROUAL Mokhtar — Aucun contrat couvrant ce mois
+  [screenshot 07-contracts-drafts.png]
+  >> FRICTION: Each new employee gets a « contrat provisoire » (Brouillon). Until the user opens Contrats, edits and activates each one, « Traiter tout le mois » blocks the employee (« Aucun contrat couvrant ce mois »). Nine new staff = nine edit+activate round trips.
+CDD draft for HADJ: start 25/07/2025 end 25/07/2026 (defaulted)
+  [screenshot 08-contract-edit-cdd.png]
+  CDD saved via SaveCommand: True
+Contracts after activation: active 29, expiring(30d from PC date) 1
+
+==================== MONTH ====================
+Thu 01/01: rows 0, restBanner=True 'Jour férié' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created] [guard on the list: False]
+  [screenshot 09-attendance-daily-01.png]
+   matrix: guard 01/01 painted Repos travaillé → status RestWorked · 29 / 29 employé(s) affiché(s) · janvier 2026
+Fri 02/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+Sat 03/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+04/01 leave request BENALI 18→21/01: 4 jour(s) décompté(s) · pay Payé (employeur) · Décompté du solde · balance 30 → 26 · alert ''
+  [screenshot 10-leave-annual-request.png]
+   submitted: True status Pending days 4
+   approved: ok
+  [screenshot 11-leave-screen-after-approval.png]
+   attendance rows written by the approval: 18=Leave, 19=Leave, 20=Leave, 21=Leave
+Sun 04/01: rows 29, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+  [screenshot 12-attendance-daily-04.png]
+Mon 05/01: rows 29, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+   clicked Late for BOUKHALFA Amine → BOUKHALFA Amine · Retard
+Tue 06/01: rows 29, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+Wed 07/01: rows 29, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [new hire not yet created]
+  [screenshot 13-employee-new-toumi.png]
+  + TOUMI Walid (Électricien, hired 08/01/2026, 40,000) → #30, draft contract #30
+  [screenshot 14-contract-new-hire.png]
+08/01 new hire TOUMI: contract saved True, activated ok
+   batch plan now lists TOUMI: True
+Thu 08/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+  [screenshot 15-attendance-daily-08.png]
+Fri 09/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Sat 10/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+11/01 advance BOUKHALFA 10 000: schedule '1 mensualité(s) — dernière : 10 000,00 DA'
+  [screenshot 16-advance-acompte.png]
+   loan LARBI 45 000 / 15 000: schedule '3 mensualité(s) — dernière : 15 000,00 DA'
+  [screenshot 17-loan-3-instalments.png]
+   loan #4 Advance status Active principal 10,000.00 due Jan 10,000.00
+   loan #5 Loan status Active principal 45,000.00 due Jan 15,000.00
+  [screenshot 18-loans-screen.png]
+Sun 11/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Mon 12/01: rows 0, restBanner=True 'Jour férié' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [guard on the list: False]
+   matrix: guard 12/01 painted Repos travaillé → status RestWorked · 29 / 29 employé(s) affiché(s) · janvier 2026
+13/01 leave types offered: Congé annuel(Annual) | Congé de maladie(Sick) | Congé de maternité(Maternity) | Congé sans solde(Unpaid) | Congé de récupération(Special) | Mariage du travailleur(Special) | Naissance d'un enfant(Special) | Mariage d'un descendant(Special) | Décès ascendant/descendant/collatéral 1er degré(Special) | Décès du conjoint(Special) | Circoncision d'un enfant(Special) | Pèlerinage (Hadj)(Special)
+   sick HAMADI 13→15/01: 3 jour(s) décompté(s) · pay Payé (CNAS) · Non décompté · alert ''
+  [screenshot 19-leave-sick-request.png]
+   submitted True, approved: ok days 3
+   attendance rows: 13=Leave, 14=Leave, 15=Leave
+Tue 13/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+  [screenshot 20-attendance-daily-13.png]
+Wed 14/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+Thu 15/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+Fri 16/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [guard on the list: False]
+  [screenshot 21-attendance-daily-16.png]
+   matrix: guard 16/01 painted Repos travaillé → status RestWorked · 29 / 29 employé(s) affiché(s) · janvier 2026
+Sat 17/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Sun 18/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+Mon 19/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+  [screenshot 22-attendance-daily-19.png]
+20/01 (4 days before the CDD ends): Contrats tab expiring(30d) = 1; notifications = 27
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — AMRANI Salima, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — BELKACEM Sabrina, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — BELKACEMI Rachid, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — BOUKHALFA Amine, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — BOUZID Walid, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — CHERIF Mourad, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — CHERIFI Yacine, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — FERHAT Yasmine, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — GHERBI Karima, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — HADDAD Bilal, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — HADJ Sofiane, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   notif: Kind=performance, Severity=Warning, Title=Évaluation à finaliser — LARBI Imane, Detail=Campagne 2026 — en cours · Échéance le 30/11/2026 · aujourd'hui, ModuleKey=performance, Date=30/11/2026 01:00:00
+   GetExpiring(30) uses the PC date 30/11/2026: 1 → 8@20/12/2026
+  [screenshot 23-contracts-day20.png]
+Tue 20/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+Wed 21/01: rows 30, restBanner=False '' · Présents 29   ·   Absents 0   ·   Congé 1   ·   ½ journée 0
+Thu 22/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Fri 23/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+24/01 CDD of HADJ ends today. Without any action: on batch = True Warning Aucune présence saisie — mois complet supposé · employee active=True · contract status Active
+   preview if nobody acts: worked 31/31 days, brut 32,000.00, net 29,120.00
+  [screenshot 24-contract-terminate-cdd.png]
+   terminated: ok · exit date 24/01/2026
+   assets held (exit clearance box): 0
+Sat 24/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Sun 25/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [HADJ listed after his CDD ended]
+   clicked Absent for ZEROUAL Nadia → ZEROUAL Nadia · Absent
+Mon 26/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [HADJ listed after his CDD ended]
+   clicked HalfDay for MEZIANE Yacine → MEZIANE Yacine · Demi-journée
+Tue 27/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [HADJ listed after his CDD ended]
+  [screenshot 25-contract-terminate-leaver.png]
+28/01 SAIDI leaves (démission): ok · exit 28/01/2026 · active False
+   what the program offers next: assets clearance box only (0 asset(s)); no certificat de travail, no solde de tout compte, no last-payslip prompt.
+   Leave.ComputeFinalSettlement (reachable only from Congés → a selected request → Reliquat): EmployeeId=24, EmployeeName=SAIDI Nadia, ExitDate=28/01/2026 00:00:00, Acquired=2,5, Taken=0, RemainingDays=2,5, MonthlySalary=52000, DailyRate=1733,3333333333333333333333333, Amount=4333,33, ShowSalary=True
+Wed 28/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [HADJ listed after his CDD ended]
+Thu 29/01: rows 30, restBanner=False '' · Présents 30   ·   Absents 0   ·   Congé 0   ·   ½ journée 0 [SAIDI listed after her exit] [HADJ listed after his CDD ended]
+  [screenshot 26-attendance-daily-29.png]
+Fri 30/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+Sat 31/01: rows 0, restBanner=True 'Jour de repos — rien à saisir.' · Présents 0   ·   Absents 0   ·   Congé 0   ·   ½ journée 0
+  [screenshot 27-attendance-matrix-january.png]
+Matrix rows 28 · 28 / 28 employé(s) affiché(s) · janvier 2026 · KPIs att 0,2 % abs 0,2 % workdays 21
+
+==================== CLOSE-ATTENDANCE ====================
+  [screenshot 28-attendance-reports-dialog.png]
+  PDF attendance-sheet.pdf 90,022 bytes
+  PDF attendance-recap.pdf 80,876 bytes
+  PDF attendance-period.pdf 76,841 bytes
+  TOUMI      recorded 0 present 0 absent 0 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 31
+  SAIDI      recorded 0 present 0 absent 0 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 31
+  HADJ       recorded 0 present 0 absent 0 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 31
+  ZEROUAL    recorded 3 present 0 absent 0 leave 0 justified 0 half 0 restWorked 3 late 0 paidDays 31.0
+  BENALI     recorded 4 present 0 absent 0 leave 4 justified 0 half 0 restWorked 0 late 0 paidDays 31.0
+  HAMADI     recorded 3 present 0 absent 0 leave 3 justified 0 half 0 restWorked 0 late 0 paidDays 31.0
+  ZEROUAL    recorded 1 present 0 absent 1 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 30.0
+  MEZIANE    recorded 1 present 0 absent 0 leave 0 justified 0 half 1 restWorked 0 late 0 paidDays 30.5
+  BOUKHALFA  recorded 1 present 1 absent 0 leave 0 justified 0 half 0 restWorked 0 late 1 paidDays 31.0
+  LARBI      recorded 0 present 0 absent 0 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 31
+  BELKACEMI  recorded 0 present 0 absent 0 leave 0 justified 0 half 0 restWorked 0 late 0 paidDays 31
+  sheet BELKACEMI Rachid: ···PPPPP··P·PPP··PPPPP··PPPPP··
+  sheet BENALI Karim: ···PPPPP··P·PPP··CCCCP··PPPPP··
+  sheet BOUKHALFA Amine: ···PPRPP··P·PPP··PPPPP··PPPPP··
+  sheet HADJ Sofiane: ···PPPPP··P·PPP··PPPPP··PPPPP··
+  sheet HAMADI Sofiane: ···PPPPP··P·CCC··PPPPP··PPPPP··
+  sheet LARBI Imane: ···PPPPP··P·PPP··PPPPP··PPPPP··
+  sheet MEZIANE Yacine: ···PPPPP··P·PPP··PPPPP··PP½PP··
+  sheet SAIDI Nadia: ···PPPPP··P·PPP··PPPPP··PPPPP··
+  sheet TOUMI Walid: ···PPPPP··P·PPP··PPPPP··PPPPP··
+  sheet ZEROUAL Mokhtar: T··PPPPP··PTPPPT·PPPPP··PPPPP··
+  sheet ZEROUAL Nadia: ···PPPPP··P·PPP··PPPPP··PAPPP··
+
+==================== PAYROLL-BATCH ====================
+Batch plan: 29 employé(s) · 29 prêt(s) · 0 bloqué(s) · total 29 ready 29 blocked 0 warnings 23
+  plan AMRANI Salima              À vérifier Aucune présence saisie — mois complet supposé
+  plan BELKACEM Sabrina           À vérifier Aucune présence saisie — mois complet supposé
+  plan BELKACEMI Rachid           À vérifier Aucune présence saisie — mois complet supposé
+  plan BENALI Karim               Prêt 
+  plan BOUDIAF Rachid             À vérifier Aucune présence saisie — mois complet supposé
+  plan BOUKHALFA Amine            Prêt 
+  plan BOUZID Walid               À vérifier Aucune présence saisie — mois complet supposé
+  plan CHERIF Mourad              À vérifier Aucune présence saisie — mois complet supposé
+  plan CHERIFI Yacine             À vérifier Aucune présence saisie — mois complet supposé
+  plan FERHAT Yasmine             À vérifier Aucune présence saisie — mois complet supposé
+  plan GHERBI Karima              À vérifier Aucune présence saisie — mois complet supposé
+  plan HADDAD Bilal               À vérifier Aucune présence saisie — mois complet supposé
+  plan HADJ Sofiane               À vérifier Aucune présence saisie — mois complet supposé
+  plan HAMADI Sofiane             Prêt 
+  plan KADDOUR Amine              À vérifier Aucune présence saisie — mois complet supposé
+  plan LARBI Imane                À vérifier Aucune présence saisie — mois complet supposé
+  plan LOUNICI Djamel             À vérifier Aucune présence saisie — mois complet supposé
+  plan MANSOURI Lina              À vérifier Aucune présence saisie — mois complet supposé
+  plan MEDJANI Imene              À vérifier Aucune présence saisie — mois complet supposé
+  plan MEZIANE Yacine             Prêt 
+  plan OUALI Samir                À vérifier Aucune présence saisie — mois complet supposé
+  plan OULD ALI Nassim            À vérifier Aucune présence saisie — mois complet supposé
+  plan SAADI Farid                À vérifier Aucune présence saisie — mois complet supposé
+  plan SAIDI Nadia                À vérifier Aucune présence saisie — mois complet supposé
+  plan SLIMANI Ryad               À vérifier Aucune présence saisie — mois complet supposé
+  plan TOUATI Lila                À vérifier Aucune présence saisie — mois complet supposé
+  plan TOUMI Walid                À vérifier Aucune présence saisie — mois complet supposé
+  plan ZEROUAL Mokhtar            Prêt 
+  plan ZEROUAL Nadia              Prêt 
+  [screenshot 29-batch-plan.png]
+Review before issue shown: True
+  review AMRANI Salima              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review BELKACEM Sabrina           due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review BELKACEMI Rachid           due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review BENALI Karim               due 31 worked 31.0 absent 0 leave 4 half 0 deduction 0.00 basis MonthDays ÷31 noAtt False
+  review BOUDIAF Rachid             due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review BOUKHALFA Amine            due 31 worked 31.0 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt False
+  review BOUZID Walid               due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review CHERIF Mourad              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review CHERIFI Yacine             due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review FERHAT Yasmine             due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review GHERBI Karima              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review HADDAD Bilal               due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review HADJ Sofiane               due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review HAMADI Sofiane             due 31 worked 31.0 absent 0 leave 3 half 0 deduction 0.00 basis MonthDays ÷31 noAtt False
+  review KADDOUR Amine              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review LARBI Imane                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review LOUNICI Djamel             due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review MANSOURI Lina              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review MEDJANI Imene              due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review MEZIANE Yacine             due 31 worked 30.5 absent 0 leave 0 half 1 deduction 1,483.87 basis MonthDays ÷31 noAtt False
+  review OUALI Samir                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review OULD ALI Nassim            due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review SAADI Farid                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review SAIDI Nadia                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review SLIMANI Ryad               due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review TOUATI Lila                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review TOUMI Walid                due 31 worked 31 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt True
+  review ZEROUAL Mokhtar            due 31 worked 31.0 absent 0 leave 0 half 0 deduction 0.00 basis MonthDays ÷31 noAtt False
+  review ZEROUAL Nadia              due 31 worked 30.0 absent 1 leave 0 half 0 deduction 2,903.23 basis MonthDays ÷31 noAtt False
+  [screenshot 30-batch-review.png]
+Batch result: 29 ok · 0 skipped · 0 failed
+  [screenshot 31-batch-results.png]
+  AMRANI Salima              days    31 brut   60,000.00 cot   60,000.00 cnas  5,400.00 imp   54,600.00 irg  7,042.00 net   47,558.00 | Salaire de base 60 000,00
+  BELKACEM Sabrina           days    31 brut   52,000.00 cot   52,000.00 cnas  4,680.00 imp   47,320.00 irg  5,076.40 net   42,243.60 | Salaire de base 52 000,00
+  BELKACEMI Rachid           days    31 brut   24,000.00 cot   24,000.00 cnas  2,160.00 imp   21,840.00 irg      0.00 net   21,840.00 | Salaire de base 24 000,00
+  BENALI Karim               days  31.0 brut   95,000.00 cot   95,000.00 cnas  8,550.00 imp   86,450.00 irg 15,835.00 net   70,615.00 | Salaire de base 95 000,00
+  BOUDIAF Rachid             days    31 brut   42,000.00 cot   42,000.00 cnas  3,780.00 imp   38,220.00 irg  2,690.60 net   35,529.40 | Salaire de base 42 000,00
+  BOUKHALFA Amine            days  31.0 brut   35,000.00 cot   35,000.00 cnas  3,150.00 imp   31,850.00 irg    902.24 net   20,947.76 | Salaire de base 35 000,00; Remboursement prêt 10 000,00
+  BOUZID Walid               days    31 brut   72,000.00 cot   72,000.00 cnas  6,480.00 imp   65,520.00 irg  9,990.40 net   55,529.60 | Salaire de base 72 000,00
+  CHERIF Mourad              days    31 brut   43,000.00 cot   43,000.00 cnas  3,870.00 imp   39,130.00 irg  2,899.90 net   36,230.10 | Salaire de base 43 000,00
+  CHERIFI Yacine             days    31 brut   45,000.00 cot   45,000.00 cnas  4,050.00 imp   40,950.00 irg  3,356.50 net   37,593.50 | Salaire de base 45 000,00
+  FERHAT Yasmine             days    31 brut   47,000.00 cot   47,000.00 cnas  4,230.00 imp   42,770.00 irg  3,847.90 net   38,922.10 | Salaire de base 47 000,00
+  GHERBI Karima              days    31 brut   48,000.00 cot   48,000.00 cnas  4,320.00 imp   43,680.00 irg  4,093.60 net   39,586.40 | Salaire de base 48 000,00
+  HADDAD Bilal               days    31 brut   39,000.00 cot   39,000.00 cnas  3,510.00 imp   35,490.00 irg  2,137.62 net   33,352.38 | Salaire de base 39 000,00
+  HADJ Sofiane               days    31 brut   32,000.00 cot   32,000.00 cnas  2,880.00 imp   29,120.00 irg      0.00 net   29,120.00 | Salaire de base 32 000,00
+  HAMADI Sofiane             days  31.0 brut   98,000.00 cot   98,000.00 cnas  8,820.00 imp   89,180.00 irg 16,654.00 net   72,526.00 | Salaire de base 98 000,00
+  KADDOUR Amine              days    31 brut   40,000.00 cot   40,000.00 cnas  3,600.00 imp   36,400.00 irg  2,272.00 net   34,128.00 | Salaire de base 40 000,00
+  LARBI Imane                days    31 brut   42,000.00 cot   42,000.00 cnas  3,780.00 imp   38,220.00 irg  2,690.60 net   20,529.40 | Salaire de base 42 000,00; Remboursement prêt 15 000,00
+  LOUNICI Djamel             days    31 brut   41,000.00 cot   41,000.00 cnas  3,690.00 imp   37,310.00 irg  2,481.30 net   34,828.70 | Salaire de base 41 000,00
+  MANSOURI Lina              days    31 brut   48,000.00 cot   48,000.00 cnas  4,320.00 imp   43,680.00 irg  4,093.60 net   39,586.40 | Salaire de base 48 000,00
+  MEDJANI Imene              days    31 brut   65,000.00 cot   65,000.00 cnas  5,850.00 imp   59,150.00 irg  8,270.50 net   50,879.50 | Salaire de base 65 000,00
+  MEZIANE Yacine             days  30.5 brut   90,516.13 cot   90,516.13 cnas  8,146.45 imp   82,369.68 irg 14,608.00 net   67,761.68 | Salaire de base 90 516,13
+  OUALI Samir                days    31 brut   31,000.00 cot   31,000.00 cnas  2,790.00 imp   28,210.00 irg      0.00 net   28,210.00 | Salaire de base 31 000,00
+  OULD ALI Nassim            days    31 brut   50,000.00 cot   50,000.00 cnas  4,500.00 imp   45,500.00 irg  4,585.00 net   40,915.00 | Salaire de base 50 000,00
+  SAADI Farid                days    31 brut   48,000.00 cot   48,000.00 cnas  4,320.00 imp   43,680.00 irg  4,093.60 net   39,586.40 | Salaire de base 48 000,00
+  SAIDI Nadia                days    31 brut   52,000.00 cot   52,000.00 cnas  4,680.00 imp   47,320.00 irg  5,076.40 net   42,243.60 | Salaire de base 52 000,00
+  SLIMANI Ryad               days    31 brut   68,000.00 cot   68,000.00 cnas  6,120.00 imp   61,880.00 irg  9,007.60 net   52,872.40 | Salaire de base 68 000,00
+  TOUATI Lila                days    31 brut   55,000.00 cot   55,000.00 cnas  4,950.00 imp   50,050.00 irg  5,813.50 net   44,236.50 | Salaire de base 55 000,00
+  TOUMI Walid                days    31 brut   40,000.00 cot   40,000.00 cnas  3,600.00 imp   36,400.00 irg  2,272.00 net   34,128.00 | Salaire de base 40 000,00
+  ZEROUAL Mokhtar            days  31.0 brut   30,000.00 cot   30,000.00 cnas  2,700.00 imp   27,300.00 irg      0.00 net   27,300.00 | Salaire de base 30 000,00
+  ZEROUAL Nadia              days  30.0 brut   87,096.77 cot   87,096.77 cnas  7,838.71 imp   79,258.06 irg 13,697.50 net   65,560.56 | Salaire de base 87 096,77
+Masse brute January (sum of payslips) = 1 519 612,90
+  CASE TOUMI: base 40,000.00 → base line 40,000.00, worked days 31, net 34,128.00
+  CASE SAIDI: base 52,000.00 → base line 52,000.00, worked days 31, net 42,243.60
+  CASE HADJ: base 32,000.00 → base line 32,000.00, worked days 31, net 29,120.00
+  CASE ZEROUAL: base 30,000.00 → base line 30,000.00, worked days 31.0, net 27,300.00
+  CASE BENALI: base 95,000.00 → base line 95,000.00, worked days 31.0, net 70,615.00
+  CASE HAMADI: base 98,000.00 → base line 98,000.00, worked days 31.0, net 72,526.00
+  CASE ZEROUAL: base 90,000.00 → base line 87,096.77, worked days 30.0, net 65,560.56
+  CASE MEZIANE: base 92,000.00 → base line 90,516.13, worked days 30.5, net 67,761.68
+  CASE BOUKHALFA: base 35,000.00 → base line 35,000.00, worked days 31.0, net 20,947.76
+  CASE LARBI: base 42,000.00 → base line 42,000.00, worked days 31, net 20,529.40
+  CASE BELKACEMI: base 24,000.00 → base line 24,000.00, worked days 31, net 21,840.00
+
+==================== PAYSLIP-PDF ====================
+Combined payslip PDF (Exporter tout): 29 exported, 0 failed, 647,227 bytes
+
+==================== ACCOUNTANT-CASE ====================
+  [screenshot 32-rubrique-new-zone.png]
+  created rubrique 'Indemnité de zone (IFRI)' cot=False imp=0% → True
+  created rubrique 'IFSP' cot=True imp=100% → True
+  created rubrique 'F-Déplacement' cot=False imp=0% → True
+  created rubrique 'Salaire unique' cot=False imp=0% → True
+Worksheet opened for BELKACEMI: lines 1 · net 21 840,00 DA · Calcul à jour
+Worksheet totals: brut 41 800,00 DA · cotisable 33 600,00 DA · CNAS 3 024,00 DA · imposable 30 576,00 DA · IRG 353,70 DA · gains 41 800,00 DA · retenues 3 377,70 DA · net 38 422,30 DA · Calcul à jour
+   line Salaire de base                  base   24000,00 taux        gain 24000.00 retenue 
+   line Indemnité de zone (IFRI)         base        200 taux     13 gain 2600 retenue 
+   line Indemnité d'Expérience Professionnelle base      24000 taux    15% gain 3600.00 retenue 
+   line IFSP                             base      24000 taux    10% gain 2400.0 retenue 
+   line Prime de Risque / Nuisance       base      24000 taux    15% gain 3600.00 retenue 
+   line F-Déplacement                    base       1700 taux      3 gain 5100 retenue 
+   line Salaire unique                   base        500 taux        gain 500 retenue 
+  [screenshot 33-payroll-worksheet-accountant-case.png]
+Sanity warnings on Save: 0 
+Save over the batch payslip already archived for January: REFUSED — Une paie existe déjà pour cet employé sur cette période.
+Archive → Corriger offers 1 line(s) and no way to add a rubrique (no catalog picker in the correction dialog).
+  [screenshot 34-payslip-correction-dialog.png]
+Archive → Supprimer the batch payslip: ok
+Worksheet → Enregistrer again: OK #30
+Archived payslip used for print: brut 41,800.00 cot 33,600.00 cnas 3,024.00 imp 30,576.00 irg 353.70 net 38,422.30
+   detail Salaire de base                  type Gain base  rate  qty  pu  amount 24,000.00 cnas True irg True
+   detail Indemnité de zone (IFRI)         type Gain base  rate  qty  pu  amount 2,600.00 cnas False irg False
+   detail IFSP                             type Gain base  rate  qty  pu  amount 2,400.00 cnas True irg True
+   detail F-Déplacement                    type Gain base  rate  qty  pu  amount 5,100.00 cnas False irg False
+   detail Salaire unique                   type Gain base  rate  qty  pu  amount 500.00 cnas False irg False
+   detail Indemnité d'Expérience Professionnelle type Gain base  rate  qty  pu  amount 3,600.00 cnas True irg True
+   detail Prime de Risque / Nuisance       type Gain base  rate  qty  pu  amount 3,600.00 cnas True irg True
+February worksheet for the same driver: 1 line(s): Salaire de base · net 21 840,00 DA
+
+==================== ARCHIVE ====================
+Archive rows for 01/2026: 29
+  [screenshot 35-archive-january.png]
+  run #1 status Generated
+
+==================== CNAS ====================
+DAC Janvier 2026: effectif 29 assiette 1 529 212,90 DA salariale 137 629,16 DA patronale 397 595,35 DA total 535 224,52 DA employer 091-024-5789 issue=False movements=True · 
+  movement: EmployeeId=30, IsEntry=True, TypeLabel=Entrée, Name=TOUMI Walid, Nss=126040000123, NssCopy=126040000123, DateText=08/01/2026, DateCopy=08012026
+  movement: EmployeeId=23, IsEntry=False, TypeLabel=Sortie, Name=HADJ Sofiane, Nss=125032000123, NssCopy=125032000123, DateText=24/01/2026, DateCopy=24012026
+  movement: EmployeeId=24, IsEntry=False, TypeLabel=Sortie, Name=SAIDI Nadia, Nss=121052000123, NssCopy=121052000123, DateText=28/01/2026, DateCopy=28012026
+  [screenshot 36-cnas-hub-dac-january.png]
+  PDF cnas-dac-2026-01.pdf 189,018 bytes
+CNAS readiness 2026: CompanyId=1, Year=2026, CnasEmployerNumber=091-024-5789, EmployerNumberMissing=False, EmployerNumberMalformed=False, Employees=[30: {EmployeeId=14,FullName=AMRANI Salima,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}; {EmployeeId=11,FullName=BELKACEM Sabrina,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}; {EmployeeId=21,FullName=BELKACEMI Rachid,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}; {EmployeeId=1,FullName=BENALI Karim,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}; {EmployeeId=5,FullName=BOUDIAF Rachid,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}; {EmployeeId=25,FullName=BOUKHALFA Amine,NssMissing=False,NssMalformed=False,BirthDateMissing=False,MonthsBelowSnmg=0,PayslipMonths=1,IsReady=True}], EmployeesWithIssues=[0: ], ReadyCount=30, IsReady=True
+DAS 2026 validation: valid=True Blockers=[0: ], IsValid=True, EmployeesToFix=0
+DAS report: CompanyId=1, Year=2026, EmployerNumber=091-024-5789, Employees=[29: {EmployeeId=14,Nss=019861000013,LastName=AMRANI,FirstName=Salima,BirthDate=14/03/1986 01:00:00,HireDate=15/03/2017 01:00:00,ExitDate=,AnnualSalary=60000,HasEstimatedDuration=True}; {EmployeeId=11,Nss=019951000010,LastName=BELKACEM,FirstName=Sabrina,BirthDate=11/11/1995 01:00:00,HireDate=15/03/2021 01:00:00,ExitDate=,AnnualSalary=52000,HasEstimatedDuration=True}; {EmployeeId=21,Nss=110024000123,LastName=BELKACEMI,FirstName=Rachid,BirthDate=10/03/1993 01:00:00,HireDate=12/05/2010 01:00:00,ExitDate=,AnnualSalary=33600,00,HasEstimatedDuration=True}; {EmployeeId=1,Nss=019851000000,LastName=BENALI,FirstName=Karim,BirthDate=01/01/1985 01:00:00,HireDate=15/03/2016 01:00:00,ExitDate=,AnnualSalary=95000,HasEstimatedDuration=True}; {EmployeeId=5,Nss=019891000004,LastName=BOUDIAF,FirstName=Rachid,BirthDate=05/05/1989 01:00:00,HireDate=15/03/2019 01:00:00,ExitDate=,AnnualSalary=42000,HasEstimatedDuration=True}; {EmployeeId=25,Nss=122035000123,LastName=BOUKHALFA,FirstName=Amine,BirthDate=10/03/1994 01:00:00,HireDate=06/03/2022 01:00:00,ExitDate=,AnnualSalary=35000,HasEstimatedDuration=False}], QuarterTotals=[4: 1529212,90; 0; 0; 0], AnnualTotal=1529212,90, WorkerCount=29, HasEstimatedDurations=True
+DAS file build REFUSED after validation said OK: DasEncodingException: Champ « N° employeur » : « 091-024-5789 » dépasse 10 caractères — l'export est refusé, jamais tronqué.
+  [screenshot 37-cnas-das-2026.png]
+
+==================== ATS-DRT ====================
+ATS for HAMADI: NSS '019861000001' employer '091-024-5789' grid rows 1 · 
+   grid Janvier 2026 days 31 MonthLabel=Janvier 2026, IsActive=True, DaysWorked=31, AbsenceReason=, ContributionBase=98000, EmployeeShare=8820,00
+  [screenshot 38-ats-screen.png]
+  NSS valid True · employer number valid False
+  ATS generated
+  DRT generated
+
+==================== CERTIFICATES ====================
+  [screenshot 39-certificate-edit-travail-saidi.png]
+  WorkExperience for SAIDI: saved True · Certificate=OptiPaie.Core.Entities.WorkCertificate, Employee=OptiPaie.Core.Entities.Employee, Company=OptiPaie.Core.Entities.Company, MonthlySalary=52000, ShowSalary=True, SeniorityYears=4, SeniorityMonths=11
+  PDF cert-travail-saidi.pdf 221,041 bytes
+  WorkExperience for HADJ: saved True · Certificate=OptiPaie.Core.Entities.WorkCertificate, Employee=OptiPaie.Core.Entities.Employee, Company=OptiPaie.Core.Entities.Company, MonthlySalary=32000, ShowSalary=True, SeniorityYears=0, SeniorityMonths=5
+  PDF cert-travail-hadj.pdf 221,036 bytes
+  WorkCertificate for TOUMI: saved True · Certificate=OptiPaie.Core.Entities.WorkCertificate, Employee=OptiPaie.Core.Entities.Employee, Company=OptiPaie.Core.Entities.Company, MonthlySalary=40000, ShowSalary=True, SeniorityYears=0, SeniorityMonths=0
+  PDF cert-attestation-toumi.pdf 219,198 bytes
+  [screenshot 40-certificate-edit-salaire-belkacemi.png]
+  SalaryCertificate for BELKACEMI: saved True · Certificate=OptiPaie.Core.Entities.WorkCertificate, Employee=OptiPaie.Core.Entities.Employee, Company=OptiPaie.Core.Entities.Company, MonthlySalary=24000, ShowSalary=True, SeniorityYears=15, SeniorityMonths=8
+  PDF cert-salaire-belkacemi.pdf 221,018 bytes
+  [screenshot 41-certificates-screen.png]
+
+==================== LEAVE-DOCS ====================
+Leave screen: requests 7 · selected BENALI Karim Approuvé · taken 4 available 26
+  [screenshot 42-leave-screen-month-end.png]
+  PDF leave-decision.pdf 323,540 bytes
+  PDF leave-balance-certificate.pdf 323,258 bytes
+Reliquat de congé for SAIDI: she has a leave request to select = False
+  >> FRICTION: Solde de tout compte / reliquat de congé: the only button is in Congés and needs one of the leaver's leave requests selected. SAIDI never took leave this year, so the button cannot be reached for her; the document was produced here by calling the same code directly.
+  PDF leave-settlement-saidi.pdf 323,764 bytes
+  [screenshot 43-leave-balances.png]
+  PDF leave-balances-2026.pdf 80,168 bytes
+  balance EmployeeId=21, EmployeeName=BELKACEMI Rachid, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=1, EmployeeName=BENALI Karim, Year=2026, Entitlement=30,0, Taken=4, Pending=0, Remaining=26,0, Available=26,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=25, EmployeeName=BOUKHALFA Amine, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=23, EmployeeName=HADJ Sofiane, Year=2026, Entitlement=2,5, Taken=0, Pending=0, Remaining=2,5, Available=2,5, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=2, EmployeeName=HAMADI Sofiane, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=3, UnpaidDays=0
+  balance EmployeeId=26, EmployeeName=LARBI Imane, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=4, EmployeeName=MEZIANE Yacine, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=24, EmployeeName=SAIDI Nadia, Year=2026, Entitlement=2,5, Taken=0, Pending=0, Remaining=2,5, Available=2,5, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=30, EmployeeName=TOUMI Walid, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=22, EmployeeName=ZEROUAL Mokhtar, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+  balance EmployeeId=3, EmployeeName=ZEROUAL Nadia, Year=2026, Entitlement=30,0, Taken=0, Pending=0, Remaining=30,0, Available=30,0, OtherLeaveDays=0, UnpaidDays=0
+
+==================== LOANS ====================
+Loan ledger January lines: 2
+  LoanId=4, EmployeeName=BOUKHALFA Amine, Type=Advance, Status=Settled, Lent=10000, RecoveredInPeriod=10000, RecoveredTotal=10000, Remaining=0, IsLate=False, MissedInstallments=0
+  LoanId=5, EmployeeName=LARBI Imane, Type=Loan, Status=Active, Lent=45000, RecoveredInPeriod=15000, RecoveredTotal=15000, Remaining=30000, IsLate=False, MissedInstallments=0
+  PDF loan-ledger-2026-01.pdf 77,701 bytes
+  after payroll: loan #5 Loan status Active outstanding 30,000.00 Feb due 15,000.00
+  after payroll: loan #4 Advance status Settled outstanding 0.00 Feb due 0.00
+  [screenshot 44-loans-after-payroll.png]
+
+==================== CONTRACT-DOSSIER ====================
+  PDF contract-toumi.pdf 187,565 bytes
+  PDF dossier-saidi.pdf 276,883 bytes
+  [screenshot 45-employee-profile-leaver.png]
+Employees list rows (active filter as shipped): 30
+  [screenshot 46-employees-list.png]
+
+==================== REPORTS ====================
+  report headcount « Effectif (roster) »: 28 rows · columns N° | Employé | Département | Poste | Contrat | Embauche | Salaire de base
+  PDF report-headcount.pdf 192,685 bytes
+  report turnover « Mouvements du personnel (turnover) »: 13 rows · columns Mois | Entrées | Sorties | Solde
+  PDF report-turnover.pdf 186,568 bytes
+  report attendance « Synthèse de présence »: 30 rows · columns Employé | Présents | Absents | Retards | Congés | Heures | H. supp.
+  PDF report-attendance.pdf 190,694 bytes
+  report leave_liability « Passif de congés »: 30 rows · columns Employé | Droit | Pris | En attente | Restant
+  PDF report-leave_liability.pdf 190,036 bytes
+  report loans « Encours des prêts »: 5 rows · columns Employé | Montant | Remboursé | Reste dû | Statut
+  PDF report-loans.pdf 186,372 bytes
+  report training « Conformité formation »: 3 rows · columns Formation | Domaine | Statut | Participants | Réussis | Coût
+  PDF report-training.pdf 186,411 bytes
+  report assets « Inventaire du matériel »: 6 rows · columns Matériel | Catégorie | N° série | Valeur | Détenteur | Statut
+  PDF report-assets.pdf 187,352 bytes
+  report recruitment « Entonnoir de recrutement »: 0 rows · columns Poste | Statut | Postes | Candidats | Recrutés
+  PDF report-recruitment.pdf 185,438 bytes
+  [screenshot 47-reports-screen.png]
+
+==================== DASHBOARD ====================
+Dashboard as shown (current period = PC month 11/2026): masse 1 478 000 DA · employees 28 · present today 0 · pending 2 · deadlines 1 · salaire moyen 52 786 DA · contrats actifs 28 · on leave 0 · loans 170 000 DA · ▲ 2,6 % sur 6 mois Min–max : 1 440 000 DA – 1 478 000 DA
+  approval: Title=Congé à approuver — FERHAT Yasmine, Detail=30/12/2026 → 07/04/2027, ModuleKey=leave
+  approval: Title=Congé à approuver — BOUZID Walid, Detail=15/12/2026 → 22/12/2026, ModuleKey=leave
+  deadline: Title=Fin de contrat — HADDAD Bilal, Detail=Le 20/12/2026  ·  dans 20 j, ModuleKey=contracts
+  [screenshot 48-dashboard.png]
+Dashboard figures for JANUARY 2026 (service, not reachable from the screen): AsOf=30/11/2026 00:00:00, PeriodStart=01/01/2026 00:00:00, PeriodEnd=31/01/2026 00:00:00, ShowSalaryFigures=True, MasseSalariale=1478000, SalaireMoyen=52786, MasseTrend=[6: {Year=2026,Month=6,Amount=1440000}; {Year=2026,Month=7,Amount=1440000}; {Year=2026,Month=8,Amount=1440000}; {Year=2026,Month=9,Amount=1440000}; {Year=2026,Month=10,Amount=1478000}; {Year=2026,Month=11,Amount=1478000}], ActiveContracts=28, ContractsExpiringSoon=1, PendingLeave=2, ActiveLoans=4, LoanOutstanding=170000, PresentToday=0, OnLeaveToday=0, OnMissionToday=0, AttendanceRecordedToday=False, OpenPostings=0, Candidates=0, AssetsAssigned=5, TrainingUpcoming=1, Workforce=OptiPaie.Core.Dtos.WorkforceAnalytics, Approvals=[2: {Kind=leave,EmployeeName=FERHAT Yasmine,StartDate=30/12/2026 01:00:00,EndDate=07/04/2027 01:00:00,ModuleKey=leave}; {Kind=leave,EmployeeName=BOUZID Walid,StartDate=15/12/2026 01:00:00,EndDate=22/12/2026 01:00:00,ModuleKey=leave}], Deadlines=[1: {Kind=contract,EmployeeName=HADDAD Bilal,Date=20/12/2026 01:00:00,DaysLeft=20,ModuleKey=contracts}]
+Workforce January: AsOf=30/11/2026 00:00:00, PeriodStart=01/01/2026 00:00:00, PeriodEnd=31/01/2026 00:00:00, Headcount=28, HeadcountIds=[28: 14; 11; 21; 1; 5; 25], AverageAge=36,1, AgeKnownCount=28, AgeTotalCount=28, Entries=1, EntryIds=[1: 30], Exits=2, ExitIds=[2: 23; 24], HeadcountStart=28, HeadcountEnd=27, RetirementSoonCount=0, RetirementPassedCount=0, RetirementUnknownCount=0, RetirementCandidates=[0: ], AverageHeadcount=27,5, TurnoverRate=7,3, ByContract=OptiPaie.Core.Dtos.WorkforceDistribution, ByCategory=OptiPaie.Core.Dtos.WorkforceDistribution, ByMaritalStatus=OptiPaie.Core.Dtos.WorkforceDistribution, ByGender=OptiPaie.Core.Dtos.WorkforceDistribution, ByAgeBand=OptiPaie.Core.Dtos.WorkforceDistribution, BySeniority=OptiPaie.Core.Dtos.WorkforceDistribution, ByDepartment=OptiPaie.Core.Dtos.WorkforceDistribution, ByPoste=OptiPaie.Core.Dtos.WorkforceDistribution
+
+MESSAGE BOXES CAUGHT BY THE SAFETY NET: 0
+
+FRICTION LOG (3)
+  - Holiday calendar: « pré-remplir » adds only the 5 civil holidays; Aïd el-Fitr (2 days), Aïd el-Adha (2 days), Awal Mouharram, Achoura and Mawlid must be typed by hand every year; the add form takes only an Arabic name.
+  - Each new employee gets a « contrat provisoire » (Brouillon). Until the user opens Contrats, edits and activates each one, « Traiter tout le mois » blocks the employee (« Aucun contrat couvrant ce mois »). Nine new staff = nine edit+activate round trips.
+  - Solde de tout compte / reliquat de congé: the only button is in Congés and needs one of the leaver's leave requests selected. SAIDI never took leave this year, so the button cannot be reached for her; the document was produced here by calling the same code directly.

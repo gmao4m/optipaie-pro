@@ -41,5 +41,8 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         ProrationResult ResolveForPayroll(long companyId, long employeeId, int year, int month,
             AttendanceSummary summary, bool attendanceEnabled);
+
+        /// <summary>The month's public holidays for the company (stored + the fixed civil ones).</summary>
+        System.Collections.Generic.ISet<System.DateTime> GetHolidayDates(long companyId, int year, int month);
     }
 }

@@ -1,7 +1,7 @@
 <Window x:Class="OptiPaie.Desktop.Views.WorkCalendarWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Calendrier de travail  ·  تقويم العمل" Height="560" Width="560"
+        Title="Calendrier de travail  ·  تقويم العمل" Height="640" Width="600"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="{DynamicResource Canvas}">
     <Grid Margin="24,20">
         <Grid.RowDefinitions>
@@ -50,9 +50,40 @@
                                Foreground="{DynamicResource TextSecondary}" Text="{Binding ExampleText}" />
                 </Border>
 
-                <!-- Rest-day rate + half day -->
-                <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,16,0,0" Text="Travail un jour de repos / férié — multiplicateur  ·  معامل العمل يوم راحة/عطلة" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" HorizontalAlignment="Left" Margin="0,4,0,0" Text="{Binding RestDayRate, UpdateSourceTrigger=PropertyChanged}" />
+                <!-- Overtime and special-day rates: ONE place, shipped with defaults -->
+                <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,16,0,0"
+                           Text="Heures supplémentaires et jours spéciaux — majoration  ·  الساعات الإضافية والأيام الخاصة — الزيادة" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Heures supplémentaires (jour)  ·  ساعات إضافية (نهارًا)" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,3" Text="{Binding OvertimePercent, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="%" />
+                    <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Heures supplémentaires de nuit  ·  ساعات إضافية ليلية" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,3" Text="{Binding NightOvertimePercent, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="%" />
+                    <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Travail le jour de repos  ·  العمل يوم الراحة" />
+                    <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,3" Text="{Binding RestDayPercent, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="%" />
+                    <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Travail un jour férié  ·  العمل يوم عطلة رسمية" />
+                    <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,3" Text="{Binding HolidayPercent, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="%" />
+                    <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="Heures par mois (taux horaire = salaire ÷)  ·  ساعات الشهر" />
+                    <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,3" Text="{Binding MonthlyHours, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" Margin="6,0,0,0" Text="h" />
+                </Grid>
+                <Border Background="{DynamicResource SurfaceMuted}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                        CornerRadius="8" Padding="12,9" Margin="0,8,0,0">
+                    <TextBlock FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondary}" Text="{Binding RatesExample}" />
+                </Border>
 
                 <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="0,12,0,0" Text="Heures d'une demi-journée  ·  ساعات نصف اليوم" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="120" HorizontalAlignment="Left" Margin="0,4,0,0" Text="{Binding HalfDayHours, UpdateSourceTrigger=PropertyChanged}" />

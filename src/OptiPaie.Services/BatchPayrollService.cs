@@ -37,6 +37,7 @@ namespace OptiPaie.Services
         private readonly Func<string, bool> _isModuleEnabled;
         private readonly OptiPaie.Core.Security.IAccessContext _access;
         private readonly IWorkCalendarService _workCalendar;
+        private readonly IStandingPayService _standingPay;
 
         public BatchPayrollService(
             IEmployeeService employees,
@@ -48,7 +49,8 @@ namespace OptiPaie.Services
             IArchiveService archive,
             Func<string, bool> isModuleEnabled,
             OptiPaie.Core.Security.IAccessContext access = null,
-            IWorkCalendarService workCalendar = null)
+            IWorkCalendarService workCalendar = null,
+            IStandingPayService standingPay = null)
         {
             _employees = Guard.AgainstNull(employees, nameof(employees));
             _elements = Guard.AgainstNull(elements, nameof(elements));
@@ -60,6 +62,7 @@ namespace OptiPaie.Services
             _isModuleEnabled = isModuleEnabled ?? (_ => true);
             _access = access;
             _workCalendar = workCalendar; // null = historical behaviour (MonthDays, today)
+            _standingPay = standingPay;   // null = historical behaviour (fixed amounts only, no paid hours)
         }
 
         // ------------------------------------------------------------------ plan
@@ -84,17 +87,17 @@ namespace OptiPaie.Services
                 if (emp.BaseSalary <= 0m)
                 {
                     check.Severity = BatchCheckSeverity.Blocking;
-                    check.Reason = "Salaire de base manquant ou nul";
+                    check.Reason = "Non payé : le salaire de base est vide. Complétez la fiche de l'employé. · لم يُدفع: الأجر القاعدي فارغ. أكمل ملف الموظف.";
                 }
                 else if (!HadContractInPeriod(_contracts.GetByEmployee(emp.Id), firstOfMonth, endOfMonth))
                 {
                     check.Severity = BatchCheckSeverity.Blocking;
-                    check.Reason = "Aucun contrat couvrant ce mois";
+                    check.Reason = "Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.";
                 }
                 else if (_isModuleEnabled(ModuleKeys.Attendance) && !HasAttendance(emp.Id, year, month))
                 {
                     check.Severity = BatchCheckSeverity.Warning;
-                    check.Reason = "Aucune présence saisie — mois complet supposé";
+                    check.Reason = "Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا";
                 }
                 else
                 {
@@ -157,6 +160,11 @@ namespace OptiPaie.Services
                         r.PayslipId = generated.Value;
                         r.Net = NetOf(generated.Value);
                         r.Message = check.Severity == BatchCheckSeverity.Warning ? check.Reason : string.Empty;
+                        if (request.Notices.Count > 0)
+                        {
+                            string notes = string.Join("  |  ", request.Notices.Select(n => n.Both));
+                            r.Message = string.IsNullOrEmpty(r.Message) ? notes : r.Message + "  |  " + notes;
+                        }
 
                         // Record the loan recovery exactly as the single-employee Save does: credit the
                         // loan the ENGINE-ROUNDED amount actually withheld on the archived fiche, not the
@@ -207,30 +215,46 @@ namespace OptiPaie.Services
 
             decimal monthDays = DateTime.DaysInMonth(year, month);
             var elements = new List<PayrollElementEntry>();
+            var notices = new List<PayrollNotice>();
 
-            // Active assigned elements — mirrors PayrollViewModel.LoadWorksheet.
-            foreach (EmployeeElement assignment in _employees.GetElements(employeeId))
+            // Days first: the standing primes that follow the days need them.
+            ResolveDays(companyId, employeeId, year, month, attendanceCache,
+                out decimal workedDays, out decimal workableDays, out decimal workedHours, out ProrationResult proration);
+
+            if (_standingPay != null)
             {
-                if (!assignment.IsActive)
+                // Standing primes + paid hours — the SAME resolution the worksheet loads (PayrollViewModel).
+                StandingPayResolution standing = _standingPay.Resolve(companyId, employee, year, month,
+                    proration, _isModuleEnabled(ModuleKeys.Attendance));
+                foreach (StandingPayLine line in standing.Lines) elements.Add(line.Entry);
+                notices.AddRange(standing.Notices);
+            }
+            else
+            {
+                // Historical path (no standing-pay service wired): fixed amounts only.
+                foreach (EmployeeElement assignment in _employees.GetElements(employeeId))
                 {
-                    continue;
-                }
+                    if (!assignment.IsActive)
+                    {
+                        continue;
+                    }
 
-                PayrollElement el = _elements.Get(assignment.ElementId);
-                if (el == null || el.IsDeleted || !el.IsEnabled)
-                {
-                    continue;
-                }
+                    PayrollElement el = _elements.Get(assignment.ElementId);
+                    if (el == null || el.IsDeleted || !el.IsEnabled)
+                    {
+                        continue;
+                    }
 
-                bool isGain = el.ElementType == ElementType.Gain;
-                elements.Add(new PayrollElementEntry
-                {
-                    ElementId = el.Id,
-                    LineAmount = assignment.Amount ?? el.DefaultAmount ?? 0m,
-                    IsManual = false,
-                    ManualLabel = el.NameFr,
-                    ManualType = isGain ? ElementType.Gain : ElementType.Deduction
-                });
+                    bool isGain = el.ElementType == ElementType.Gain;
+                    elements.Add(new PayrollElementEntry
+                    {
+                        ElementId = el.Id,
+                        LineAmount = assignment.Amount ?? el.DefaultAmount ?? 0m,
+                        IsManual = false,
+                        ManualLabel = el.NameFr,
+                        ManualType = isGain ? ElementType.Gain : ElementType.Deduction
+                    });
+                }
             }
 
             // Automatic loan deduction — mirrors PayrollViewModel.LoadWorksheet.
@@ -250,10 +274,37 @@ namespace OptiPaie.Services
                 }
             }
 
-            // Automatic attendance worked-days — mirrors PayrollViewModel.BuildRequest.
-            decimal workedDays = monthDays;
-            decimal workableDays = monthDays;
-            decimal workedHours = 0m;
+            var request = new PayrollGenerationRequest
+            {
+                CompanyId = companyId,
+                EmployeeId = employeeId,
+                Year = year,
+                Month = month,
+                WorkedDays = workedDays,
+                WorkableDays = workableDays,
+                WorkedHours = workedHours,
+                BaseSalaryOverride = employee.BaseSalary,
+                Elements = elements
+            };
+            foreach (PayrollNotice n in notices) request.Notices.Add(n);
+            return request;
+        }
+
+        /// <summary>
+        /// The month's worked / workable days and hours — mirrors PayrollViewModel.BuildRequest. With
+        /// attendance: the company's basis, absences and (new) the hire / exit dates. Without attendance:
+        /// the full month as before, EXCEPT a hire or exit inside the month, which is paid its real days.
+        /// </summary>
+        private void ResolveDays(long companyId, long employeeId, int year, int month,
+            IReadOnlyDictionary<long, AttendanceSummary> attendanceCache,
+            out decimal workedDays, out decimal workableDays, out decimal workedHours, out ProrationResult proration)
+        {
+            decimal monthDays = DateTime.DaysInMonth(year, month);
+            workedDays = monthDays;
+            workableDays = monthDays;
+            workedHours = 0m;
+            proration = null;
+
             if (_isModuleEnabled(ModuleKeys.Attendance))
             {
                 // One company-wide summary (passed in by Run) instead of a per-employee query — same
@@ -268,29 +319,31 @@ namespace OptiPaie.Services
                 if (_workCalendar != null)
                 {
                     // The company's proration basis drives worked/workable days. Default basis
-                    // (MonthDays) reproduces the historical computation exactly.
-                    ProrationResult pr = _workCalendar.ResolveForPayroll(companyId, employeeId, year, month, summary, true);
-                    workedDays = pr.WorkedDays;
-                    workableDays = pr.WorkableDays;
+                    // (MonthDays) reproduces the historical computation exactly for a full month.
+                    proration = _workCalendar.ResolveForPayroll(companyId, employeeId, year, month, summary, true);
+                    workedDays = proration.WorkedDays;
+                    workableDays = proration.WorkableDays;
                 }
                 else if (summary != null && summary.RecordedDays > 0)
                 {
                     workedDays = Math.Max(0m, monthDays - summary.AbsentDays); // historical fallback (no calendar wired)
                 }
             }
-
-            return new PayrollGenerationRequest
+            else if (_workCalendar != null)
             {
-                CompanyId = companyId,
-                EmployeeId = employeeId,
-                Year = year,
-                Month = month,
-                WorkedDays = workedDays,
-                WorkableDays = workableDays,
-                WorkedHours = workedHours,
-                BaseSalaryOverride = employee.BaseSalary,
-                Elements = elements
-            };
+                ProrationResult p = _workCalendar.ResolveForPayroll(companyId, employeeId, year, month, null, false);
+                if (p.IsPartialMonth)
+                {
+                    proration = p;
+                    workedDays = p.WorkedDays;
+                    workableDays = p.WorkableDays;
+                }
+            }
+
+            if (proration == null)
+            {
+                proration = new ProrationResult { WorkedDays = workedDays, WorkableDays = workableDays, Divisor = workableDays };
+            }
         }
 
         public IReadOnlyList<PayrollReviewRow> BuildReview(long companyId, int year, int month)

@@ -1054,7 +1054,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Att_St_Present" xml:space="preserve"><value>حاضر</value></data>
   <data name="Att_Today_Title" xml:space="preserve"><value>حضور اليوم</value></data>
   <data name="Att_Today_Subtitle" xml:space="preserve"><value>الجميع حاضر افتراضيًا — لا تلمس إلّا الاستثناءات. الحفظ تلقائي.</value></data>
-  <data name="Att_Today_RestDay" xml:space="preserve"><value>يوم راحة — لا شيء لإدخاله.</value></data>
+  <data name="Att_Today_RestDay" xml:space="preserve"><value>يوم راحة.</value></data>
   <data name="Att_Today_Holiday" xml:space="preserve"><value>عطلة رسمية</value></data>
   <data name="Att_Today_Present" xml:space="preserve"><value>حاضرون</value></data>
   <data name="Att_Today_Absent" xml:space="preserve"><value>غائبون</value></data>
@@ -2096,4 +2096,41 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
 {1}</value></data>
   <data name="Demo_NotFound" xml:space="preserve"><value>لم يُتعرَّف على أيّ بيانات تجريبية. لم يُحذَف شيء.</value></data>
   <data name="PayItem_CotisableIsTaxable" xml:space="preserve"><value>العنصر الخاضع للاشتراك يخضع دائمًا للضريبة بنسبة 100 ٪ (0 ٪ فقط إذا كان معفى من الضريبة على الدخل بنصّ القانون). نسب 50 / 30 / 10 ٪ لا تُطبَّق إلا على العناصر غير الخاضعة للاشتراك.</value></data>
+  <data name="Payroll_Primes" xml:space="preserve"><value>المنح الثابتة</value></data>
+  <data name="Payroll_Primes_Tip" xml:space="preserve"><value>المنح التي يتقاضاها كل موظف شهريًا — تُصرف تلقائيًا عند معالجة الشهر كاملًا.</value></data>
+  <data name="Prime_Title" xml:space="preserve"><value>المنح الشهرية الثابتة</value></data>
+  <data name="Prime_Subtitle" xml:space="preserve"><value>اختر منحة ثم امنحها لموظف أو أكثر. تُصرف كل شهر تلقائيًا — دون إعادة إدخال.</value></data>
+  <data name="Prime_ListHeader" xml:space="preserve"><value>المنح</value></data>
+  <data name="Prime_Prorate" xml:space="preserve"><value>تتبع أيام العمل (توظيف، مغادرة، غياب غير مدفوع)</value></data>
+  <data name="Prime_PercentNote" xml:space="preserve"><value>النسبة من الأجر القاعدي تتبع دائمًا أيام العمل.</value></data>
+  <data name="Prime_CheckAll" xml:space="preserve"><value>تحديد الكل</value></data>
+  <data name="Prime_BulkLabel" xml:space="preserve"><value>القيمة (5000 أو 15%)</value></data>
+  <data name="Prime_From" xml:space="preserve"><value>ابتداءً من</value></data>
+  <data name="Prime_To" xml:space="preserve"><value>إلى غاية</value></data>
+  <data name="Prime_Apply" xml:space="preserve"><value>تطبيق على المحدَّدين</value></data>
+  <data name="Prime_Remove" xml:space="preserve"><value>إزالة من المحدَّدين</value></data>
+  <data name="Prime_Col_Department" xml:space="preserve"><value>المصلحة</value></data>
+  <data name="Prime_Col_Base" xml:space="preserve"><value>الأجر القاعدي</value></data>
+  <data name="Prime_Col_Value" xml:space="preserve"><value>القيمة</value></data>
+  <data name="Prime_Col_Period" xml:space="preserve"><value>الفترة</value></data>
+  <data name="Prime_RowHint" xml:space="preserve"><value>اكتب 5000 أو 15% ثم Entrée. فارغ = إزالة المنحة.</value></data>
+  <data name="Prime_ProrateOn" xml:space="preserve"><value>هذه المنحة تتبع الآن أيام العمل.</value></data>
+  <data name="Prime_ProrateOff" xml:space="preserve"><value>تُصرف هذه المنحة كاملة حتى في شهر جزئي.</value></data>
+  <data name="Prime_ValueInvalid" xml:space="preserve"><value>اكتب مبلغًا (مثلًا 5000) أو نسبة من الأجر القاعدي (مثلًا 15%).</value></data>
+  <data name="Prime_Removed" xml:space="preserve"><value>أُزيلت</value></data>
+  <data name="Prime_NoneChecked" xml:space="preserve"><value>حدّد موظفًا واحدًا على الأقل.</value></data>
+  <data name="Prime_Applied" xml:space="preserve"><value>منحت « {0} » لـ {1} موظف(ين). ستُصرف كل شهر.</value></data>
+  <data name="Prime_RemovedMany" xml:space="preserve"><value>أُزيلت « {0} » من {1} موظف(ين). الرواتب المسجلة لا تتغير.</value></data>
+  <data name="Att_Hours_Tip" xml:space="preserve"><value>الساعات الإضافية لهذا اليوم</value></data>
+  <data name="Att_Hours_TipSpecial" xml:space="preserve"><value>الساعات المعمولة في يوم الراحة / العطلة</value></data>
+  <data name="Att_Hours_LabelOvertime" xml:space="preserve"><value>ساعات إضافية</value></data>
+  <data name="Att_Hours_LabelSpecial" xml:space="preserve"><value>ساعات العمل في هذا اليوم</value></data>
+  <data name="Att_Hours_Night" xml:space="preserve"><value>منها ساعات ليلية</value></data>
+  <data name="Att_Hours_Invalid" xml:space="preserve"><value>عدد الساعات غير صالح (من 0 إلى 24).</value></data>
+  <data name="Att_Hours_SavedOvertime" xml:space="preserve"><value>إضافية مسجَّلة</value></data>
+  <data name="Att_Hours_SavedSpecial" xml:space="preserve"><value>مسجَّلة (يوم راحة / عطلة)</value></data>
+  <data name="Att_Hours_Removed" xml:space="preserve"><value>أُزيلت الساعات</value></data>
+  <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>هل عمل أحد اليوم؟ انقر على ساعاته، اكتب العدد ثم Entrée. ستُدفع مع أجرة الشهر.</value></data>
+  <data name="Att_Hours_PaidAt" xml:space="preserve"><value>تُدفع</value></data>
+  <data name="Att_Hours_NightShort" xml:space="preserve"><value>ليلًا</value></data>
 </root>

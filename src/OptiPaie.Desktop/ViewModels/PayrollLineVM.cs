@@ -38,6 +38,17 @@ namespace OptiPaie.Desktop.ViewModels
         public long ElementId { get; set; }
         public bool IsGain { get; set; }
 
+        /// <summary>
+        /// For a line the payroll added by itself (a standing prime or paid hours): the EXACT entry the
+        /// month run sends for it, so the worksheet and the month run compute the same. Any edit of
+        /// Base or Taux turns the line into a one-month override (this is cleared) — the employee's
+        /// standing list is never touched. Removing the line drops it for this month only.
+        /// </summary>
+        public OptiPaie.Core.Dtos.PayrollElementEntry StandingEntry { get; set; }
+
+        /// <summary>True while the line is the automatic one (shown with a small "auto" hint).</summary>
+        public bool IsStanding => StandingEntry != null;
+
         public string Rubrique
         {
             get => _rubrique;
@@ -54,7 +65,14 @@ namespace OptiPaie.Desktop.ViewModels
         public string Base
         {
             get => _base;
-            set { if (Set(ref _base, value)) { _engineAmount = null; RaiseAmounts(); _changed?.Invoke(); } }
+            set { if (Set(ref _base, value)) { DropStanding(); _engineAmount = null; RaiseAmounts(); _changed?.Invoke(); } }
+        }
+
+        private void DropStanding()
+        {
+            if (StandingEntry == null) return;
+            StandingEntry = null;
+            Raise(nameof(IsStanding));
         }
 
         /// <summary>The Base text as a number — comma or dot accepted; 0 when blank/invalid.</summary>
@@ -65,7 +83,7 @@ namespace OptiPaie.Desktop.ViewModels
         public string Taux
         {
             get => _taux;
-            set { if (Set(ref _taux, value)) { _engineAmount = null; RaiseAmounts(); _changed?.Invoke(); } }
+            set { if (Set(ref _taux, value)) { DropStanding(); _engineAmount = null; RaiseAmounts(); _changed?.Invoke(); } }
         }
 
         /// <summary>

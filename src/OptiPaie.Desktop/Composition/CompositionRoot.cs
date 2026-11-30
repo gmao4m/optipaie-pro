@@ -254,9 +254,12 @@ namespace OptiPaie.Desktop.Composition
             appServices.Holidays = holidayService;
             appServices.DemoData = new DemoDataService(unitOfWorkFactory, backupService, access);
             // Commit 4 — company-wide payroll + the pre-run review (shared by the single and batch screens).
+            // 1.46 — standing primes (come back every month) + paid hours, one resolution for both screens.
+            appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
             appServices.Batch = new BatchPayrollService(
                 employeeService, elementService, loanService, attendanceService, payrollService,
-                contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService);
+                contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService,
+                appServices.StandingPay);
 
             // Bind the service-layer authorization choke point to the real session now that it exists.
             // Enforcement activates only while the login gate is on AND a user exists; the signed-in

@@ -121,6 +121,123 @@ namespace OptiPaie.Services
             }
         }
 
+        public Result SetDayHours(long employeeId, DateTime workDate, decimal hours, decimal nightHours, bool specialDay)
+        {
+            RequireAttendance();
+            if (employeeId <= 0)
+            {
+                return Result.Fail("Employé manquant. / الموظف غير محدد.", "Attendance_Required");
+            }
+
+            if (hours < 0m || hours > 24m || nightHours < 0m)
+            {
+                return Result.Fail(
+                    "Nombre d'heures invalide (de 0 à 24). / عدد الساعات غير صالح (من 0 إلى 24).",
+                    "Attendance_HoursInvalid");
+            }
+
+            decimal night = Math.Min(nightHours, hours);
+            DateTime day = workDate.Date;
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                AttendanceSettings settings = ReadSettings(uow);
+                AttendanceRecord rec = uow.Attendance.GetByEmployeeAndDate(employeeId, day);
+
+                if (rec != null && rec.Notes != null && rec.Notes.StartsWith("[Congé]", StringComparison.Ordinal))
+                {
+                    return Result.Fail(
+                        "Ce jour est un congé approuvé : aucune heure ne peut y être saisie. / هذا اليوم عطلة معتمدة: لا يمكن تسجيل ساعات فيه.",
+                        "Attendance_LeaveLinkedHours");
+                }
+
+                if (hours == 0m)
+                {
+                    if (rec == null) return Result.Ok();
+                    bool hoursOnly = specialDay
+                        ? rec.Status == AttendanceStatus.RestWorked
+                        : rec.Status == AttendanceStatus.Present && string.IsNullOrWhiteSpace(rec.CheckIn);
+                    if (hoursOnly)
+                    {
+                        uow.Attendance.SoftDelete(rec.Id);
+                        return Result.Ok();
+                    }
+
+                    rec.OvertimeHours = 0m;
+                    rec.NightHours = null;
+                    uow.Attendance.Upsert(rec);
+                    return Result.Ok();
+                }
+
+                AttendanceRecord r = rec ?? new AttendanceRecord { EmployeeId = employeeId, WorkDate = day, Status = AttendanceStatus.Present };
+                if (specialDay)
+                {
+                    r.Status = AttendanceStatus.RestWorked;
+                    r.CheckIn = null;
+                    r.CheckOut = null;
+                    r.LateMinutes = 0;
+                    r.WorkedHours = hours;
+                    r.OvertimeHours = 0m;
+                    r.NightHours = null;
+                }
+                else
+                {
+                    bool worked = r.Status == AttendanceStatus.Present || r.Status == AttendanceStatus.Late
+                                  || r.Status == AttendanceStatus.Mission;
+                    if (!worked)
+                    {
+                        return Result.Fail(
+                            "Heures supplémentaires impossibles : l'employé n'a pas travaillé ce jour-là. / لا يمكن تسجيل ساعات إضافية: الموظف لم يعمل في هذا اليوم.",
+                            "Attendance_HoursNotWorked");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(r.CheckIn))
+                    {
+                        r.WorkedHours = settings.StandardHours + hours;
+                    }
+
+                    r.OvertimeHours = hours;
+                    r.NightHours = night > 0m ? night : (decimal?)null;
+                }
+
+                uow.Attendance.Upsert(r);
+                return Result.Ok();
+            }
+        }
+
+        public PaidHours GetPaidHours(long employeeId, int year, int month, ISet<DateTime> holidays)
+        {
+            var paid = new PaidHours();
+            if (year < 2000 || year > 2100 || month < 1 || month > 12) return paid;
+
+            DateTime from = FirstDay(year, month);
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                AttendanceSettings settings = ReadSettings(uow);
+                foreach (AttendanceRecord r in uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)))
+                {
+                    if (r.IsDeleted) continue;
+
+                    if (r.Status == AttendanceStatus.RestWorked)
+                    {
+                        // Marked worked on a rest day / holiday without hours = one standard day.
+                        decimal h = r.WorkedHours > 0m ? r.WorkedHours : settings.StandardHours;
+                        if (holidays != null && holidays.Contains(r.WorkDate.Date)) paid.HolidayHours += h;
+                        else paid.RestDayHours += h;
+                    }
+                    else if ((r.Status == AttendanceStatus.Present || r.Status == AttendanceStatus.Late
+                              || r.Status == AttendanceStatus.Mission) && r.OvertimeHours > 0m)
+                    {
+                        decimal n = Math.Min(Math.Max(0m, r.NightHours ?? 0m), r.OvertimeHours);
+                        paid.NightOvertimeHours += n;
+                        paid.OvertimeHours += r.OvertimeHours - n;
+                    }
+                }
+            }
+
+            return paid;
+        }
+
         public Result SetDayStatus(long employeeId, DateTime workDate, AttendanceStatus status)
         {
             RequireAttendance();
