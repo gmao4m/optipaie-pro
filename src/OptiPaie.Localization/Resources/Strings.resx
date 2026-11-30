@@ -2133,4 +2133,51 @@ Sauvegarde faite avant la suppression :
   <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>Quelqu'un a travaillé aujourd'hui ? Cliquez sur ses heures, tapez le nombre, Entrée. Elles seront payées avec la paie du mois.</value></data>
   <data name="Att_Hours_PaidAt" xml:space="preserve"><value>Payées</value></data>
   <data name="Att_Hours_NightShort" xml:space="preserve"><value>nuit</value></data>
+  <data name="Payroll_MonthClose" xml:space="preserve"><value>Clôture du mois</value></data>
+  <data name="Payroll_MonthClose_Tip" xml:space="preserve"><value>Livre de paie, IRG et cotisations, listes de virement — produits à partir des bulletins enregistrés.</value></data>
+  <data name="Close_Title" xml:space="preserve"><value>Clôture du mois</value></data>
+  <data name="Close_Subtitle" xml:space="preserve"><value>Tout est produit à partir des bulletins déjà enregistrés : rien n'est recalculé, rien n'est à saisir.</value></data>
+  <data name="Close_Month" xml:space="preserve"><value>Mois</value></data>
+  <data name="Close_WholeYear" xml:space="preserve"><value>Toute l'année</value></data>
+  <data name="Close_TabJournal" xml:space="preserve"><value>Livre de paie</value></data>
+  <data name="Close_TabTax" xml:space="preserve"><value>IRG et cotisations</value></data>
+  <data name="Close_TabPayments" xml:space="preserve"><value>Paiements</value></data>
+  <data name="Close_ExportPdf" xml:space="preserve"><value>Exporter PDF</value></data>
+  <data name="Close_ExportExcel" xml:space="preserve"><value>Exporter Excel</value></data>
+  <data name="Close_ExportCsv" xml:space="preserve"><value>Fichier CSV</value></data>
+  <data name="Close_Payslips" xml:space="preserve"><value>Bulletins</value></data>
+  <data name="Close_Brut" xml:space="preserve"><value>Brut</value></data>
+  <data name="Close_Cnas" xml:space="preserve"><value>CNAS</value></data>
+  <data name="Close_Irg" xml:space="preserve"><value>IRG retenu</value></data>
+  <data name="Close_Net" xml:space="preserve"><value>Net à payer</value></data>
+  <data name="Close_Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Close_Beneficiaries" xml:space="preserve"><value>Bénéficiaires</value></data>
+  <data name="Close_DacOk" xml:space="preserve"><value>Conforme à la déclaration CNAS (DAC) de la même période.</value></data>
+  <data name="Close_DacKo" xml:space="preserve"><value>Différent de la déclaration CNAS (DAC) : voir ci-dessous.</value></data>
+  <data name="Close_ChannelBank" xml:space="preserve"><value>Banque</value></data>
+  <data name="Close_ChannelCcp" xml:space="preserve"><value>CCP</value></data>
+  <data name="Close_ChannelCash" xml:space="preserve"><value>Espèces</value></data>
+  <data name="Close_ChannelCheque" xml:space="preserve"><value>Chèque</value></data>
+  <data name="Close_NoMonth" xml:space="preserve"><value>Aucun bulletin enregistré : traitez d'abord un mois.</value></data>
+  <data name="Close_PaymentsNamed" xml:space="preserve"><value>Certains salariés ne figurent dans aucune liste — ils sont nommés ci-dessous.</value></data>
+  <data name="Close_PaymentsOk" xml:space="preserve"><value>Chaque salarié payé ce mois figure dans une liste.</value></data>
+  <data name="Close_Reconciled" xml:space="preserve"><value>Les totaux correspondent exactement aux bulletins enregistrés.</value></data>
+  <data name="Close_NotReconciled" xml:space="preserve"><value>Les totaux ne correspondent pas aux bulletins : impression refusée.</value></data>
+  <data name="Close_Saved" xml:space="preserve"><value>Enregistré :</value></data>
+  <data name="Close_SaveFailed" xml:space="preserve"><value>Le fichier n'a pas pu être enregistré.</value></data>
+  <data name="Close_Col_Matricule" xml:space="preserve"><value>Matricule</value></data>
+  <data name="Close_Col_Name" xml:space="preserve"><value>Nom et prénom</value></data>
+  <data name="Close_Col_Days" xml:space="preserve"><value>Jours</value></data>
+  <data name="Close_Col_Cotisable" xml:space="preserve"><value>Cotisable</value></data>
+  <data name="Close_Col_CnasEmp" xml:space="preserve"><value>CNAS salarié</value></data>
+  <data name="Close_Col_CnasEmployer" xml:space="preserve"><value>CNAS employeur</value></data>
+  <data name="Close_Col_Imposable" xml:space="preserve"><value>Imposable</value></data>
+  <data name="Close_Col_Other" xml:space="preserve"><value>Autres retenues</value></data>
+  <data name="Close_Col_Nss" xml:space="preserve"><value>N° Sécurité sociale</value></data>
+  <data name="Close_Col_Bank" xml:space="preserve"><value>Banque</value></data>
+  <data name="Close_Col_Rib" xml:space="preserve"><value>RIB</value></data>
+  <data name="Close_Col_Amount" xml:space="preserve"><value>Montant</value></data>
+  <data name="Close_IrgBox" xml:space="preserve"><value>IRG retenu sur salaires</value></data>
+  <data name="Close_IrgSub" xml:space="preserve"><value>Montant à déclarer et verser (G50)</value></data>
+  <data name="Close_CnasBox" xml:space="preserve"><value>Cotisations CNAS</value></data>
 </root>

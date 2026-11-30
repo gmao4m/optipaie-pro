@@ -46,6 +46,8 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <!-- Company selection is global (header selector) -->
 
+                <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Payroll_MonthClose}"
+                        ToolTip="{loc:Loc Payroll_MonthClose_Tip}" Command="{Binding MonthCloseCommand}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Payroll_Primes}"
                         ToolTip="{loc:Loc Payroll_Primes_Tip}" Command="{Binding PrimesCommand}" />
                 <Button Style="{StaticResource PrimaryButton}" Height="32" Content="{loc:Loc Batch_Title}" Command="{Binding BatchCommand}"

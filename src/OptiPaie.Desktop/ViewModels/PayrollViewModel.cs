@@ -65,6 +65,19 @@ namespace OptiPaie.Desktop.ViewModels
             ManageItemsCommand = new RelayCommand(ManageItems);
             BatchCommand = new RelayCommand(OpenBatch);
             PrimesCommand = new RelayCommand(OpenPrimes);
+            MonthCloseCommand = new RelayCommand(OpenMonthClose);
+        }
+
+        /// <summary>« Clôture du mois »: the month-end papers from the payslips already saved (read-only).</summary>
+        private void OpenMonthClose()
+        {
+            if (SelectedCompany == null)
+            {
+                Dialogs.Info("Sélectionnez d'abord une entreprise.");
+                return;
+            }
+
+            Dialogs.ShowMonthClose(new MonthCloseViewModel(_services, SelectedCompany.Id));
         }
 
         /// <summary>
@@ -184,6 +197,7 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand ManageItemsCommand { get; }
         public ICommand BatchCommand { get; }
         public ICommand PrimesCommand { get; }
+        public ICommand MonthCloseCommand { get; }
 
         /// <summary>The role may run/save payroll (hides Batch, Add line and Save).</summary>
         public bool CanEditPayroll => Composition.ScreenAccess.CanEdit(_services, "payroll");

@@ -99,6 +99,19 @@ namespace OptiPaie.Desktop.Common
             return window.ShowDialog() == true;
         }
 
+        /// <summary>« Clôture du mois » — livre de paie, IRG / CNAS totals and payment lists of a closed month.</summary>
+        public static void ShowMonthClose(MonthCloseViewModel vm)
+        {
+            var window = new OptiPaie.Desktop.Views.MonthCloseWindow
+            {
+                DataContext = vm,
+                Owner = Application.Current.MainWindow
+            };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+        }
+
         /// <summary>« Primes fixes » — the primes that come back every month (one or many employees).</summary>
         public static void ShowStandingPrimes(StandingPrimesViewModel vm)
         {

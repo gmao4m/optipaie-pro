@@ -2133,4 +2133,51 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>هل عمل أحد اليوم؟ انقر على ساعاته، اكتب العدد ثم Entrée. ستُدفع مع أجرة الشهر.</value></data>
   <data name="Att_Hours_PaidAt" xml:space="preserve"><value>تُدفع</value></data>
   <data name="Att_Hours_NightShort" xml:space="preserve"><value>ليلًا</value></data>
+  <data name="Payroll_MonthClose" xml:space="preserve"><value>إقفال الشهر</value></data>
+  <data name="Payroll_MonthClose_Tip" xml:space="preserve"><value>دفتر الأجور، الضريبة والاشتراكات، قوائم التحويل — من الكشوف المسجّلة.</value></data>
+  <data name="Close_Title" xml:space="preserve"><value>إقفال الشهر</value></data>
+  <data name="Close_Subtitle" xml:space="preserve"><value>كل شيء يُنتج من الكشوف المسجّلة: لا يُعاد أي حساب ولا شيء يُدخل.</value></data>
+  <data name="Close_Month" xml:space="preserve"><value>الشهر</value></data>
+  <data name="Close_WholeYear" xml:space="preserve"><value>السنة كاملة</value></data>
+  <data name="Close_TabJournal" xml:space="preserve"><value>دفتر الأجور</value></data>
+  <data name="Close_TabTax" xml:space="preserve"><value>الضريبة والاشتراكات</value></data>
+  <data name="Close_TabPayments" xml:space="preserve"><value>الدفع</value></data>
+  <data name="Close_ExportPdf" xml:space="preserve"><value>تصدير PDF</value></data>
+  <data name="Close_ExportExcel" xml:space="preserve"><value>تصدير Excel</value></data>
+  <data name="Close_ExportCsv" xml:space="preserve"><value>ملف CSV</value></data>
+  <data name="Close_Payslips" xml:space="preserve"><value>الكشوف</value></data>
+  <data name="Close_Brut" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="Close_Cnas" xml:space="preserve"><value>الضمان الاجتماعي</value></data>
+  <data name="Close_Irg" xml:space="preserve"><value>الضريبة المقتطعة</value></data>
+  <data name="Close_Net" xml:space="preserve"><value>الصافي</value></data>
+  <data name="Close_Total" xml:space="preserve"><value>المجموع</value></data>
+  <data name="Close_Beneficiaries" xml:space="preserve"><value>المستفيدون</value></data>
+  <data name="Close_DacOk" xml:space="preserve"><value>مطابق لتصريح الضمان الاجتماعي لنفس الفترة.</value></data>
+  <data name="Close_DacKo" xml:space="preserve"><value>مختلف عن تصريح الضمان الاجتماعي: انظر أدناه.</value></data>
+  <data name="Close_ChannelBank" xml:space="preserve"><value>البنك</value></data>
+  <data name="Close_ChannelCcp" xml:space="preserve"><value>الحساب البريدي</value></data>
+  <data name="Close_ChannelCash" xml:space="preserve"><value>نقدًا</value></data>
+  <data name="Close_ChannelCheque" xml:space="preserve"><value>صك</value></data>
+  <data name="Close_NoMonth" xml:space="preserve"><value>لا يوجد كشف مسجّل: عالج شهرًا أولًا.</value></data>
+  <data name="Close_PaymentsNamed" xml:space="preserve"><value>بعض الموظفين غير مدرجين في أي قائمة — أسماؤهم أدناه.</value></data>
+  <data name="Close_PaymentsOk" xml:space="preserve"><value>كل موظف مدفوع هذا الشهر مدرج في قائمة.</value></data>
+  <data name="Close_Reconciled" xml:space="preserve"><value>المجاميع مطابقة تمامًا للكشوف المسجّلة.</value></data>
+  <data name="Close_NotReconciled" xml:space="preserve"><value>المجاميع لا تطابق الكشوف: الطباعة مرفوضة.</value></data>
+  <data name="Close_Saved" xml:space="preserve"><value>حُفظ:</value></data>
+  <data name="Close_SaveFailed" xml:space="preserve"><value>تعذّر حفظ الملف.</value></data>
+  <data name="Close_Col_Matricule" xml:space="preserve"><value>الرقم</value></data>
+  <data name="Close_Col_Name" xml:space="preserve"><value>الاسم واللقب</value></data>
+  <data name="Close_Col_Days" xml:space="preserve"><value>الأيام</value></data>
+  <data name="Close_Col_Cotisable" xml:space="preserve"><value>الخاضع للاشتراك</value></data>
+  <data name="Close_Col_CnasEmp" xml:space="preserve"><value>اشتراك العامل</value></data>
+  <data name="Close_Col_CnasEmployer" xml:space="preserve"><value>اشتراك صاحب العمل</value></data>
+  <data name="Close_Col_Imposable" xml:space="preserve"><value>الخاضع للضريبة</value></data>
+  <data name="Close_Col_Other" xml:space="preserve"><value>اقتطاعات أخرى</value></data>
+  <data name="Close_Col_Nss" xml:space="preserve"><value>رقم الضمان الاجتماعي</value></data>
+  <data name="Close_Col_Bank" xml:space="preserve"><value>البنك</value></data>
+  <data name="Close_Col_Rib" xml:space="preserve"><value>رقم الحساب</value></data>
+  <data name="Close_Col_Amount" xml:space="preserve"><value>المبلغ</value></data>
+  <data name="Close_IrgBox" xml:space="preserve"><value>الضريبة على الدخل المقتطعة من الأجور</value></data>
+  <data name="Close_IrgSub" xml:space="preserve"><value>المبلغ الواجب التصريح به ودفعه</value></data>
+  <data name="Close_CnasBox" xml:space="preserve"><value>اشتراكات الضمان الاجتماعي</value></data>
 </root>

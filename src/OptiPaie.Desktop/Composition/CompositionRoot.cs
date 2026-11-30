@@ -256,6 +256,8 @@ namespace OptiPaie.Desktop.Composition
             // Commit 4 — company-wide payroll + the pre-run review (shared by the single and batch screens).
             // 1.46 — standing primes (come back every month) + paid hours, one resolution for both screens.
             appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
+            // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
+            appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService);
             appServices.Batch = new BatchPayrollService(
                 employeeService, elementService, loanService, attendanceService, payrollService,
                 contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService,

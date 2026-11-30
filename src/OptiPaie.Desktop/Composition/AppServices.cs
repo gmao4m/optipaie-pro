@@ -243,6 +243,9 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>Primes that come back every month + the hours the month pays (one resolution for both payroll screens).</summary>
         public IStandingPayService StandingPay { get; set; }
 
+        /// <summary>The month-end papers from the saved payslips: livre de paie, IRG/CNAS totals, payment lists.</summary>
+        public IMonthCloseService MonthClose { get; set; }
+
         /// <summary>ATS/DRT official attestations — fills the CNAS .docx templates from employee files.</summary>
         public IAtsDrtDocumentService AtsDrtDocuments { get; }
     }
