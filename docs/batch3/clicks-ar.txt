@@ -1,0 +1,40 @@
+﻿=== T1: one employee's leave balance
+CLICK 1: sidebar « Gestion des congés »
+   shot ar-t1-demandes.png
+CLICK 2: tab « Soldes » (every employee's balance at today's date)
+   shot ar-t1-soldes.png
+T1 = 2 clicks
+=== T2: approve a leave request
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: the check mark on the pending request's row
+Value cannot be null.
+Parameter name: argument
+At C:\Users\PC\AppData\Local\Temp\claude\1c0ce47d44173886\41f83509-89aa-418a-93d7-98a06fa73bb7\scratchpad\gui148\measur
+e.ps1:23 char:51
++ ... -eq "ar") { [string]::Concat([char]0x642,[char]0x628,[char]0x648,[cha ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentNullException
+    + FullyQualifiedErrorId : System.ArgumentNullException
+ 
+invoked ''
+   shot ar-t2-approved.png
+T2 = 2 clicks
+=== T3: opening balances for every active employee
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: tab « Soldes »
+CLICK 3: button « Soldes d'ouverture »
+   shot ar-t3-opening-empty.png
+(CLICK 4: into the first box — then the values are TYPED, Tab moves to the next line: no click)
+typed 31 values into 'الأرصدة الافتتاحية' (31 rows)
+   shot ar-t3-opening-typed.png
+CLICK 5: « Enregistrer »
+invoked 'حفظ'
+'OptiPaie PRO' 20,20,2049,1152
+   shot ar-t3-soldes-after.png
+T3 = 5 clicks (4 without counting the click into the first box)
+=== T4: the leave balance report
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: tab « Soldes » — the report is on screen (everyone, at a date, reliquat / droit / acquis / pris / planifié / disponible)
+CLICK 3: « Exporter PDF » (then « Enregistrer » in the Windows save dialog = 4)
+'OptiPaie PRO' 20,20,2049,1152
+T4 = 2 clicks on screen, 3 + Save for the PDF

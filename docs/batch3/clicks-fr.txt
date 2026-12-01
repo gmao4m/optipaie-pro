@@ -1,0 +1,34 @@
+﻿=== T1: one employee's leave balance
+CLICK 1: sidebar « Gestion des congés »
+   shot fr-t1-demandes.png
+CLICK 2: tab « Soldes » (every employee's balance at today's date)
+   shot fr-t1-soldes.png
+T1 = 2 clicks
+=== T2: approve a leave request
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: the check mark on the pending request's row
+invoked 'Accepter'
+   shot fr-t2-approved.png
+   Text | Les congés approuvés alimentent automatiquement la présence et la paie. |  | 400,218,588,22
+   Text | Approuvé |  | 1224,651,73,20
+   Text | Approuvé |  | 1224,747,73,20
+T2 = 2 clicks
+=== T3: opening balances for every active employee
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: tab « Soldes »
+CLICK 3: button « Soldes d'ouverture »
+   shot fr-t3-opening-empty.png
+(CLICK 4: into the first box — then the values are TYPED, Tab moves to the next line: no click)
+typed 31 values into 'Soldes d'ouverture' (31 rows)
+   shot fr-t3-opening-typed.png
+CLICK 5: « Enregistrer »
+invoked 'Enregistrer'
+'OptiPaie PRO' 20,20,2049,1152
+   shot fr-t3-soldes-after.png
+T3 = 5 clicks (4 without counting the click into the first box)
+=== T4: the leave balance report
+CLICK 1: sidebar « Gestion des congés »
+CLICK 2: tab « Soldes » — the report is on screen (everyone, at a date, reliquat / droit / acquis / pris / planifié / disponible)
+CLICK 3: « Exporter PDF » (then « Enregistrer » in the Windows save dialog = 4)
+'OptiPaie PRO' 20,20,2049,1152
+T4 = 2 clicks on screen, 3 + Save for the PDF
