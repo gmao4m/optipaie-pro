@@ -322,6 +322,47 @@ namespace OptiPaie.Tests
             Payslip p = Run(id, 2026, 10);
             Assert.That(p.NetSalaire, Is.EqualTo(40915.00m));
             Assert.That(p.LeaveDays.Single().WithheldAmount ?? 0m, Is.EqualTo(0m));
+            // The employer kept paying: every label says so, never « CNAS ».
+            Assert.That(p.LeaveDays.Single().Category, Is.EqualTo((int)PaymentCategory.EmployerPaid));
+            Assert.That(_leave.GetEffectivePayers(_companyId, 2026).Values.Single(), Is.EqualTo(PaymentCategory.EmployerPaid));
+            Assert.That(_leave.GetLeaveTaken(_companyId, new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)).Single().Category,
+                Is.EqualTo(PaymentCategory.EmployerPaid));
+        }
+
+        [Test]
+        public void AnExistingRecord_ShowsWhoActuallyPaid_EvenIfTheCompanyLaterSwitchesToTheCnasRule()
+        {
+            // An existing company (created before 1.48: no CNAS-rule setting) approves a sick leave: the
+            // employer kept the salary. Switching the rule on later never relabels that record « CNAS ».
+            long legacyCompany;
+            using (IUnitOfWork u = _uow.Create()) legacyCompany = u.Companies.Insert(new Company { NameFr = "SARL Ancienne", Nif = "000000000000002" });
+            long id = AddEmployee("ANCIEN", 50000m, new DateTime(2020, 1, 1), legacyCompany);
+            Result<long> saved = _leave.Save(new LeaveRequest { EmployeeId = id, Type = LeaveType.Sick, LeaveTypeId = TypeId("SICK", legacyCompany),
+                StartDate = new DateTime(2026, 6, 7), EndDate = new DateTime(2026, 6, 8), Reason = "Test" });
+            Assert.That(_leave.Approve(saved.Value, null).IsSuccess);
+            Assert.That(_leave.GetEffectivePayers(legacyCompany, 2026)[saved.Value], Is.EqualTo(PaymentCategory.EmployerPaid));
+
+            var s = _leave.GetSettings(legacyCompany);
+            s.StrictCnasTreatment = true;
+            Assert.That(_leave.SaveSettings(legacyCompany, s).IsSuccess);
+            Assert.That(_leave.GetEffectivePayers(legacyCompany, 2026)[saved.Value], Is.EqualTo(PaymentCategory.EmployerPaid),
+                "the record keeps who actually paid it");
+
+            // A request approved under the new rule shows the CNAS.
+            Result<long> later = _leave.Save(new LeaveRequest { EmployeeId = id, Type = LeaveType.Sick, LeaveTypeId = TypeId("SICK", legacyCompany),
+                StartDate = new DateTime(2026, 9, 6), EndDate = new DateTime(2026, 9, 7), Reason = "Test" });
+            Assert.That(_leave.Approve(later.Value, null).IsSuccess);
+            Assert.That(_leave.GetEffectivePayers(legacyCompany, 2026)[later.Value], Is.EqualTo(PaymentCategory.SocialSecurity));
+        }
+
+        [Test]
+        public void AnOldSickRequest_WithoutACatalogueType_StaysPaidByTheEmployer()
+        {
+            long id = AddEmployee("VIEUX", 50000m, new DateTime(2020, 1, 1));
+            Result<long> saved = _leave.Save(new LeaveRequest { EmployeeId = id, Type = LeaveType.Sick, LeaveTypeId = null,
+                StartDate = new DateTime(2026, 6, 7), EndDate = new DateTime(2026, 6, 8), Reason = "Test" });
+            Assert.That(_leave.Approve(saved.Value, null).IsSuccess);
+            Assert.That(_leave.GetEffectivePayers(_companyId, 2026)[saved.Value], Is.EqualTo(PaymentCategory.EmployerPaid));
         }
 
         [Test]

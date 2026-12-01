@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
+using OptiPaie.Core.Enums;
 using OptiPaie.Core.Primitives;
 
 namespace OptiPaie.Core.Interfaces.Services
@@ -95,6 +96,10 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>Approved leave between two dates, per employee and type (with the department).</summary>
         IReadOnlyList<LeaveTakenRow> GetLeaveTaken(long companyId, DateTime from, DateTime to);
+
+        /// <summary>Who ACTUALLY pays each request of a company's year (approved: as written into attendance;
+        /// otherwise: the company's rule in force). Every leave label reads this.</summary>
+        IReadOnlyDictionary<long, PaymentCategory> GetEffectivePayers(long companyId, int year);
 
         /// <summary>The opening-balance screen rows (every active employee of the company).</summary>
         IReadOnlyList<LeaveOpeningRow> GetOpeningBalances(long companyId);

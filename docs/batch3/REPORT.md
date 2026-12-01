@@ -19,7 +19,7 @@ Local commits only, not published. Engine formulas untouched. One additive migra
   - Who pays is set per leave type, in Types de congés.
   - Companies created from this version apply the CNAS rule: the employer withholds the days and the block shows « À la charge de la CNAS » with the amount withheld.
   - Existing companies keep paying the salary until they tick the option; the block then shows « Salaire maintenu par l'employeur ».
-  - Old sick and maternity requests now show « Payé (CNAS) » instead of « Payé (employeur) ». This changes the label only, not the pay.
+  - Every label shows who ACTUALLY paid: an approved request reads it from what its approval wrote into attendance (salary withheld = CNAS, salary kept = employer); a request not yet approved follows the company's rule in force. An existing record is never relabelled « CNAS » when the employer kept paying, even if the company later switches the rule on.
 - **Récupération:** one company choice. Rest-day and holiday work is either « payé sur la fiche » (the default, batch one) or « compensé par des jours de récupération ».
   - In récupération mode, those hours are not paid. The payslip records the days earned, and récupération requests are allowed only up to that credit.
   - In paid mode, a récupération request is refused with the employee's name and the reason. The same hours can never be both paid and given back as rest.

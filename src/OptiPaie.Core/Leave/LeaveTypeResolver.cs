@@ -16,10 +16,6 @@ namespace OptiPaie.Core.Leave
         {
             if (leaveTypeId.HasValue && types != null && types.TryGetValue(leaveTypeId.Value, out var def))
                 return def.PaymentCategory;
-            // A request saved before the configurable catalogue: sick and maternity leave are paid by the
-            // CNAS (as in the catalogue), not by the employer. Display only by default: with the company
-            // option off, a CNAS day keeps the salary exactly as an employer-paid day does.
-            if (legacyType == LeaveType.Sick || legacyType == LeaveType.Maternity) return PaymentCategory.SocialSecurity;
             return LeaveTypePolicy.IsPaid(legacyType) ? PaymentCategory.EmployerPaid : PaymentCategory.Unpaid;
         }
 

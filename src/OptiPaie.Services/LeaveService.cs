@@ -418,7 +418,7 @@ namespace OptiPaie.Services
                     if (days <= 0m) continue;
                     employees.TryGetValue(r.EmployeeId, out Employee e);
                     LabelsOf(r, ctx, out string fr, out string ar);
-                    string key = r.EmployeeId.ToString(CultureInfo.InvariantCulture) + "|" + fr;
+                    string key = r.EmployeeId.ToString(CultureInfo.InvariantCulture) + "|" + fr + "|" + (int)EffectiveCategory(uow, r, ctx);
                     if (!rows.TryGetValue(key, out LeaveTakenRow row))
                     {
                         row = new LeaveTakenRow
@@ -428,7 +428,7 @@ namespace OptiPaie.Services
                             Department = e?.Department,
                             TypeLabelFr = fr,
                             TypeLabelAr = ar,
-                            Category = ResolveCategory(r, ctx)
+                            Category = EffectiveCategory(uow, r, ctx)
                         };
                         rows[key] = row;
                     }
@@ -553,7 +553,7 @@ namespace OptiPaie.Services
                 long companyId = CompanyOf(uow, request.EmployeeId);
                 Ctx ctx = BuildCtx(uow, companyId, request.StartDate, request.EndDate);
 
-                preview.Category = ResolveCategory(request, ctx);
+                preview.Category = EffectiveCategory(uow, request, ctx);
                 preview.DecrementsBalance = ResolveDecrements(request, ctx);
                 preview.Days = CountFor(request, request.StartDate.Date, request.EndDate.Date, ctx);
 
@@ -1119,9 +1119,8 @@ namespace OptiPaie.Services
                 decimal days = CountFor(r, Max(r.StartDate, mStart), Min(r.EndDate, mEnd), ctx);
                 if (days <= 0m) continue;
 
-                PaymentCategory category = ResolveCategory(r, ctx);
-                bool suspended = category == PaymentCategory.Unpaid
-                                 || (category == PaymentCategory.SocialSecurity && ctx.Settings.StrictCnasTreatment);
+                PaymentCategory category = EffectiveCategory(uow, r, ctx);
+                bool suspended = category == PaymentCategory.Unpaid || category == PaymentCategory.SocialSecurity;
                 LabelsOf(r, ctx, out string fr, out string ar);
                 string key = fr + "|" + (int)category + "|" + suspended;
                 if (!byLabel.TryGetValue(key, out PayslipLeaveDay line))
@@ -1141,6 +1140,48 @@ namespace OptiPaie.Services
                 line.Days += days;
             }
             return lines;
+        }
+
+        /// <summary>
+        /// WHO ACTUALLY PAYS this request — what every label shows. A type configured « CNAS » only means
+        /// the CNAS where the salary is (or was) really withheld:
+        ///   • approved: read from the days its approval wrote into attendance (Absent = withheld = CNAS,
+        ///     Leave = salary kept = the employer), so an old record keeps showing what happened even if
+        ///     the company changes its option later;
+        ///   • otherwise: the company's rule in force (CNAS rule on = CNAS, off = the employer).
+        /// </summary>
+        private static PaymentCategory EffectiveCategory(IUnitOfWork uow, LeaveRequest r, Ctx ctx)
+        {
+            PaymentCategory configured = ResolveCategory(r, ctx);
+            if (configured != PaymentCategory.SocialSecurity) return configured;
+
+            if (r.Status == LeaveStatus.Approved && !r.IsDraft)
+            {
+                bool withheld = false, kept = false;
+                foreach (AttendanceRecord a in uow.Attendance.GetByEmployeeRange(r.EmployeeId, r.StartDate.Date, r.EndDate.Date))
+                {
+                    if (a.Notes == null || !a.Notes.StartsWith(AttendanceMarker, StringComparison.Ordinal)) continue;
+                    if (a.Status == AttendanceStatus.Absent) withheld = true;
+                    else if (a.Status == AttendanceStatus.Leave) kept = true;
+                }
+                if (withheld) return PaymentCategory.SocialSecurity;
+                if (kept) return PaymentCategory.EmployerPaid;
+            }
+
+            return ctx.Settings.StrictCnasTreatment ? PaymentCategory.SocialSecurity : PaymentCategory.EmployerPaid;
+        }
+
+        /// <summary>Who actually pays each request of a company's year (the list badges and the decision PDF).</summary>
+        public IReadOnlyDictionary<long, PaymentCategory> GetEffectivePayers(long companyId, int year)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Ctx ctx = BuildCtx(uow, companyId, FirstOfYear(year), LastOfYear(year));
+                var map = new Dictionary<long, PaymentCategory>();
+                foreach (LeaveRequest r in uow.Leave.GetByCompanyRange(companyId, FirstOfYear(year), LastOfYear(year)))
+                    map[r.Id] = EffectiveCategory(uow, r, ctx);
+                return map;
+            }
         }
 
         private static void LabelsOf(LeaveRequest r, Ctx ctx, out string fr, out string ar)

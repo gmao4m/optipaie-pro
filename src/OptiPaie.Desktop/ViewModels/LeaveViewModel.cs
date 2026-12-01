@@ -24,12 +24,14 @@ namespace OptiPaie.Desktop.ViewModels
     public sealed class LeaveRowViewModel
     {
         public LeaveRowViewModel(LeaveRequest request, string employeeName,
-            IReadOnlyDictionary<long, LeaveTypeDefinition> types)
+            IReadOnlyDictionary<long, LeaveTypeDefinition> types, PaymentCategory? actualPayer = null)
         {
             Request = request;
             EmployeeName = employeeName;
 
-            PaymentCategory cat = LeaveTypeResolver.Category(request.LeaveTypeId, request.Type, types);
+            // Who actually pays (from the service) — a « CNAS » type in a company that keeps the salary
+            // shows the employer, never a label that contradicts the money.
+            PaymentCategory cat = actualPayer ?? LeaveTypeResolver.Category(request.LeaveTypeId, request.Type, types);
             bool decrements = LeaveTypeResolver.Decrements(request.LeaveTypeId, request.Type, types);
             PaymentLabel = TranslationSource.Instance[LeaveTypeResolver.PaymentKey(cat)];
             PaymentKind = LeaveTypeResolver.PaymentKind(cat);
@@ -541,10 +543,12 @@ namespace OptiPaie.Desktop.ViewModels
             _types.Clear();
             foreach (LeaveTypeDefinition t in _services.Leave.GetTypes(_selectedCompany.Id)) _types[t.Id] = t;
 
+            IReadOnlyDictionary<long, PaymentCategory> payers = _services.Leave.GetEffectivePayers(_selectedCompany.Id, _selectedYear);
             foreach (LeaveRequest request in _services.Leave.GetByCompanyYear(_selectedCompany.Id, _selectedYear))
             {
                 _employeeNames.TryGetValue(request.EmployeeId, out string name);
-                _allRows.Add(new LeaveRowViewModel(request, name ?? "—", _types));
+                payers.TryGetValue(request.Id, out PaymentCategory payer);
+                _allRows.Add(new LeaveRowViewModel(request, name ?? "—", _types, payers.ContainsKey(request.Id) ? payer : (PaymentCategory?)null));
             }
 
             RebuildEmployeeFilter();
