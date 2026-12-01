@@ -255,9 +255,10 @@ namespace OptiPaie.Services
                         ElementType = entry.ManualType,
                         CalculationMethod = CalculationMethod.FixedAmount,
                         Amount = entry.LineAmount ?? 0m,
-                        // Shown on the payslip (e.g. 8 h x 461,56). The amount stays the fixed LineAmount.
+                        // Shown on the payslip (e.g. 8 h x 461,56, or 24 000 x 15 %). The amount stays the fixed LineAmount.
                         Quantity = entry.Quantity,
                         UnitPrice = entry.UnitPrice,
+                        Rate = entry.Rate,
                         IsCnasApplicable = isGain,
                         IsIrgApplicable = isGain,
                         CnasFactor = isGain ? 1m : 0m,
@@ -436,6 +437,18 @@ namespace OptiPaie.Services
                     foreach (PayrollLineResult line in result.Lines)
                     {
                         uow.PayrollDetails.Insert(PayslipFactory.BuildDetail(payslip.Id, line));
+                    }
+
+                    // The month's leave (and any recovery credit) frozen with the payslip — display rows
+                    // only, never part of a figure; same transaction, so they exist iff the payslip does.
+                    // A failure here must never cost the payslip itself: the lines are display data.
+                    List<PayslipLeaveDay> leaveLines;
+                    try { leaveLines = PayslipLeaveLines.Build(uow, request, result, outcome.Context); }
+                    catch (Exception) { leaveLines = new List<PayslipLeaveDay>(); }
+                    foreach (PayslipLeaveDay leave in leaveLines)
+                    {
+                        leave.PayslipId = payslip.Id;
+                        uow.LeaveExtras.InsertPayslipLeave(leave);
                     }
 
                     uow.Commit();

@@ -46,5 +46,12 @@ namespace OptiPaie.Core.Dtos
         /// French and Arabic. Never read by the engine; shown to the user so nothing is dropped in silence.
         /// </summary>
         public IList<PayrollNotice> Notices { get; } = new List<PayrollNotice>();
+
+        /// <summary>
+        /// Recovery days earned this month instead of paying rest-day / public-holiday hours (company
+        /// option « Récupération »). Never read by the engine; frozen with the payslip as a credit. When
+        /// it is set, those hours are NOT on the payslip — never both for the same hours.
+        /// </summary>
+        public decimal RecoveryDaysEarned { get; set; }
     }
 }

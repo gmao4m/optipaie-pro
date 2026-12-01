@@ -33,6 +33,13 @@ namespace OptiPaie.Services.Cnas
             return e.Length != 0 && DigitsOnly(e).Length != EmployerDigits;
         }
 
+        /// <summary>
+        /// The employer number as the CNAS files carry it: its digits only (« 091-024-5789 » →
+        /// « 0910245789 »). The readiness check already accepts separators (it counts digits), so the
+        /// export must write the same digits — otherwise « Tout est prêt » is followed by a refusal.
+        /// </summary>
+        public static string EmployerNumberForFile(string employer) => DigitsOnly(Trim(employer));
+
         private static string Trim(string s) => (s ?? string.Empty).Trim();
         private static string DigitsOnly(string s) => new string(s.Where(char.IsDigit).ToArray());
     }

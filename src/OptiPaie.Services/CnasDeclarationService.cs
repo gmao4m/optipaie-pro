@@ -251,7 +251,11 @@ namespace OptiPaie.Services
                 throw new ArgumentException("Entreprise introuvable.", nameof(companyId));
             }
 
-            string employer = (company.CnasEmployerNumber ?? string.Empty).Trim();
+            // The DAS file carries the digits only (« 091-024-5789 » → « 0910245789 »), exactly what the readiness
+            // check counted: a number the check accepts can no longer be refused at the last step.
+            string employer = CnasIdentityRules.IsEmployerNumberMalformed(company.CnasEmployerNumber)
+                ? (company.CnasEmployerNumber ?? string.Empty).Trim()
+                : CnasIdentityRules.EmployerNumberForFile(company.CnasEmployerNumber);
 
             Dictionary<long, Employee> employeesById = _employees.GetByCompany(companyId, true)
                 .ToDictionary(e => e.Id);

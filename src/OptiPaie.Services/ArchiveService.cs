@@ -87,6 +87,7 @@ namespace OptiPaie.Services
                 }
 
                 payslip.Details = uow.PayrollDetails.GetByPayslip(payslipId).ToList();
+                payslip.LeaveDays = uow.LeaveExtras.GetPayslipLeave(payslipId).ToList();
                 return payslip;
             }
         }

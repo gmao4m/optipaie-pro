@@ -82,5 +82,24 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>Reliquat de congé (solde de tout compte) owed to an employee leaving on a given date.</summary>
         FinalSettlement ComputeFinalSettlement(long employeeId, DateTime exitDate);
+
+        /// <summary>THE balance of one employee at a date (reliquat, opening balance, southern days,
+        /// earned to date, recovery credit). Every screen, report and check reads this one calculation.</summary>
+        LeaveBalance GetBalanceAsOf(long employeeId, DateTime asOf);
+
+        /// <summary>The same balance for every employee of a company, at a date.</summary>
+        IReadOnlyList<LeaveBalance> GetCompanyBalancesAsOf(long companyId, DateTime asOf);
+
+        /// <summary>The month's approved leave of one employee, as the payslip shows it.</summary>
+        IReadOnlyList<PayslipLeaveDay> GetMonthLeave(long employeeId, int year, int month);
+
+        /// <summary>Approved leave between two dates, per employee and type (with the department).</summary>
+        IReadOnlyList<LeaveTakenRow> GetLeaveTaken(long companyId, DateTime from, DateTime to);
+
+        /// <summary>The opening-balance screen rows (every active employee of the company).</summary>
+        IReadOnlyList<LeaveOpeningRow> GetOpeningBalances(long companyId);
+
+        /// <summary>Saves many opening balances in one transaction, all as of the same date.</summary>
+        Result SaveOpeningBalances(long companyId, DateTime asOf, IEnumerable<LeaveOpeningInput> rows);
     }
 }

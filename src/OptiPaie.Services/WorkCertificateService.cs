@@ -116,12 +116,32 @@ namespace OptiPaie.Services
                 int months = Math.Max(0, ((end.Year - employee.HireDate.Year) * 12) + end.Month - employee.HireDate.Month);
                 if (end.Day < employee.HireDate.Day && months > 0) months--;
 
+                // What the employee is actually paid: the latest ACTIVE payslip on or before the issue month.
+                Payslip paid = null;
+                PayrollRun paidRun = null;
+                if (certificate.Type == CertificateType.SalaryCertificate)
+                {
+                    int issue = certificate.IssueDate.Year * 12 + certificate.IssueDate.Month;
+                    foreach (Payslip p in uow.Payslips.GetByEmployee(employee.Id))
+                    {
+                        PayrollRun run = uow.PayrollRuns.GetById(p.RunId);
+                        if (run == null) continue;
+                        int period = run.PeriodYear * 12 + run.PeriodMonth;
+                        if (period > issue) continue;
+                        if (paidRun == null || period > paidRun.PeriodYear * 12 + paidRun.PeriodMonth) { paid = p; paidRun = run; }
+                    }
+                }
+
                 return new CertificateRenderModel
                 {
                     Certificate = certificate,
                     Employee = employee,
                     Company = company,
                     MonthlySalary = employee.BaseSalary,
+                    PaidGross = paid?.SalaireBrut,
+                    PaidNet = paid?.NetSalaire,
+                    PaidYear = paidRun?.PeriodYear,
+                    PaidMonth = paidRun?.PeriodMonth,
                     ShowSalary = OptiPaie.Core.Security.SalaryVisibility.CanSee(_access),
                     SeniorityYears = months / 12,
                     SeniorityMonths = months % 12

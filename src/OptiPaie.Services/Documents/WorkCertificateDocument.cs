@@ -53,10 +53,11 @@ namespace OptiPaie.Services.Documents
                 page.Size(PageSizes.A4);
                 page.Margin(40);
                 // Default to the Arabic-capable face everywhere so an Arabic value never falls back.
-                page.DefaultTextStyle(t => t.FontFamily(FontAr).FontSize(11.5f).LineHeight(1.4f));
+                page.DefaultTextStyle(t => t.FontFamily(FontAr).FontSize(11.5f).LineHeight(1.3f));
 
                 page.Header().Column(col => Header(col, company));
-                page.Content().PaddingVertical(18).Column(col => Body(col, employee, certificate));
+                // Tighter vertical rhythm so the signature stays on page 1 (it used to fall alone on page 2).
+                page.Content().PaddingVertical(10).Column(col => Body(col, employee, certificate));
                 page.Footer().AlignCenter().Text(t =>
                 {
                     t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
@@ -107,9 +108,9 @@ namespace OptiPaie.Services.Documents
                 col.Item().AlignRight().Text("نشهد نحن الموقّعون أدناه بما يلي :");
 
                 // ── identity card : every value isolated in its own element ──
-                col.Item().PaddingTop(12).Border(0.8f).BorderColor("#bbbbbb").Padding(12).Column(card =>
+                col.Item().PaddingTop(10).Border(0.8f).BorderColor("#bbbbbb").Padding(10).Column(card =>
                 {
-                    card.Spacing(7);
+                    card.Spacing(3);
                     Field(card, "Nom & prénom", FullName(employee), "الاسم واللقب");
                     if (!string.IsNullOrWhiteSpace(employee.Nss))
                         Field(card, "N° sécurité sociale", employee.Nss, "رقم الضمان الاجتماعي");
@@ -124,7 +125,16 @@ namespace OptiPaie.Services.Documents
                         Field(card, "Ancienneté", sfr, "الأقدمية");
 
                     if (certificate.Type == CertificateType.SalaryCertificate)
+                    {
                         Field(card, "Salaire mensuel de base", SalaryText(_model), "الأجر الشهري القاعدي");
+                        // What the employee is actually paid — the latest saved payslip (gross and net).
+                        if (_model.PaidGross.HasValue && _model.PaidMonth.HasValue)
+                        {
+                            Field(card, "Mois de référence", PaidPeriodFr(_model), "شهر المرجع");
+                            Field(card, "Salaire brut mensuel", PaidText(_model, _model.PaidGross.Value), "الأجر الشهري الإجمالي");
+                            Field(card, "Salaire net mensuel", PaidText(_model, _model.PaidNet ?? 0m), "الأجر الشهري الصافي");
+                        }
+                    }
                 });
 
                 // ── bilingual closing (fixed text) ──
@@ -139,7 +149,7 @@ namespace OptiPaie.Services.Documents
             }
 
             // ── signature block ──
-            col.Item().PaddingTop(34).AlignRight().Column(sig =>
+            col.Item().PaddingTop(18).AlignRight().ShowEntire().Column(sig =>
             {
                 // "Fait à <ville>, le <date>" — the city is a free field that CAN be Arabic, so it gets
                 // its OWN element (isolated from the Latin fragments and the date) exactly like every
@@ -152,7 +162,7 @@ namespace OptiPaie.Services.Documents
                     r.AutoItem().Text(", le " + D(certificate.IssueDate));
                 });
                 sig.Item().AlignRight().Text(ArabicText.FixRtlDigits("حُرّر يوم : " + D(certificate.IssueDate)));
-                sig.Item().PaddingTop(40).AlignRight().Text("La Direction").SemiBold();
+                sig.Item().PaddingTop(26).AlignRight().Text("La Direction").SemiBold();
                 sig.Item().AlignRight().Text("الإدارة").SemiBold();
             });
         }
@@ -244,6 +254,16 @@ namespace OptiPaie.Services.Documents
         /// <summary>The EXACT salary string drawn on the certificate — the figure, or the masked
         /// placeholder for a role without ViewSalary. Public so the salary-exposure sweep can assert
         /// on the rendered content, not a flag.</summary>
+        public static string PaidText(CertificateRenderModel model, decimal value) =>
+            model.ShowSalary ? value.ToString("N2", Fr) + " DA" : OptiPaie.Core.Security.SalaryVisibility.Masked;
+
+        private static string PaidPeriodFr(CertificateRenderModel m)
+        {
+            string month = Fr.DateTimeFormat.GetMonthName(m.PaidMonth.Value);
+            if (month.Length > 0) month = char.ToUpper(month[0], Fr) + month.Substring(1);
+            return month + " " + m.PaidYear.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         public static string SalaryText(CertificateRenderModel model) =>
             model.ShowSalary ? model.MonthlySalary.ToString("N2", Fr) + " DA" : OptiPaie.Core.Security.SalaryVisibility.Masked;
 

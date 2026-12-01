@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Security;
 using QuestPDF.Fluent;
 
@@ -40,7 +42,8 @@ namespace OptiPaie.Desktop.Documents
             }
         }
 
-        public FichePaieModel FromResult(Company company, Employee employee, int year, int month, PayrollResult result, bool isArabic, decimal workedDays, decimal cnasEmployeeRate, decimal workableDays = 0m)
+        public FichePaieModel FromResult(Company company, Employee employee, int year, int month, PayrollResult result, bool isArabic, decimal workedDays, decimal cnasEmployeeRate, decimal workableDays = 0m,
+            IEnumerable<PayslipLeaveDay> leave = null)
         {
             PayrollTotals t = result.Totals;
             var model = new FichePaieModel
@@ -65,23 +68,53 @@ namespace OptiPaie.Desktop.Documents
                 WorkableDays = workableDays > 0m ? workableDays : (decimal?)null
             };
 
-            int i = 1;
             foreach (PayrollLineResult line in result.Lines)
             {
                 bool gain = line.ElementType == ElementType.Gain;
+                bool isBase = line.ElementId == null && line.DisplayOrder == 0 && gain;
                 model.Lines.Add(new FicheLineModel
                 {
-                    Code = i.ToString("000", Fr),
+                    Code = PayslipCodes.For(line.ElementId, line.LabelFr, gain, isBase),
                     Label = LineLabel(line.LabelFr, line.LabelAr, isArabic),
                     BaseText = BaseText(line.Base, line.Quantity, line.Amount),
                     TauxText = TauxText(line.Rate, line.UnitPrice),
                     Gain = gain ? line.Amount : (decimal?)null,
-                    Retenue = gain ? (decimal?)null : line.Amount
+                    Retenue = gain ? (decimal?)null : line.Amount,
+                    IsCnas = line.IsCnasApplicable,
+                    IsBase = isBase
                 });
-                i++;
             }
 
+            if (leave != null) model.LeaveLines.AddRange(LeaveLines(leave, isArabic));
             return model;
+        }
+
+        /// <summary>The « Congés et absences du mois » lines, in the payslip's language.</summary>
+        public static IEnumerable<FicheLeaveLine> LeaveLines(IEnumerable<PayslipLeaveDay> rows, bool isArabic)
+        {
+            foreach (PayslipLeaveDay d in rows)
+            {
+                string label = isArabic && !string.IsNullOrWhiteSpace(d.LabelAr) ? d.LabelAr : d.LabelFr;
+                string payer;
+                if (d.Kind == PayslipLeaveDay.KindRecoveryEarned)
+                    payer = isArabic ? "راحة تعويضية بدل الأجر" : "Repos compensateur (non payé)";
+                else if (d.Category == (int)PaymentCategory.Unpaid)
+                    payer = isArabic ? "غير مدفوعة" : "Non payé";
+                else if (d.Category == (int)PaymentCategory.SocialSecurity)
+                    payer = (d.WithheldAmount ?? 0m) > 0m
+                        ? (isArabic ? "على عاتق الضمان الاجتماعي" : "À la charge de la CNAS")
+                        : (isArabic ? "أجر محفوظ من صاحب العمل" : "Salaire maintenu par l'employeur");
+                else
+                    payer = isArabic ? "مدفوعة من صاحب العمل" : "Payé par l'employeur";
+
+                yield return new FicheLeaveLine
+                {
+                    Label = label,
+                    DaysText = d.Days.ToString("0.##", Fr),
+                    PayerText = payer,
+                    Withheld = (d.WithheldAmount ?? 0m) > 0m ? d.WithheldAmount : null
+                };
+            }
         }
 
         public FichePaieModel FromPayslip(Company company, Employee employee, Payslip payslip, bool isArabic, int year, int month, string revisionMark = null)
@@ -111,22 +144,24 @@ namespace OptiPaie.Desktop.Documents
                 RevisionMark = payslip.SupersedesPayslipId.HasValue ? revisionMark : null
             };
 
-            int i = 1;
             foreach (PayrollDetail line in payslip.Details)
             {
                 bool gain = line.ElementType == ElementType.Gain;
+                bool isBase = line.ElementId == null && line.DisplayOrder == 0 && gain;
                 model.Lines.Add(new FicheLineModel
                 {
-                    Code = i.ToString("000", Fr),
+                    Code = PayslipCodes.For(line.ElementId, line.LabelFr, gain, isBase),
                     Label = LineLabel(line.LabelFr, line.LabelAr, isArabic),
                     BaseText = BaseText(line.Base, line.Quantity, line.Amount),
                     TauxText = TauxText(line.Rate, line.UnitPrice),
                     Gain = gain ? line.Amount : (decimal?)null,
-                    Retenue = gain ? (decimal?)null : line.Amount
+                    Retenue = gain ? (decimal?)null : line.Amount,
+                    IsCnas = line.IsCnasApplicable,
+                    IsBase = isBase
                 });
-                i++;
             }
 
+            if (payslip.LeaveDays != null) model.LeaveLines.AddRange(LeaveLines(payslip.LeaveDays, isArabic));
             return model;
         }
 
@@ -206,6 +241,7 @@ namespace OptiPaie.Desktop.Documents
             switch (fr)
             {
                 case "Remboursement prêt": return "استرجاع قرض";
+                case "Retenue sur avance": return "استرجاع تسبيق على الأجر";
                 case "Salaire de base": return "الأجر القاعدي";
                 default: return labelFr;
             }
@@ -214,14 +250,16 @@ namespace OptiPaie.Desktop.Documents
         private static string BaseText(decimal? @base, decimal? quantity, decimal amount)
         {
             if (@base.HasValue) return @base.Value.ToString("N2", Fr);
-            if (quantity.HasValue) return quantity.Value.ToString("0.##", Fr);
+            if (quantity.HasValue) return quantity.Value.ToString("#,##0.##", Fr);
             return amount.ToString("N2", Fr);
         }
 
         private static string TauxText(decimal? rate, decimal? unitPrice)
         {
             if (rate.HasValue) return (rate.Value * 100m).ToString("0.##", Fr) + " %";
-            if (unitPrice.HasValue) return unitPrice.Value.ToString("N2", Fr);
+            // A whole multiplier typed on the worksheet (« 13 », « 3 ») prints as typed; a rate per hour keeps its centimes.
+            if (unitPrice.HasValue) return unitPrice.Value == decimal.Truncate(unitPrice.Value) && unitPrice.Value < 100m
+                ? unitPrice.Value.ToString("0", Fr) : unitPrice.Value.ToString("N2", Fr);
             return string.Empty;
         }
     }

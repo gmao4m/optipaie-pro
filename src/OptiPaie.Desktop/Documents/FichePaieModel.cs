@@ -12,6 +12,21 @@ namespace OptiPaie.Desktop.Documents
         public string TauxText { get; set; }
         public decimal? Gain { get; set; }
         public decimal? Retenue { get; set; }
+
+        /// <summary>Contributory line (printed with the contributory gains, before the others).</summary>
+        public bool IsCnas { get; set; }
+
+        /// <summary>The engine's base-salary line (always printed first).</summary>
+        public bool IsBase { get; set; }
+    }
+
+    /// <summary>One line of the « Congés et absences du mois » block (1.48). Display only.</summary>
+    public sealed class FicheLeaveLine
+    {
+        public string Label { get; set; }
+        public string DaysText { get; set; }
+        public string PayerText { get; set; }
+        public decimal? Withheld { get; set; }
     }
 
     /// <summary>
@@ -57,5 +72,8 @@ namespace OptiPaie.Desktop.Documents
         public string RevisionMark { get; set; }
 
         public List<FicheLineModel> Lines { get; set; } = new List<FicheLineModel>();
+
+        /// <summary>The month's leave, frozen with the payslip (empty on payslips saved before 1.48).</summary>
+        public List<FicheLeaveLine> LeaveLines { get; set; } = new List<FicheLeaveLine>();
     }
 }

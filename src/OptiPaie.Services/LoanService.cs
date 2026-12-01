@@ -412,7 +412,13 @@ namespace OptiPaie.Services
             }
         }
 
-        public decimal GetMonthlyDeduction(long employeeId, int year, int month)
+        public decimal GetMonthlyDeduction(long employeeId, int year, int month) => MonthlyDeduction(employeeId, year, month, null);
+
+        /// <summary>The part of <see cref="GetMonthlyDeduction"/> that recovers ADVANCES on salary
+        /// (printed « Retenue sur avance »); the rest recovers loans (« Remboursement prêt »).</summary>
+        public decimal GetMonthlyAdvanceDeduction(long employeeId, int year, int month) => MonthlyDeduction(employeeId, year, month, LoanType.Advance);
+
+        private decimal MonthlyDeduction(long employeeId, int year, int month, LoanType? onlyType)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
@@ -421,6 +427,7 @@ namespace OptiPaie.Services
 
                 foreach (Loan loan in uow.Loans.GetByEmployee(employeeId))
                 {
+                    if (onlyType.HasValue && loan.Type != onlyType.Value) continue;
                     LoanRepayment existing = uow.Loans.GetRepayment(loan.Id, year, month);
                     if (existing != null)
                     {
@@ -485,6 +492,47 @@ namespace OptiPaie.Services
             }
         }
 
+        /// <summary>
+        /// Records the period's recovery when the payslip carries an ADVANCE line and/or a LOAN line:
+        /// each amount is credited to its own kind (advances first get the advance line, loans the loan
+        /// line), so a month with both never credits the whole amount to whichever loan comes first.
+        /// </summary>
+        [OptiPaie.Core.Security.WriteGuardExempt("Internal payroll-pipeline write: invoked only by the guarded payroll run (RunPayroll) when persisting loan deductions, never as a standalone user action.")]
+        public Result<decimal> RecordPayrollDeductionsByKind(long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId)
+        {
+            if (advanceWithheld <= 0m) return RecordPayrollDeductions(employeeId, year, month, loanWithheld, payslipId);
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                uow.BeginTransaction();
+                try
+                {
+                    decimal total = ApplyByKind(uow, employeeId, year, month, loanWithheld, advanceWithheld, payslipId > 0 ? (long?)payslipId : null);
+                    uow.Commit();
+                    return Result.Ok(total);
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        /// <summary>The same split inside an existing unit of work (payslip correction).</summary>
+        public decimal ApplyPayrollRepaymentByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId)
+        {
+            Guard.AgainstNull(uow, nameof(uow));
+            if (advanceWithheld <= 0m) return ApplyCore(uow, employeeId, year, month, Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null);
+            return ApplyByKind(uow, employeeId, year, month, loanWithheld, advanceWithheld, payslipId > 0 ? (long?)payslipId : null);
+        }
+
+        private static decimal ApplyByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long? payslipId)
+        {
+            decimal total = ApplyCore(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), payslipId, LoanType.Advance);
+            total += ApplyCore(uow, employeeId, year, month, Math.Max(0m, loanWithheld), payslipId, LoanType.Loan);
+            return total;
+        }
+
         public void ReversePayrollRepayment(IUnitOfWork uow, long employeeId, int year, int month)
         {
             Guard.AgainstNull(uow, nameof(uow));
@@ -512,10 +560,10 @@ namespace OptiPaie.Services
         /// in order, each capped at its outstanding — so the schedule is credited exactly what the
         /// payslip deducted. Idempotent per (loan, period). Returns the total applied.
         /// </summary>
-        private static decimal ApplyCore(IUnitOfWork uow, long employeeId, int year, int month, decimal? actualWithheld, long? payslipId)
+        private static decimal ApplyCore(IUnitOfWork uow, long employeeId, int year, int month, decimal? actualWithheld, long? payslipId, LoanType? onlyType = null)
         {
             int period = Period(year, month);
-            List<Loan> loans = uow.Loans.GetByEmployee(employeeId).ToList();
+            List<Loan> loans = uow.Loans.GetByEmployee(employeeId).Where(l => !onlyType.HasValue || l.Type == onlyType.Value).ToList();
             decimal? remaining = actualWithheld.HasValue ? Math.Max(0m, actualWithheld.Value) : (decimal?)null;
             decimal total = 0m;
 

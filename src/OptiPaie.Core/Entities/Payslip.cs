@@ -100,5 +100,9 @@ namespace OptiPaie.Core.Entities
         /// The detail lines making up this payslip. Populated by services; not mapped by Dapper.
         /// </summary>
         public IList<PayrollDetail> Details { get; set; } = new List<PayrollDetail>();
+
+        /// <summary>The month's leave lines frozen with this payslip (0047); empty on older payslips.
+        /// Display only — never part of a figure.</summary>
+        public IList<PayslipLeaveDay> LeaveDays { get; set; } = new List<PayslipLeaveDay>();
     }
 }

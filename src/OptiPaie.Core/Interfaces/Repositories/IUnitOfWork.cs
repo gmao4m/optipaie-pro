@@ -56,6 +56,9 @@ namespace OptiPaie.Core.Interfaces.Repositories
 
         /// <summary>Public-holidays calendar (national + per-company).</summary>
         IHolidayRepository Holidays { get; }
+
+        /// <summary>Opening leave balances and per-payslip leave lines (0047).</summary>
+        ILeaveExtrasRepository LeaveExtras { get; }
         IWorkCalendarRepository WorkCalendar { get; }
 
         /// <summary>Loan repository (premium module, shares Employees).</summary>

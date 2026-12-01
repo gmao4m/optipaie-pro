@@ -42,6 +42,80 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Approved UNPAID days — the ones payroll deducts.</summary>
         public decimal UnpaidDays { get; set; }
+
+        // ---- 1.48 (batch three): the balance is calculated, not typed ----
+
+        /// <summary>The date the figures are given at (end of <see cref="Year"/> or today).</summary>
+        public DateTime AsOf { get; set; }
+
+        /// <summary>Reliquat: unused days carried from the previous years (capped by the company's
+        /// carry-over limit), or the opening balance typed for this year. Included in <see cref="Available"/>.</summary>
+        public decimal Carried { get; set; }
+
+        /// <summary>True when <see cref="Carried"/> comes from a typed opening balance.</summary>
+        public bool FromOpening { get; set; }
+
+        /// <summary>The opening balance date, when one is in force for this year.</summary>
+        public DateTime? OpeningDate { get; set; }
+
+        /// <summary>Southern-wilaya extra days included in <see cref="Entitlement"/> (art. 42).</summary>
+        public decimal SouthExtra { get; set; }
+
+        /// <summary>Days earned so far: the months completed by <see cref="AsOf"/> (at the end of the
+        /// year it equals <see cref="Entitlement"/>).</summary>
+        public decimal EarnedToDate { get; set; }
+
+        /// <summary>Approved annual-leave days already taken on or before <see cref="AsOf"/>.</summary>
+        public decimal TakenToDate { get; set; }
+
+        /// <summary>Approved annual-leave days planned after <see cref="AsOf"/> plus pending requests.</summary>
+        public decimal Booked { get; set; }
+
+        /// <summary>Recovery days earned (rest-day / holiday work compensated by rest, not pay).</summary>
+        public decimal RecoveryEarned { get; set; }
+
+        /// <summary>Recovery days granted (approved) or pending.</summary>
+        public decimal RecoveryUsed { get; set; }
+
+        /// <summary>Recovery days still available.</summary>
+        public decimal RecoveryAvailable => RecoveryEarned - RecoveryUsed;
+
+        /// <summary>Department of the employee (company-wide listings).</summary>
+        public string Department { get; set; }
+    }
+
+    /// <summary>One employee row of the opening-balance screen.</summary>
+    public sealed class LeaveOpeningRow
+    {
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public DateTime HireDate { get; set; }
+        public DateTime? AsOfDate { get; set; }
+        public decimal? Days { get; set; }
+        public decimal? SouthExtraDays { get; set; }
+    }
+
+    /// <summary>One opening balance to save (null days = leave the employee without an opening balance).</summary>
+    public sealed class LeaveOpeningInput
+    {
+        public long EmployeeId { get; set; }
+        public decimal? Days { get; set; }
+        public decimal? SouthExtraDays { get; set; }
+    }
+
+    /// <summary>Leave taken over a period: one employee, one leave type.</summary>
+    public sealed class LeaveTakenRow
+    {
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string Department { get; set; }
+        public string TypeLabelFr { get; set; }
+        public string TypeLabelAr { get; set; }
+        public PaymentCategory Category { get; set; }
+        public decimal Days { get; set; }
+
+        /// <summary>The type label in the screen's language (set by the screen).</summary>
+        public string DisplayType { get; set; }
     }
 
     /// <summary>Module settings driving the leave calculations.</summary>
@@ -92,6 +166,20 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Maternity duration in days (loi 25-08/2025 = 150 ; à vérifier au Journal Officiel). Informative parameter.</summary>
         public decimal MaternityDays { get; set; } = 150m;
+
+        // ---- 1.48 (batch three), per company. Absent setting = the value below. ----
+
+        /// <summary>Largest number of unused days carried into the next year (reliquat). Default 30
+        /// (one year's right). 0 = nothing is carried.</summary>
+        public decimal CarryOverCap { get; set; } = 30m;
+
+        /// <summary>Extra annual days of the southern wilayas (art. 42) for every employee of the
+        /// company. Default 0; an employee can have his own value on the opening-balance screen.</summary>
+        public decimal SouthExtraDays { get; set; }
+
+        /// <summary>Rest-day and public-holiday work is compensated by recovery days instead of being
+        /// paid. Default OFF: the hours are paid (batch one). Never both for the same hours.</summary>
+        public bool RestWorkAsRecovery { get; set; }
     }
 
     /// <summary>Live preview of a leave request BEFORE it is saved (days, payment, balance impact, blocking reason).</summary>

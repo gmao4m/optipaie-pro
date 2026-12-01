@@ -435,6 +435,13 @@ namespace OptiPaie.Tests
             public Result AddManualRepayment(long loanId, int year, int month, decimal amount) => _inner.AddManualRepayment(loanId, year, month, amount);
             public Result RemoveRepayment(long repaymentId) => _inner.RemoveRepayment(repaymentId);
             public decimal GetMonthlyDeduction(long employeeId, int year, int month) => _inner.GetMonthlyDeduction(employeeId, year, month);
+            public decimal GetMonthlyAdvanceDeduction(long employeeId, int year, int month) => _inner.GetMonthlyAdvanceDeduction(employeeId, year, month);
+            public Result<decimal> RecordPayrollDeductionsByKind(long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId) => _inner.RecordPayrollDeductionsByKind(employeeId, year, month, loanWithheld, advanceWithheld, payslipId);
+            public decimal ApplyPayrollRepaymentByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId)
+            {
+                if (_onApply) throw new InvalidOperationException("sabotage: apply");
+                return _inner.ApplyPayrollRepaymentByKind(uow, employeeId, year, month, loanWithheld, advanceWithheld, payslipId);
+            }
             public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month) => _inner.RecordPayrollDeductions(employeeId, year, month);
             public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal actualWithheld) => _inner.RecordPayrollDeductions(employeeId, year, month, actualWithheld);
             public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal actualWithheld, long payslipId) => _inner.RecordPayrollDeductions(employeeId, year, month, actualWithheld, payslipId);

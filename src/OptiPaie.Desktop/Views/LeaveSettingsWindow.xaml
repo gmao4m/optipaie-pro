@@ -58,6 +58,17 @@
                 <CheckBox Margin="0,6,0,0" IsChecked="{Binding FirstMonthRule}"
                           Content="{loc:Loc LeaveSet_FirstMonthRule}" />
 
+                <!-- 1.48: reliquat, southern wilayas, rest-day work (each with an Algerian default). -->
+                <TextBlock Style="{StaticResource Caption}" Margin="0,18,0,0" Text="{loc:Loc LeaveSet_CarryOverCap}" TextWrapping="Wrap" />
+                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Width="120" HorizontalAlignment="Left"
+                         Text="{Binding CarryOverCap, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{loc:Loc LeaveSet_SouthExtra}" TextWrapping="Wrap" />
+                <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Width="120" HorizontalAlignment="Left"
+                         Text="{Binding SouthExtraDays, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="{loc:Loc LeaveSet_RestWork}" TextWrapping="Wrap" />
+                <RadioButton Margin="0,6,0,0" GroupName="RestWork" IsChecked="{Binding RestWorkPaid}" Content="{loc:Loc LeaveSet_RestWorkPaid}" />
+                <RadioButton Margin="0,4,0,0" GroupName="RestWork" IsChecked="{Binding RestWorkAsRecovery}" Content="{loc:Loc LeaveSet_RestWorkRecovery}" />
+
                 <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="{loc:Loc LeaveSet_MaternityDays}" />
                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Width="120" HorizontalAlignment="Left"
                          Text="{Binding MaternityDays, UpdateSourceTrigger=PropertyChanged}" />

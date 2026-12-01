@@ -148,6 +148,22 @@ namespace OptiPaie.Desktop.ViewModels
             Raise(nameof(Retenue));
         }
 
+        /// <summary>
+        /// What the payslip prints in Base / Taux for a worksheet line with a Taux: the base as the
+        /// quantity, and the rate as a percentage ("15 %") or a multiplier ("13"). Nothing when the Taux
+        /// is empty (the line prints its amount, as before). Display only.
+        /// </summary>
+        public static void DisplayFactors(string baseText, string taux, out decimal? quantity, out decimal? rate, out decimal? unitPrice)
+        {
+            quantity = rate = unitPrice = null;
+            decimal? factor = ParseFactor(taux);
+            if (!factor.HasValue || string.IsNullOrWhiteSpace(baseText)) return;
+            if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(baseText.Trim().Replace(" ", string.Empty).Replace("\u00A0", string.Empty).Replace("\u202F", string.Empty), out decimal b)) return;
+            quantity = b;
+            if (taux.Trim().EndsWith("%")) rate = factor.Value;
+            else unitPrice = factor.Value;
+        }
+
         /// <summary>Turns the Taux text into a multiplier factor: "10%" → 0.10, "2" → 2, empty → none.</summary>
         public static decimal? ParseFactor(string taux)
         {

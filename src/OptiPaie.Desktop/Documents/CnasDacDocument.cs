@@ -51,15 +51,11 @@ namespace OptiPaie.Desktop.Documents
                 {
                     // Assiette + cotisations aux taux appliqués.
                     col.Item().Element(c => SummaryTable(c));
-                    col.Item().PaddingTop(6).Text(
-                        "À recopier sur le portail CNAS (saisie manuelle). Le portail calcule les cotisations à partir de "
-                        + "l'assiette et de l'effectif ; la ventilation ci-dessous est un contrôle interne.")
+                    // Only the figures we stand behind are printed: the assiette and the contributions at the
+                    // rates the payslips applied (equal to the payslips, to the centime). The unconfirmed
+                    // branch split is no longer printed on the customer's page.
+                    col.Item().PaddingTop(6).Text("À recopier sur le portail CNAS (saisie manuelle).")
                         .FontSize(8).FontColor("#777");
-
-                    // Répartition officielle (contrôle interne).
-                    col.Item().PaddingTop(14).Text("Répartition officielle (décret 94-187 modifié) — à confirmer")
-                        .SemiBold().FontSize(10);
-                    col.Item().PaddingTop(4).Element(c => BranchTable(c));
 
                     // Annexe mouvements de la période.
                     if (_movements.Count > 0)

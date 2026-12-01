@@ -33,6 +33,13 @@ namespace OptiPaie.Core.Dtos
         /// figure (masked) rather than the certificate being blocked.</summary>
         public bool ShowSalary { get; set; } = true;
 
+        /// <summary>What the employee is actually paid (1.48): the gross and net of the latest saved
+        /// payslip on or before the issue date, and its month. Null when no payslip is saved yet.</summary>
+        public decimal? PaidGross { get; set; }
+        public decimal? PaidNet { get; set; }
+        public int? PaidYear { get; set; }
+        public int? PaidMonth { get; set; }
+
         /// <summary>Seniority in whole years and months, computed at the issue date.</summary>
         public int SeniorityYears { get; set; }
         public int SeniorityMonths { get; set; }

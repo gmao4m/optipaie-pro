@@ -75,6 +75,9 @@ namespace OptiPaie.Core.Dtos
     {
         public List<StandingPayLine> Lines { get; } = new List<StandingPayLine>();
         public List<PayrollNotice> Notices { get; } = new List<PayrollNotice>();
+
+        /// <summary>Rest-day / holiday days compensated by recovery instead of pay (company option).</summary>
+        public decimal RecoveryDaysEarned { get; set; }
     }
 
     /// <summary>One prime of the catalog, as listed on the "Primes" screen.</summary>

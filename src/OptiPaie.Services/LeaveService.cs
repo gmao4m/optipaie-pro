@@ -36,6 +36,13 @@ namespace OptiPaie.Services
         private const string KeyAccrualExclUnpaid = "Leave.AccrualExcludesUnpaid";
         private const string KeyStrictCnas = "Leave.StrictCnasTreatment";
         private const string KeyFirstMonthRule = "Leave.FirstMonthRuleArt44";
+        // 1.48 (batch three), per company.
+        private const string KeyCarryOverCap = "Leave.CarryOverCap";
+        private const string KeySouthExtra = "Leave.SouthExtraDays";
+        private const string KeyRestWorkRecovery = "Leave.RestWorkAsRecovery";
+
+        /// <summary>Code of the « Congé de récupération » type (migration 0035).</summary>
+        internal const string RecoveryCode = "RECOVERY";
 
         /// <summary>Marks the attendance rows this module owns, so it only removes its own.</summary>
         private const string AttendanceMarker = "[Congé]";
@@ -107,7 +114,7 @@ namespace OptiPaie.Services
 
                 request.StartDate = request.StartDate.Date;
                 request.EndDate = request.EndDate.Date;
-                request.Days = Count(request.StartDate, request.EndDate, ctx);
+                request.Days = CountFor(request, request.StartDate, request.EndDate, ctx);
 
                 if (request.Days <= 0m)
                 {
@@ -333,40 +340,195 @@ namespace OptiPaie.Services
                 return uow.Leave.GetByCompanyRange(companyId, FirstOfYear(year), LastOfYear(year)).ToList();
         }
 
-        public LeaveBalance GetBalance(long employeeId, int year)
+        public LeaveBalance GetBalance(long employeeId, int year) => GetBalanceAsOf(employeeId, DefaultAsOf(year));
+
+        public IReadOnlyList<LeaveBalance> GetCompanyBalances(long companyId, int year) => GetCompanyBalancesAsOf(companyId, DefaultAsOf(year));
+
+        /// <summary>
+        /// THE balance of one employee, at a date. Every screen, report, attestation and check reads
+        /// this one calculation, so they can never show different numbers.
+        /// </summary>
+        public LeaveBalance GetBalanceAsOf(long employeeId, DateTime asOf)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 Employee employee = uow.Employees.GetById(employeeId);
                 long companyId = employee != null ? employee.CompanyId : 0L;
-                Ctx ctx = BuildCtx(uow, companyId, FirstOfYear(year), LastOfYear(year));
-                List<LeaveRequest> requests = uow.Leave.GetByEmployeeRange(employeeId, FirstOfYear(year), LastOfYear(year)).ToList();
+                int year = asOf.Year;
+                Ctx ctx = BuildCtx(uow, companyId, FirstOfYear(year - 30), LastOfYear(year + 1));
+                Book book = BuildBook(uow, companyId);
+                List<LeaveRequest> requests = uow.Leave.GetByEmployee(employeeId).ToList();
+                decimal recovery = employee != null ? uow.LeaveExtras.GetRecoveryEarned(employeeId) : 0m;
 
-                LeaveBalance balance = BuildBalance(employee, requests, year, ctx);
+                LeaveBalance balance = ComputeBalance(employee, requests, year, asOf.Date, ctx, book, 0L, recovery);
                 balance.EmployeeId = employeeId;
+                if (employee != null)
+                {
+                    balance.EmployeeName = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
+                    balance.Department = employee.Department;
+                }
                 return balance;
             }
         }
 
-        public IReadOnlyList<LeaveBalance> GetCompanyBalances(long companyId, int year)
+        public IReadOnlyList<LeaveBalance> GetCompanyBalancesAsOf(long companyId, DateTime asOf)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                Ctx ctx = BuildCtx(uow, companyId, FirstOfYear(year), LastOfYear(year));
-                List<LeaveRequest> all = uow.Leave.GetByCompanyRange(companyId, FirstOfYear(year), LastOfYear(year)).ToList();
-                var byEmployee = all.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.ToList());
+                int year = asOf.Year;
+                Ctx ctx = BuildCtx(uow, companyId, FirstOfYear(year - 30), LastOfYear(year + 1));
+                Book book = BuildBook(uow, companyId);
+                var byEmployee = book.AllRequests.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.ToList());
 
                 var result = new List<LeaveBalance>();
                 foreach (Employee employee in uow.Employees.GetByCompany(companyId))
                 {
                     List<LeaveRequest> forEmployee = byEmployee.TryGetValue(employee.Id, out var rows) ? rows : new List<LeaveRequest>();
-                    LeaveBalance balance = BuildBalance(employee, forEmployee, year, ctx);
+                    decimal recovery = uow.LeaveExtras.GetRecoveryEarned(employee.Id);
+                    LeaveBalance balance = ComputeBalance(employee, forEmployee, year, asOf.Date, ctx, book, 0L, recovery);
                     balance.EmployeeId = employee.Id;
                     balance.EmployeeName = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
+                    balance.Department = employee.Department;
                     result.Add(balance);
                 }
 
                 return result;
+            }
+        }
+
+        /// <summary>The month's leave of one employee, as payroll sees it (days per type, who pays,
+        /// whether the salary is suspended). The payslip freezes these lines when it is saved.</summary>
+        public IReadOnlyList<PayslipLeaveDay> GetMonthLeave(long employeeId, int year, int month)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) return MonthLeave(uow, employeeId, year, month);
+        }
+
+        /// <summary>Leave taken (approved) between two dates, per employee and type.</summary>
+        public IReadOnlyList<LeaveTakenRow> GetLeaveTaken(long companyId, DateTime from, DateTime to)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Ctx ctx = BuildCtx(uow, companyId, from, to);
+                Dictionary<long, Employee> employees = uow.Employees.GetByCompany(companyId).ToDictionary(e => e.Id);
+                var rows = new Dictionary<string, LeaveTakenRow>();
+                foreach (LeaveRequest r in uow.Leave.GetByCompanyRange(companyId, from.Date, to.Date))
+                {
+                    if (r.Status != LeaveStatus.Approved || r.IsDraft) continue;
+                    decimal days = CountFor(r, Max(r.StartDate, from.Date), Min(r.EndDate, to.Date), ctx);
+                    if (days <= 0m) continue;
+                    employees.TryGetValue(r.EmployeeId, out Employee e);
+                    LabelsOf(r, ctx, out string fr, out string ar);
+                    string key = r.EmployeeId.ToString(CultureInfo.InvariantCulture) + "|" + fr;
+                    if (!rows.TryGetValue(key, out LeaveTakenRow row))
+                    {
+                        row = new LeaveTakenRow
+                        {
+                            EmployeeId = r.EmployeeId,
+                            EmployeeName = e == null ? "#" + r.EmployeeId : (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                            Department = e?.Department,
+                            TypeLabelFr = fr,
+                            TypeLabelAr = ar,
+                            Category = ResolveCategory(r, ctx)
+                        };
+                        rows[key] = row;
+                    }
+                    row.Days += days;
+                }
+                return rows.Values.OrderBy(x => x.Department ?? string.Empty).ThenBy(x => x.EmployeeName).ThenBy(x => x.TypeLabelFr).ToList();
+            }
+        }
+
+        // ---------------------------------------------------------------- opening balances
+
+        public IReadOnlyList<LeaveOpeningRow> GetOpeningBalances(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Dictionary<long, LeaveOpeningBalance> openings = uow.LeaveExtras.GetOpeningsByCompany(companyId)
+                    .GroupBy(o => o.EmployeeId).ToDictionary(g => g.Key, g => g.Last());
+                var rows = new List<LeaveOpeningRow>();
+                foreach (Employee e in uow.Employees.GetByCompany(companyId, false).OrderBy(x => x.LastNameFr).ThenBy(x => x.FirstNameFr))
+                {
+                    openings.TryGetValue(e.Id, out LeaveOpeningBalance o);
+                    rows.Add(new LeaveOpeningRow
+                    {
+                        EmployeeId = e.Id,
+                        EmployeeName = (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                        HireDate = e.HireDate,
+                        AsOfDate = o != null && o.HasOpening ? o.AsOfDate : null,
+                        Days = o != null && o.HasOpening ? o.Days : null,
+                        SouthExtraDays = o?.SouthExtraDays
+                    });
+                }
+                return rows;
+            }
+        }
+
+        /// <summary>
+        /// Saves the opening balances of many employees in ONE transaction, all as of the same date.
+        /// A refused row names the employee and the reason (French and Arabic) and nothing is written.
+        /// The previous row of an employee is kept (soft-deleted), never erased.
+        /// </summary>
+        public Result SaveOpeningBalances(long companyId, DateTime asOf, IEnumerable<LeaveOpeningInput> rows)
+        {
+            RequireLeave();
+            if (rows == null) return Result.Ok();
+            DateTime date = asOf.Date;
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Dictionary<long, LeaveOpeningBalance> existing = uow.LeaveExtras.GetOpeningsByCompany(companyId)
+                    .GroupBy(o => o.EmployeeId).ToDictionary(g => g.Key, g => g.Last());
+                var toWrite = new List<LeaveOpeningBalance>();
+
+                foreach (LeaveOpeningInput row in rows)
+                {
+                    Employee e = uow.Employees.GetById(row.EmployeeId);
+                    if (e == null || e.CompanyId != companyId) continue;
+                    string who = (e.LastNameFr + " " + e.FirstNameFr).Trim();
+
+                    if (row.Days.HasValue && (row.Days.Value < 0m || row.Days.Value > 365m))
+                        return Fail(Both(who + " : le solde doit être entre 0 et 365 jours.", who + " : يجب أن يكون الرصيد بين 0 و 365 يومًا."), "Leave_OpeningInvalid");
+                    if (row.SouthExtraDays.HasValue && (row.SouthExtraDays.Value < 0m || row.SouthExtraDays.Value > 60m))
+                        return Fail(Both(who + " : les jours du Sud doivent être entre 0 et 60.", who + " : يجب أن تكون أيام الجنوب بين 0 و 60."), "Leave_OpeningInvalid");
+                    if (row.Days.HasValue && e.HireDate.Date > date)
+                        return Fail(Both(who + " : recruté après la date du solde (" + date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + ").",
+                            who + " : تاريخ التوظيف بعد تاريخ الرصيد."), "Leave_OpeningBeforeHire");
+
+                    existing.TryGetValue(e.Id, out LeaveOpeningBalance old);
+                    bool same = old != null
+                        && old.Days == row.Days && old.SouthExtraDays == row.SouthExtraDays
+                        && (!row.Days.HasValue || (old.AsOfDate.HasValue && old.AsOfDate.Value.Date == date));
+                    bool nothing = old == null && !row.Days.HasValue && !row.SouthExtraDays.HasValue;
+                    if (same || nothing) continue;
+
+                    toWrite.Add(new LeaveOpeningBalance
+                    {
+                        EmployeeId = e.Id,
+                        AsOfDate = row.Days.HasValue ? date : (DateTime?)null,
+                        Days = row.Days,
+                        SouthExtraDays = row.SouthExtraDays
+                    });
+                }
+
+                if (toWrite.Count == 0) return Result.Ok();
+
+                uow.BeginTransaction();
+                try
+                {
+                    foreach (LeaveOpeningBalance o in toWrite) uow.LeaveExtras.UpsertOpening(o);
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
+                Audit.Record("Leave", companyId, AuditAction.Updated,
+                    "Soldes de congé d'ouverture enregistrés (" + toWrite.Count.ToString(CultureInfo.InvariantCulture) + ") au "
+                    + date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+                return Result.Ok();
             }
         }
 
@@ -393,9 +555,9 @@ namespace OptiPaie.Services
 
                 preview.Category = ResolveCategory(request, ctx);
                 preview.DecrementsBalance = ResolveDecrements(request, ctx);
-                preview.Days = Count(request.StartDate.Date, request.EndDate.Date, ctx);
+                preview.Days = CountFor(request, request.StartDate.Date, request.EndDate.Date, ctx);
 
-                LeaveBalance before = GetBalanceInternal(uow, request.EmployeeId, request.StartDate.Year, ctx);
+                LeaveBalance before = GetBalanceInternal(uow, request.EmployeeId, request.StartDate.Year, ctx, request.Id);
                 preview.AvailableBefore = before.Available;
                 preview.AvailableAfter = preview.DecrementsBalance ? before.Available - preview.Days : before.Available;
 
@@ -441,13 +603,15 @@ namespace OptiPaie.Services
                     toExit = CloneWithExit(employee, exitDate);
                 }
 
-                decimal acquired = Entitlement(toExit, year, ctx, requests);
-                decimal taken = 0m;
-                foreach (LeaveRequest r in requests)
-                {
-                    if (r.Status != LeaveStatus.Approved || !ResolveDecrements(r, ctx)) continue;
-                    taken += Count(Max(r.StartDate, FirstOfYear(year)), Min(r.EndDate, LastOfYear(year)), ctx);
-                }
+                // The same balance as every screen: reliquat (or opening balance) + this year's right up
+                // to the exit date (southern days included) − the days already taken this year.
+                Ctx full = BuildCtx(uow, companyId, FirstOfYear(year - 30), LastOfYear(year + 1));
+                Book book = BuildBook(uow, companyId);
+                List<LeaveRequest> all = uow.Leave.GetByEmployee(employeeId).ToList();
+                LeaveBalance b = toExit == null ? new LeaveBalance()
+                    : ComputeBalance(toExit, all, year, LastOfYear(year), full, book, 0L, 0m);
+                decimal acquired = b.Carried + b.Entitlement;
+                decimal taken = b.Taken;
 
                 decimal remaining = acquired - taken;
                 if (remaining < 0m) remaining = 0m;
@@ -515,6 +679,15 @@ namespace OptiPaie.Services
                 uow.AppSettings.Upsert(Scoped(KeyStrictCnas, companyId), settings.StrictCnasTreatment ? "1" : "0");
                 uow.AppSettings.Upsert(Scoped(KeyFirstMonthRule, companyId), settings.FirstMonthRuleArt44 ? "1" : "0");
 
+                if (companyId > 0)
+                {
+                    decimal cap = Math.Max(0m, Math.Min(365m, settings.CarryOverCap));
+                    decimal south = Math.Max(0m, Math.Min(60m, settings.SouthExtraDays));
+                    uow.AppSettings.Upsert(Scoped(KeyCarryOverCap, companyId), cap.ToString(CultureInfo.InvariantCulture));
+                    uow.AppSettings.Upsert(Scoped(KeySouthExtra, companyId), south.ToString(CultureInfo.InvariantCulture));
+                    uow.AppSettings.Upsert(Scoped(KeyRestWorkRecovery, companyId), settings.RestWorkAsRecovery ? "1" : "0");
+                }
+
                 return Result.Ok();
             }
         }
@@ -532,7 +705,7 @@ namespace OptiPaie.Services
 
             string note = AttendanceMarker + " " + TypeLabelOf(request, ctx);
 
-            foreach (DateTime day in EachLeaveDay(request.StartDate, request.EndDate, ctx))
+            foreach (DateTime day in EachDayOf(request, request.StartDate, request.EndDate, ctx))
             {
                 AttendanceRecord existing = uow.Attendance.GetByEmployeeAndDate(request.EmployeeId, day);
                 if (existing != null)
@@ -638,31 +811,65 @@ namespace OptiPaie.Services
 
         private static Result ValidateAnnualBalance(IUnitOfWork uow, LeaveRequest request, Ctx ctx)
         {
+            Employee employee = uow.Employees.GetById(request.EmployeeId);
+            string who = employee == null ? string.Empty : (employee.LastNameFr + " " + employee.FirstNameFr).Trim() + " : ";
+
+            if (IsRecovery(request, ctx)) return ValidateRecovery(uow, request, ctx, employee, who);
             if (!ResolveDecrements(request, ctx)) return Result.Ok();
 
-            Employee employee = uow.Employees.GetById(request.EmployeeId);
+            long companyId = employee != null ? employee.CompanyId : 0L;
+            Ctx full = BuildCtx(uow, companyId, FirstOfYear(request.StartDate.Year - 30), LastOfYear(request.EndDate.Year + 1));
+            Book book = BuildBook(uow, companyId);
+            List<LeaveRequest> all = uow.Leave.GetByEmployee(request.EmployeeId).ToList();
 
             for (int year = request.StartDate.Year; year <= request.EndDate.Year; year++)
             {
-                decimal requestedInYear = Count(Max(request.StartDate.Date, FirstOfYear(year)), Min(request.EndDate.Date, LastOfYear(year)), ctx);
+                decimal requestedInYear = CountFor(request, Max(request.StartDate.Date, FirstOfYear(year)), Min(request.EndDate.Date, LastOfYear(year)), ctx);
                 if (requestedInYear <= 0m) continue;
 
-                List<LeaveRequest> others = uow.Leave
-                    .GetByEmployeeRange(request.EmployeeId, FirstOfYear(year), LastOfYear(year))
-                    .Where(r => r.Id != request.Id).ToList();
-
-                LeaveBalance balance = BuildBalance(employee, others, year, ctx);
+                LeaveBalance balance = ComputeBalance(employee, all, year, LastOfYear(year), full, book, request.Id, 0m);
 
                 if (requestedInYear > balance.Available)
                 {
-                    return Result.Fail(
-                        "Solde de congé annuel insuffisant pour " + year.ToString(CultureInfo.InvariantCulture) +
-                        " : demandé " + Fmt(requestedInYear) + " j, disponible " + Fmt(balance.Available) + " j.",
+                    string y = year.ToString(CultureInfo.InvariantCulture);
+                    return Result.Fail(Both(
+                        who + "Solde de congé annuel insuffisant pour " + y + " : demandé " + Fmt(requestedInYear) + " j, disponible " + Fmt(balance.Available) + " j.",
+                        who + "رصيد العطلة السنوية غير كافٍ لسنة " + y + ": المطلوب " + Fmt(requestedInYear) + " يوم، المتاح " + Fmt(balance.Available) + " يوم."),
                         "Leave_InsufficientBalance");
                 }
             }
 
             return Result.Ok();
+        }
+
+        /// <summary>
+        /// A recovery day is granted only against recovery days EARNED (rest-day / holiday work the
+        /// payroll compensated by rest instead of pay). Paid hours never earn a recovery day, so the
+        /// same hours can never be both paid and given back as rest.
+        /// </summary>
+        private static Result ValidateRecovery(IUnitOfWork uow, LeaveRequest request, Ctx ctx, Employee employee, string who)
+        {
+            decimal requested = CountFor(request, request.StartDate.Date, request.EndDate.Date, ctx);
+            decimal earned = uow.LeaveExtras.GetRecoveryEarned(request.EmployeeId);
+            decimal used = RecoveryUsed(uow.Leave.GetByEmployee(request.EmployeeId), ctx, request.Id);
+            decimal available = earned - used;
+            if (requested <= available) return Result.Ok();
+
+            bool recoveryMode = employee != null && ctx.Settings.RestWorkAsRecovery;
+            if (!recoveryMode && earned <= 0m)
+            {
+                return Result.Fail(Both(
+                    who + "aucun jour de récupération acquis. Dans cette société, le travail des jours de repos et fériés est payé ; "
+                        + "pour le compenser par des jours de repos, choisissez « Récupération » dans Congés → Paramètres.",
+                    who + "لا توجد أيام استرجاع مكتسبة. في هذه المؤسسة يُدفع العمل في أيام الراحة والعطل؛ "
+                        + "لتعويضه بأيام راحة اختر « الاسترجاع » في العطل ← الإعدادات."),
+                    "Leave_NoRecoveryCredit");
+            }
+
+            return Result.Fail(Both(
+                who + "jours de récupération insuffisants : demandé " + Fmt(requested) + " j, acquis " + Fmt(earned) + " j, déjà accordés " + Fmt(used) + " j.",
+                who + "أيام الاسترجاع غير كافية: المطلوب " + Fmt(requested) + " يوم، المكتسب " + Fmt(earned) + " يوم، الممنوح " + Fmt(used) + " يوم."),
+                "Leave_NoRecoveryCredit");
         }
 
         private static decimal Count(DateTime start, DateTime end, Ctx ctx)
@@ -693,20 +900,98 @@ namespace OptiPaie.Services
             return weekend.Contains(day.DayOfWeek);
         }
 
-        private static LeaveBalance BuildBalance(Employee employee, IEnumerable<LeaveRequest> requests, int year, Ctx ctx)
-        {
-            List<LeaveRequest> reqList = requests as List<LeaveRequest> ?? requests.ToList();
-            var balance = new LeaveBalance { Year = year, Entitlement = 0m };
-            if (employee != null) balance.Entitlement = Entitlement(employee, year, ctx, reqList);
+        // ================================================================ the balance (one calculation)
 
-            foreach (LeaveRequest request in reqList)
+        /// <summary>Company-wide facts the balance needs: opening balances, the first year the company
+        /// recorded leave in the program (reliquat is only carried from years the program knows), and
+        /// every request (for company listings).</summary>
+        private sealed class Book
+        {
+            public Dictionary<long, LeaveOpeningBalance> Openings = new Dictionary<long, LeaveOpeningBalance>();
+            public int TrackingYear = int.MaxValue;
+            public List<LeaveRequest> AllRequests = new List<LeaveRequest>();
+        }
+
+        private static Book BuildBook(IUnitOfWork uow, long companyId)
+        {
+            var book = new Book();
+            if (companyId <= 0) return book;
+            foreach (LeaveOpeningBalance o in uow.LeaveExtras.GetOpeningsByCompany(companyId)) book.Openings[o.EmployeeId] = o;
+            book.AllRequests = uow.Leave.GetByCompanyRange(companyId, new DateTime(1990, 1, 1), new DateTime(2100, 12, 31)).ToList();
+
+            // Years before the company started recording ANNUAL leave in the program are unknown: nothing
+            // is carried from them (no phantom reliquat). The first live annual-leave request, or the
+            // first opening balance, starts the book (a sick or unpaid request alone does not).
+            var types = uow.LeaveTypes.GetForCompany(companyId).ToDictionary(t => t.Id);
+            foreach (LeaveRequest r in book.AllRequests)
             {
-                decimal days = Count(Max(request.StartDate, FirstOfYear(year)), Min(request.EndDate, LastOfYear(year)), ctx);
+                if (r.IsDraft || r.Status == LeaveStatus.Rejected || r.Status == LeaveStatus.Cancelled) continue;
+                if (!OptiPaie.Core.Leave.LeaveTypeResolver.Decrements(r.LeaveTypeId, r.Type, types)) continue;
+                book.TrackingYear = Math.Min(book.TrackingYear, r.StartDate.Year);
+            }
+            foreach (LeaveOpeningBalance o in book.Openings.Values)
+            {
+                if (o.HasOpening) book.TrackingYear = Math.Min(book.TrackingYear, o.AsOfDate.Value.AddDays(1).Year);
+            }
+            return book;
+        }
+
+        /// <summary>
+        /// The leave position of one employee for <paramref name="year"/>, given at <paramref name="asOf"/>:
+        ///   Carried   = reliquat of the previous years (each year end capped by the company's carry-over
+        ///               limit), or the opening balance typed for this year;
+        ///   Entitlement = this year's right (2,5 days per month + the southern days), months after the
+        ///               opening date only;
+        ///   Available = Carried + Entitlement − taken − pending (what a request is checked against).
+        /// <paramref name="excludeId"/> leaves one request out (the one being checked).
+        /// </summary>
+        private static LeaveBalance ComputeBalance(Employee employee, List<LeaveRequest> all, int year, DateTime asOf,
+            Ctx ctx, Book book, long excludeId, decimal recoveryEarned)
+        {
+            var balance = new LeaveBalance { Year = year, AsOf = asOf.Date, Entitlement = 0m };
+            if (employee == null) return balance;
+
+            List<LeaveRequest> reqs = excludeId > 0 ? all.Where(r => r.Id != excludeId).ToList() : all;
+            LeaveSettings s = ctx.Settings;
+
+            book.Openings.TryGetValue(employee.Id, out LeaveOpeningBalance opening);
+            decimal extra = opening?.SouthExtraDays ?? s.SouthExtraDays;
+            DateTime? after = opening != null && opening.HasOpening ? opening.AsOfDate.Value.Date : (DateTime?)null;
+
+            int anchor = after.HasValue
+                ? after.Value.AddDays(1).Year
+                : (book.TrackingYear == int.MaxValue ? int.MaxValue : Math.Max(employee.HireDate.Year, book.TrackingYear));
+
+            decimal carried = 0m;
+            if (year >= anchor)
+            {
+                carried = after.HasValue ? opening.Days.Value : 0m;
+                for (int y = anchor; y < year; y++)
+                {
+                    DateTime? cut = after.HasValue && y == anchor ? after : null;
+                    decimal remaining = carried + YearRight(employee, y, ctx, reqs, extra, cut, out decimal _) - YearTaken(reqs, y, ctx, cut);
+                    carried = Math.Max(0m, Math.Min(s.CarryOverCap, remaining));
+                }
+                balance.FromOpening = after.HasValue && year == anchor;
+                balance.OpeningDate = balance.FromOpening ? after : null;
+            }
+
+            DateTime? yearCut = after.HasValue && year == anchor ? after : null;
+            balance.Carried = carried;
+            balance.Entitlement = YearRight(employee, year, ctx, reqs, extra, yearCut, out decimal southPart);
+            balance.SouthExtra = southPart;
+            balance.EarnedToDate = EarnedTo(employee, year, asOf, ctx, reqs, extra, yearCut);
+
+            DateTime yearStart = yearCut.HasValue ? yearCut.Value.AddDays(1) : FirstOfYear(year);
+            foreach (LeaveRequest request in reqs)
+            {
+                DateTime from = Max(request.StartDate, yearStart), to = Min(request.EndDate, LastOfYear(year));
+                decimal days = CountFor(request, from, to, ctx);
                 if (days <= 0m) continue;
 
                 if (request.Status == LeaveStatus.Pending)
                 {
-                    if (!request.IsDraft && ResolveDecrements(request, ctx)) balance.Pending += days;
+                    if (!request.IsDraft && ResolveDecrements(request, ctx)) { balance.Pending += days; balance.Booked += days; }
                     continue;
                 }
 
@@ -715,6 +1000,9 @@ namespace OptiPaie.Services
                 if (ResolveDecrements(request, ctx))
                 {
                     balance.Taken += days;
+                    decimal past = to <= asOf ? days : (from > asOf ? 0m : CountFor(request, from, asOf, ctx));
+                    balance.TakenToDate += past;
+                    balance.Booked += days - past;
                 }
                 else
                 {
@@ -723,10 +1011,190 @@ namespace OptiPaie.Services
                 }
             }
 
-            balance.Remaining = balance.Entitlement - balance.Taken;
-            balance.Available = balance.Entitlement - balance.Taken - balance.Pending;
+            balance.Remaining = balance.Carried + balance.Entitlement - balance.Taken;
+            balance.Available = balance.Remaining - balance.Pending;
+            balance.RecoveryEarned = recoveryEarned;
+            balance.RecoveryUsed = RecoveryUsed(all, ctx, excludeId);
             return balance;
         }
+
+        /// <summary>The year's right: the months counted (company rule) × 2,5 capped, plus the southern
+        /// days pro rata of the same months. With an opening date, only the months after it count.</summary>
+        private static decimal YearRight(Employee employee, int year, Ctx ctx, List<LeaveRequest> reqs, decimal extra, DateTime? after, out decimal southPart)
+        {
+            Employee e = after.HasValue ? CloneWith(employee, after.Value.AddDays(1), employee.ExitDate) : employee;
+            if (e.ExitDate.HasValue && e.ExitDate.Value.Date < e.HireDate.Date) { southPart = 0m; return 0m; }
+            decimal right = Entitlement(e, year, ctx, reqs);
+            southPart = 0m;
+            if (extra > 0m)
+            {
+                decimal months = ctx.Settings.DaysPerMonth > 0m ? right / ctx.Settings.DaysPerMonth : 0m;
+                if (right >= ctx.Settings.AnnualCap) months = 12m;
+                southPart = decimal.Round(Math.Min(12m, months) * extra / 12m, 2, MidpointRounding.AwayFromZero);
+            }
+            return right + southPart;
+        }
+
+        /// <summary>Approved annual-leave days of a year (after the opening date in its year).</summary>
+        private static decimal YearTaken(List<LeaveRequest> reqs, int year, Ctx ctx, DateTime? after)
+        {
+            DateTime yearStart = after.HasValue ? after.Value.AddDays(1) : FirstOfYear(year);
+            decimal taken = 0m;
+            foreach (LeaveRequest r in reqs)
+            {
+                if (r.Status != LeaveStatus.Approved || r.IsDraft || !ResolveDecrements(r, ctx)) continue;
+                taken += CountFor(r, Max(r.StartDate, yearStart), Min(r.EndDate, LastOfYear(year)), ctx);
+            }
+            return taken;
+        }
+
+        /// <summary>Days earned so far in the year: the months COMPLETED by the date (the month in
+        /// progress is earned at its end), under the same rule as the annual right.</summary>
+        private static decimal EarnedTo(Employee employee, int year, DateTime asOf, Ctx ctx, List<LeaveRequest> reqs, decimal extra, DateTime? after)
+        {
+            if (asOf.Year > year) asOf = LastOfYear(year);
+            if (asOf.Year < year) return 0m;
+            DateTime monthEnd = new DateTime(asOf.Year, asOf.Month, DateTime.DaysInMonth(asOf.Year, asOf.Month));
+            DateTime cutoff = asOf.Date == monthEnd ? monthEnd : new DateTime(asOf.Year, asOf.Month, 1).AddDays(-1);
+            DateTime start = after.HasValue ? after.Value.AddDays(1) : employee.HireDate.Date;
+            DateTime? exit = employee.ExitDate.HasValue && employee.ExitDate.Value.Date < cutoff ? employee.ExitDate.Value.Date : cutoff;
+            if (exit.Value < start || exit.Value.Year < year) return 0m;
+            Employee clone = CloneWith(employee, after.HasValue ? start : employee.HireDate, exit);
+            return YearRight(clone, year, ctx, reqs, extra, null, out decimal _);
+        }
+
+        private static Employee CloneWith(Employee e, DateTime hire, DateTime? exit)
+        {
+            return new Employee
+            {
+                Id = e.Id, CompanyId = e.CompanyId, HireDate = hire, ExitDate = exit,
+                BaseSalary = e.BaseSalary, LastNameFr = e.LastNameFr, FirstNameFr = e.FirstNameFr, Department = e.Department
+            };
+        }
+
+        /// <summary>The year a balance is given at by default: today in the current year, else the year end.</summary>
+        private static DateTime DefaultAsOf(int year) =>
+            year == DateTime.Today.Year ? DateTime.Today : LastOfYear(year);
+
+        private static bool IsRecovery(LeaveRequest r, Ctx ctx) =>
+            r.LeaveTypeId.HasValue && ctx.Types != null && ctx.Types.TryGetValue(r.LeaveTypeId.Value, out LeaveTypeDefinition def)
+            && string.Equals(def.Code, RecoveryCode, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Recovery days granted (approved) or engaged (pending, not draft).</summary>
+        private static decimal RecoveryUsed(IEnumerable<LeaveRequest> requests, Ctx ctx, long excludeId)
+        {
+            decimal used = 0m;
+            foreach (LeaveRequest r in requests)
+            {
+                if (r.Id == excludeId && excludeId > 0) continue;
+                if (r.IsDraft || (r.Status != LeaveStatus.Approved && r.Status != LeaveStatus.Pending)) continue;
+                if (!IsRecovery(r, ctx)) continue;
+                used += CountFor(r, r.StartDate, r.EndDate, ctx);
+            }
+            return used;
+        }
+
+        // ================================================================ the month's leave, for the payslip
+
+        /// <summary>
+        /// The approved leave of one employee inside a month, grouped by type: days, who pays, and
+        /// whether the salary is suspended for those days (unpaid, or CNAS when the company applies the
+        /// legal rule). The payroll freezes these lines with the payslip; they never enter a figure.
+        /// </summary>
+        internal static List<PayslipLeaveDay> MonthLeave(IUnitOfWork uow, long employeeId, int year, int month)
+        {
+            var lines = new List<PayslipLeaveDay>();
+            if (year < 2000 || year > 2100 || month < 1 || month > 12) return lines;
+            Employee employee = uow.Employees.GetById(employeeId);
+            if (employee == null) return lines;
+
+            DateTime mStart = new DateTime(year, month, 1);
+            DateTime mEnd = mStart.AddMonths(1).AddDays(-1);
+            Ctx ctx = BuildCtx(uow, employee.CompanyId, mStart.AddMonths(-13), mEnd.AddMonths(13));
+            var byLabel = new Dictionary<string, PayslipLeaveDay>();
+
+            foreach (LeaveRequest r in uow.Leave.GetByEmployeeRange(employeeId, mStart, mEnd).OrderBy(x => x.StartDate))
+            {
+                if (r.Status != LeaveStatus.Approved || r.IsDraft) continue;
+                decimal days = CountFor(r, Max(r.StartDate, mStart), Min(r.EndDate, mEnd), ctx);
+                if (days <= 0m) continue;
+
+                PaymentCategory category = ResolveCategory(r, ctx);
+                bool suspended = category == PaymentCategory.Unpaid
+                                 || (category == PaymentCategory.SocialSecurity && ctx.Settings.StrictCnasTreatment);
+                LabelsOf(r, ctx, out string fr, out string ar);
+                string key = fr + "|" + (int)category + "|" + suspended;
+                if (!byLabel.TryGetValue(key, out PayslipLeaveDay line))
+                {
+                    line = new PayslipLeaveDay
+                    {
+                        Kind = PayslipLeaveDay.KindLeave,
+                        LeaveTypeId = r.LeaveTypeId,
+                        LabelFr = fr,
+                        LabelAr = ar,
+                        Category = (int)category,
+                        WithheldAmount = suspended ? 0m : (decimal?)null
+                    };
+                    byLabel[key] = line;
+                    lines.Add(line);
+                }
+                line.Days += days;
+            }
+            return lines;
+        }
+
+        private static void LabelsOf(LeaveRequest r, Ctx ctx, out string fr, out string ar)
+        {
+            if (r.LeaveTypeId.HasValue && ctx.Types != null && ctx.Types.TryGetValue(r.LeaveTypeId.Value, out var def))
+            {
+                fr = string.IsNullOrWhiteSpace(def.LabelFr) ? (def.LabelAr ?? TypeLabel(r.Type)) : def.LabelFr;
+                ar = string.IsNullOrWhiteSpace(def.LabelAr) ? TypeLabelAr(r.Type) : def.LabelAr;
+                return;
+            }
+            fr = TypeLabel(r.Type);
+            ar = TypeLabelAr(r.Type);
+        }
+
+        internal static string TypeLabelAr(LeaveType type)
+        {
+            switch (type)
+            {
+                case LeaveType.Annual: return "عطلة سنوية";
+                case LeaveType.Sick: return "عطلة مرضية";
+                case LeaveType.Unpaid: return "عطلة بدون أجر";
+                case LeaveType.Maternity: return "عطلة أمومة";
+                case LeaveType.Special: return "عطلة استثنائية";
+                default: return "عطلة";
+            }
+        }
+
+        // ================================================================ day counting per request
+
+        /// <summary>Sick and maternity leave (paid by the CNAS) run in calendar days, like the medical
+        /// certificate; every other type follows the company's counting rule.</summary>
+        private static bool CalendarFor(LeaveRequest r, Ctx ctx) => ResolveCategory(r, ctx) == PaymentCategory.SocialSecurity;
+
+        private static IEnumerable<DateTime> EachDayOf(LeaveRequest r, DateTime start, DateTime end, Ctx ctx)
+        {
+            if (!CalendarFor(r, ctx)) return EachLeaveDay(start, end, ctx);
+            return EachCalendarDay(start, end);
+        }
+
+        private static IEnumerable<DateTime> EachCalendarDay(DateTime start, DateTime end)
+        {
+            for (DateTime day = start.Date; day <= end.Date; day = day.AddDays(1)) yield return day;
+        }
+
+        private static decimal CountFor(LeaveRequest r, DateTime start, DateTime end, Ctx ctx)
+        {
+            if (end.Date < start.Date) return 0m;
+            int days = 0;
+            foreach (DateTime unused in EachDayOf(r, start, end, ctx)) days++;
+            return days;
+        }
+
+        /// <summary>A French line and its Arabic line, each whole (never one mixed run).</summary>
+        private static string Both(string fr, string ar) => fr + Environment.NewLine + ar;
 
         /// <summary>
         /// 2,5 days per month worked, capped at 30 (loi 90-11 art. 41). When the company opts in,
@@ -829,7 +1297,12 @@ namespace OptiPaie.Services
 
                 decimal monthWorking = Count(mStart, mEnd, ctx);
                 bool unpaidDominated = s.AccrualExcludesUnpaid && monthWorking > 0m && unpaidDays >= monthWorking / 2m;
-                decimal accrued = present && !unpaidDominated ? s.DaysPerMonth : 0m;
+                // The same first-month rule as the balance (art. 44): a partial recruitment month with
+                // 15 working days or fewer earns nothing, so this detail always adds up to the balance.
+                bool firstMonthOut = s.FirstMonthRuleArt44 && present
+                    && employee.HireDate.Year == year && employee.HireDate.Month == m && employee.HireDate.Day > 1
+                    && WorkingDayCount(employee.HireDate.Date, mEnd, s) <= 15;
+                decimal accrued = present && !unpaidDominated && !firstMonthOut ? s.DaysPerMonth : 0m;
 
                 list.Add(new AccrualMonth { Month = m, Present = present, UnpaidDays = unpaidDays, Accrued = accrued });
             }
@@ -854,7 +1327,7 @@ namespace OptiPaie.Services
 
         // ---- context building ----
 
-        private Ctx BuildCtx(IUnitOfWork uow, long companyId, DateTime from, DateTime to)
+        private static Ctx BuildCtx(IUnitOfWork uow, long companyId, DateTime from, DateTime to)
         {
             LeaveSettings settings = ReadSettings(uow, companyId);
             Dictionary<long, LeaveTypeDefinition> types = uow.LeaveTypes.GetForCompany(companyId).ToDictionary(t => t.Id);
@@ -862,11 +1335,15 @@ namespace OptiPaie.Services
             return new Ctx { Settings = settings, Holidays = holidays, Types = types };
         }
 
-        private LeaveBalance GetBalanceInternal(IUnitOfWork uow, long employeeId, int year, Ctx ctx)
+        private LeaveBalance GetBalanceInternal(IUnitOfWork uow, long employeeId, int year, Ctx ctx, long excludeId = 0L)
         {
             Employee employee = uow.Employees.GetById(employeeId);
-            List<LeaveRequest> requests = uow.Leave.GetByEmployeeRange(employeeId, FirstOfYear(year), LastOfYear(year)).ToList();
-            LeaveBalance balance = BuildBalance(employee, requests, year, ctx);
+            long companyId = employee != null ? employee.CompanyId : 0L;
+            Ctx full = BuildCtx(uow, companyId, FirstOfYear(year - 30), LastOfYear(year + 1));
+            Book book = BuildBook(uow, companyId);
+            List<LeaveRequest> requests = uow.Leave.GetByEmployee(employeeId).ToList();
+            decimal recovery = employee != null ? uow.LeaveExtras.GetRecoveryEarned(employeeId) : 0m;
+            LeaveBalance balance = ComputeBalance(employee, requests, year, DefaultAsOf(year), full, book, excludeId, recovery);
             balance.EmployeeId = employeeId;
             return balance;
         }
@@ -893,7 +1370,7 @@ namespace OptiPaie.Services
             yield return new DateTime(year, 11, 1);  // Anniversaire de la Révolution
         }
 
-        private LeaveSettings ReadSettings(IUnitOfWork uow, long companyId)
+        private static LeaveSettings ReadSettings(IUnitOfWork uow, long companyId)
         {
             var settings = new LeaveSettings();
 
@@ -927,10 +1404,25 @@ namespace OptiPaie.Services
                 settings.AccrualExcludesUnpaid = Flag(uow, Scoped(KeyAccrualExclUnpaid, companyId));
                 settings.StrictCnasTreatment = Flag(uow, Scoped(KeyStrictCnas, companyId));
                 settings.FirstMonthRuleArt44 = Flag(uow, Scoped(KeyFirstMonthRule, companyId));
+                settings.CarryOverCap = Number(uow, Scoped(KeyCarryOverCap, companyId), 30m, 0m, 365m);
+                settings.SouthExtraDays = Number(uow, Scoped(KeySouthExtra, companyId), 0m, 0m, 60m);
+                settings.RestWorkAsRecovery = Flag(uow, Scoped(KeyRestWorkRecovery, companyId));
             }
 
             return settings;
         }
+
+        private static decimal Number(IUnitOfWork uow, string key, decimal fallback, decimal min, decimal max)
+        {
+            AppSetting s = uow.AppSettings.Get(key);
+            if (s != null && decimal.TryParse(s.SettingValue, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal v) && v >= min && v <= max)
+                return v;
+            return fallback;
+        }
+
+        /// <summary>Whether the company compensates rest-day / holiday work by recovery days (read by the payroll).</summary>
+        internal static bool RestWorkAsRecovery(IUnitOfWork uow, long companyId) =>
+            companyId > 0 && Flag(uow, Scoped(KeyRestWorkRecovery, companyId));
 
         private static bool Flag(IUnitOfWork uow, string key)
         {

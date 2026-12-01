@@ -9,6 +9,7 @@ using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Primitives;
 
 namespace OptiPaie.Services
@@ -154,13 +155,23 @@ namespace OptiPaie.Services
                         uow.PayrollDetails.Insert(PayslipFactory.BuildDetail(newId, line));
                     }
 
+                    // The corrected version keeps the month's leave lines (and recovery credit) of the
+                    // payslip it replaces; the superseded one stops counting (active payslips only).
+                    foreach (PayslipLeaveDay leave in uow.LeaveExtras.GetPayslipLeave(original.Id).ToList())
+                    {
+                        leave.Id = 0;
+                        leave.PayslipId = newId;
+                        uow.LeaveExtras.InsertPayslipLeave(leave);
+                    }
+
                     // Loan recovery: reverse what the original deducted, re-apply what the corrected
                     // version deducts — within THIS transaction, so money can never half-apply.
                     _loans.ReversePayrollRepayment(uow, original.EmployeeId, run.PeriodYear, run.PeriodMonth);
                     decimal withheld = LoanWithheld(result.Lines);
                     if (withheld > 0m)
                     {
-                        _loans.ApplyPayrollRepayment(uow, original.EmployeeId, run.PeriodYear, run.PeriodMonth, withheld, newId);
+                        decimal advance = result.Lines.Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsAdvance(l.LabelFr)).Sum(l => l.Amount);
+                        _loans.ApplyPayrollRepaymentByKind(uow, original.EmployeeId, run.PeriodYear, run.PeriodMonth, withheld - advance, advance, newId);
                     }
 
                     uow.Commit();
@@ -289,7 +300,9 @@ namespace OptiPaie.Services
 
                     // Re-apply exactly what this payslip's own recovery line deducted, before clearing
                     // the revision metadata (we still need the stored detail lines).
-                    decimal withheld = LoanWithheld(uow.PayrollDetails.GetByPayslip(payslip.Id));
+                    List<PayrollDetail> restoredLines = uow.PayrollDetails.GetByPayslip(payslip.Id).ToList();
+                    decimal withheld = LoanWithheld(restoredLines);
+                    decimal restoredAdvance = restoredLines.Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsAdvance(d.LabelFr)).Sum(d => d.Amount);
 
                     payslip.Status = PayslipStatus.Active;
                     payslip.RevisionReason = null;
@@ -299,7 +312,7 @@ namespace OptiPaie.Services
 
                     if (withheld > 0m)
                     {
-                        _loans.ApplyPayrollRepayment(uow, payslip.EmployeeId, run.PeriodYear, run.PeriodMonth, withheld, payslip.Id);
+                        _loans.ApplyPayrollRepaymentByKind(uow, payslip.EmployeeId, run.PeriodYear, run.PeriodMonth, withheld - restoredAdvance, restoredAdvance, payslip.Id);
                     }
 
                     uow.Commit();
@@ -356,7 +369,7 @@ namespace OptiPaie.Services
         {
             return lines
                 .Where(l => l.ElementType == ElementType.Deduction &&
-                            string.Equals(l.LabelFr, LoanLineLabel, StringComparison.Ordinal))
+                            LoanLines.IsRecovery(l.LabelFr))
                 .Sum(l => l.Amount);
         }
 
@@ -364,7 +377,7 @@ namespace OptiPaie.Services
         {
             return details
                 .Where(d => d.ElementType == ElementType.Deduction &&
-                            string.Equals(d.LabelFr, LoanLineLabel, StringComparison.Ordinal))
+                            LoanLines.IsRecovery(d.LabelFr))
                 .Sum(d => d.Amount);
         }
 

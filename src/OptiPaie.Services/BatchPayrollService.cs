@@ -6,6 +6,7 @@ using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Services;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Licensing;
 using OptiPaie.Core.Primitives;
 
@@ -172,11 +173,11 @@ namespace OptiPaie.Services
                         if (_isModuleEnabled(ModuleKeys.Loans))
                         {
                             Payslip archived = _archive.GetPayslip(generated.Value);
-                            decimal withheld = archived == null ? 0m : archived.Details
-                                .Where(d => d.ElementType == ElementType.Deduction &&
-                                            string.Equals(d.LabelFr, LoanLineLabel, StringComparison.Ordinal))
-                                .Sum(d => d.Amount);
-                            _loans.RecordPayrollDeductions(check.EmployeeId, year, month, withheld, generated.Value);
+                            List<PayrollDetail> recovery = archived == null ? new List<PayrollDetail>() : archived.Details
+                                .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr)).ToList();
+                            decimal advance = recovery.Where(d => LoanLines.IsAdvance(d.LabelFr)).Sum(d => d.Amount);
+                            decimal loan = recovery.Sum(d => d.Amount) - advance;
+                            _loans.RecordPayrollDeductionsByKind(check.EmployeeId, year, month, loan, advance, generated.Value);
                         }
                     }
                     else
@@ -216,6 +217,7 @@ namespace OptiPaie.Services
             decimal monthDays = DateTime.DaysInMonth(year, month);
             var elements = new List<PayrollElementEntry>();
             var notices = new List<PayrollNotice>();
+            decimal recoveryDays = 0m;
 
             // Days first: the standing primes that follow the days need them.
             ResolveDays(companyId, employeeId, year, month, attendanceCache,
@@ -228,6 +230,7 @@ namespace OptiPaie.Services
                     proration, _isModuleEnabled(ModuleKeys.Attendance));
                 foreach (StandingPayLine line in standing.Lines) elements.Add(line.Entry);
                 notices.AddRange(standing.Notices);
+                recoveryDays = standing.RecoveryDaysEarned;
             }
             else
             {
@@ -263,14 +266,31 @@ namespace OptiPaie.Services
                 decimal loanDue = _loans.GetMonthlyDeduction(employeeId, year, month);
                 if (loanDue > 0m)
                 {
-                    elements.Add(new PayrollElementEntry
+                    // An advance on salary is printed as what it is; a loan instalment as before.
+                    decimal advanceDue = Math.Min(loanDue, _loans.GetMonthlyAdvanceDeduction(employeeId, year, month));
+                    if (loanDue - advanceDue > 0m)
                     {
-                        ElementId = 0,
-                        LineAmount = loanDue,
-                        IsManual = true,
-                        ManualLabel = LoanLineLabel,
-                        ManualType = ElementType.Deduction
-                    });
+                        elements.Add(new PayrollElementEntry
+                        {
+                            ElementId = 0,
+                            LineAmount = loanDue - advanceDue,
+                            IsManual = true,
+                            ManualLabel = LoanLines.LoanLabel,
+                            ManualType = ElementType.Deduction
+                        });
+                    }
+                    if (advanceDue > 0m)
+                    {
+                        elements.Add(new PayrollElementEntry
+                        {
+                            ElementId = 0,
+                            LineAmount = advanceDue,
+                            IsManual = true,
+                            ManualLabel = LoanLines.AdvanceLabel,
+                            ManualLabelAr = "استرجاع تسبيق على الأجر",
+                            ManualType = ElementType.Deduction
+                        });
+                    }
                 }
             }
 
@@ -284,7 +304,8 @@ namespace OptiPaie.Services
                 WorkableDays = workableDays,
                 WorkedHours = workedHours,
                 BaseSalaryOverride = employee.BaseSalary,
-                Elements = elements
+                Elements = elements,
+                RecoveryDaysEarned = recoveryDays
             };
             foreach (PayrollNotice n in notices) request.Notices.Add(n);
             return request;

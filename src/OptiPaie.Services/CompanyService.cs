@@ -37,6 +37,13 @@ namespace OptiPaie.Services
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 long id = uow.Companies.Insert(company);
+
+                // A company created from 1.48 on starts with the Algerian leave rules: sick and maternity
+                // days paid by the CNAS (the employer withholds them), and the first month of recruitment
+                // counted only with more than 15 working days (loi 90-11 art. 44). Existing companies are
+                // never touched: their missing setting keeps today's behaviour.
+                uow.AppSettings.Upsert("Leave.StrictCnasTreatment." + id.ToString(System.Globalization.CultureInfo.InvariantCulture), "1");
+                uow.AppSettings.Upsert("Leave.FirstMonthRuleArt44." + id.ToString(System.Globalization.CultureInfo.InvariantCulture), "1");
                 return Result.Ok(id);
             }
         }

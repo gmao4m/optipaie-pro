@@ -2180,4 +2180,40 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Close_IrgBox" xml:space="preserve"><value>الضريبة على الدخل المقتطعة من الأجور</value></data>
   <data name="Close_IrgSub" xml:space="preserve"><value>المبلغ الواجب التصريح به ودفعه</value></data>
   <data name="Close_CnasBox" xml:space="preserve"><value>اشتراكات الضمان الاجتماعي</value></data>
+  <data name="LeaveSet_CarryOverCap" xml:space="preserve"><value>الحد الأقصى للأيام غير المأخوذة المرحّلة إلى السنة الموالية (أيام)</value></data>
+  <data name="LeaveSet_SouthExtra" xml:space="preserve"><value>أيام إضافية في السنة — ولايات الجنوب (0 إن لم توجد)</value></data>
+  <data name="LeaveSet_RestWork" xml:space="preserve"><value>العمل في أيام الراحة والعطل</value></data>
+  <data name="LeaveSet_RestWorkPaid" xml:space="preserve"><value>يُدفع في كشف الأجر</value></data>
+  <data name="LeaveSet_RestWorkRecovery" xml:space="preserve"><value>يُعوَّض بأيام استرجاع</value></data>
+  <data name="Leave_BalancesStatus" xml:space="preserve"><value>{0} موظف · {1} يوم متاح في المجموع</value></data>
+  <data name="Leave_NoDepartment" xml:space="preserve"><value>بدون مصلحة</value></data>
+  <data name="Leave_TakenStatus" xml:space="preserve"><value>{0} موظف · {1} يوم مأخوذ خلال الفترة</value></data>
+  <data name="LeaveOpen_SavedMsg" xml:space="preserve"><value>تم حفظ الأرصدة الافتتاحية.</value></data>
+  <data name="LeaveOpen_Title" xml:space="preserve"><value>الأرصدة الافتتاحية</value></data>
+  <data name="LeaveOpen_Hint" xml:space="preserve"><value>رصيد العطلة المتبقي لكل موظف في التاريخ المختار. ابتداءً من اليوم الموالي يضيف البرنامج 2,5 يوم عن كل شهر.</value></data>
+  <data name="LeaveOpen_AsOf" xml:space="preserve"><value>الرصيد بتاريخ</value></data>
+  <data name="LeaveOpen_AllValue" xml:space="preserve"><value>نفس القيمة للجميع</value></data>
+  <data name="LeaveOpen_ApplyAll" xml:space="preserve"><value>تطبيق على الجميع</value></data>
+  <data name="LeaveOpen_Hire" xml:space="preserve"><value>التوظيف</value></data>
+  <data name="LeaveOpen_Days" xml:space="preserve"><value>الرصيد (أيام)</value></data>
+  <data name="LeaveOpen_South" xml:space="preserve"><value>أيام الجنوب / سنة</value></data>
+  <data name="LeaveOpen_Count" xml:space="preserve"><value>{0} موظف</value></data>
+  <data name="Leave_BalanceCaption2" xml:space="preserve"><value>{0} — حق السنة {1} يوم — الوضعية في {2}</value></data>
+  <data name="Leave_Carried" xml:space="preserve"><value>المتبقي من السنوات السابقة</value></data>
+  <data name="Leave_EarnedToDate" xml:space="preserve"><value>المكتسب إلى اليوم</value></data>
+  <data name="Leave_Recovery" xml:space="preserve"><value>الاسترجاع</value></data>
+  <data name="Leave_TabRequests" xml:space="preserve"><value>الطلبات</value></data>
+  <data name="Leave_TabBalances" xml:space="preserve"><value>الأرصدة</value></data>
+  <data name="Leave_TabTaken" xml:space="preserve"><value>العطل المأخوذة</value></data>
+  <data name="Leave_AsOf" xml:space="preserve"><value>الوضعية في</value></data>
+  <data name="Leave_ExportPdf" xml:space="preserve"><value>تصدير PDF</value></data>
+  <data name="Leave_ExportExcel" xml:space="preserve"><value>Excel</value></data>
+  <data name="Leave_Attestation" xml:space="preserve"><value>شهادة الرصيد</value></data>
+  <data name="Leave_Department" xml:space="preserve"><value>المصلحة</value></data>
+  <data name="Leave_YearRight" xml:space="preserve"><value>حق السنة</value></data>
+  <data name="Leave_Booked" xml:space="preserve"><value>المبرمج</value></data>
+  <data name="Leave_From" xml:space="preserve"><value>من</value></data>
+  <data name="Leave_To" xml:space="preserve"><value>إلى</value></data>
+  <data name="Leave_ByDepartment" xml:space="preserve"><value>حسب المصلحة</value></data>
+  <data name="Leave_Employees" xml:space="preserve"><value>الموظفون</value></data>
 </root>

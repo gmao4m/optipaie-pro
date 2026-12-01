@@ -56,7 +56,12 @@ namespace OptiPaie.Desktop.Documents
 
         private decimal CacobatphEmployee => _cacobatphOn ? _cacobatph.EmployeeTotal : 0m;
 
-        private List<FicheLineModel> GainLines => _m.Lines.Where(l => l.Gain.HasValue).ToList();
+        // Accountant's order: the base salary, then the contributory gains, then the non-contributory
+        // ones — each group in its original order. Display only; the figures are the engine's.
+        private List<FicheLineModel> GainLines => _m.Lines.Where(l => l.Gain.HasValue)
+            .Select((l, i) => new { l, i })
+            .OrderBy(x => x.l.IsBase ? 0 : (x.l.IsCnas ? 1 : 2)).ThenBy(x => x.i)
+            .Select(x => x.l).ToList();
         private List<FicheLineModel> RetenueLines => _m.Lines.Where(l => l.Retenue.HasValue).ToList();
 
         private decimal TotalGains => GainLines.Sum(l => l.Gain ?? 0m);
@@ -77,6 +82,8 @@ namespace OptiPaie.Desktop.Documents
                     col.Item().Element(Header);
                     col.Item().PaddingTop(10).Element(EmployeeInfo);
                     col.Item().PaddingTop(10).Element(MainTable);
+                    if (_m.LeaveLines != null && _m.LeaveLines.Count > 0)
+                        col.Item().PaddingTop(8).Element(LeaveBlock);
                     col.Item().PaddingTop(8).Element(NetBar);
                     col.Item().PaddingTop(16).Element(Stamp);
                 });
@@ -184,6 +191,7 @@ namespace OptiPaie.Desktop.Documents
             {
                 table.ColumnsDefinition(cols =>
                 {
+                    cols.ConstantColumn(40);    // Code
                     cols.RelativeColumn(3.5f);  // Libellé
                     cols.RelativeColumn(1.3f);  // Base
                     cols.RelativeColumn(1.1f);  // Taux
@@ -197,16 +205,17 @@ namespace OptiPaie.Desktop.Documents
                 // layout deterministic and identical in the PDF and image backends.
                 uint r = 1;
 
-                Th(table.Cell().Row(r).Column(1), "Libellé", false);
-                Th(table.Cell().Row(r).Column(2), "Base", true);
-                Th(table.Cell().Row(r).Column(3), "Taux", true);
-                Th(table.Cell().Row(r).Column(4), "Gain", true);
-                Th(table.Cell().Row(r).Column(5), "Retenue", true);
+                Th(table.Cell().Row(r).Column(1), "Code", false);
+                Th(table.Cell().Row(r).Column(2), "Libellé", false);
+                Th(table.Cell().Row(r).Column(3), "Base", true);
+                Th(table.Cell().Row(r).Column(4), "Taux", true);
+                Th(table.Cell().Row(r).Column(5), "Gain", true);
+                Th(table.Cell().Row(r).Column(6), "Retenue", true);
                 r++;
 
                 // 1) Earnings
                 foreach (FicheLineModel l in GainLines)
-                    RowAt(table, r++, l.Label, l.BaseText, l.TauxText, l.Gain, null);
+                    RowAt(table, r++, l.Code, l.Label, l.BaseText, l.TauxText, l.Gain, null);
 
                 // 2) SALAIRE BRUT + salaire soumis à cotisation.
                 // SALAIRE BRUT is the ENGINE's gross, taken straight from the result — NOT recomposed
@@ -224,23 +233,23 @@ namespace OptiPaie.Desktop.Documents
                     BandAt(table, r++, "Salaire soumis à cotisation", _m.BaseCotisable, false);
 
                     // 3) CNAS (base + taux shown) [+ CACOBATPH employee share when enabled]
-                    RowAt(table, r++, "Retenue CNAS", Money(_m.BaseCotisable), (_m.CnasEmployeeRate * 100m).ToString("0.##", Fr) + " %", null, _m.CnasEmployee);
+                    RowAt(table, r++, PayslipCodes.Cnas, "Retenue CNAS", Money(_m.BaseCotisable), (_m.CnasEmployeeRate * 100m).ToString("0.##", Fr) + " %", null, _m.CnasEmployee);
                     if (_cacobatphOn)
-                        RowAt(table, r++, "CACOBATPH (part salarié)", Money(_m.BaseCotisable), null, null, _cacobatph.EmployeeTotal);
+                        RowAt(table, r++, PayslipCodes.Cacobatph, "CACOBATPH (part salarié)", Money(_m.BaseCotisable), null, null, _cacobatph.EmployeeTotal);
 
                     // 4) SALAIRE IMPOSABLE
                     BandAt(table, r++, "SALAIRE IMPOSABLE", _m.BaseImposable, false);
 
                     // 5) IRG (alone on its row)
-                    RowAt(table, r++, "IRG", Money(_m.BaseImposable), "barème", null, _m.Irg);
+                    RowAt(table, r++, PayslipCodes.Irg, "IRG", Money(_m.BaseImposable), "barème", null, _m.Irg);
                 }
 
                 // Other deductions (advances, instalments, absences…) — always printed.
                 foreach (FicheLineModel l in RetenueLines)
-                    RowAt(table, r++, l.Label, l.BaseText, l.TauxText, null, l.Retenue);
+                    RowAt(table, r++, l.Code, l.Label, l.BaseText, l.TauxText, null, l.Retenue);
 
                 // 6) TOTAL GAINS | TOTAL RETENUES (two halves, full width)
-                table.Cell().Row(r).Column(1).ColumnSpan(5).BorderTop(1.3f).BorderColor(Navy).PaddingTop(4).Row(row =>
+                table.Cell().Row(r).Column(1).ColumnSpan(6).BorderTop(1.3f).BorderColor(Navy).PaddingTop(4).Row(row =>
                 {
                     row.RelativeItem().Background(HeadFill).PaddingVertical(6).PaddingHorizontal(10).Row(rr =>
                     {
@@ -266,13 +275,53 @@ namespace OptiPaie.Desktop.Documents
 
         /// <summary>One data line at row <paramref name="r"/>: Libellé | Base | Taux | Gain | Retenue.
         /// Label and amount share the SAME row by construction (explicit column indices).</summary>
-        private void RowAt(TableDescriptor table, uint r, string label, string baseText, string tauxText, decimal? gain, decimal? retenue)
+        private void RowAt(TableDescriptor table, uint r, string code, string label, string baseText, string tauxText, decimal? gain, decimal? retenue)
         {
-            LabelCell(table.Cell().Row(r).Column(1), label);
-            Cell(table.Cell().Row(r).Column(2), baseText, true, true);
-            Cell(table.Cell().Row(r).Column(3), tauxText, true, false);
-            Cell(table.Cell().Row(r).Column(4), gain.HasValue ? Money(gain.Value) : string.Empty, true, true);
-            Cell(table.Cell().Row(r).Column(5), retenue.HasValue ? Money(retenue.Value) : string.Empty, true, true);
+            Cell(table.Cell().Row(r).Column(1), code, false, true);
+            LabelCell(table.Cell().Row(r).Column(2), label);
+            Cell(table.Cell().Row(r).Column(3), baseText, true, true);
+            Cell(table.Cell().Row(r).Column(4), tauxText, true, false);
+            Cell(table.Cell().Row(r).Column(5), gain.HasValue ? Money(gain.Value) : string.Empty, true, true);
+            Cell(table.Cell().Row(r).Column(6), retenue.HasValue ? Money(retenue.Value) : string.Empty, true, true);
+        }
+
+        /// <summary>
+        /// « Congés et absences du mois » (1.48): each leave type of the month, its days, who pays, and
+        /// the part of the base salary withheld. Display only — the figures above are the engine's and
+        /// already include it. Every Arabic text and every number sits in its own cell.
+        /// </summary>
+        private void LeaveBlock(IContainer c)
+        {
+            bool ar = _m.IsArabic;
+            c.Border(0.6f).BorderColor(Divider).Column(col =>
+            {
+                col.Item().Background(HeadFill).PaddingVertical(4).PaddingHorizontal(8)
+                    .Text(ar ? "العطل والغيابات خلال الشهر" : "Congés et absences du mois").FontSize(8.5f).Bold().FontColor(Navy);
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cols =>
+                    {
+                        cols.RelativeColumn(3.2f);
+                        cols.RelativeColumn(0.9f);
+                        cols.RelativeColumn(3f);
+                        cols.RelativeColumn(1.5f);
+                    });
+                    uint r = 1;
+                    Th(t.Cell().Row(r).Column(1), ar ? "النوع" : "Type", false);
+                    Th(t.Cell().Row(r).Column(2), ar ? "الأيام" : "Jours", true);
+                    Th(t.Cell().Row(r).Column(3), ar ? "التكفل" : "Prise en charge", false);
+                    Th(t.Cell().Row(r).Column(4), ar ? "المقتطع" : "Retenue", true);
+                    r++;
+                    foreach (FicheLeaveLine l in _m.LeaveLines)
+                    {
+                        LabelCell(t.Cell().Row(r).Column(1), l.Label);
+                        Cell(t.Cell().Row(r).Column(2), l.DaysText, true, true);
+                        Cell(t.Cell().Row(r).Column(3), l.PayerText, false, false);
+                        Cell(t.Cell().Row(r).Column(4), l.Withheld.HasValue ? Money(l.Withheld.Value) : "—", true, true);
+                        r++;
+                    }
+                });
+            });
         }
 
         /// <summary>
@@ -336,7 +385,7 @@ namespace OptiPaie.Desktop.Documents
         /// rules top and bottom) so they never blend with an ordinary line.</summary>
         private void BandAt(TableDescriptor table, uint r, string label, decimal amount, bool strong)
         {
-            IContainer cell = table.Cell().Row(r).Column(1).ColumnSpan(5);
+            IContainer cell = table.Cell().Row(r).Column(1).ColumnSpan(6);
             cell = strong
                 ? cell.Background(Navy)
                 : cell.Background(BandFill).BorderTop(1f).BorderBottom(1f).BorderColor(Navy);
@@ -383,14 +432,15 @@ namespace OptiPaie.Desktop.Documents
         {
             Company c = _m.Company;
             if (c == null) return string.Empty;
-            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.NameAr) ? c.NameAr : c.NameFr;
+            // An Arabic text holding digits is fixed once (the PDF library has no bidi): « رقم 24 » must not print « رقم 42 ».
+            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.NameAr) ? OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.NameAr) : c.NameFr;
         }
 
         private string CompanyAddress()
         {
             Company c = _m.Company;
             if (c == null) return string.Empty;
-            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.AddressAr) ? c.AddressAr : (c.AddressFr ?? string.Empty);
+            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.AddressAr) ? OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.AddressAr) : (c.AddressFr ?? string.Empty);
         }
 
         private string EmployeeName()

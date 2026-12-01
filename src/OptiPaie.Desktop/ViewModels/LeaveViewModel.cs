@@ -148,6 +148,16 @@ namespace OptiPaie.Desktop.ViewModels
         public string Label { get; }
     }
 
+    /// <summary>Leave taken over a period, grouped by department and type.</summary>
+    public sealed class LeaveTakenDeptRow
+    {
+        public string Department { get; set; }
+        public string Type { get; set; }
+        public int Employees { get; set; }
+        public decimal Days { get; set; }
+        public string DaysText => Days.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"));
+    }
+
     /// <summary>A status bucket for the list filter.</summary>
     public sealed class LeaveStatusFilter
     {
@@ -192,6 +202,14 @@ namespace OptiPaie.Desktop.ViewModels
         private EmployeeFilterOption _selectedEmployeeFilter;
         private MonthFilterOption _selectedMonthFilter;
         private string _pendingText = "0", _takenText = "0", _availableText = "0", _unpaidText = "0";
+        private string _carriedText = "0", _earnedText = "0", _recoveryText = "0";
+        private bool _hasRecovery;
+        private int _selectedTab;
+        private DateTime _asOfDate = DateTime.Today;
+        private LeaveBalance _selectedBalance;
+        private DateTime _takenFrom = new DateTime(DateTime.Today.Year, 1, 1);
+        private DateTime _takenTo = DateTime.Today;
+        private string _balancesStatus = string.Empty, _takenStatus = string.Empty;
         private string _balanceCaption = string.Empty;
         private string _statusMessage = string.Empty;
         private bool _canCreate;
@@ -225,6 +243,194 @@ namespace OptiPaie.Desktop.ViewModels
             PrintDecisionCommand = new RelayCommand(PrintDecision, () => _selectedRequest != null && _selectedRequest.IsApproved);
             PrintBalanceCertCommand = new RelayCommand(PrintBalanceCert, () => _selectedRequest != null);
             PrintSettlementCommand = new RelayCommand(PrintSettlement, () => _selectedRequest != null);
+
+            // 1.48: approve straight from the row (2 clicks), balances tab, leave-taken tab, opening balances.
+            ApproveNowCommand = new RelayCommand(p => ApproveNow(p as LeaveRowViewModel), p => (p as LeaveRowViewModel)?.CanApprove ?? (_selectedRequest != null && _selectedRequest.CanApprove));
+            OpeningCommand = new RelayCommand(OpenOpening, () => CanManage);
+            ExportBalancesPdfCommand = new RelayCommand(ExportBalancesPdf, () => BalanceRows.Count > 0);
+            ExportBalancesExcelCommand = new RelayCommand(ExportBalancesExcel, () => BalanceRows.Count > 0);
+            AttestationCommand = new RelayCommand(PrintAttestation, () => _selectedBalance != null);
+            ExportTakenPdfCommand = new RelayCommand(ExportTakenPdf, () => TakenRows.Count > 0);
+            ExportTakenExcelCommand = new RelayCommand(ExportTakenExcel, () => TakenRows.Count > 0);
+        }
+
+        // ================================================================ 1.48 — balances, taken, opening
+
+        public string CarriedText { get => _carriedText; private set => Set(ref _carriedText, value); }
+        public string EarnedText { get => _earnedText; private set => Set(ref _earnedText, value); }
+        public string RecoveryText { get => _recoveryText; private set => Set(ref _recoveryText, value); }
+        public bool HasRecovery { get => _hasRecovery; private set => Set(ref _hasRecovery, value); }
+
+        /// <summary>0 = requests, 1 = balances of everyone, 2 = leave taken.</summary>
+        public int SelectedTab
+        {
+            get => _selectedTab;
+            set
+            {
+                if (!Set(ref _selectedTab, value)) return;
+                if (value == 1) LoadBalances();
+                else if (value == 2) LoadTaken();
+            }
+        }
+
+        public ObservableCollection<LeaveBalance> BalanceRows { get; } = new ObservableCollection<LeaveBalance>();
+        public ObservableCollection<LeaveTakenRow> TakenRows { get; } = new ObservableCollection<LeaveTakenRow>();
+        public ObservableCollection<LeaveTakenDeptRow> TakenByDepartment { get; } = new ObservableCollection<LeaveTakenDeptRow>();
+
+        public DateTime AsOfDate
+        {
+            get => _asOfDate;
+            set { if (Set(ref _asOfDate, value.Date)) LoadBalances(); }
+        }
+
+        public LeaveBalance SelectedBalance
+        {
+            get => _selectedBalance;
+            set { if (Set(ref _selectedBalance, value)) CommandManager.InvalidateRequerySuggested(); }
+        }
+
+        public DateTime TakenFrom { get => _takenFrom; set { if (Set(ref _takenFrom, value.Date)) LoadTaken(); } }
+        public DateTime TakenTo { get => _takenTo; set { if (Set(ref _takenTo, value.Date)) LoadTaken(); } }
+        public string BalancesStatus { get => _balancesStatus; private set => Set(ref _balancesStatus, value); }
+        public string TakenStatus { get => _takenStatus; private set => Set(ref _takenStatus, value); }
+
+        public ICommand ApproveNowCommand { get; }
+        public ICommand OpeningCommand { get; }
+        public ICommand ExportBalancesPdfCommand { get; }
+        public ICommand ExportBalancesExcelCommand { get; }
+        public ICommand AttestationCommand { get; }
+        public ICommand ExportTakenPdfCommand { get; }
+        public ICommand ExportTakenExcelCommand { get; }
+
+        private bool Arabic => _services.Localization.IsRightToLeft;
+
+        /// <summary>Every employee's balance at the chosen date — the SAME calculation as the card and the reports.</summary>
+        private void LoadBalances()
+        {
+            BalanceRows.Clear();
+            if (_selectedCompany == null) { BalancesStatus = string.Empty; return; }
+            var active = new HashSet<long>(_services.Employees.GetByCompany(_selectedCompany.Id, false).Select(e => e.Id));
+            foreach (LeaveBalance b in _services.Leave.GetCompanyBalancesAsOf(_selectedCompany.Id, _asOfDate)
+                         .Where(x => active.Contains(x.EmployeeId)).OrderBy(x => x.EmployeeName))
+                BalanceRows.Add(b);
+            SelectedBalance = BalanceRows.FirstOrDefault();
+            BalancesStatus = string.Format(L("Leave_BalancesStatus"), BalanceRows.Count, Num(BalanceRows.Sum(r => r.Available)));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void LoadTaken()
+        {
+            TakenRows.Clear();
+            TakenByDepartment.Clear();
+            if (_selectedCompany == null) { TakenStatus = string.Empty; return; }
+            DateTime from = _takenFrom <= _takenTo ? _takenFrom : _takenTo;
+            DateTime to = _takenFrom <= _takenTo ? _takenTo : _takenFrom;
+            IReadOnlyList<LeaveTakenRow> rows = _services.Leave.GetLeaveTaken(_selectedCompany.Id, from, to);
+            foreach (LeaveTakenRow r in rows) { r.DisplayType = TypeOf(r); TakenRows.Add(r); }
+            foreach (var g in rows.GroupBy(r => new { D = string.IsNullOrWhiteSpace(r.Department) ? L("Leave_NoDepartment") : r.Department, T = TypeOf(r) })
+                         .OrderBy(g => g.Key.D).ThenBy(g => g.Key.T))
+            {
+                TakenByDepartment.Add(new LeaveTakenDeptRow
+                {
+                    Department = g.Key.D,
+                    Type = g.Key.T,
+                    Employees = g.Select(x => x.EmployeeId).Distinct().Count(),
+                    Days = g.Sum(x => x.Days)
+                });
+            }
+            TakenStatus = string.Format(L("Leave_TakenStatus"), rows.Select(r => r.EmployeeId).Distinct().Count(), Num(rows.Sum(r => r.Days)));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        public string TypeOf(LeaveTakenRow r) => Arabic && !string.IsNullOrWhiteSpace(r.TypeLabelAr) ? r.TypeLabelAr : r.TypeLabelFr;
+
+        private void ApproveNow(LeaveRowViewModel row)
+        {
+            // The button carries ITS row (mouse, keyboard or screen reader alike), never just the selection.
+            row = row ?? _selectedRequest;
+            if (row == null || !row.CanApprove) return;
+            // Approving is reversible (Annuler), so the row button acts at once: no extra confirmation click.
+            Run(_services.Leave.Approve(row.Id, null), L("Leave_ApprovedMsg"));
+        }
+
+        private void OpenOpening()
+        {
+            if (_selectedCompany == null) { Dialogs.Info(L("Leave_NeedCompany")); return; }
+            var vm = new LeaveOpeningViewModel(_services, _selectedCompany);
+            var window = new LeaveOpeningWindow { DataContext = vm, Owner = Application.Current.MainWindow };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = ok => window.DialogResult = ok;
+            if (window.ShowDialog() == true)
+            {
+                Load();
+                LoadBalances();
+                StatusMessage = L("LeaveOpen_SavedMsg");
+            }
+        }
+
+        private void ExportBalancesPdf()
+        {
+            List<LeaveBalance> rows = BalanceRows.ToList();
+            bool ar = Arabic;
+            SaveFile("Document PDF (*.pdf)|*.pdf", "Soldes_conges_" + _asOfDate.ToString("yyyy-MM-dd") + ".pdf",
+                p => Document.Create(new LeaveBalancesReportDocument(_selectedCompany, _asOfDate, rows, ar).Compose).GeneratePdf(p));
+        }
+
+        private void ExportBalancesExcel()
+        {
+            List<LeaveBalance> rows = BalanceRows.ToList();
+            bool ar = Arabic;
+            SaveFile("Classeur Excel (*.xlsx)|*.xlsx", "Soldes_conges_" + _asOfDate.ToString("yyyy-MM-dd") + ".xlsx",
+                p => LeaveReportExcel.SaveBalances(p, _selectedCompany, _asOfDate, rows, ar));
+        }
+
+        private void ExportTakenPdf()
+        {
+            List<LeaveTakenRow> rows = TakenRows.ToList();
+            bool ar = Arabic;
+            SaveFile("Document PDF (*.pdf)|*.pdf", "Conges_pris_" + _takenFrom.ToString("yyyy-MM-dd") + ".pdf",
+                p => Document.Create(new LeaveTakenReportDocument(_selectedCompany, _takenFrom, _takenTo, rows, ar).Compose).GeneratePdf(p));
+        }
+
+        private void ExportTakenExcel()
+        {
+            List<LeaveTakenRow> rows = TakenRows.ToList();
+            bool ar = Arabic;
+            SaveFile("Classeur Excel (*.xlsx)|*.xlsx", "Conges_pris_" + _takenFrom.ToString("yyyy-MM-dd") + ".xlsx",
+                p => LeaveReportExcel.SaveTaken(p, _selectedCompany, _takenFrom, _takenTo, rows, ar));
+        }
+
+        private void PrintAttestation()
+        {
+            if (_selectedBalance == null) return;
+            PrintAttestationFor(_selectedBalance.EmployeeId, _asOfDate);
+        }
+
+        private void PrintAttestationFor(long employeeId, DateTime asOf)
+        {
+            Employee emp = _services.Employees.Get(employeeId);
+            LeaveBalance b = _services.Leave.GetBalanceAsOf(employeeId, asOf);
+            bool ar = Arabic;
+            string name = emp == null ? "employe" : (emp.LastNameFr + "_" + emp.FirstNameFr).Replace(' ', '_');
+            SaveFile("Document PDF (*.pdf)|*.pdf", "Attestation_solde_" + name + ".pdf",
+                p => Document.Create(new LeaveBalanceAttestationDocument(_selectedCompany, emp, b, ar).Compose).GeneratePdf(p));
+        }
+
+        private void SaveFile(string filter, string defaultName, Action<string> generate)
+        {
+            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = defaultName };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                generate(dialog.FileName);
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                catch { Dialogs.Info(L("Common_FileSaved") + Environment.NewLine + dialog.FileName); }
+            }
+            catch (Exception ex)
+            {
+                _services.Logger?.Error("Export congés", ex);
+                Dialogs.ErrorWithLog("Impossible de générer le fichier. تعذّر إنشاء الملف.", ex);
+            }
         }
 
         public ObservableCollection<int> Years { get; } = new ObservableCollection<int>();
@@ -310,6 +516,8 @@ namespace OptiPaie.Desktop.ViewModels
         public void OnActivated()
         {
             _selectedCompany = _services.CompanyContext.Active;
+            // The screen always opens on the requests (a pending request is one click away).
+            if (_selectedTab != 0) { _selectedTab = 0; Raise(nameof(SelectedTab)); }
             Load();
         }
 
@@ -341,6 +549,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             RebuildEmployeeFilter();
             ApplyFilter();
+            if (_selectedTab == 1) LoadBalances();
+            else if (_selectedTab == 2) LoadTaken();
         }
 
         /// <summary>Applies the status/employee/period filters to the loaded rows.</summary>
@@ -384,20 +594,30 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Employee fiche: the annual-leave position (acquis / consommé / réservé / disponible) of the selected employee.</summary>
         private void UpdateBalance()
         {
-            if (_selectedRequest == null)
+            // The card follows the selected request, else the employee chosen in the filter — so an
+            // employee who never made a request shows his REAL balance (the same number as the report).
+            long employeeId = _selectedRequest?.Request.EmployeeId ?? (_selectedEmployeeFilter?.Id ?? 0L);
+            if (employeeId <= 0)
             {
-                PendingText = TakenText = AvailableText = UnpaidText = "0";
+                PendingText = TakenText = AvailableText = UnpaidText = CarriedText = EarnedText = RecoveryText = "0";
+                HasRecovery = false;
                 BalanceCaption = L("Leave_SelectRequestForBalance");
                 return;
             }
 
-            LeaveBalance balance = _services.Leave.GetBalance(_selectedRequest.Request.EmployeeId, _selectedYear);
+            LeaveBalance balance = _services.Leave.GetBalance(employeeId, _selectedYear);
+            _employeeNames.TryGetValue(employeeId, out string name);
 
+            CarriedText = Num(balance.Carried);
+            EarnedText = Num(balance.EarnedToDate);
             PendingText = Num(balance.Pending);
             TakenText = Num(balance.Taken);
             AvailableText = Num(balance.Available);
             UnpaidText = Num(balance.UnpaidDays);
-            BalanceCaption = string.Format(L("Leave_BalanceCaption"), _selectedRequest.EmployeeName, Num(balance.Entitlement));
+            RecoveryText = Num(balance.RecoveryAvailable);
+            HasRecovery = balance.RecoveryEarned > 0m || balance.RecoveryUsed > 0m;
+            BalanceCaption = string.Format(L("Leave_BalanceCaption2"), name ?? _selectedRequest?.EmployeeName ?? string.Empty,
+                Num(balance.Entitlement), balance.AsOf.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
         }
 
         private void RaiseActionFlags()
@@ -610,6 +830,12 @@ namespace OptiPaie.Desktop.ViewModels
         private void PrintBalanceCert()
         {
             if (_selectedRequest == null) return;
+            PrintAttestationFor(_selectedRequest.Request.EmployeeId, DateTime.Today);
+        }
+
+        private void PrintBalanceCertLegacy()
+        {
+            if (_selectedRequest == null) return;
             LeaveBalance b = _services.Leave.GetBalance(_selectedRequest.Request.EmployeeId, _selectedYear);
             var model = new LeaveBalanceCertificateModel
             {
@@ -687,6 +913,7 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private static string L(string key) => TranslationSource.Instance[key];
-        private static string Num(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+        // French decimals (« 27,5 »), like every other figure on screen.
+        private static string Num(decimal value) => value.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"));
     }
 }

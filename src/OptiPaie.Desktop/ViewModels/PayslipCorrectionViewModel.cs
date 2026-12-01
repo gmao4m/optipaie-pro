@@ -106,7 +106,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     IsBaseSalary = isBase,
                     IsManual = isManual,
-                    IsLoan = isManual && string.Equals(d.LabelFr, LoanLineLabel, StringComparison.Ordinal),
+                    IsLoan = isManual && OptiPaie.Core.Payroll.LoanLines.IsRecovery(d.LabelFr),
                     ElementId = d.ElementId ?? 0,
                     IsGain = isGain,
                     Rubrique = d.LabelFr,

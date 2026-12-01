@@ -415,6 +415,27 @@ namespace OptiPaie.Services
 
             AddHourLine(res, hours.OvertimeHours, hourly, cal.EffectiveOvertimePercent, "Heures supplémentaires", "ساعات إضافية");
             AddHourLine(res, hours.NightOvertimeHours, hourly, cal.EffectiveNightOvertimePercent, "Heures sup. de nuit", "ساعات إضافية ليلية");
+            bool recovery;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) recovery = LeaveService.RestWorkAsRecovery(uow, companyId);
+            if (recovery)
+            {
+                // The company gives days off for rest-day / holiday work: those hours are NOT paid, they
+                // become recovery days (one standard day per day's hours). Never both for the same hours.
+                decimal special = hours.RestDayHours + hours.HolidayHours;
+                decimal dayHours = _attendance.GetSettings().StandardHours;
+                if (dayHours <= 0m) dayHours = 8m;
+                decimal days = Math.Round(special / dayHours, 2, MidpointRounding.AwayFromZero);
+                if (days > 0m)
+                {
+                    res.RecoveryDaysEarned = days;
+                    string d = days.ToString("0.##", Fr);
+                    res.Notices.Add(new PayrollNotice(
+                        "Travail des jours de repos / fériés de " + who + " : " + special.ToString("0.##", Fr) + " h compensées par " + d + " j de récupération (non payées).",
+                        "عمل أيام الراحة والعطل لـ " + who + ": " + special.ToString("0.##", Fr) + " سا تُعوَّض بـ " + d + " يوم استرجاع (غير مدفوعة)."));
+                }
+                return;
+            }
+
             AddHourLine(res, hours.RestDayHours, hourly, cal.EffectiveRestDayPercent, "Jour de repos travaillé", "عمل يوم الراحة");
             AddHourLine(res, hours.HolidayHours, hourly, cal.EffectiveHolidayPercent, "Jour férié travaillé", "عمل يوم العطلة");
         }

@@ -61,6 +61,15 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         decimal GetMonthlyDeduction(long employeeId, int year, int month);
 
+        /// <summary>The part of the month's deduction that recovers advances on salary (1.48).</summary>
+        decimal GetMonthlyAdvanceDeduction(long employeeId, int year, int month);
+
+        /// <summary>Records the month's recovery, each line credited to its own kind (loan / advance).</summary>
+        Result<decimal> RecordPayrollDeductionsByKind(long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId);
+
+        /// <summary>The same split inside an existing unit of work (payslip correction).</summary>
+        decimal ApplyPayrollRepaymentByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId);
+
         /// <summary>
         /// Records the period's recovery for every active loan of the employee, once.
         /// Idempotent per period and safe to call after each payroll generation.

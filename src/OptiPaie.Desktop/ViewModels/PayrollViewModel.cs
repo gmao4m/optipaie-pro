@@ -43,6 +43,9 @@ namespace OptiPaie.Desktop.ViewModels
         private PayrollResult _lastResult;
         private PayrollGenerationRequest _lastRequest;
         private string _standingNotes;
+
+        /// <summary>Recovery days the month's rest-day / holiday work earns instead of pay (company option).</summary>
+        private decimal _recoveryDays;
         private bool _userEdited;   // true once the user touched the worksheet (never thrown away by a refresh)
 
         public PayrollViewModel(AppServices services)
@@ -266,6 +269,7 @@ namespace OptiPaie.Desktop.ViewModels
             // Standing primes + paid hours — the SAME resolution the month run uses (BatchPayrollService),
             // each line carrying the exact entry the month run would send.
             _standingNotes = null;
+            _recoveryDays = 0m;
             if (_services.StandingPay != null && SelectedCompany != null)
             {
                 ProrationResult pr = ResolveDays(out _, out _, out _, out _);
@@ -291,6 +295,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     _standingNotes = string.Join(Environment.NewLine, standing.Notices.Select(n => n.Both));
                 }
+                _recoveryDays = standing.RecoveryDaysEarned;
             }
             else
             {
@@ -326,14 +331,30 @@ namespace OptiPaie.Desktop.ViewModels
                 decimal loanDue = _services.Loans.GetMonthlyDeduction(SelectedEmployee.Id, SelectedYear, SelectedMonth);
                 if (loanDue > 0m)
                 {
-                    Lines.Add(new PayrollLineVM(Recompute)
+                    // An advance on salary is printed as what it is; a loan instalment as before.
+                    decimal advanceDue = Math.Min(loanDue, _services.Loans.GetMonthlyAdvanceDeduction(SelectedEmployee.Id, SelectedYear, SelectedMonth));
+                    if (loanDue - advanceDue > 0m)
                     {
-                        IsManual = true,
-                        IsLoan = true,
-                        IsGain = false,
-                        Rubrique = "Remboursement prêt",
-                        Base = FmtBase(loanDue)
-                    });
+                        Lines.Add(new PayrollLineVM(Recompute)
+                        {
+                            IsManual = true,
+                            IsLoan = true,
+                            IsGain = false,
+                            Rubrique = OptiPaie.Core.Payroll.LoanLines.LoanLabel,
+                            Base = FmtBase(loanDue - advanceDue)
+                        });
+                    }
+                    if (advanceDue > 0m)
+                    {
+                        Lines.Add(new PayrollLineVM(Recompute)
+                        {
+                            IsManual = true,
+                            IsLoan = true,
+                            IsGain = false,
+                            Rubrique = OptiPaie.Core.Payroll.LoanLines.AdvanceLabel,
+                            Base = FmtBase(advanceDue)
+                        });
+                    }
                 }
             }
 
@@ -486,14 +507,24 @@ namespace OptiPaie.Desktop.ViewModels
                     continue;
                 }
 
-                elements.Add(new PayrollElementEntry
+                var entry = new PayrollElementEntry
                 {
                     ElementId = line.IsManual ? 0 : line.ElementId,
                     LineAmount = line.Amount,
                     IsManual = line.IsManual,
                     ManualLabel = line.Rubrique,
                     ManualType = line.IsGain ? ElementType.Gain : ElementType.Deduction
-                });
+                };
+                // Keep « Base × Taux » on the saved payslip so a reprint shows it as the accountant typed
+                // it (24 000 × 15 %, 200 × 13). Display only: the amount stays LineAmount (FixedAmount).
+                PayrollLineVM.DisplayFactors(line.Base, line.Taux, out decimal? qty, out decimal? rate, out decimal? unit);
+                if (qty.HasValue)
+                {
+                    entry.Quantity = qty;
+                    entry.Rate = rate;
+                    entry.UnitPrice = unit;
+                }
+                elements.Add(entry);
             }
 
             // Attendance integration — automatic, no import/export. When the Attendance
@@ -536,7 +567,8 @@ namespace OptiPaie.Desktop.ViewModels
                 WorkableDays = workableDays,
                 WorkedHours = workedHours,
                 BaseSalaryOverride = baseOverride,
-                Elements = elements
+                Elements = elements,
+                RecoveryDaysEarned = _recoveryDays
             };
         }
 
@@ -665,12 +697,15 @@ namespace OptiPaie.Desktop.ViewModels
             decimal withheld = _lastResult != null
                 ? _lastResult.Lines
                     .Where(l => l.ElementType == ElementType.Deduction &&
-                                string.Equals(l.LabelFr, "Remboursement prêt", StringComparison.Ordinal))
+                                OptiPaie.Core.Payroll.LoanLines.IsRecovery(l.LabelFr))
                     .Sum(l => l.Amount)
                 : Lines.Where(l => l.IsLoan).Sum(l => l.Amount);
 
+            decimal advance = _lastResult != null
+                ? _lastResult.Lines.Where(l => l.ElementType == ElementType.Deduction && OptiPaie.Core.Payroll.LoanLines.IsAdvance(l.LabelFr)).Sum(l => l.Amount)
+                : Lines.Where(l => l.IsLoan && OptiPaie.Core.Payroll.LoanLines.IsAdvance(l.Rubrique)).Sum(l => l.Amount);
             Result<decimal> recorded =
-                _services.Loans.RecordPayrollDeductions(SelectedEmployee.Id, SelectedYear, SelectedMonth, withheld, payslipId);
+                _services.Loans.RecordPayrollDeductionsByKind(SelectedEmployee.Id, SelectedYear, SelectedMonth, withheld - advance, advance, payslipId);
 
             if (recorded.IsFailure || recorded.Value <= 0m) return string.Empty;
 
@@ -709,10 +744,24 @@ namespace OptiPaie.Desktop.ViewModels
             // its brut and net are the engine's, so the printed net equals the on-screen net, the
             // archived bulletin and the CNAS base, to the centime. This is the SAME builder the
             // archive uses (FromPayslip), so live preview and archive are identical.
+            // The month's leave lines exactly as the saved payslip will freeze them.
+            List<PayslipLeaveDay> leave = new List<PayslipLeaveDay>();
+            try
+            {
+                leave.AddRange(_services.Leave.GetMonthLeave(SelectedEmployee.Id, SelectedYear, SelectedMonth));
+                decimal baseSalary = _lastRequest.BaseSalaryOverride ?? SelectedEmployee.BaseSalary;
+                OptiPaie.Services.PayslipLeaveLines.ApplyWithheld(leave, baseSalary, _lastRequest.WorkedDays,
+                    _lastRequest.WorkableDays, OptiPaie.Services.PayslipLeaveLines.BaseLineAmount(_lastResult));
+                if (_lastRequest.RecoveryDaysEarned > 0m)
+                    leave.Add(new PayslipLeaveDay { Kind = PayslipLeaveDay.KindRecoveryEarned, LabelFr = OptiPaie.Services.PayslipLeaveLines.RecoveryFr,
+                        LabelAr = OptiPaie.Services.PayslipLeaveLines.RecoveryAr, Days = _lastRequest.RecoveryDaysEarned });
+            }
+            catch (Exception ex) { _services.Logger?.Warn("Congés du mois (aperçu) : " + ex.Message); }
+
             FichePaieModel model = _fiche.FromResult(
                 SelectedCompany, SelectedEmployee, SelectedYear, SelectedMonth,
                 _lastResult, _services.Localization.IsRightToLeft, _lastRequest.WorkedDays,
-                _services.ConfigurationService.GetCnasEmployeeRate(), _lastRequest.WorkableDays);
+                _services.ConfigurationService.GetCnasEmployeeRate(), _lastRequest.WorkableDays, leave);
 
             try
             {

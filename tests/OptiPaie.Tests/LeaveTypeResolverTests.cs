@@ -24,11 +24,15 @@ namespace OptiPaie.Tests
             Assert.That(LeaveTypeResolver.Category(null, LeaveType.Unpaid, None), Is.EqualTo(PaymentCategory.Unpaid));
             Assert.That(LeaveTypeResolver.Decrements(null, LeaveType.Unpaid, None), Is.False);
 
-            foreach (LeaveType t in new[] { LeaveType.Sick, LeaveType.Maternity, LeaveType.Special })
+            // 1.48: a legacy sick / maternity request is shown as paid by the CNAS (as in the catalogue), not by
+            // the employer. Display only by default: with the company option off the salary is kept as before.
+            foreach (LeaveType t in new[] { LeaveType.Sick, LeaveType.Maternity })
             {
-                Assert.That(LeaveTypeResolver.Category(null, t, None), Is.EqualTo(PaymentCategory.EmployerPaid), t.ToString());
+                Assert.That(LeaveTypeResolver.Category(null, t, None), Is.EqualTo(PaymentCategory.SocialSecurity), t.ToString());
                 Assert.That(LeaveTypeResolver.Decrements(null, t, None), Is.False, t.ToString());
             }
+            Assert.That(LeaveTypeResolver.Category(null, LeaveType.Special, None), Is.EqualTo(PaymentCategory.EmployerPaid));
+            Assert.That(LeaveTypeResolver.Decrements(null, LeaveType.Special, None), Is.False);
         }
 
         [Test]

@@ -20,6 +20,26 @@
             <Setter Property="TextAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style x:Key="CenterBold" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- A star column measures its header unbounded: pin the wrapping header to the column width. -->
+        <Style x:Key="WrapHeader" TargetType="DataGridColumnHeader" BasedOn="{StaticResource GridHeader}">
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <Grid Width="{Binding Column.ActualWidth, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}">
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,14,0" VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Kpi" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
@@ -33,10 +53,7 @@
     <Grid Margin="24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Title + year + new request -->
@@ -54,6 +71,7 @@
                 <Menu Background="Transparent" VerticalAlignment="Center" Margin="6,0,0,0">
                     <MenuItem Header="{loc:Loc Common_More}" Height="32" Padding="8,0" VerticalContentAlignment="Center">
                         <MenuItem Header="{loc:Loc Leave_TeamBalances}" Command="{Binding BalancesCommand}" />
+                        <MenuItem Header="{loc:Loc LeaveOpen_Title}" Command="{Binding OpeningCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
                         <MenuItem Header="{loc:Loc Leave_Calendar}" Command="{Binding CalendarCommand}" />
                         <MenuItem Header="{loc:Loc Leave_Types}" Command="{Binding TypesCommand}" />
                         <MenuItem Header="{loc:Loc Leave_Holidays}" Command="{Binding HolidaysCommand}" />
@@ -63,171 +81,305 @@
             </StackPanel>
         </Grid>
 
-        <!-- Filters: status · employee · period -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,0">
-            <StackPanel Margin="0,0,14,0">
-                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterStatus}" Margin="2,0,0,4" />
-                <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="32"
-                          ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}"
-                          DisplayMemberPath="Label" />
-            </StackPanel>
-            <StackPanel Margin="0,0,14,0">
-                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterEmployee}" Margin="2,0,0,4" />
-                <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32"
-                          ItemsSource="{Binding EmployeeFilters}" SelectedItem="{Binding SelectedEmployeeFilter}"
-                          DisplayMemberPath="Name" />
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterMonth}" Margin="2,0,0,4" />
-                <ComboBox Style="{StaticResource AppComboBox}" Width="140" Height="32"
-                          ItemsSource="{Binding MonthFilters}" SelectedItem="{Binding SelectedMonthFilter}"
-                          DisplayMemberPath="Label" />
-            </StackPanel>
+        <TabControl Grid.Row="1" Margin="0,14,0,0" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="{loc:Loc Leave_TabRequests}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                <!-- Filters: status · employee · period -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,12,0,0">
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterStatus}" Margin="2,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="32"
+                                  ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}"
+                                  DisplayMemberPath="Label" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterEmployee}" Margin="2,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32"
+                                  ItemsSource="{Binding EmployeeFilters}" SelectedItem="{Binding SelectedEmployeeFilter}"
+                                  DisplayMemberPath="Name" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_FilterMonth}" Margin="2,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="140" Height="32"
+                                  ItemsSource="{Binding MonthFilters}" SelectedItem="{Binding SelectedMonthFilter}"
+                                  DisplayMemberPath="Label" />
+                    </StackPanel>
 
-            <!-- Persistent reason shown when a request cannot be created (never a fleeting pop-up). -->
-            <TextBlock VerticalAlignment="Bottom" Margin="18,0,0,6" MaxWidth="360" TextWrapping="Wrap"
-                       Foreground="{DynamicResource StatusDangerText}" FontSize="12" Text="{Binding CreateHint}"
-                       Visibility="{Binding CreateHint, Converter={StaticResource NonEmptyToVis}}" />
-        </StackPanel>
+                    <!-- Persistent reason shown when a request cannot be created (never a fleeting pop-up). -->
+                    <TextBlock VerticalAlignment="Bottom" Margin="18,0,0,6" MaxWidth="360" TextWrapping="Wrap"
+                               Foreground="{DynamicResource StatusDangerText}" FontSize="12" Text="{Binding CreateHint}"
+                               Visibility="{Binding CreateHint, Converter={StaticResource NonEmptyToVis}}" />
+                </StackPanel>
 
-        <!-- Employee fiche: balance of the selected employee (acquis / consommé / réservé / disponible) -->
-        <StackPanel Grid.Row="2" Margin="0,18,0,0">
-            <TextBlock Style="{StaticResource Caption}" Text="{Binding BalanceCaption}" />
-            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <Border Style="{StaticResource Kpi}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_DaysTaken}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding TakenText}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Kpi}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Reserved}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" Text="{Binding PendingText}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Kpi}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Available}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Salary}" Text="{Binding AvailableText}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Kpi}">
-                    <StackPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Unpaid}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}" Text="{Binding UnpaidText}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </StackPanel>
-
-        <!-- Requests -->
-        <DataGrid x:Name="RequestsGrid" Grid.Row="3" Margin="0,18,0,0" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest}"
-                  AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True"
-                  CanUserAddRows="False" CanUserResizeRows="False" GridLinesVisibility="All"
-                  RowHeight="32" FontFamily="{StaticResource AppFont}" FontSize="12.5" Background="{DynamicResource Surface}"
-                  RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
-                  BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                  HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
-                  ColumnHeaderStyle="{StaticResource GridHeader}">
-            <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Setter Property="Cursor" Value="Hand" />
-                </Style>
-            </DataGrid.RowStyle>
-            <!-- Direct click opens the request -->
-            <DataGrid.InputBindings>
-                <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding EditCommand}" />
-            </DataGrid.InputBindings>
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="*" />
-                <DataGridTextColumn Header="{loc:Loc Common_Type}" Binding="{Binding TypeLabel}" Width="150" />
-                <DataGridTextColumn Header="{loc:Loc Leave_Period}" Binding="{Binding Period}" Width="200">
-                    <DataGridTextColumn.ElementStyle>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource CenterText}">
-                            <Setter Property="FlowDirection" Value="LeftToRight" />
-                        </Style>
-                    </DataGridTextColumn.ElementStyle>
-                </DataGridTextColumn>
-                <DataGridTextColumn Header="{loc:Loc Leave_Days}" Binding="{Binding DaysText}" Width="70" ElementStyle="{StaticResource CenterText}" />
-                <DataGridTemplateColumn Header="{loc:Loc Common_Status}" Width="110">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource StatusPill}">
-                                <TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" />
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!-- Plainte n°2 : les deux indicateurs par demande, toujours visibles -->
-                <DataGridTemplateColumn Header="{loc:Loc Leave_ColPayment}" Width="140">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource StatusPill}">
-                                <TextBlock Style="{StaticResource PillText}" Text="{Binding PaymentLabel}" />
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="{loc:Loc Leave_ColBalance}" Width="130">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource StatusPill}">
-                                <TextBlock Style="{StaticResource PillText}" Text="{Binding DecrementsLabel}" />
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{loc:Loc Leave_Reason}" Binding="{Binding Reason}" Width="180" />
-                <DataGridTemplateColumn Width="92" CanUserResize="False" CanUserSort="False">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <!-- Contextual actions: only the transitions valid in the current state are shown. -->
-                                <Button Style="{StaticResource RowIconButton}" Content="⋯" ToolTip="{loc:Loc Common_MoreActions}"
-                                        beh:RowActions.SelectRow="True" beh:RowActions.OpenMenuOnClick="True"
-                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGrid}}">
-                                    <Button.ContextMenu>
-                                        <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                                            <MenuItem Header="{loc:Loc Common_Edit}" Command="{Binding EditCommand}"
-                                                      Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}" />
-                                            <MenuItem Header="{loc:Loc Leave_ActSubmit}" Command="{Binding SubmitCommand}"
-                                                      Visibility="{Binding CanSubmit, Converter={StaticResource BoolToVis}}" />
-                                            <MenuItem Header="{loc:Loc Leave_ActApprove}" Command="{Binding ApproveCommand}"
-                                                      Visibility="{Binding CanApprove, Converter={StaticResource BoolToVis}}" />
-                                            <MenuItem Header="{loc:Loc Leave_ActReject}" Command="{Binding RejectCommand}"
-                                                      Visibility="{Binding CanReject, Converter={StaticResource BoolToVis}}" />
-                                            <MenuItem Header="{loc:Loc Leave_ActReturn}" Command="{Binding ReturnCommand}"
-                                                      Visibility="{Binding CanReturn, Converter={StaticResource BoolToVis}}" />
-                                            <MenuItem Header="{loc:Loc Leave_ActCancel}" Command="{Binding CancelCommand}"
-                                                      Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}" />
-                                            <Separator />
-                                            <MenuItem Header="{loc:Loc Leave_PrintDecision}" Command="{Binding PrintDecisionCommand}" />
-                                            <MenuItem Header="{loc:Loc Leave_PrintBalanceCert}" Command="{Binding PrintBalanceCertCommand}" />
-                                            <MenuItem Header="{loc:Loc Leave_PrintSettlement}" Command="{Binding PrintSettlementCommand}" />
-                                            <Separator />
-                                            <MenuItem Header="{loc:Loc Leave_Accrual}" Command="{Binding AccrualCommand}" />
-                                            <Separator />
-                                            <MenuItem Header="{loc:Loc Common_Delete}" Command="{Binding DeleteCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                </Button>
-                                <Button Style="{StaticResource RowIconButton}" Content="›" ToolTip="{loc:Loc Common_Open}"
-                                        beh:RowActions.SelectRow="True"
-                                        Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                <!-- Employee fiche: balance of the selected employee (acquis / consommé / réservé / disponible) -->
+                <StackPanel Grid.Row="1" Margin="0,14,0,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="{Binding BalanceCaption}" />
+                    <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Carried}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding CarriedText}" />
                             </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_EarnedToDate}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding EarnedText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_DaysTaken}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding TakenText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Reserved}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" Text="{Binding PendingText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Available}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Salary}" Text="{Binding AvailableText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Unpaid}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}" Text="{Binding UnpaidText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}" Visibility="{Binding HasRecovery, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Recovery}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding RecoveryText}" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
 
-        <TextBlock Grid.Row="3" Margin="0,18,0,0" Style="{StaticResource EmptyStateMessage}" Text="{loc:Loc Msg_NoData}"
-                   Visibility="{Binding HasItems, ElementName=RequestsGrid, Converter={StaticResource InverseBoolToVis}}" />
+                <!-- Requests -->
+                <DataGrid x:Name="RequestsGrid" Grid.Row="2" Margin="0,14,0,0" ItemsSource="{Binding Requests}" SelectedItem="{Binding SelectedRequest}"
+                          AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True"
+                          CanUserAddRows="False" CanUserResizeRows="False" GridLinesVisibility="All"
+                          RowHeight="32" FontFamily="{StaticResource AppFont}" FontSize="12.5" Background="{DynamicResource Surface}"
+                          RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
+                          BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                          HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
+                          ColumnHeaderStyle="{StaticResource GridHeader}">
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Cursor" Value="Hand" />
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <!-- Direct click opens the request -->
+                    <DataGrid.InputBindings>
+                        <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding EditCommand}" />
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="1.5*" MinWidth="110" />
+                        <DataGridTextColumn Header="{loc:Loc Common_Type}" Binding="{Binding TypeLabel}" Width="124" />
+                        <DataGridTextColumn Header="{loc:Loc Leave_Period}" Binding="{Binding Period}" Width="200">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource CenterText}">
+                                    <Setter Property="FlowDirection" Value="LeftToRight" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="{loc:Loc Leave_Days}" Binding="{Binding DaysText}" Width="56" ElementStyle="{StaticResource CenterText}" />
+                        <DataGridTemplateColumn Header="{loc:Loc Common_Status}" Width="104">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusPill}">
+                                        <TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <!-- Plainte n°2 : les deux indicateurs par demande, toujours visibles -->
+                        <DataGridTemplateColumn Header="{loc:Loc Leave_ColPayment}" Width="166">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusPill}">
+                                        <TextBlock Style="{StaticResource PillText}" Text="{Binding PaymentLabel}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="{loc:Loc Leave_ColBalance}" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource StatusPill}">
+                                        <TextBlock Style="{StaticResource PillText}" Text="{Binding DecrementsLabel}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{loc:Loc Leave_Reason}" Binding="{Binding Reason}" Width="*" MinWidth="50" />
+                        <DataGridTemplateColumn Width="112" CanUserResize="False" CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <!-- 1.48: approve in one click from the row (shown only on a request awaiting a decision). -->
+                                        <Button Style="{StaticResource RowIconButton}" Content="✓" ToolTip="{loc:Loc Leave_ActApprove}"
+                                                AutomationProperties.Name="{loc:Loc Leave_ActApprove}"
+                                                Foreground="{DynamicResource StatusSuccessText}"
+                                                Visibility="{Binding CanApprove, Converter={StaticResource BoolToVis}}"
+                                                beh:RowActions.SelectRow="True"
+                                                Command="{Binding DataContext.ApproveNowCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                        CommandParameter="{Binding}" />
+                                        <!-- Contextual actions: only the transitions valid in the current state are shown. -->
+                                        <Button Style="{StaticResource RowIconButton}" Content="⋯" ToolTip="{loc:Loc Common_MoreActions}"
+                                                beh:RowActions.SelectRow="True" beh:RowActions.OpenMenuOnClick="True"
+                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGrid}}">
+                                            <Button.ContextMenu>
+                                                <ContextMenu DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="{loc:Loc Common_Edit}" Command="{Binding EditCommand}"
+                                                              Visibility="{Binding CanEdit, Converter={StaticResource BoolToVis}}" />
+                                                    <MenuItem Header="{loc:Loc Leave_ActSubmit}" Command="{Binding SubmitCommand}"
+                                                              Visibility="{Binding CanSubmit, Converter={StaticResource BoolToVis}}" />
+                                                    <MenuItem Header="{loc:Loc Leave_ActApprove}" Command="{Binding ApproveCommand}"
+                                                              Visibility="{Binding CanApprove, Converter={StaticResource BoolToVis}}" />
+                                                    <MenuItem Header="{loc:Loc Leave_ActReject}" Command="{Binding RejectCommand}"
+                                                              Visibility="{Binding CanReject, Converter={StaticResource BoolToVis}}" />
+                                                    <MenuItem Header="{loc:Loc Leave_ActReturn}" Command="{Binding ReturnCommand}"
+                                                              Visibility="{Binding CanReturn, Converter={StaticResource BoolToVis}}" />
+                                                    <MenuItem Header="{loc:Loc Leave_ActCancel}" Command="{Binding CancelCommand}"
+                                                              Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{loc:Loc Leave_PrintDecision}" Command="{Binding PrintDecisionCommand}" />
+                                                    <MenuItem Header="{loc:Loc Leave_PrintBalanceCert}" Command="{Binding PrintBalanceCertCommand}" />
+                                                    <MenuItem Header="{loc:Loc Leave_PrintSettlement}" Command="{Binding PrintSettlementCommand}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{loc:Loc Leave_Accrual}" Command="{Binding AccrualCommand}" />
+                                                    <Separator />
+                                                    <MenuItem Header="{loc:Loc Common_Delete}" Command="{Binding DeleteCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
+                                        <Button Style="{StaticResource RowIconButton}" Content="›" ToolTip="{loc:Loc Common_Open}"
+                                                beh:RowActions.SelectRow="True"
+                                                Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
 
-        <!-- Status line -->
-        <Grid Grid.Row="4" Margin="0,14,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
-        </Grid>
+                <TextBlock Grid.Row="2" Margin="0,14,0,0" Style="{StaticResource EmptyStateMessage}" Text="{loc:Loc Msg_NoData}"
+                           Visibility="{Binding HasItems, ElementName=RequestsGrid, Converter={StaticResource InverseBoolToVis}}" />
+
+                <!-- Status line -->
+                <Grid Grid.Row="3" Margin="0,10,0,0">
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
+                </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- Soldes : every employee's balance at a date — the SAME calculation as the card and the attestation. -->
+            <TabItem Header="{loc:Loc Leave_TabBalances}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0">
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_AsOf}" />
+                            <DatePicker Height="32" Width="150" Margin="0,4,0,0" SelectedDate="{Binding AsOfDate}" />
+                        </StackPanel>
+                        <Button Style="{StaticResource PrimaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc Leave_ExportPdf}" Command="{Binding ExportBalancesPdfCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc Leave_ExportExcel}" Command="{Binding ExportBalancesExcelCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc Leave_Attestation}" Command="{Binding AttestationCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc LeaveOpen_Title}" Command="{Binding OpeningCommand}"
+                                Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
+                    </WrapPanel>
+                    <DataGrid Grid.Row="1" Margin="0,10,0,0" ItemsSource="{Binding BalanceRows}" SelectedItem="{Binding SelectedBalance}"
+                              AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="All" RowHeight="30" FontSize="12.5" Background="{DynamicResource Surface}"
+                              RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
+                              BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                              HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
+                              ColumnHeaderStyle="{StaticResource WrapHeader}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="2*" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Department}" Binding="{Binding Department}" Width="*" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Carried}" Binding="{Binding Carried, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_YearRight}" Binding="{Binding Entitlement, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_EarnedToDate}" Binding="{Binding EarnedToDate, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_DaysTaken}" Binding="{Binding TakenToDate, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Booked}" Binding="{Binding Booked, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Available}" Binding="{Binding Available, StringFormat=0.##, ConverterCulture=fr-FR}" Width="*" ElementStyle="{StaticResource CenterBold}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="2" Margin="0,10,0,0" Style="{StaticResource Caption}" Text="{Binding BalancesStatus}" />
+                </Grid>
+            </TabItem>
+
+            <!-- Congés pris : a period, by employee and by department. -->
+            <TabItem Header="{loc:Loc Leave_TabTaken}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="2*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <WrapPanel Grid.Row="0">
+                        <StackPanel Margin="0,0,12,6">
+                            <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_From}" />
+                            <DatePicker Height="32" Width="150" Margin="0,4,0,0" SelectedDate="{Binding TakenFrom}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,6">
+                            <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_To}" />
+                            <DatePicker Height="32" Width="150" Margin="0,4,0,0" SelectedDate="{Binding TakenTo}" />
+                        </StackPanel>
+                        <Button Style="{StaticResource PrimaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc Leave_ExportPdf}" Command="{Binding ExportTakenPdfCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,18,8,6" Content="{loc:Loc Leave_ExportExcel}" Command="{Binding ExportTakenExcelCommand}" />
+                    </WrapPanel>
+                    <DataGrid Grid.Row="1" Margin="0,10,0,0" ItemsSource="{Binding TakenRows}"
+                              AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="All" RowHeight="28" FontSize="12.5" Background="{DynamicResource Surface}"
+                              RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
+                              BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                              HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
+                              ColumnHeaderStyle="{StaticResource WrapHeader}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="2*" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Department}" Binding="{Binding Department}" Width="*" />
+                            <DataGridTextColumn Header="{loc:Loc Common_Type}" Binding="{Binding DisplayType}" Width="2*" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Days}" Binding="{Binding Days, StringFormat=0.##, ConverterCulture=fr-FR}" Width="80" ElementStyle="{StaticResource CenterText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="2" Margin="2,12,0,4" Style="{StaticResource Caption}" Text="{loc:Loc Leave_ByDepartment}" />
+                    <DataGrid Grid.Row="3" ItemsSource="{Binding TakenByDepartment}"
+                              AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True" CanUserAddRows="False"
+                              GridLinesVisibility="All" RowHeight="28" FontSize="12.5" Background="{DynamicResource Surface}"
+                              RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
+                              BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                              HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
+                              ColumnHeaderStyle="{StaticResource WrapHeader}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Loc Leave_Department}" Binding="{Binding Department}" Width="*" />
+                            <DataGridTextColumn Header="{loc:Loc Common_Type}" Binding="{Binding Type}" Width="2*" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Employees}" Binding="{Binding Employees}" Width="100" ElementStyle="{StaticResource CenterText}" />
+                            <DataGridTextColumn Header="{loc:Loc Leave_Days}" Binding="{Binding DaysText}" Width="80" ElementStyle="{StaticResource CenterText}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Grid.Row="4" Margin="0,10,0,0" Style="{StaticResource Caption}" Text="{Binding TakenStatus}" />
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

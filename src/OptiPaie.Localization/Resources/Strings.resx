@@ -2180,4 +2180,40 @@ Sauvegarde faite avant la suppression :
   <data name="Close_IrgBox" xml:space="preserve"><value>IRG retenu sur salaires</value></data>
   <data name="Close_IrgSub" xml:space="preserve"><value>Montant à déclarer et verser (G50)</value></data>
   <data name="Close_CnasBox" xml:space="preserve"><value>Cotisations CNAS</value></data>
+  <data name="LeaveSet_CarryOverCap" xml:space="preserve"><value>Report maximal des jours non pris sur l'année suivante (jours)</value></data>
+  <data name="LeaveSet_SouthExtra" xml:space="preserve"><value>Jours supplémentaires par an — wilayas du Sud (0 si aucun)</value></data>
+  <data name="LeaveSet_RestWork" xml:space="preserve"><value>Travail des jours de repos et fériés</value></data>
+  <data name="LeaveSet_RestWorkPaid" xml:space="preserve"><value>Payé sur la fiche de paie</value></data>
+  <data name="LeaveSet_RestWorkRecovery" xml:space="preserve"><value>Compensé par des jours de récupération</value></data>
+  <data name="Leave_BalancesStatus" xml:space="preserve"><value>{0} salariés · {1} jours disponibles au total</value></data>
+  <data name="Leave_NoDepartment" xml:space="preserve"><value>Sans service</value></data>
+  <data name="Leave_TakenStatus" xml:space="preserve"><value>{0} salariés · {1} jours pris sur la période</value></data>
+  <data name="LeaveOpen_SavedMsg" xml:space="preserve"><value>Soldes d'ouverture enregistrés.</value></data>
+  <data name="LeaveOpen_Title" xml:space="preserve"><value>Soldes d'ouverture</value></data>
+  <data name="LeaveOpen_Hint" xml:space="preserve"><value>Le congé que chaque salarié possède encore à la date choisie. À partir du lendemain, le programme ajoute 2,5 jours par mois.</value></data>
+  <data name="LeaveOpen_AsOf" xml:space="preserve"><value>Solde à la date du</value></data>
+  <data name="LeaveOpen_AllValue" xml:space="preserve"><value>Même valeur pour tous</value></data>
+  <data name="LeaveOpen_ApplyAll" xml:space="preserve"><value>Appliquer à tous</value></data>
+  <data name="LeaveOpen_Hire" xml:space="preserve"><value>Recrutement</value></data>
+  <data name="LeaveOpen_Days" xml:space="preserve"><value>Solde (jours)</value></data>
+  <data name="LeaveOpen_South" xml:space="preserve"><value>Jours Sud / an</value></data>
+  <data name="LeaveOpen_Count" xml:space="preserve"><value>{0} salariés</value></data>
+  <data name="Leave_BalanceCaption2" xml:space="preserve"><value>{0} — droit de l'année {1} j — situation au {2}</value></data>
+  <data name="Leave_Carried" xml:space="preserve"><value>Reliquat</value></data>
+  <data name="Leave_EarnedToDate" xml:space="preserve"><value>Acquis à ce jour</value></data>
+  <data name="Leave_Recovery" xml:space="preserve"><value>Récupération</value></data>
+  <data name="Leave_TabRequests" xml:space="preserve"><value>Demandes</value></data>
+  <data name="Leave_TabBalances" xml:space="preserve"><value>Soldes</value></data>
+  <data name="Leave_TabTaken" xml:space="preserve"><value>Congés pris</value></data>
+  <data name="Leave_AsOf" xml:space="preserve"><value>Situation au</value></data>
+  <data name="Leave_ExportPdf" xml:space="preserve"><value>Exporter PDF</value></data>
+  <data name="Leave_ExportExcel" xml:space="preserve"><value>Excel</value></data>
+  <data name="Leave_Attestation" xml:space="preserve"><value>Attestation de solde</value></data>
+  <data name="Leave_Department" xml:space="preserve"><value>Service</value></data>
+  <data name="Leave_YearRight" xml:space="preserve"><value>Droit de l'année</value></data>
+  <data name="Leave_Booked" xml:space="preserve"><value>Planifié</value></data>
+  <data name="Leave_From" xml:space="preserve"><value>Du</value></data>
+  <data name="Leave_To" xml:space="preserve"><value>Au</value></data>
+  <data name="Leave_ByDepartment" xml:space="preserve"><value>Par service</value></data>
+  <data name="Leave_Employees" xml:space="preserve"><value>Salariés</value></data>
 </root>

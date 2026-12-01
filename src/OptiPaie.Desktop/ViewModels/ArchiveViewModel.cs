@@ -222,7 +222,7 @@ namespace OptiPaie.Desktop.ViewModels
             // The confirmation shows the REAL figures and escalates when a CNAS declaration exists.
             decimal loanReversal = payslip.Details
                 .Where(d => d.ElementType == OptiPaie.Core.Enums.ElementType.Deduction &&
-                            string.Equals(d.LabelFr, "Remboursement prêt", StringComparison.Ordinal))
+                            OptiPaie.Core.Payroll.LoanLines.IsRecovery(d.LabelFr))
                 .Sum(d => d.Amount);
 
             string message = string.Format(L("Delete_Summary"), SelectedRow.EmployeeName, SelectedRow.PeriodText,

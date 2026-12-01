@@ -33,6 +33,9 @@ namespace OptiPaie.Desktop.ViewModels
         private bool _strictCnasTreatment;
         private bool _firstMonthRule;
         private string _maternityDays;
+        private string _carryOverCap;
+        private string _southExtraDays;
+        private bool _restWorkAsRecovery;
 
         public LeaveSettingsViewModel(ILeaveService service, long companyId)
         {
@@ -60,6 +63,9 @@ namespace OptiPaie.Desktop.ViewModels
             _strictCnasTreatment = current.StrictCnasTreatment;
             _firstMonthRule = current.FirstMonthRuleArt44;
             _maternityDays = current.MaternityDays.ToString("0.##", CultureInfo.InvariantCulture);
+            _carryOverCap = current.CarryOverCap.ToString("0.##", CultureInfo.InvariantCulture);
+            _southExtraDays = current.SouthExtraDays.ToString("0.##", CultureInfo.InvariantCulture);
+            _restWorkAsRecovery = current.RestWorkAsRecovery;
 
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             // Working week starts Sunday in Algeria; list the days in that order.
@@ -100,6 +106,26 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Durée du congé de maternité, en jours (paramètre informatif).</summary>
         public string MaternityDays { get => _maternityDays; set => Set(ref _maternityDays, value); }
 
+        /// <summary>Largest number of unused days carried into the next year (reliquat). Default 30.</summary>
+        public string CarryOverCap { get => _carryOverCap; set => Set(ref _carryOverCap, value); }
+
+        /// <summary>Extra annual days of the southern wilayas (art. 42) for the company's employees. Default 0.</summary>
+        public string SouthExtraDays { get => _southExtraDays; set => Set(ref _southExtraDays, value); }
+
+        /// <summary>Rest-day / holiday work compensated by recovery days instead of pay.</summary>
+        public bool RestWorkAsRecovery
+        {
+            get => _restWorkAsRecovery;
+            set { if (Set(ref _restWorkAsRecovery, value)) Raise(nameof(RestWorkPaid)); }
+        }
+
+        /// <summary>The other choice of the same pair (radio button): rest-day / holiday work is paid.</summary>
+        public bool RestWorkPaid
+        {
+            get => !_restWorkAsRecovery;
+            set { if (value) RestWorkAsRecovery = false; }
+        }
+
         /// <summary>The company's weekly rest days (a checkbox per day; default Friday + Saturday).</summary>
         public ObservableCollection<WeekendDayToggle> WeekendDays { get; } = new ObservableCollection<WeekendDayToggle>();
 
@@ -126,6 +152,18 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
+            if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_carryOverCap, out decimal carry) || carry < 0m || carry > 365m)
+            {
+                Dialogs.Error("Report maximal invalide (0 à 365 jours).\nالحد الأقصى للترحيل غير صالح (من 0 إلى 365 يومًا).");
+                return;
+            }
+
+            if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_southExtraDays, out decimal south) || south < 0m || south > 60m)
+            {
+                Dialogs.Error("Jours du Sud invalides (0 à 60).\nأيام الجنوب غير صالحة (من 0 إلى 60).");
+                return;
+            }
+
             var weekend = new HashSet<DayOfWeek>(WeekendDays.Where(d => d.IsOff).Select(d => d.Day));
 
             // Mutate the loaded settings — every field is written, including the six regulatory
@@ -141,6 +179,9 @@ namespace OptiPaie.Desktop.ViewModels
             _settings.StrictCnasTreatment = _strictCnasTreatment;
             _settings.FirstMonthRuleArt44 = _firstMonthRule;
             _settings.MaternityDays = maternity;
+            _settings.CarryOverCap = carry;
+            _settings.SouthExtraDays = south;
+            _settings.RestWorkAsRecovery = _restWorkAsRecovery;
 
             Result result = _service.SaveSettings(_companyId, _settings);
 
