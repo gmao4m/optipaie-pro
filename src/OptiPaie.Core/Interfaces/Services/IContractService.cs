@@ -33,6 +33,9 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Ends a contract early and sets the employee's exit date.</summary>
         Result Terminate(long id, DateTime effectiveDate, string reason);
 
+        /// <summary>Terminates with the notice period of this exit (1.50.0): null = not filled.</summary>
+        Result Terminate(long id, DateTime effectiveDate, string reason, int? noticeDays);
+
         /// <summary>
         /// Creates a renewal contract linked to an existing one, marks the old one
         /// renewed and activates the new one. Returns the new contract id.

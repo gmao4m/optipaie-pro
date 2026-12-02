@@ -36,6 +36,10 @@ namespace OptiPaie.Core.Entities
         /// <summary>Trial period (période d'essai) in days.</summary>
         public int TrialPeriodDays { get; set; }
 
+        /// <summary>« Préavis (jours) » (1.50.0, 0049): empty (null) by default, never computed. On a
+        /// terminated contract, the notice of that exit as confirmed in the termination dialog.</summary>
+        public int? NoticeDays { get; set; }
+
         /// <summary>The contract this one renews, when applicable.</summary>
         public long? PreviousContractId { get; set; }
 

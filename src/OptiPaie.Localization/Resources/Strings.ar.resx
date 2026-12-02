@@ -2273,7 +2273,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>تعذّر تأجيل قسط {0}: {1}</value></data>
   <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>متابعة التسبيقات</value></data>
   <data name="LoanReport_Title" xml:space="preserve"><value>التسبيقات والقروض</value></data>
-  <data name="LoanReport_Granted" xml:space="preserve"><value>التسبيقات والقروض الممنوحة هذا الشهر</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>الممنوح هذا الشهر — سلف وأقساط</value></data>
   <data name="LoanReport_Repaid" xml:space="preserve"><value>مجموع المسدَّد هذا الشهر</value></data>
   <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>من الأجر {0} · نقدًا {1} · عند المغادرة {2}</value></data>
   <data name="LoanReport_Owed" xml:space="preserve"><value>مجموع الباقي</value></data>
@@ -2294,4 +2294,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="LoanReport_Saved" xml:space="preserve"><value>تمّ حفظ الملف: {0}</value></data>
   <data name="LoanReport_OpenNow" xml:space="preserve"><value>فتحه الآن؟</value></data>
   <data name="LoanReport_Failed" xml:space="preserve"><value>تعذّر إنتاج الوثيقة.</value></data>
+  <data name="Contract_NoticeDays" xml:space="preserve"><value>مهلة الإشعار (أيام)</value></data>
+  <data name="Contract_Msg_NoticeInvalid" xml:space="preserve"><value>مهلة الإشعار عدد من الأيام (أو اترك الخانة فارغة).</value></data>
+  <data name="Contract_NoticeInvalid" xml:space="preserve"><value>مهلة الإشعار عدد من الأيام.</value></data>
 </root>

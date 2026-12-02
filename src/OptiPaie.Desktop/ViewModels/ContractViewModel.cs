@@ -268,7 +268,8 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Terminate()
         {
-            var vm = new ContractTerminateViewModel();
+            EmploymentContract full = _services.Contracts.Get(_selectedContract.Id);
+            var vm = new ContractTerminateViewModel(full?.NoticeDays);
             var window = new ContractTerminateWindow { DataContext = vm, Owner = Application.Current.MainWindow };
             App.ApplyFlowDirection(window);
             vm.RequestClose = ok => window.DialogResult = ok;
@@ -279,7 +280,7 @@ namespace OptiPaie.Desktop.ViewModels
             long employeeId = _selectedContract.Summary.EmployeeId;
             string employeeName = _selectedContract.EmployeeName;
 
-            bool terminated = Run(_services.Contracts.Terminate(_selectedContract.Id, vm.EffectiveDate, vm.Reason),
+            bool terminated = Run(_services.Contracts.Terminate(_selectedContract.Id, vm.EffectiveDate, vm.Reason, vm.NoticeDaysValue),
                 L("Contract_Msg_Terminated"));
             if (!terminated) return; // a failed termination must NOT pop the exit-clearance box
 

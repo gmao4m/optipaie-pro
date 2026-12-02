@@ -90,6 +90,33 @@ namespace OptiPaie.Data.Repositories
                 new { id, now = DateTime.UtcNow }, Transaction);
         }
 
+        public IReadOnlyList<string> HistoryKinds(long id)
+        {
+            // Every table that holds an employee's own records (payslips are refused earlier, with
+            // their CNAS sentence). A DRAFT contract is not history: it is made with the employee.
+            var checks = new[]
+            {
+                new { Kind = "prêts et avances · قروض وتسبيقات", Sql = "SELECT COUNT(*) FROM Loans WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "congés · عطل", Sql = "SELECT COUNT(*) FROM LeaveRequests WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "reliquat de congé · رصيد عطل", Sql = "SELECT COUNT(*) FROM LeaveOpeningBalances WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "présence · حضور", Sql = "SELECT COUNT(*) FROM AttendanceRecords WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "matériel · عتاد", Sql = "SELECT COUNT(*) FROM AssetAssignments WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "attestations · شهادات", Sql = "SELECT COUNT(*) FROM WorkCertificates WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "évaluations · تقييمات", Sql = "SELECT COUNT(*) FROM Evaluations WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "suivi du comportement · متابعة السلوك", Sql = "SELECT COUNT(*) FROM BehaviorLogs WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "formations · تكوين", Sql = "SELECT COUNT(*) FROM TrainingParticipants WHERE EmployeeId = @id AND IsDeleted = 0" },
+                new { Kind = "contrat signé · عقد", Sql = "SELECT COUNT(*) FROM EmploymentContracts WHERE EmployeeId = @id AND IsDeleted = 0 AND Status <> 1" }
+            };
+
+            var kinds = new List<string>();
+            foreach (var c in checks)
+            {
+                if (Connection.ExecuteScalar<long>(c.Sql, new { id }, Transaction) > 0) kinds.Add(c.Kind);
+            }
+
+            return kinds;
+        }
+
         public bool ExistsById(long id)
         {
             return Connection.ExecuteScalar<long>(

@@ -5,6 +5,7 @@ using OptiPaie.Common.Constants;
 using OptiPaie.Common.Validation;
 using OptiPaie.Core.Auditing;
 using OptiPaie.Core.Entities;
+using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
 using OptiPaie.Core.Primitives;
@@ -104,7 +105,33 @@ namespace OptiPaie.Services
                         "Employee_HasPayslips");
                 }
 
-                uow.Employees.SoftDelete(id);
+                // 1.50.0: never leave records behind. An employee with any history (loans, leave,
+                // attendance, equipment, documents…) is kept - his exit date is set instead.
+                IReadOnlyList<string> history = uow.Employees.HistoryKinds(id);
+                if (history.Count > 0)
+                {
+                    return Result.Fail(
+                        "Impossible de supprimer cet employé : il a déjà un historique (" + string.Join(", ", history.Select(h => h.Split('·')[0].Trim())) + "). " +
+                        "Renseignez plutôt sa date de sortie.\n" +
+                        "لا يمكن حذف هذا الموظف لأنّ له سجلًّا (" + string.Join("، ", history.Select(h => h.Split('·')[1].Trim())) + "). ضع تاريخ مغادرته بدلاً من حذفه.",
+                        "Employee_HasHistory");
+                }
+
+                // Nothing else to keep: the draft contract made with the employee goes with him.
+                uow.BeginTransaction();
+                try
+                {
+                    foreach (EmploymentContract draft in uow.Contracts.GetByEmployee(id).Where(c => c.Status == ContractStatus.Draft).ToList())
+                        uow.Contracts.SoftDelete(draft.Id);
+                    uow.Employees.SoftDelete(id);
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
                 Audit.Record("Employee", id, AuditAction.Deleted, "Employé supprimé : " + NameOf(existing));
                 return Result.Ok();
             }

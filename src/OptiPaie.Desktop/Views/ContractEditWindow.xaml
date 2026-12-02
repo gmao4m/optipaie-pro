@@ -85,8 +85,23 @@
                 </StackPanel>
             </Grid>
 
-            <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{loc:Loc ContractEdit_SignDate}" />
-            <DatePicker Height="32" Margin="0,4,0,0" SelectedDate="{Binding SignedDate}" />
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc ContractEdit_SignDate}" />
+                    <DatePicker Height="32" Margin="0,4,0,0" SelectedDate="{Binding SignedDate}" />
+                </StackPanel>
+                <!-- 1.50.0: « Préavis (jours) » - empty by default, a number of days, nothing computed. -->
+                <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Contract_NoticeDays}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Contract_NoticeDays}"
+                             Text="{Binding NoticeDays, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </Grid>
         </StackPanel>
         </ScrollViewer>
 

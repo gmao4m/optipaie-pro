@@ -22,7 +22,7 @@ namespace OptiPaie.Services.Documents
                 ws.Cell(1, 1).Style.Font.Bold = true;
                 ws.Cell(2, 1).Style.Font.Bold = true;
 
-                ws.Cell(4, 1).Value = arabic ? "التسبيقات والقروض الممنوحة هذا الشهر" : "Avances et prêts accordés ce mois";
+                ws.Cell(4, 1).Value = arabic ? "الممنوح هذا الشهر — سلف وأقساط" : "Accordé ce mois — avances et prêts";
                 ws.Cell(4, 2).Value = r.GrantedThisMonth;
                 ws.Cell(5, 1).Value = arabic ? "مجموع المسدَّد هذا الشهر" : "Total remboursé ce mois";
                 ws.Cell(5, 2).Value = r.RepaidThisMonth;

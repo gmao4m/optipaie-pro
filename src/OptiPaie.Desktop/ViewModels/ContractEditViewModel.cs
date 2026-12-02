@@ -38,6 +38,7 @@ namespace OptiPaie.Desktop.ViewModels
         private DateTime _startDate;
         private DateTime? _endDate;
         private string _trialDays;
+        private string _noticeDays = string.Empty;
         private DateTime? _signedDate;
         private string _notes;
 
@@ -59,6 +60,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _startDate = existing.StartDate;
                 _endDate = existing.EndDate;
                 _trialDays = existing.TrialPeriodDays.ToString(CultureInfo.InvariantCulture);
+                _noticeDays = existing.NoticeDays.HasValue ? existing.NoticeDays.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
                 _signedDate = existing.SignedDate;
                 _notes = existing.Notes;
                 Title = TranslationSource.Instance["ContractEdit_TitleEdit"];
@@ -106,6 +108,9 @@ namespace OptiPaie.Desktop.ViewModels
         public DateTime StartDate { get => _startDate; set => Set(ref _startDate, value); }
         public DateTime? EndDate { get => _endDate; set => Set(ref _endDate, value); }
         public string TrialPeriodDays { get => _trialDays; set => Set(ref _trialDays, value); }
+
+        /// <summary>« Préavis (jours) » (1.50.0): empty by default; only a number of days.</summary>
+        public string NoticeDays { get => _noticeDays; set => Set(ref _noticeDays, value); }
         public DateTime? SignedDate { get => _signedDate; set => Set(ref _signedDate, value); }
         public string Notes { get => _notes; set => Set(ref _notes, value); }
 
@@ -134,6 +139,12 @@ namespace OptiPaie.Desktop.ViewModels
 
             int.TryParse(_trialDays, NumberStyles.Integer, CultureInfo.InvariantCulture, out int trial);
 
+            if (!NoticeParser.TryParse(_noticeDays, out int? notice))
+            {
+                Dialogs.Error(TranslationSource.Instance["Contract_Msg_NoticeInvalid"]);
+                return;
+            }
+
             _contract.EmployeeId = _selectedEmployee.Id;
             _contract.Type = _selectedType.Value;
             _contract.Reference = _reference;
@@ -142,6 +153,7 @@ namespace OptiPaie.Desktop.ViewModels
             _contract.StartDate = _startDate;
             _contract.EndDate = ShowEndDate ? _endDate : null;
             _contract.TrialPeriodDays = trial;
+            _contract.NoticeDays = notice;
             _contract.SignedDate = _signedDate;
             _contract.Notes = _notes;
 
@@ -176,17 +188,44 @@ namespace OptiPaie.Desktop.ViewModels
         }
     }
 
+    /// <summary>« Préavis (jours) »: empty = not filled; otherwise a whole number of days (1.50.0).</summary>
+    public static class NoticeParser
+    {
+        public static bool TryParse(string text, out int? days)
+        {
+            days = null;
+            if (string.IsNullOrWhiteSpace(text)) return true;
+            if (int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int d) && d >= 0) { days = d; return true; }
+            return false;
+        }
+    }
+
     /// <summary>Small dialog view model for terminating a contract.</summary>
     public sealed class ContractTerminateViewModel : ObservableObject
     {
         private DateTime _effectiveDate = DateTime.Today;
         private string _reason;
+        private string _noticeDays = string.Empty;
 
-        public ContractTerminateViewModel()
+        public ContractTerminateViewModel() : this(null) { }
+
+        /// <param name="contractNoticeDays">The contract's notice, pre-filled and editable for this exit.</param>
+        public ContractTerminateViewModel(int? contractNoticeDays)
         {
-            ConfirmCommand = new RelayCommand(() => RequestClose?.Invoke(true));
+            _noticeDays = contractNoticeDays.HasValue ? contractNoticeDays.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            ConfirmCommand = new RelayCommand(() =>
+            {
+                if (!NoticeParser.TryParse(_noticeDays, out int? n)) { Dialogs.Error(TranslationSource.Instance["Contract_Msg_NoticeInvalid"]); return; }
+                NoticeDaysValue = n;
+                RequestClose?.Invoke(true);
+            });
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
         }
+
+        public string NoticeDays { get => _noticeDays; set => Set(ref _noticeDays, value); }
+
+        /// <summary>The notice confirmed for this exit (null = not filled).</summary>
+        public int? NoticeDaysValue { get; private set; }
 
         public Action<bool> RequestClose { get; set; }
 

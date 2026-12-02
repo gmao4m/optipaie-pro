@@ -230,6 +230,7 @@ namespace OptiPaie.Services.Documents
         private readonly string _companyName;
         private readonly ExitLoanSettlement _loans;
         private readonly bool _arabic;
+        private readonly int? _noticeDays;
 
         public LeaveSettlementDocument(FinalSettlement settlement, string companyName) : this(settlement, companyName, null, false) { }
 
@@ -238,8 +239,12 @@ namespace OptiPaie.Services.Documents
         /// <param name="loans">The leaver's loans and advances closed on this document (0048); null or empty = no loan section.</param>
         /// <param name="arabic">True = the Arabic version (right to left), false = the French version.</param>
         public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans, bool arabic)
+            : this(settlement, companyName, loans, arabic, null) { }
+
+        /// <param name="noticeDays">« Préavis (jours) » of this exit (1.50.0); null = not filled = the line is not printed at all.</param>
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans, bool arabic, int? noticeDays)
         {
-            _s = settlement; _companyName = companyName; _loans = loans; _arabic = arabic;
+            _s = settlement; _companyName = companyName; _loans = loans; _arabic = arabic; _noticeDays = noticeDays;
         }
 
         private void L(ColumnDescriptor col, string fr, string ar, string value, float size = 0f)
@@ -277,6 +282,9 @@ namespace OptiPaie.Services.Documents
                     col.Spacing(9);
                     L(col, "Employé", "الموظّف", _s.EmployeeName);
                     L(col, "Date de sortie", "تاريخ المغادرة", D(_s.ExitDate));
+                    // 1.50.0: printed ONLY when filled - empty means no line at all (no dash, no zero).
+                    if (_noticeDays.HasValue)
+                        L(col, "Préavis (jours)", "مهلة الإشعار (أيام)", _noticeDays.Value.ToString(CultureInfo.InvariantCulture));
                     col.Item().PaddingTop(8);
                     Heading(col, "Congé", "العطلة", 12);
                     L(col, "Droit acquis au prorata (jours)", "الحقّ المكتسب بالتناسب (أيام)", Num(_s.Acquired));

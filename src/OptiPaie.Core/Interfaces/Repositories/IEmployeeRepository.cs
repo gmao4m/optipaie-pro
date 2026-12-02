@@ -23,5 +23,12 @@ namespace OptiPaie.Core.Interfaces.Repositories
 
         /// <summary>True when a non-deleted employee with the given id exists.</summary>
         bool ExistsById(long id);
+
+        /// <summary>
+        /// 1.50.0: what history the employee has, by kind (« prêts », « congés »…), empty when none.
+        /// An employee with any history is never deleted (an exit date is set instead), so no loan,
+        /// leave, attendance, equipment or document can be left behind by a deletion.
+        /// </summary>
+        IReadOnlyList<string> HistoryKinds(long id);
     }
 }

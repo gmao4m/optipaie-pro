@@ -83,6 +83,7 @@ namespace OptiPaie.Services
                             existing.Reference = contract.Reference;
                             existing.SignedDate = contract.SignedDate;
                             existing.Notes = contract.Notes;
+                            existing.NoticeDays = contract.NoticeDays; // 1.50.0: information, not a term
                             existing.RowVersion = contract.RowVersion; // check against the editor's loaded version
                             uow.Contracts.Update(existing);
                             return Result.Ok(existing.Id);
@@ -186,7 +187,22 @@ namespace OptiPaie.Services
 
         public Result Terminate(long id, DateTime effectiveDate, string reason)
         {
+            return Terminate(id, effectiveDate, reason, null, keepNotice: true);
+        }
+
+        public Result Terminate(long id, DateTime effectiveDate, string reason, int? noticeDays)
+        {
+            return Terminate(id, effectiveDate, reason, noticeDays, keepNotice: false);
+        }
+
+        private Result Terminate(long id, DateTime effectiveDate, string reason, int? noticeDays, bool keepNotice)
+        {
             RequireContract();
+            if (noticeDays.HasValue && noticeDays.Value < 0)
+            {
+                return Result.Fail("Le préavis est un nombre de jours.", "Contract_NoticeInvalid");
+            }
+
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 EmploymentContract contract = uow.Contracts.GetById(id);
@@ -210,6 +226,8 @@ namespace OptiPaie.Services
                 {
                     contract.Status = ContractStatus.Terminated;
                     contract.EndDate = effectiveDate.Date;
+                    // 1.50.0: the notice of THIS exit (pre-filled from the contract, editable in the dialog).
+                    if (!keepNotice) contract.NoticeDays = noticeDays;
                     if (!string.IsNullOrWhiteSpace(reason))
                     {
                         contract.Notes = string.IsNullOrWhiteSpace(contract.Notes)
@@ -282,6 +300,7 @@ namespace OptiPaie.Services
                     StartDate = newStart.Date,
                     EndDate = newEnd,
                     TrialPeriodDays = 0, // no trial period on a renewal
+                    NoticeDays = old.NoticeDays,
                     PreviousContractId = old.Id,
                     SignedDate = null
                 };
@@ -467,6 +486,11 @@ namespace OptiPaie.Services
             if (contract.EndDate.HasValue && contract.EndDate.Value.Date < contract.StartDate.Date)
             {
                 return Result.Fail("La date de fin doit suivre la date de début.", "Contract_EndBeforeStart");
+            }
+
+            if (contract.NoticeDays.HasValue && contract.NoticeDays.Value < 0)
+            {
+                return Result.Fail("Le préavis est un nombre de jours.", "Contract_NoticeInvalid");
             }
 
             if (contract.TrialPeriodDays < 0 || contract.TrialPeriodDays > 365)

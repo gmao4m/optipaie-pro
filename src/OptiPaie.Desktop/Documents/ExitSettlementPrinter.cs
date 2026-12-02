@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Desktop.Common;
@@ -17,6 +18,17 @@ namespace OptiPaie.Desktop.Documents
     /// </summary>
     public static class ExitSettlementPrinter
     {
+        /// <summary>The notice of the employee's exit (1.50.0): the one on the contract that ended last;
+        /// null when not filled (the paper then has no notice line at all).</summary>
+        public static int? NoticeOfExit(AppServices services, long employeeId)
+        {
+            ContractSummary last = services.Contracts.GetByEmployee(employeeId)
+                .Where(c => c.Status == OptiPaie.Core.Enums.ContractStatus.Terminated)
+                .OrderByDescending(c => c.EndDate ?? DateTime.MinValue)
+                .FirstOrDefault();
+            return last != null ? services.Contracts.Get(last.ContractId)?.NoticeDays : null;
+        }
+
         public static void Print(AppServices services, long employeeId, string companyName)
         {
             Employee emp = services.Employees.Get(employeeId);
@@ -45,7 +57,7 @@ namespace OptiPaie.Desktop.Documents
                     if (c != null && !string.IsNullOrWhiteSpace(c.NameAr)) company = c.NameAr;
                 }
 
-                Document.Create(new LeaveSettlementDocument(s, company, loans, arabic).Compose).GeneratePdf(dialog.FileName);
+                Document.Create(new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)).Compose).GeneratePdf(dialog.FileName);
                 // A paper a person signs: say where it is and ASK before opening it.
                 if (Dialogs.Confirm("Solde de tout compte enregistré :\n" + dialog.FileName + "\n\nL'ouvrir maintenant ? · فتح الوثيقة الآن؟"))
                 {

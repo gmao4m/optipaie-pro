@@ -64,10 +64,10 @@ namespace OptiPaie.Data.Repositories
             const string sql =
                 "INSERT INTO EmploymentContracts " +
                 "(EmployeeId, Type, Status, Reference, Position, BaseSalary, StartDate, EndDate, " +
-                " TrialPeriodDays, PreviousContractId, SignedDate, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
+                " TrialPeriodDays, NoticeDays, PreviousContractId, SignedDate, Notes, CreatedAtUtc, UpdatedAtUtc, IsDeleted) " +
                 "VALUES " +
                 "(@EmployeeId, @Type, @Status, @Reference, @Position, @BaseSalary, @StartDate, @EndDate, " +
-                " @TrialPeriodDays, @PreviousContractId, @SignedDate, @Notes, @CreatedAtUtc, @UpdatedAtUtc, @IsDeleted); " +
+                " @TrialPeriodDays, @NoticeDays, @PreviousContractId, @SignedDate, @Notes, @CreatedAtUtc, @UpdatedAtUtc, @IsDeleted); " +
                 "SELECT last_insert_rowid();";
 
             long id = Connection.ExecuteScalar<long>(sql, contract, Transaction);
@@ -85,7 +85,7 @@ namespace OptiPaie.Data.Repositories
                 "UPDATE EmploymentContracts SET " +
                 "EmployeeId = @EmployeeId, Type = @Type, Status = @Status, Reference = @Reference, " +
                 "Position = @Position, BaseSalary = @BaseSalary, StartDate = @StartDate, EndDate = @EndDate, " +
-                "TrialPeriodDays = @TrialPeriodDays, PreviousContractId = @PreviousContractId, " +
+                "TrialPeriodDays = @TrialPeriodDays, NoticeDays = @NoticeDays, PreviousContractId = @PreviousContractId, " +
                 "SignedDate = @SignedDate, Notes = @Notes, UpdatedAtUtc = @UpdatedAtUtc, IsDeleted = @IsDeleted, " +
                 "RowVersion = RowVersion + 1 " +
                 "WHERE Id = @Id AND RowVersion = @RowVersion;";
