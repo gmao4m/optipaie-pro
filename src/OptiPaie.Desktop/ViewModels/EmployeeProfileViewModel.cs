@@ -105,6 +105,13 @@ namespace OptiPaie.Desktop.ViewModels
                 var parts = new System.Collections.Generic.List<string>();
                 foreach (LoanScheduleLine l in Schedule)
                 {
+                    if (l.Deferred)
+                    {
+                        // 1.50.0: a month the employer postponed - « 12/2026 reportée 10 000 ».
+                        parts.Add("⏸ " + l.Month.ToString("00") + "/" + l.Year + " " + L("Batch_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr));
+                        continue;
+                    }
+
                     string mark = l.Done ? (l.ByHand ? "✋ " : "✓ ") : string.Empty;
                     parts.Add(mark + l.Month.ToString("00") + "/" + l.Year + " " + l.Amount.ToString("N0", Fr)
                         + (l.Postponed > 0m ? " (" + L("Profile_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr) + ")" : string.Empty));

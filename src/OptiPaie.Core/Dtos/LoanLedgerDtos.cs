@@ -26,6 +26,9 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>True when the month was repaid by hand rather than withheld on the payslip.</summary>
         public bool ByHand { get; set; }
+
+        /// <summary>True when the employer postponed this month's instalment to the next month (1.50.0).</summary>
+        public bool Deferred { get; set; }
     }
 
     /// <summary>What ONE payslip did to ONE loan — printed in the payslip's « Prêts et avances » box.</summary>
@@ -42,6 +45,9 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Owed after this payslip.</summary>
         public decimal? BalanceAfter { get; set; }
+
+        /// <summary>The employer postponed this month's instalment to the next month (1.50.0).</summary>
+        public bool Deferred { get; set; }
     }
 
     /// <summary>What one loan asks of one month's payroll (before the cap).</summary>
@@ -64,6 +70,18 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>True when the month was already repaid by hand: nothing is withheld on the payslip.</summary>
         public bool RepaidByHand { get; set; }
+
+        /// <summary>True when the employer postponed this month's instalment to the next month (1.50.0):
+        /// <see cref="Due"/> is 0 and <see cref="WouldBeDue"/> says what the month would have asked.</summary>
+        public bool Deferred { get; set; }
+
+        /// <summary>What the month asks when it is NOT postponed (equals <see cref="Due"/> otherwise).</summary>
+        public decimal WouldBeDue { get; set; }
+
+        /// <summary>Total number of instalments as of this month (for « échéance 2 / 5 »).</summary>
+        public int InstallmentCount { get; set; }
+
+        public long EmployeeId { get; set; }
     }
 
     /// <summary>What the end-of-service document did to the leaver's loans and advances.</summary>

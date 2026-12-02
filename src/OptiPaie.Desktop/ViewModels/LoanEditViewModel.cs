@@ -40,6 +40,7 @@ namespace OptiPaie.Desktop.ViewModels
         private int _startMonth;
         private string _reason;
         private string _scheduleText = string.Empty;
+        private bool _installmentTouched;
 
         public LoanEditViewModel(AppServices services, IReadOnlyList<Employee> employees, Loan existing)
         {
@@ -65,7 +66,9 @@ namespace OptiPaie.Desktop.ViewModels
             else
             {
                 _selectedEmployee = Employees.Count > 0 ? Employees[0] : null;
-                _selectedType = FindType(LoanType.Loan);
+                // 1.50.0: an advance is the usual case - it is the default type, and its single
+                // instalment is the amount itself (filled as the amount is typed).
+                _selectedType = FindType(LoanType.Advance);
                 _startYear = DateTime.Today.Year;
                 _startMonth = DateTime.Today.Month;
                 Title = L("Loan_NewTitle");
@@ -91,18 +94,51 @@ namespace OptiPaie.Desktop.ViewModels
         public bool CanChooseEmployee => _loan.Id == 0;
 
         public Employee SelectedEmployee { get => _selectedEmployee; set { if (Set(ref _selectedEmployee, value)) RecomputeSchedule(); } }
-        public LoanTypeOption SelectedType { get => _selectedType; set { if (Set(ref _selectedType, value)) RecomputeSchedule(); } }
+        public LoanTypeOption SelectedType
+        {
+            get => _selectedType;
+            set
+            {
+                if (!Set(ref _selectedType, value)) return;
+                Raise(nameof(IsAdvance)); Raise(nameof(IsLoan));
+                MirrorInstallment();
+                RecomputeSchedule();
+            }
+        }
+
+        /// <summary>1.50.0: the type as two buttons (« Avance » / « Prêt ») - one click, no list.</summary>
+        public bool IsAdvance
+        {
+            get => _selectedType != null && _selectedType.Value == LoanType.Advance;
+            set { if (value) SelectedType = FindType(LoanType.Advance); }
+        }
+
+        public bool IsLoan
+        {
+            get => _selectedType != null && _selectedType.Value == LoanType.Loan;
+            set { if (value) SelectedType = FindType(LoanType.Loan); }
+        }
 
         public string Principal
         {
             get => _principal;
-            set { if (Set(ref _principal, value)) RecomputeSchedule(); }
+            set { if (Set(ref _principal, value)) { MirrorInstallment(); RecomputeSchedule(); } }
         }
 
         public string MonthlyInstallment
         {
             get => _installment;
-            set { if (Set(ref _installment, value)) RecomputeSchedule(); }
+            set { if (Set(ref _installment, value)) { _installmentTouched = true; RecomputeSchedule(); } }
+        }
+
+        /// <summary>An advance is taken in one go: until the user types an instalment himself, the
+        /// instalment follows the amount (shown in its field, never hidden).</summary>
+        private void MirrorInstallment()
+        {
+            if (_loan.Id != 0 || _installmentTouched || !IsAdvance) return;
+            if (_installment == _principal) return;
+            _installment = _principal;
+            Raise(nameof(MonthlyInstallment));
         }
 
         public int StartYear { get => _startYear; set { if (Set(ref _startYear, value)) RecomputeSchedule(); } }

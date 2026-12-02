@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -471,6 +471,123 @@ namespace OptiPaie.Tests
             _batch.Run(_companyId, Year, 6);
             Assert.That(SlipOf(other, 6).NetSalaire, Is.EqualTo(f.ProjectedNet));
             Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(t.RecoveryWithheld));
+        }
+
+        // ------------------------------------------------------------------ 1.50.0: postpone one instalment
+
+        [Test]
+        public void Postponed_Month_WithholdsNothing_IsCarriedToTheNextMonth_ShownEverywhere_NeverLost()
+        {
+            long emp = AddEmployee("HADDAD", 60000m);
+            long loan = Grant(emp, LoanType.Loan, 30000m, 10000m, 6);
+
+            Assert.That(_loans.SetDeferral(loan, Year, 6, true).IsSuccess, Is.True);
+            LoanDue june = _loans.GetMonthlyDue(emp, Year, 6).Single();
+            Assert.That(june.Deferred, Is.True);
+            Assert.That(june.Due, Is.EqualTo(0m), "a postponed month asks nothing");
+            Assert.That(june.WouldBeDue, Is.EqualTo(10000m));
+            Assert.That(_loans.SetDeferral(loan, Year, 6, true).IsSuccess, Is.True, "asking twice changes nothing");
+
+            _batch.Run(_companyId, Year, 6);
+            Payslip p6 = SlipOf(emp, 6);
+            Assert.That(Recovery(p6), Is.EqualTo(0m));
+            PayslipLoanLine box = p6.LoanLines.Single();
+            Assert.That(box.Deferred, Is.True);
+            Assert.That(box.Withheld, Is.EqualTo(0m));
+            Assert.That(box.Postponed, Is.EqualTo(10000m), "the payslip says what was postponed");
+            Assert.That(box.BalanceAfter, Is.EqualTo(30000m));
+
+            LoanSummary s = _loans.GetSummary(loan);
+            Assert.That(s.Outstanding, Is.EqualTo(30000m), "nothing lost");
+            Assert.That(s.IsLate, Is.False, "postponed on purpose is not late");
+            Assert.That(s.Carry, Is.EqualTo(10000m));
+            Assert.That(s.NextMonth, Is.EqualTo(7));
+
+            var plan = _loans.GetSchedule(loan).ToList();
+            Assert.That(plan.First().Deferred, Is.True);
+            Assert.That(plan.First().Month, Is.EqualTo(6));
+            Assert.That(plan.First().Postponed, Is.EqualTo(10000m));
+            Assert.That(plan[1].Month, Is.EqualTo(7));
+            Assert.That(plan[1].Amount, Is.EqualTo(20000m), "the postponed instalment is taken the next month");
+
+            // July takes it with July's own instalment; August ends the loan.
+            _batch.Run(_companyId, Year, 7);
+            Assert.That(Recovery(SlipOf(emp, 7)), Is.EqualTo(20000m));
+            _batch.Run(_companyId, Year, 8);
+            Assert.That(Recovery(SlipOf(emp, 8)), Is.EqualTo(10000m));
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(0m));
+            Assert.That(_loans.Get(loan).Status, Is.EqualTo(LoanStatus.Settled));
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void Postponement_Undone_BeforeTheRun_TakesTheInstalment_AndAPaidMonthCannotBePostponed()
+        {
+            long emp = AddEmployee("TOUATI", 60000m);
+            long loan = Grant(emp, LoanType.Advance, 10000m, 10000m, 6);
+
+            Assert.That(_loans.SetDeferral(loan, Year, 6, true).IsSuccess, Is.True);
+            Assert.That(_loans.SetDeferral(loan, Year, 6, false).IsSuccess, Is.True);
+            Assert.That(_loans.GetMonthlyDue(emp, Year, 6).Single().Due, Is.EqualTo(10000m), "ticked again: taken this month");
+            Assert.That(_loans.GetSummary(loan).Carry, Is.EqualTo(0m));
+
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(10000m));
+            var late = _loans.SetDeferral(loan, Year, 6, true);
+            Assert.That(late.IsFailure, Is.True, "a month already withheld cannot be postponed");
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void MonthReport_ThreeFigures_AreTheTotalsOfTheTable_ToTheDinar()
+        {
+            long a = AddEmployee("AMRANI", 60000m);
+            long b = AddEmployee("BENALI", 60000m);
+            long c = AddEmployee("CHERIF", 60000m);
+            Grant(a, LoanType.Loan, 30000m, 10000m, 6);
+            long cash = Grant(b, LoanType.Advance, 8000m, 8000m, 7);
+            Grant(c, LoanType.Advance, 5000m, 5000m, 6);
+
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(_loans.AddManualRepayment(cash, Year, 7, 8000m).IsSuccess, Is.True);
+            _batch.Run(_companyId, Year, 7);
+
+            LoanMonthReport july = _loans.BuildMonthReport(_companyId, Year, 7);
+            Assert.That(july.RepaidOnPayslips, Is.EqualTo(10000m), "AMRANI's July instalment");
+            Assert.That(july.RepaidByHand, Is.EqualTo(8000m), "BENALI paid in cash");
+            Assert.That(july.RepaidThisMonth, Is.EqualTo(18000m));
+            Assert.That(july.RepaidThisMonth, Is.EqualTo(july.Rows.Sum(r => r.Repaid)));
+            Assert.That(july.GrantedThisMonth, Is.EqualTo(july.Rows.Sum(r => r.Granted)));
+            Assert.That(july.OwedToday, Is.EqualTo(july.Rows.Sum(r => r.Owed)));
+            Assert.That(july.OwedToday, Is.EqualTo(10000m), "AMRANI owes the last instalment; the others are settled");
+            Assert.That(july.OwedToday, Is.EqualTo(_loans.CheckCompany(_companyId).TotalRemaining), "the same balance as the ledger check");
+            Assert.That(july.Rows.Single(r => r.EmployeeId == a).NextMonth, Is.EqualTo(8));
+            // BENALI repaid in July: closed but listed. CHERIF finished in June and has nothing in July: not listed.
+            Assert.That(july.Rows.Count(r => !r.IsOpen), Is.EqualTo(1));
+            Assert.That(july.Rows.Any(r => r.EmployeeId == c), Is.False);
+
+            LoanMonthReport june = _loans.BuildMonthReport(_companyId, Year, 6);
+            Assert.That(june.RepaidOnPayslips, Is.EqualTo(15000m));
+            Assert.That(june.RepaidThisMonth, Is.EqualTo(june.Rows.Sum(r => r.Repaid)));
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void Postponed_Month_DeletingItsPayslip_KeepsThePostponement()
+        {
+            long emp = AddEmployee("GHERBI", 60000m);
+            long loan = Grant(emp, LoanType.Loan, 20000m, 10000m, 6);
+            _loans.SetDeferral(loan, Year, 6, true);
+            _batch.Run(_companyId, Year, 6);
+
+            Payslip p6 = SlipOf(emp, 6);
+            Assert.That(_revision.Cancel(p6.Id, "test").IsSuccess, Is.True);
+            Assert.That(_loans.GetMonthlyDue(emp, Year, 6).Single().Deferred, Is.True, "the employer's decision survives the payslip");
+
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(0m));
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(20000m));
+            AssertLedgerCloses();
         }
     }
 }

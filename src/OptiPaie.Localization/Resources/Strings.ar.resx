@@ -707,7 +707,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Common_MonthsSuffix" xml:space="preserve"><value>أشهر</value></data>
   <data name="Loan_Title" xml:space="preserve"><value>القروض والتسبيقات</value></data>
   <data name="Loan_Subtitle" xml:space="preserve"><value>يُقتطع القسط الشهري للقرض الجاري تلقائياً من الأجر.</value></data>
-  <data name="Loan_New" xml:space="preserve"><value>قرض جديد</value></data>
+  <data name="Loan_New" xml:space="preserve"><value>تسبيق أو قرض جديد</value></data>
   <data name="Loan_TotalOutstanding" xml:space="preserve"><value>إجمالي الأرصدة (دج)</value></data>
   <data name="Loan_ActiveCount" xml:space="preserve"><value>القروض الجارية</value></data>
   <data name="Loan_Amount" xml:space="preserve"><value>المبلغ</value></data>
@@ -1955,7 +1955,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_ConfirmRemoveRepayment" xml:space="preserve"><value>حذف هذا السداد؟</value></data>
   <data name="Loan_RepaymentRemovedMsg" xml:space="preserve"><value>تم حذف السداد.</value></data>
   <data name="Loan_EditTitle" xml:space="preserve"><value>تعديل القرض</value></data>
-  <data name="Loan_NewTitle" xml:space="preserve"><value>قرض / تسبيق جديد</value></data>
+  <data name="Loan_NewTitle" xml:space="preserve"><value>تسبيق أو قرض جديد</value></data>
   <data name="Loan_ScheduleText" xml:space="preserve"><value>{0} قسط — الأخير: {1} دج</value></data>
   <data name="Loan_PrincipalInvalidMsg" xml:space="preserve"><value>مبلغ القرض غير صالح.</value></data>
   <data name="Loan_InstallmentInvalidMsg" xml:space="preserve"><value>القسط الشهري غير صالح.</value></data>
@@ -2260,4 +2260,38 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_FloorPercentInvalidMsg" xml:space="preserve"><value>نسبة غير صالحة: رقم بين 0 و100.</value></data>
   <data name="Loan_FloorAmountInvalidMsg" xml:space="preserve"><value>مبلغ غير صالح: رقم بالدينار، أو اتركه فارغًا.</value></data>
   <data name="Batch_Reason_Payroll_RecoveryUnmatched" xml:space="preserve"><value>اقتطاع قرض أو تسبيق دون قرض مستحقّ هذا الشهر (شهر مسدَّد يدويًا أو قرض مسدَّد): رُفض الكشف ولم يُقتطع شيء.</value></data>
+  <data name="Batch_LoanPanelCount" xml:space="preserve"><value>{0} موظف(ين) لديهم تسبيق أو قسط هذا الشهر</value></data>
+  <data name="Batch_LoanPanelTotal" xml:space="preserve"><value>سيُقتطع {0} دج</value></data>
+  <data name="Batch_LoanAdvance" xml:space="preserve"><value>تسبيق</value></data>
+  <data name="Batch_LoanLoan" xml:space="preserve"><value>قرض</value></data>
+  <data name="Batch_LoanStep" xml:space="preserve"><value>القسط {0} / {1}</value></data>
+  <data name="Batch_LoanCapped" xml:space="preserve"><value>محدود</value></data>
+  <data name="Batch_LoanPostponed" xml:space="preserve"><value>مؤجَّل</value></data>
+  <data name="Batch_LoanNetAfter" xml:space="preserve"><value>الصافي بعد الاقتطاع</value></data>
+  <data name="Batch_LoanCarried" xml:space="preserve"><value>مؤجَّل إلى الشهر الموالي</value></data>
+  <data name="Batch_LoanHint" xml:space="preserve"><value>أزِل العلامة لتأجيل هذا القسط إلى الشهر الموالي.</value></data>
+  <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>تعذّر تأجيل قسط {0}: {1}</value></data>
+  <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>متابعة التسبيقات</value></data>
+  <data name="LoanReport_Title" xml:space="preserve"><value>التسبيقات والقروض</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>التسبيقات والقروض الممنوحة هذا الشهر</value></data>
+  <data name="LoanReport_Repaid" xml:space="preserve"><value>مجموع المسدَّد هذا الشهر</value></data>
+  <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>من الأجر {0} · نقدًا {1} · عند المغادرة {2}</value></data>
+  <data name="LoanReport_Owed" xml:space="preserve"><value>مجموع الباقي</value></data>
+  <data name="LoanReport_OwedCaption" xml:space="preserve"><value>كلّ المؤسسة، اليوم</value></data>
+  <data name="LoanReport_ColEmployee" xml:space="preserve"><value>الموظّف</value></data>
+  <data name="LoanReport_ColGranted" xml:space="preserve"><value>الممنوح</value></data>
+  <data name="LoanReport_ColRepaid" xml:space="preserve"><value>المسدَّد</value></data>
+  <data name="LoanReport_ColOwed" xml:space="preserve"><value>الباقي</value></data>
+  <data name="LoanReport_ColNext" xml:space="preserve"><value>القسط القادم</value></data>
+  <data name="LoanReport_Search" xml:space="preserve"><value>ابحث عن اسم</value></data>
+  <data name="LoanReport_All" xml:space="preserve"><value>الكلّ</value></data>
+  <data name="LoanReport_Open" xml:space="preserve"><value>جارية</value></data>
+  <data name="LoanReport_Closed" xml:space="preserve"><value>مسدَّدة</value></data>
+  <data name="LoanReport_Total" xml:space="preserve"><value>المجموع</value></data>
+  <data name="LoanReport_Empty" xml:space="preserve"><value>لا توجد تسبيقات ولا قروض لهذا الاختيار.</value></data>
+  <data name="LoanReport_Print" xml:space="preserve"><value>طباعة</value></data>
+  <data name="LoanReport_Export" xml:space="preserve"><value>تصدير (Excel)</value></data>
+  <data name="LoanReport_Saved" xml:space="preserve"><value>تمّ حفظ الملف: {0}</value></data>
+  <data name="LoanReport_OpenNow" xml:space="preserve"><value>فتحه الآن؟</value></data>
+  <data name="LoanReport_Failed" xml:space="preserve"><value>تعذّر إنتاج الوثيقة.</value></data>
 </root>

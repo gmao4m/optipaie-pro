@@ -182,9 +182,28 @@ namespace OptiPaie.Services
         private void ProjectRecovery(long companyId, BatchEmployeeCheck check, int year, int month)
         {
             if (!_isModuleEnabled(ModuleKeys.Loans)) return;
-            IReadOnlyList<LoanDue> dues = _loans.GetMonthlyDue(check.EmployeeId, year, month)
-                .Where(d => d.Due > 0m && !d.RepaidByHand).ToList();
-            if (dues.Count == 0) return;
+            IReadOnlyList<LoanDue> all = _loans.GetMonthlyDue(check.EmployeeId, year, month);
+            IReadOnlyList<LoanDue> dues = all.Where(d => d.Due > 0m && !d.RepaidByHand).ToList();
+            // 1.50.0: the panel also lists the months the employer postponed (so they can be ticked again).
+            check.LoanDues = all.Where(d => (d.Due > 0m && !d.RepaidByHand) || d.Deferred).ToList();
+            if (check.LoanDues.Count == 0) return;
+
+            if (dues.Count == 0)
+            {
+                // Everything postponed: the net before deductions is the net itself.
+                try
+                {
+                    PayrollGenerationRequest r0 = BuildRequest(companyId, check.EmployeeId, year, month);
+                    PayrollResult p0 = r0 == null ? null : _payroll.Preview(r0);
+                    if (p0 != null && p0.IsSuccess) check.NetBeforeRecovery = p0.Totals.NetSalaire;
+                }
+                catch (Exception)
+                {
+                    // A projection must never block the plan.
+                }
+
+                return;
+            }
 
             check.RecoveryDue = dues.Sum(d => d.Due);
             check.RecoveryText = string.Join(" + ", dues.Select(d =>
@@ -204,6 +223,7 @@ namespace OptiPaie.Services
                     .Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsRecovery(l.LabelFr))
                     .Sum(l => l.Amount);
                 check.Capped = check.RecoveryWithheld < check.RecoveryDue;
+                check.NetBeforeRecovery = preview.Totals.NetSalaire + check.RecoveryWithheld;
                 decimal floor = SafeFloor();
                 check.BelowFloor = floor > 0m && preview.Totals.NetSalaire < floor;
             }

@@ -360,6 +360,100 @@ namespace OptiPaie.Services
             }
         }
 
+        /// <summary>
+        /// 1.50.0 — the month in three figures and one table, from the ledger only. Granted = the
+        /// « Granted » and « Adjusted » lines written during the month; repaid = what the month's
+        /// payslips withheld (net of undone ones) + what was repaid by hand for the month + what an
+        /// end-of-service amount took that month; owed = every loan's balance today. Each figure is
+        /// the total of its column over every employee concerned.
+        /// </summary>
+        public LoanMonthReport BuildMonthReport(long companyId, int year, int month)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Company company = uow.Companies.GetById(companyId);
+                var names = uow.Employees.GetByCompany(companyId)
+                    .ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
+                var report = new LoanMonthReport
+                {
+                    CompanyId = companyId,
+                    CompanyName = company?.NameFr,
+                    CompanyNameAr = company?.NameAr,
+                    Year = year,
+                    Month = month,
+                    AsOf = DateTime.Today
+                };
+
+                var rows = new Dictionary<long, LoanMonthReportRow>();
+                var issuedByEmployee = new Dictionary<long, IReadOnlyCollection<int>>();
+                foreach (Loan loan in uow.Loans.GetByCompany(companyId))
+                {
+                    List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                    decimal granted = 0m, onPayslips = 0m, byHand = 0m, atExit = 0m;
+                    foreach (LoanMovement m in movements)
+                    {
+                        bool period = m.Year == year && m.Month == month;
+                        switch (m.Kind)
+                        {
+                            case LoanMovementKind.Granted:
+                            case LoanMovementKind.Adjusted:
+                                DateTime local = DateTime.SpecifyKind(m.CreatedAtUtc, DateTimeKind.Utc).ToLocalTime();
+                                if (local.Year == year && local.Month == month) granted += m.Amount;
+                                break;
+                            case LoanMovementKind.Deducted: if (period) onPayslips += m.Amount; break;
+                            case LoanMovementKind.Reversed: if (period) onPayslips -= m.Amount; break;
+                            case LoanMovementKind.ManualRepayment: if (period) byHand += m.Amount; break;
+                            case LoanMovementKind.ManualRemoved: if (period) byHand -= m.Amount; break;
+                            case LoanMovementKind.ExitSettlement: if (period) atExit += m.Amount; break;
+                        }
+                    }
+
+                    decimal owed = Math.Max(0m, LoanLedgerMath.Totals(movements).Remaining);
+                    if (granted == 0m && onPayslips == 0m && byHand == 0m && atExit == 0m && owed == 0m) continue;
+
+                    report.GrantedThisMonth += granted;
+                    report.RepaidOnPayslips += onPayslips;
+                    report.RepaidByHand += byHand;
+                    report.RepaidAtExit += atExit;
+                    report.OwedToday += owed;
+
+                    if (!rows.TryGetValue(loan.EmployeeId, out LoanMonthReportRow row))
+                    {
+                        names.TryGetValue(loan.EmployeeId, out string name);
+                        row = new LoanMonthReportRow { EmployeeId = loan.EmployeeId, EmployeeName = name ?? ("#" + loan.EmployeeId) };
+                        rows[loan.EmployeeId] = row;
+                    }
+
+                    row.Granted += granted;
+                    row.Repaid += onPayslips + byHand + atExit;
+                    row.Owed += owed;
+
+                    // The next instalment: the earliest month any of the employee's loans asks.
+                    if (owed > 0m && loan.Status == LoanStatus.Active)
+                    {
+                        if (!issuedByEmployee.TryGetValue(loan.EmployeeId, out IReadOnlyCollection<int> issued))
+                        {
+                            issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
+                            issuedByEmployee[loan.EmployeeId] = issued;
+                        }
+
+                        LoanSummary s = Summarise(uow, loan, issued);
+                        if (s.NextYear.HasValue && s.NextMonth.HasValue)
+                        {
+                            decimal amount = Math.Min(loan.MonthlyInstallment + Math.Max(0m, s.Carry), owed);
+                            int p = Period(s.NextYear.Value, s.NextMonth.Value);
+                            int? current = row.NextYear.HasValue ? Period(row.NextYear.Value, row.NextMonth.Value) : (int?)null;
+                            if (!current.HasValue || p < current.Value) { row.NextYear = s.NextYear; row.NextMonth = s.NextMonth; row.NextAmount = amount; }
+                            else if (p == current.Value) row.NextAmount += amount;
+                        }
+                    }
+                }
+
+                report.Rows = rows.Values.OrderBy(r => r.EmployeeName, StringComparer.CurrentCulture).ToList();
+                return report;
+            }
+        }
+
         public LoanPortfolio GetActivePortfolio(long companyId)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
@@ -550,6 +644,75 @@ namespace OptiPaie.Services
         }
 
         /// <summary>
+        /// 1.50.0 — the employer postpones (or no longer postpones) ONE month's instalment of one loan.
+        /// A postponed month asks nothing of the payslip; the amount is carried to the next month and
+        /// shown in the schedule, on the payslip and on the profile. Recorded in the loan's ledger,
+        /// never lost: undoing it writes the opposite line. A month already withheld or repaid by hand
+        /// cannot be postponed. No change when the month is already in the asked state.
+        /// </summary>
+        public Result SetDeferral(long loanId, int year, int month, bool deferred)
+        {
+            OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
+            if (month < 1 || month > 12) return Result.Fail("Mois invalide.", "Loan_RepaymentMonthInvalid");
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Loan loan = uow.Loans.GetById(loanId);
+                if (loan == null) return Result.Fail("Prêt introuvable.", "Loan_NotFound");
+
+                List<LoanMovement> movements = uow.Loans.GetMovements(loanId).ToList();
+                bool now = LoanLedgerMath.IsDeferred(movements, year, month);
+                if (now == deferred) return Result.Ok();
+
+                if (uow.Loans.GetRepayment(loanId, year, month) != null)
+                    return Result.Fail("Cette échéance est déjà retenue ou remboursée pour ce mois : elle ne peut plus être reportée.", "Loan_DeferralAlreadyPaid");
+
+                LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+                decimal amount;
+                if (deferred)
+                {
+                    if (loan.Status != LoanStatus.Active || totals.Remaining <= 0m || Period(year, month) < Period(loan.StartYear, loan.StartMonth))
+                        return Result.Fail("Rien n'est dû ce mois-ci sur ce prêt.", "Loan_DeferralNothingDue");
+                    decimal carry = Math.Max(0m, totals.Postponed);
+                    amount = Math.Min(loan.MonthlyInstallment + carry, totals.Remaining) - carry;
+                    if (amount < 0m) amount = 0m;
+                }
+                else
+                {
+                    amount = -LoanLedgerMath.DeferredFor(movements, year, month);
+                }
+
+                uow.BeginTransaction();
+                try
+                {
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loanId,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Postponed,
+                        Year = year,
+                        Month = month,
+                        Amount = amount,
+                        BalanceAfter = totals.Remaining,
+                        Note = (deferred ? LoanLedgerMath.DeferralNote : LoanLedgerMath.DeferralUndoNote)
+                            + " : " + month.ToString("00") + "/" + year + ", " + Money(Math.Abs(amount)) + " DA"
+                    });
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
+                Audit.Record("Loan", loanId, AuditAction.Updated,
+                    (deferred ? "Échéance reportée au mois suivant (" : "Report annulé (") + month.ToString("00") + "/" + year + ")",
+                    null, amount.ToString(Inv));
+                return Result.Ok();
+            }
+        }
+
+        /// <summary>
         /// Only a repayment made BY HAND can be removed here. A deduction withheld on a payslip is
         /// part of that payslip: removing it from the loan alone would make the program take the
         /// same instalment a second time. It is undone by correcting or deleting the payslip.
@@ -647,12 +810,15 @@ namespace OptiPaie.Services
                     result.Add(new LoanDue
                     {
                         LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
                         Type = loan.Type,
                         Installment = loan.MonthlyInstallment,
                         Due = existing.IsManual ? 0m : existing.Amount,
+                        WouldBeDue = existing.IsManual ? 0m : existing.Amount,
                         Outstanding = Math.Max(0m, totals.Remaining),
                         RepaidByHand = existing.IsManual,
-                        InstallmentNo = CountDeductionPeriods(uow, loan.Id, period)
+                        InstallmentNo = CountDeductionPeriods(uow, loan.Id, period),
+                        InstallmentCount = CountDeductionPeriods(uow, loan.Id, period) + LoanLedgerMath.InstallmentsLeft(Math.Max(0m, totals.Remaining), loan.MonthlyInstallment)
                     });
                     continue;
                 }
@@ -663,16 +829,46 @@ namespace OptiPaie.Services
                 decimal outstanding = totals.Remaining;
                 if (outstanding <= 0m) continue;
 
+                int no = CountDeductionPeriods(uow, loan.Id, period - 1) + 1;
+                int count = no - 1 + LoanLedgerMath.InstallmentsLeft(outstanding, loan.MonthlyInstallment);
+
+                // 1.50.0: the employer postponed this month's instalment - the month asks nothing and the
+                // amount goes with the carry to the next month (its own postponement is not a carry yet).
+                if (LoanLedgerMath.IsDeferred(movements, year, month))
+                {
+                    decimal deferred = LoanLedgerMath.DeferredFor(movements, year, month);
+                    decimal carryBefore = Math.Max(0m, totals.Postponed - deferred);
+                    result.Add(new LoanDue
+                    {
+                        LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
+                        Type = loan.Type,
+                        Installment = loan.MonthlyInstallment,
+                        Carry = 0m,
+                        Due = 0m,
+                        WouldBeDue = Math.Min(loan.MonthlyInstallment + carryBefore, outstanding),
+                        Outstanding = outstanding,
+                        InstallmentNo = no,
+                        InstallmentCount = count,
+                        Deferred = true
+                    });
+                    continue;
+                }
+
                 decimal carry = Math.Max(0m, totals.Postponed);
+                decimal due = Math.Min(loan.MonthlyInstallment + carry, outstanding);
                 result.Add(new LoanDue
                 {
                     LoanId = loan.Id,
+                    EmployeeId = loan.EmployeeId,
                     Type = loan.Type,
                     Installment = loan.MonthlyInstallment,
                     Carry = carry,
-                    Due = Math.Min(loan.MonthlyInstallment + carry, outstanding),
+                    Due = due,
+                    WouldBeDue = due,
                     Outstanding = outstanding,
-                    InstallmentNo = CountDeductionPeriods(uow, loan.Id, period - 1) + 1
+                    InstallmentNo = no,
+                    InstallmentCount = count
                 });
             }
 
@@ -824,6 +1020,29 @@ namespace OptiPaie.Services
             decimal total = 0m;
             foreach (LoanDue d in dues)
             {
+                if (d.Deferred)
+                {
+                    // 1.50.0: a month the employer postponed - nothing withheld; the payslip gets a
+                    // zero-amount marker so its « Prêts et avances » box says what was postponed.
+                    if (payslipId.HasValue && !uow.Loans.GetMovements(d.LoanId).Any(m => LoanLedgerMath.IsDeferralMarker(m) && m.PayslipId == payslipId))
+                    {
+                        uow.Loans.InsertMovement(new LoanMovement
+                        {
+                            LoanId = d.LoanId,
+                            EmployeeId = employeeId,
+                            Kind = LoanMovementKind.Postponed,
+                            Year = year,
+                            Month = month,
+                            Amount = 0m,
+                            PayslipId = payslipId,
+                            BalanceAfter = d.Outstanding,
+                            Note = LoanLedgerMath.DeferralPayslipNote + " : " + Money(d.WouldBeDue) + " DA"
+                        });
+                    }
+
+                    continue;
+                }
+
                 Loan loan = uow.Loans.GetById(d.LoanId);
                 decimal amount = take[d.LoanId];
                 decimal carryAfter = Math.Max(0m, d.Due - amount);
@@ -926,8 +1145,10 @@ namespace OptiPaie.Services
                 List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
 
                 // The period's postponement (if any) is undone with its payslip.
+                // (A month postponed by the employer stays postponed: its decision is not undone with
+                // the payslip - only the payslip's own carry is.)
                 decimal postponed = movements
-                    .Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == year && m.Month == month)
+                    .Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == year && m.Month == month && !LoanLedgerMath.IsDeferral(m))
                     .Sum(m => m.Amount);
 
                 if ((repayment == null || repayment.IsManual) && postponed == 0m) continue;
@@ -1008,6 +1229,21 @@ namespace OptiPaie.Services
                     lines.Add(new LoanScheduleLine { Year = r.Year, Month = r.Month, InstallmentNo = no, Amount = r.Amount, Postponed = postponed, Done = true, ByHand = r.IsManual });
                 }
 
+                // 1.50.0: months the employer postponed - shown in their place, nothing withheld.
+                var deferredPeriods = new HashSet<int>();
+                foreach (LoanMovement m in movements.Where(LoanLedgerMath.IsDeferral))
+                {
+                    if (!m.Year.HasValue || !m.Month.HasValue) continue;
+                    int p = Period(m.Year.Value, m.Month.Value);
+                    if (deferredPeriods.Contains(p) || !LoanLedgerMath.IsDeferred(movements, m.Year.Value, m.Month.Value)) continue;
+                    if (lines.Any(l => Period(l.Year, l.Month) == p)) continue;
+                    deferredPeriods.Add(p);
+                    lines.Add(new LoanScheduleLine { Year = m.Year.Value, Month = m.Month.Value, InstallmentNo = 0, Amount = 0m,
+                        Postponed = LoanLedgerMath.DeferredFor(movements, m.Year.Value, m.Month.Value), Done = true, Deferred = true });
+                }
+
+                lines = lines.OrderBy(l => Period(l.Year, l.Month)).ToList();
+
                 granted = LoanLedgerMath.Totals(movements).Granted;
                 decimal running = granted;
                 foreach (LoanScheduleLine l in lines) { running -= l.Amount; l.BalanceAfter = running; }
@@ -1021,7 +1257,7 @@ namespace OptiPaie.Services
                     if (lines.Count > 0) next = Math.Max(next, Period(lines[lines.Count - 1].Year, lines[lines.Count - 1].Month) + 1);
                     // Months whose payroll is already issued without a deduction are behind us.
                     IReadOnlyCollection<int> issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
-                    while (issued.Contains(next)) next++;
+                    while (issued.Contains(next) || deferredPeriods.Contains(next)) next++;
 
                     decimal carry = Math.Max(0m, totals.Postponed);
                     int guard = 0;
@@ -1085,6 +1321,31 @@ namespace OptiPaie.Services
                 List<LoanMovement> current = list.Skip(lastUndo + 1).ToList();
                 LoanMovement deducted = current.LastOrDefault(m => m.Kind == LoanMovementKind.Deducted);
                 decimal postponed = current.Where(m => m.Kind == LoanMovementKind.Postponed && m.Amount > 0m).Sum(m => m.Amount);
+
+                // 1.50.0: a month the employer postponed - nothing withheld, the postponed amount shown.
+                LoanMovement marker = current.LastOrDefault(LoanLedgerMath.IsDeferralMarker);
+                if (deducted == null && marker != null && marker.Year.HasValue && marker.Month.HasValue)
+                {
+                    List<LoanMovement> all = uow.Loans.GetMovements(g.Key).ToList();
+                    if (LoanLedgerMath.IsDeferred(all, marker.Year.Value, marker.Month.Value))
+                    {
+                        Loan deferredLoan = uow.Loans.GetById(g.Key);
+                        decimal carriedBefore = Math.Max(0m, all.Where(m => m.Id < marker.Id).Sum(m => m.Kind == LoanMovementKind.Postponed ? m.Amount : 0m)
+                            - LoanLedgerMath.DeferredFor(all, marker.Year.Value, marker.Month.Value));
+                        result.Add(new PayslipLoanLine
+                        {
+                            LoanId = g.Key,
+                            Type = deferredLoan?.Type ?? LoanType.Loan,
+                            Withheld = 0m,
+                            Postponed = LoanLedgerMath.DeferredFor(all, marker.Year.Value, marker.Month.Value) + carriedBefore,
+                            BalanceAfter = marker.BalanceAfter,
+                            Deferred = true
+                        });
+                    }
+
+                    continue;
+                }
+
                 if (deducted == null && postponed <= 0m) continue;
                 if (deducted != null && !deducted.InstallmentNo.HasValue) continue; // history taken over: print as before
 
@@ -1361,16 +1622,22 @@ namespace OptiPaie.Services
                 WrittenOff = totals.WrittenOff
             };
 
+            // 1.50.0: months the employer postponed are neither « next » nor « late ».
+            var deferred = new HashSet<int>(movements.Where(m => LoanLedgerMath.IsDeferral(m) && m.Year.HasValue && m.Month.HasValue
+                    && LoanLedgerMath.IsDeferred(movements, m.Year.Value, m.Month.Value))
+                .Select(m => Period(m.Year.Value, m.Month.Value)));
+
             if (loan.Status == LoanStatus.Active && outstanding > 0m)
             {
                 int next = Period(loan.StartYear, loan.StartMonth);
                 foreach (LoanRepayment r in repayments) next = Math.Max(next, Period(r.Year, r.Month) + 1);
-                if (issuedPeriods != null) while (issuedPeriods.Contains(next)) next++;
+                foreach (int p in deferred) next = Math.Max(next, p + 1);
+                if (issuedPeriods != null) while (issuedPeriods.Contains(next) || deferred.Contains(next)) next++;
                 summary.NextYear = next / 12;
                 summary.NextMonth = next % 12 + 1;
             }
 
-            ApplyLate(summary, loan, repayments, outstanding, issuedPeriods);
+            ApplyLate(summary, loan, repayments, outstanding, issuedPeriods, deferred);
             return summary;
         }
 
@@ -1383,9 +1650,9 @@ namespace OptiPaie.Services
         /// </summary>
         private static void ApplyLate(
             LoanSummary summary, Loan loan, List<LoanRepayment> repayments, decimal outstanding,
-            IReadOnlyCollection<int> issuedPeriods)
+            IReadOnlyCollection<int> issuedPeriods, ISet<int> deferred = null)
         {
-            int missed = MissedInstallments(loan, repayments, outstanding, issuedPeriods);
+            int missed = MissedInstallments(loan, repayments, outstanding, issuedPeriods, deferred);
             if (missed <= 0) return;
 
             summary.MissedInstallments = missed;
@@ -1394,7 +1661,7 @@ namespace OptiPaie.Services
         }
 
         private static int MissedInstallments(
-            Loan loan, List<LoanRepayment> repayments, decimal outstanding, IReadOnlyCollection<int> issuedPeriods)
+            Loan loan, List<LoanRepayment> repayments, decimal outstanding, IReadOnlyCollection<int> issuedPeriods, ISet<int> deferred = null)
         {
             if (loan.Status != LoanStatus.Active || outstanding <= 0m || loan.MonthlyInstallment <= 0m) return 0;
             if (issuedPeriods == null || issuedPeriods.Count == 0) return 0;
@@ -1402,6 +1669,7 @@ namespace OptiPaie.Services
             int start = Period(loan.StartYear, loan.StartMonth);
             var paid = new HashSet<int>();
             foreach (LoanRepayment r in repayments) paid.Add(Period(r.Year, r.Month));
+            if (deferred != null) foreach (int p in deferred) paid.Add(p); // postponed on purpose: not late
 
             int missed = 0;
             foreach (int p in issuedPeriods)

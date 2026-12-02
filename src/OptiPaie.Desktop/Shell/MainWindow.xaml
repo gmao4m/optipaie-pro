@@ -50,6 +50,9 @@
         <DataTemplate DataType="{x:Type vm:LoanViewModel}">
             <views:LoanView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LoanReportViewModel}">
+            <views:LoanReportView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ContractViewModel}">
             <views:ContractView />
         </DataTemplate>

@@ -50,6 +50,12 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Records a manual repayment (outside a payroll run).</summary>
         Result AddManualRepayment(long loanId, int year, int month, decimal amount);
 
+        /// <summary>The employer postpones (true) or no longer postpones (false) one month's instalment (1.50.0).</summary>
+        Result SetDeferral(long loanId, int year, int month, bool deferred);
+
+        /// <summary>The month in three figures and one table (1.50.0): granted, repaid, still owed.</summary>
+        LoanMonthReport BuildMonthReport(long companyId, int year, int month);
+
         /// <summary>Removes a repayment and reopens the loan if it was settled.</summary>
         Result RemoveRepayment(long repaymentId);
 

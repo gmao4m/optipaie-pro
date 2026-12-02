@@ -132,9 +132,12 @@ namespace OptiPaie.Desktop.Documents
                 yield return new FicheLoanLine
                 {
                     Label = isArabic ? (advance ? "تسبيق على الأجر" : "قرض") : (advance ? "Avance sur salaire" : "Prêt"),
-                    InstallmentText = l.InstallmentNo.HasValue
-                        ? l.InstallmentNo.Value + (l.InstallmentCount.HasValue ? " / " + l.InstallmentCount.Value : string.Empty)
-                        : string.Empty,
+                    // 1.50.0: a month the employer postponed says so in the instalment column.
+                    InstallmentText = l.Deferred
+                        ? (isArabic ? "مؤجَّل" : "reportée")
+                        : l.InstallmentNo.HasValue
+                            ? l.InstallmentNo.Value + (l.InstallmentCount.HasValue ? " / " + l.InstallmentCount.Value : string.Empty)
+                            : string.Empty,
                     Withheld = l.Withheld,
                     Postponed = l.Postponed,
                     Remaining = l.BalanceAfter

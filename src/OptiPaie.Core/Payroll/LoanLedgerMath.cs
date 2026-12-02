@@ -82,6 +82,60 @@ namespace OptiPaie.Core.Payroll
             }
         }
 
+        // -- an instalment postponed by the employer (1.50.0) ----------------------------------------
+        // Recorded as a « Postponed » movement of the month it leaves (no payslip, never a balance
+        // effect): the month asks nothing, and the amount is carried to the next month exactly like a
+        // carry created by the minimum the worker keeps. Undoing it writes the opposite amount.
+
+        /// <summary>Note of the movement that postpones one month's instalment to the next month.</summary>
+        public const string DeferralNote = "Échéance reportée au mois suivant (décision de l'employeur)";
+
+        /// <summary>Note of the movement that undoes such a postponement.</summary>
+        public const string DeferralUndoNote = "Report de l'échéance annulé (décision de l'employeur)";
+
+        /// <summary>Note of the zero-amount marker linking a postponed month to its payslip (payslip box).</summary>
+        public const string DeferralPayslipNote = "Échéance reportée sur ce bulletin";
+
+        /// <summary>True for the movement that postpones (or un-postpones) a month by the employer's decision.</summary>
+        public static bool IsDeferral(LoanMovement m) =>
+            m != null && m.Kind == LoanMovementKind.Postponed && !m.PayslipId.HasValue && m.Note != null
+            && (m.Note.StartsWith(DeferralNote, StringComparison.Ordinal) || m.Note.StartsWith(DeferralUndoNote, StringComparison.Ordinal));
+
+        /// <summary>True for the payslip marker of a postponed month.</summary>
+        public static bool IsDeferralMarker(LoanMovement m) =>
+            m != null && m.Kind == LoanMovementKind.Postponed && m.Amount == 0m && m.Note != null
+            && m.Note.StartsWith(DeferralPayslipNote, StringComparison.Ordinal);
+
+        /// <summary>The amount postponed by the employer for the month (0 when the month is not postponed).</summary>
+        public static decimal DeferredFor(IEnumerable<LoanMovement> movements, int year, int month)
+        {
+            decimal amount = 0m;
+            int live = 0;
+            if (movements == null) return 0m;
+            foreach (LoanMovement m in movements)
+            {
+                if (!IsDeferral(m) || m.Year != year || m.Month != month) continue;
+                if (m.Note.StartsWith(DeferralUndoNote, StringComparison.Ordinal)) { live--; amount += m.Amount; }
+                else { live++; amount += m.Amount; }
+            }
+
+            return live > 0 ? Math.Max(0m, amount) : 0m;
+        }
+
+        /// <summary>True when the employer postponed the month's instalment.</summary>
+        public static bool IsDeferred(IEnumerable<LoanMovement> movements, int year, int month)
+        {
+            int live = 0;
+            if (movements == null) return false;
+            foreach (LoanMovement m in movements)
+            {
+                if (!IsDeferral(m) || m.Year != year || m.Month != month) continue;
+                live += m.Note.StartsWith(DeferralUndoNote, StringComparison.Ordinal) ? -1 : 1;
+            }
+
+            return live > 0;
+        }
+
         /// <summary>Number of instalments still to take for <paramref name="remaining"/> at <paramref name="installment"/> a month.</summary>
         public static int InstallmentsLeft(decimal remaining, decimal installment)
         {

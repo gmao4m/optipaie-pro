@@ -55,6 +55,12 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>The deductions in words: « Avance 10 000 + Prêt 2/3 10 000 ».</summary>
         public string RecoveryText { get; set; } = string.Empty;
+
+        /// <summary>The net before any loan/advance deduction (null when not projected) — 1.50.0 panel.</summary>
+        public decimal? NetBeforeRecovery { get; set; }
+
+        /// <summary>Every loan/advance this month concerns, postponed ones included — 1.50.0 panel.</summary>
+        public IReadOnlyList<LoanDue> LoanDues { get; set; } = new List<LoanDue>();
     }
 
     /// <summary>

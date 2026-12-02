@@ -32,6 +32,50 @@ namespace OptiPaie.Desktop.ViewModels
         public string NetText { get; set; }
     }
 
+    /// <summary>
+    /// 1.50.0 — one loan or advance in the panel shown before the run: a tick box (ticked = withheld
+    /// this month, unticked = postponed to the next month), the amount, and the line below it (the
+    /// net after the deduction, or what is carried to the next month).
+    /// </summary>
+    public sealed class LoanPanelRow : ObservableObject
+    {
+        private bool _isChecked;
+        private string _stepText = string.Empty;
+        private string _amountText = string.Empty;
+        private string _secondLabel = string.Empty;
+        private string _secondValue = string.Empty;
+        private bool _isMuted;
+
+        public long LoanId { get; set; }
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string TypeLabel { get; set; }
+        public bool IsAdvance { get; set; }
+        public int InstallmentNo { get; set; }
+        public int InstallmentCount { get; set; }
+
+        /// <summary>What the month asks of this loan when it is ticked.</summary>
+        public decimal Due { get; set; }
+
+        /// <summary>The state found when the panel opened (true = already postponed).</summary>
+        public bool InitiallyPostponed { get; set; }
+
+        /// <summary>Called when the box changes, so the totals recompute live.</summary>
+        public Action Changed { get; set; }
+
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set { if (Set(ref _isChecked, value)) Changed?.Invoke(); }
+        }
+
+        public string StepText { get => _stepText; set => Set(ref _stepText, value); }
+        public string AmountText { get => _amountText; set => Set(ref _amountText, value); }
+        public string SecondLabel { get => _secondLabel; set => Set(ref _secondLabel, value); }
+        public string SecondValue { get => _secondValue; set => Set(ref _secondValue, value); }
+        public bool IsMuted { get => _isMuted; set => Set(ref _isMuted, value); }
+    }
+
     /// <summary>One employee row in the completed-run results.</summary>
     public sealed class BatchResultRow
     {
@@ -103,6 +147,18 @@ namespace OptiPaie.Desktop.ViewModels
         public ObservableCollection<BatchCheckRow> PlanRows { get; } = new ObservableCollection<BatchCheckRow>();
         public ObservableCollection<BatchResultRow> ResultRows { get; } = new ObservableCollection<BatchResultRow>();
 
+        // -- 1.50.0: the loans and advances of the month, ticked by default ------------------------
+        public ObservableCollection<LoanPanelRow> LoanRows { get; } = new ObservableCollection<LoanPanelRow>();
+        private readonly Dictionary<long, decimal?> _netBefore = new Dictionary<long, decimal?>();
+        private string _loanPanelTotalText = string.Empty;
+
+        /// <summary>The panel appears only when someone owes something this month.</summary>
+        public bool ShowLoanPanel => LoanRows.Count > 0 && !_hasResults;
+
+        public string LoanPanelCountText => string.Format(Fr, L("Batch_LoanPanelCount"), LoanRows.Select(r => r.EmployeeId).Distinct().Count());
+
+        public string LoanPanelTotalText { get => _loanPanelTotalText; private set => Set(ref _loanPanelTotalText, value); }
+
         public string CompanyName => _company != null ? _company.NameFr : "—";
 
         public int SelectedYear
@@ -167,11 +223,10 @@ namespace OptiPaie.Desktop.ViewModels
 
             _plan = _batch.Plan(_company.Id, _selectedYear, _selectedMonth);
             PlanRows.Clear();
+            BuildLoanPanel();
             foreach (BatchEmployeeCheck c in _plan.Employees)
             {
                 string reason = c.Reason ?? string.Empty;
-                if (c.Capped)
-                    reason = Join(reason, string.Format(Fr, L("Batch_RowCapped"), (c.RecoveryDue - c.RecoveryWithheld).ToString("N2", Fr)));
                 if (c.BelowFloor && c.ProjectedNet.HasValue)
                     reason = Join(reason, string.Format(Fr, L("Batch_RowBelowFloor"), c.ProjectedNet.Value.ToString("N2", Fr)));
 
@@ -191,18 +246,9 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             HasPlan = true;
+            // 1.50.0: the loans and advances are in their own panel (ticked boxes), not in this line.
             string summary = string.Format(Fr, "{0} employé(s) · {1} prêt(s) · {2} bloqué(s)", _plan.TotalActive, _plan.Ready, _plan.Blocked);
-            if (_plan.RecoveryEmployees > 0)
-            {
-                summary += "  ·  " + string.Format(Fr, L("Batch_RecoverySummary"), _plan.RecoveryEmployees, _plan.RecoveryTotal.ToString("N2", Fr));
-                if (_plan.CappedCount > 0)
-                {
-                    string who = string.Join(", ", _plan.Employees.Where(e => e.WillProcess && e.Capped)
-                        .Select(e => e.EmployeeName + " (" + (e.RecoveryDue - e.RecoveryWithheld).ToString("N2", Fr) + " DA)"));
-                    summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryCapped"), who);
-                }
-                if (_plan.BelowFloorCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloor"), _plan.BelowFloorCount);
-            }
+            if (_plan.BelowFloorCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloor"), _plan.BelowFloorCount);
 
             if (_plan.AlreadyIssuedCount > 0)
                 summary = string.Format(Fr, L("Batch_IssuedBanner"), PeriodName(), _plan.AlreadyIssuedCount) + "  ·  " + summary;
@@ -213,6 +259,110 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b : a + "  ·  " + b;
+
+        // -- 1.50.0: the loans panel ---------------------------------------------------------------
+        private void BuildLoanPanel()
+        {
+            LoanRows.Clear();
+            _netBefore.Clear();
+            foreach (BatchEmployeeCheck c in _plan.Employees.Where(e => e.WillProcess && !e.AlreadyIssued && e.LoanDues.Count > 0))
+            {
+                _netBefore[c.EmployeeId] = c.NetBeforeRecovery;
+                // Advances first, then loans (the order the minimum kept by the worker serves them).
+                foreach (LoanDue d in c.LoanDues.OrderBy(x => x.Type == Core.Enums.LoanType.Advance ? 0 : 1))
+                {
+                    bool advance = d.Type == Core.Enums.LoanType.Advance;
+                    LoanRows.Add(new LoanPanelRow
+                    {
+                        LoanId = d.LoanId,
+                        EmployeeId = c.EmployeeId,
+                        EmployeeName = c.EmployeeName,
+                        IsAdvance = advance,
+                        TypeLabel = advance ? L("Batch_LoanAdvance") : L("Batch_LoanLoan"),
+                        InstallmentNo = d.InstallmentNo,
+                        InstallmentCount = Math.Max(d.InstallmentNo, d.InstallmentCount),
+                        Due = d.Deferred ? d.WouldBeDue : d.Due,
+                        InitiallyPostponed = d.Deferred,
+                        IsChecked = !d.Deferred,
+                        Changed = RecomputeLoanPanel
+                    });
+                }
+            }
+
+            RecomputeLoanPanel();
+            Raise(nameof(ShowLoanPanel));
+            Raise(nameof(LoanPanelCountText));
+        }
+
+        /// <summary>
+        /// The panel's figures, live: per employee, what the ticked lines ask, limited by the minimum
+        /// the worker keeps (the same rule the payslip applies), served advances first.
+        /// </summary>
+        private void RecomputeLoanPanel()
+        {
+            decimal total = 0m;
+            foreach (IGrouping<long, LoanPanelRow> g in LoanRows.GroupBy(r => r.EmployeeId))
+            {
+                decimal asked = g.Where(r => r.IsChecked).Sum(r => r.Due);
+                decimal? before = _netBefore.TryGetValue(g.Key, out decimal? nb) ? nb : null;
+                decimal room = asked;
+                if (before.HasValue)
+                {
+                    decimal keep = before.Value > 0m ? _services.Loans.MinimumKept(_company.Id, before.Value) : 0m;
+                    room = Math.Min(asked, Math.Max(0m, before.Value - keep));
+                }
+
+                decimal left = room;
+                foreach (LoanPanelRow r in g)
+                {
+                    if (!r.IsChecked)
+                    {
+                        r.IsMuted = true;
+                        r.StepText = L("Batch_LoanPostponed");
+                        r.AmountText = 0m.ToString("N2", Fr);
+                        r.SecondLabel = L("Batch_LoanCarried");
+                        r.SecondValue = r.Due.ToString("N2", Fr);
+                        continue;
+                    }
+
+                    decimal take = Math.Min(r.Due, left);
+                    left -= take;
+                    total += take;
+                    r.IsMuted = false;
+                    r.AmountText = take.ToString("N2", Fr);
+                    if (take < r.Due)
+                    {
+                        r.StepText = L("Batch_LoanCapped");
+                        r.SecondLabel = L("Batch_LoanCarried");
+                        r.SecondValue = (r.Due - take).ToString("N2", Fr);
+                    }
+                    else
+                    {
+                        r.StepText = string.Format(Fr, L("Batch_LoanStep"), r.InstallmentNo, r.InstallmentCount);
+                        r.SecondLabel = before.HasValue ? L("Batch_LoanNetAfter") : string.Empty;
+                        r.SecondValue = before.HasValue ? (before.Value - room).ToString("N2", Fr) : string.Empty;
+                    }
+                }
+            }
+
+            LoanPanelTotalText = string.Format(Fr, L("Batch_LoanPanelTotal"), total.ToString("N2", Fr));
+        }
+
+        /// <summary>Writes the boxes the user changed (unticked = postponed) just before the run.</summary>
+        private bool ApplyLoanPanel()
+        {
+            foreach (LoanPanelRow r in LoanRows.Where(x => x.IsChecked == x.InitiallyPostponed))
+            {
+                OptiPaie.Core.Primitives.Result done = _services.Loans.SetDeferral(r.LoanId, _selectedYear, _selectedMonth, !r.IsChecked);
+                if (done.IsFailure)
+                {
+                    Dialogs.Error(string.Format(Fr, L("Batch_LoanDeferralFailed"), r.EmployeeName, done.Error));
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         private string PeriodName() => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
 
@@ -280,6 +430,9 @@ namespace OptiPaie.Desktop.ViewModels
                 }
             }
 
+            // 1.50.0: the boxes unticked in the panel are postponed now - one write per change, no dialog.
+            if (!ApplyLoanPanel()) { Check(); return; }
+
             IsRunning = true;
             HasResults = false;
             ProgressTotal = _plan.TotalActive;
@@ -327,6 +480,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             IsRunning = false;
             HasResults = true;
+            Raise(nameof(ShowLoanPanel));
             // Every payslip not made is named with its reason in the grid; here, the reasons counted.
             string reasons = string.Join("  ·  ", result.Results
                 .Where(x => x.Outcome != BatchOutcome.Succeeded)

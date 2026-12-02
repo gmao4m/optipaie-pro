@@ -35,6 +35,7 @@ namespace OptiPaie.Desktop.Shell
         private AttendanceMatrixViewModel _attendance;
         private LeaveViewModel _leave;
         private LoanViewModel _loans;
+        private LoanReportViewModel _loansReport;
         private ContractViewModel _contracts;
         private PerformanceViewModel _performance;
         private AssetViewModel _assets;
@@ -255,6 +256,15 @@ namespace OptiPaie.Desktop.Shell
                 item.IsLocked = false; // every section is always unlocked — no per-module licensing
                 ModuleNav.Add(item);
                 _allNav.Add(item);
+
+                // 1.50.0: « Suivi des avances » - one entry, right under « Prêts & avances », when the
+                // loans screen itself is there.
+                if (string.Equals(module.Key, ModuleKeys.Loans, StringComparison.Ordinal) && _gate.IsEnabled(ModuleKeys.Loans) && CanShow("loansreport"))
+                {
+                    NavItemViewModel report = NewItem("loansreport", L("Shell_Nav_LoansReport"), "IconFile", false);
+                    ModuleNav.Add(report);
+                    _allNav.Add(report);
+                }
             }
 
             // Reference/output screens live below the modules.
@@ -399,6 +409,9 @@ namespace OptiPaie.Desktop.Shell
                     break;
                 case "reports":
                     target = _reports ?? (_reports = new ReportsViewModel(_services));
+                    break;
+                case "loansreport":
+                    target = _loansReport ?? (_loansReport = new LoanReportViewModel(_services));
                     break;
                 case "cnas":
                     // CNAS is a free step of the payroll flow, but it must follow the license:

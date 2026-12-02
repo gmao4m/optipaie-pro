@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
-        Title="{Binding Title}" Height="440" Width="470"
+        Title="{Binding Title}" Height="560" Width="500"
         ResizeMode="NoResize" WindowStartupLocation="CenterOwner" Background="{DynamicResource Canvas}">
     <Grid Margin="24,20">
         <Grid.RowDefinitions>
@@ -16,9 +16,10 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0" Padding="0,0,6,0">
         <StackPanel>
             <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Payroll_Employee}" />
-            <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,4,0,0"
+            <ComboBox x:Name="EmployeeBox" Style="{StaticResource AppComboBox}" Height="32" Margin="0,4,0,0"
                       ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
-                      IsEnabled="{Binding CanChooseEmployee}">
+                      IsEnabled="{Binding CanChooseEmployee}" AutomationProperties.Name="{loc:Loc Payroll_Employee}"
+                      DropDownClosed="EmployeeBox_DropDownClosed">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock>
@@ -37,12 +38,18 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Common_Type}" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,4,0,0"
-                              ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Label" />
+                    <!-- 1.50.0: two buttons instead of a list - « Avance » is chosen by default. -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton GroupName="LoanType" Content="{loc:Loc Batch_LoanAdvance}" IsChecked="{Binding IsAdvance}" Margin="0,0,16,0"
+                                     VerticalContentAlignment="Center" FontSize="13" />
+                        <RadioButton GroupName="LoanType" Content="{loc:Loc Batch_LoanLoan}" IsChecked="{Binding IsLoan}"
+                                     VerticalContentAlignment="Center" FontSize="13" />
+                    </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Loan_Amount}" />
-                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding Principal, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox x:Name="AmountBox" Style="{StaticResource AppTextBox}" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Loan_Amount}"
+                             Text="{Binding Principal, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </Grid>
 
@@ -54,7 +61,8 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Loan_Installment}" />
-                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding MonthlyInstallment, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Loan_Installment}"
+                             Text="{Binding MonthlyInstallment, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc LoanEdit_FirstDebit}" />
