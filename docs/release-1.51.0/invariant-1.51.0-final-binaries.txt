@@ -1,0 +1,64 @@
+﻿company #1
+employees: 10
+== grants (6 advances, 4 loans)
+  A1 avance -> loan #1
+  A2 avance plus grande que le net (cap) -> loan #2
+  A3 premiere avance du mois -> loan #3
+  A4 deuxieme avance du mois -> loan #4
+  A6 avance en deux fois -> loan #5
+  L1 pret 3 mensualites -> loan #6
+  L2 pret du partant -> loan #7
+  L3 pret rembourse en especes -> loan #8
+  L4 pret avec bulletin supprime -> loan #9
+== the leaver: GOLF's contract ends 30/11/2026
+ok terminate GOLF
+== OCTOBER
+RUN 10/2026: succeeded 10, kept as already issued 0, other 0
+   note BRAVO Test: Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا  |  Minimum garanti : l'employé garde 11 376,00 DA ; retenue prêt/avance limitée, 37 248,00 DA reportés au mois suivant · الحدّ الأدنى المضمون: يحتفظ الموظّف بـ 11 376,00 دج؛ خُفِّض اقتطاع القرض/التسبيق، و37 248,00 دج مؤجّلة إلى الشهر الموالي
+   re-run of October:
+RUN 10/2026: succeeded 0, kept as already issued 10, other 0
+== an advance granted AFTER October was run, first month October
+  A5 avance saisie apres la paie d octobre -> loan #10
+== a payslip deduction cannot be removed from the loan (FOXTROT, October)
+FAIL remove FOXTROT's October payslip deduction : Ce remboursement a été retenu sur le bulletin de 10/2026. Il ne peut pas être supprimé ici, sinon la même mensualité serait retenue une deuxième fois. Pour l'annuler, corrigez ou supprimez ce bulletin dans l'Archive.
+== HOTEL pays November in cash; the entry is deleted (wrong amount) then entered again
+ok cash 5 000 (wrong)
+ok delete the wrong hand repayment
+ok cash 10 000 (right)
+== NOVEMBER
+RUN 11/2026: succeeded 10, kept as already issued 0, other 0
+   note BRAVO Test: Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا  |  Minimum garanti : l'employé garde 11 376,00 DA ; retenue prêt/avance limitée, 14 496,00 DA reportés au mois suivant · الحدّ الأدنى المضمون: يحتفظ الموظّف بـ 11 376,00 دج؛ خُفِّض اقتطاع القرض/التسبيق، و14 496,00 دج مؤجّلة إلى الشهر الموالي
+== INDIA's November payslip deleted, then regenerated
+ok delete INDIA November
+RUN 11/2026: succeeded 1, kept as already issued 9, other 0
+== GOLF leaves: the end-of-service document closes the loan
+   settlement 62333.33 | owed 20000 | taken 20000 | not covered 0
+== DECEMBER
+RUN 12/2026: succeeded 9, kept as already issued 0, other 0
+   December redone (whole month):
+RUN 12/2026 (redo): succeeded 9, kept as already issued 0, other 0
+===================== LOAN BY LOAN
+ALPHA     #1   Advance  granted     10000 | payslips     10000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+BRAVO     #2   Advance  granted     60000 | payslips  60000.00 | cash        0 | end of service        0 | written off      0 | remaining      0.00 | Settled
+CHARLIE   #4   Advance  granted      7000 | payslips      7000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+CHARLIE   #3   Advance  granted      5000 | payslips      5000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+DELTA     #10  Advance  granted      8000 | payslips      8000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+ECHO      #5   Advance  granted     15000 | payslips     15000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+FOXTROT   #6   Loan     granted     30000 | payslips     30000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+GOLF      #7   Loan     granted     40000 | payslips     20000 | cash        0 | end of service    20000 | written off      0 | remaining         0 | Settled
+HOTEL     #8   Loan     granted     20000 | payslips     10000 | cash    10000 | end of service        0 | written off      0 | remaining         0 | Settled
+INDIA     #9   Loan     granted     30000 | payslips     30000 | cash        0 | end of service        0 | written off      0 | remaining         0 | Settled
+===================== THE INVARIANT
+TOTAL GRANTED   = 225000
+TOTAL DEDUCTED  = 225000.00  (on payslips 195000.00 + cash 10000 + end of service 20000)
+TOTAL REMAINING = 0.00   (written off 0)
+GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+recovery lines on the company's live payslips = 195000.00 ; deductions recorded on the loans = 195000.00 ; difference = 0.00
+ledger check problems: 0
+
+END OF NOVEMBER (ledger rows before the December run):
+  TOTAL GRANTED   = 225000
+  TOTAL DEDUCTED  = 183004.00  (payslips 153004.00 + cash 10000 + end of service 20000 )
+  TOTAL REMAINING = 41996.00  (written off 0 )
+  GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+  recovery lines on the live October + November payslips = 153004.00 ; recorded on the loans = 153004.00 ; difference = 0.00

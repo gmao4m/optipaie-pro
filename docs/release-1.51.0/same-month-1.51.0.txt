@@ -1,0 +1,22 @@
+run 11/2026: succeeded 20, skipped 0, failed 0
+NET|AMRANI Salima|58000.0|31229.40|Remboursement prêt=10000+Retenue sur avance=5000
+NET|BELKACEM Sabrina|46800.0|33791.40|Retenue sur avance=5000
+NET|BENALI Karim|91833.33|63600.33|Retenue sur avance=5000
+NET|BOUDIAF Rachid|39200.0|28509.54|Retenue sur avance=5000
+NET|BOUZID Walid|67200.0|47341.50|Retenue sur avance=5000
+NET|CHERIF Mourad|40133.33|29221.73|Retenue sur avance=5000
+NET|FERHAT Yasmine|45433.33|32882.53|Retenue sur avance=5000
+NET|GHERBI Karima|44800.0|32462.80|Retenue sur avance=5000
+NET|HADDAD Bilal|37700.0|27496.53|Retenue sur avance=5000
+NET|HAMADI Sofiane|91466.67|63365.67|Retenue sur avance=5000
+NET|KADDOUR Amine|38666.67|28091.83|Retenue sur avance=5000
+NET|LOUNICI Djamel|38266.67|27819.43|Retenue sur avance=5000
+NET|MEDJANI Imene|65000|45879.50|Retenue sur avance=5000
+NET|MEZIANE Yacine|85866.67|59743.57|Retenue sur avance=5000
+NET|OULD ALI Nassim|46666.67|33702.47|Retenue sur avance=5000
+NET|REBAI Hafida|35466.67|26216.73|Retenue sur avance=5000
+NET|SAADI Farid|48000|34586.40|Retenue sur avance=5000
+NET|SLIMANI Ryad|65733.33|46368.63|Retenue sur avance=5000
+NET|TOUATI Lila|49500.0|35584.20|Retenue sur avance=5000
+NET|ZEROUAL Nadia|84000.0|58501.20|Retenue sur avance=5000
+TOTAL|20|786395.39

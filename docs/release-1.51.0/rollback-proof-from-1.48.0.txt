@@ -1,0 +1,77 @@
+﻿OLD PROGRAM: 1.48.0+5ef6e4ac0e850f712463080bae7e2297d2d13e1f   NEW PROGRAM: 1.51.0+41ba8b3dbedbb17ac8f5bc6d65e8017d40303f69
+== 1. the old version makes September and October
+RUN 9/2026: Succeeded 12
+RUN 10/2026: Succeeded 12
+== 2. install the new version: it upgrades the file
+   backup taken: pre-migration-v47-20261202-213425.db
+== 3. uninstall, install the old version again, NO restore; it repays SAADI in cash and runs November
+old program: SAADI repays November in cash: ok
+old program: November run, 12 payslips
+   what the OLD program itself shows:
+   AMRANI Test    granted  120000 | repaid   30000 | still owed   90000 | Active
+   BENALI Test    granted   60000 | repaid   60000 | still owed       0 | Settled
+   MEZIANE Test   granted   30000 | repaid   20000 | still owed   10000 | Active
+   SAADI Test     granted   40000 | repaid   20000 | still owed   20000 | Active
+   HADDAD Test    granted   10000 | repaid   10000 | still owed       0 | Settled
+   KADDOUR Test   granted   15000 | repaid   15000 | still owed       0 | Settled
+   FERHAT Test    granted    8000 | repaid    8000 | still owed       0 | Settled
+   TOUATI Test    granted   12000 | repaid   12000 | still owed       0 | Settled
+   TOTAL still owed: 120000
+   THE TRUTH (money actually taken: payslip lines + cash):
+   AMRANI Test    granted  120000 | taken   30000 | truly owed   90000
+   BENALI Test    granted   60000 | taken   60000 | truly owed       0
+   MEZIANE Test   granted   30000 | taken   20000 | truly owed   10000
+   SAADI Test     granted   40000 | taken   30000 | truly owed   10000
+   HADDAD Test    granted   10000 | taken   10000 | truly owed       0
+   KADDOUR Test   granted   15000 | taken   15000 | truly owed       0
+   FERHAT Test    granted    8000 | taken    8000 | truly owed       0
+   TOUATI Test    granted   12000 | taken   12000 | truly owed       0
+   TOTAL truly owed: 110000
+== 4. install the new version again and open it
+   BEFORE the repair (what 1.50.0 would have shown):
+   AMRANI Test    granted  120000 | repaid   20000 | still owed  100000 | Active
+   BENALI Test    granted   60000 | repaid   40000 | still owed   20000 | Settled
+   MEZIANE Test   granted   30000 | repaid   10000 | still owed   20000 | Active
+   SAADI Test     granted   40000 | repaid   10000 | still owed   30000 | Active
+   HADDAD Test    granted   10000 | repaid   10000 | still owed       0 | Settled
+   KADDOUR Test   granted   15000 | repaid    7500 | still owed    7500 | Settled
+   FERHAT Test    granted    8000 | repaid       0 | still owed    8000 | Settled
+   TOUATI Test    granted   12000 | repaid       0 | still owed   12000 | Settled
+   TOTAL still owed: 197500
+opening 1.51.0: lines added 8 on 7 loan(s); owed on those loans 197500 -> 110000
+   Prêt #1 : Deducted 10 000,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #3 : Deducted 10 000,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #4 : ManualRepayment 10 000,00 — Remboursé à la main avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #4 : Deducted 10 000,00 — Retenu sur un bulletin d'une ancienne version, sans être enregistré (11/2026) — remis à jour automatiquement
+   Prêt #2 : Deducted 20 000,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #7 : Deducted 8 000,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #6 : Deducted 7 500,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   Prêt #8 : Deducted 12 000,00 — Retenue faite avec une ancienne version (11/2026) — remis à jour automatiquement
+   AFTER the repair:
+   AMRANI Test    granted  120000 | repaid   30000 | still owed   90000 | Active
+   BENALI Test    granted   60000 | repaid   60000 | still owed       0 | Settled
+   MEZIANE Test   granted   30000 | repaid   20000 | still owed   10000 | Active
+   SAADI Test     granted   40000 | repaid   30000 | still owed   10000 | Active
+   HADDAD Test    granted   10000 | repaid   10000 | still owed       0 | Settled
+   KADDOUR Test   granted   15000 | repaid   15000 | still owed       0 | Settled
+   FERHAT Test    granted    8000 | repaid    8000 | still owed       0 | Settled
+   TOUATI Test    granted   12000 | repaid   12000 | still owed       0 | Settled
+   TOTAL still owed: 110000
+   after the repair = the money actually taken, loan by loan: YES, every loan
+== 5. the new version runs December
+December run: 12 payslips
+  DEC|AMRANI Test|withheld 10000
+  DEC|MEZIANE Test|withheld 10000
+  DEC|SAADI Test|withheld 10000
+BALANCE: granted 295000 = payslips 205000 + cash 10000 + exit 0 + written off 0 + still owed 80000
+PAYSLIP LINES vs RECORDED: 205000 vs 205000 ; problems 0
+   AFTER December:
+   AMRANI Test    granted  120000 | repaid   40000 | still owed   80000 | Active
+   BENALI Test    granted   60000 | repaid   60000 | still owed       0 | Settled
+   MEZIANE Test   granted   30000 | repaid   30000 | still owed       0 | Settled
+   SAADI Test     granted   40000 | repaid   40000 | still owed       0 | Settled
+   HADDAD Test    granted   10000 | repaid   10000 | still owed       0 | Settled
+   KADDOUR Test   granted   15000 | repaid   15000 | still owed       0 | Settled
+   FERHAT Test    granted    8000 | repaid    8000 | still owed       0 | Settled
+   TOUATI Test    granted   12000 | repaid   12000 | still owed       0 | Settled
+   TOTAL still owed: 80000
