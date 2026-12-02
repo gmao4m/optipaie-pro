@@ -56,7 +56,6 @@ GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
 recovery lines on the company's live payslips = 195000.00 ; deductions recorded on the loans = 195000.00 ; difference = 0.00
 ledger check problems: 0
 
-
 END OF NOVEMBER (ledger rows before the December run):
   TOTAL GRANTED   = 225000
   TOTAL DEDUCTED  = 183004.00  (payslips 153004.00 + cash 10000 + end of service 20000 )
