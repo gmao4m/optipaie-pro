@@ -328,33 +328,20 @@ namespace OptiPaie.Desktop.ViewModels
             // the month; the loan schedule itself is only touched when payroll is saved.
             if (_services.LicenseGate.IsEnabled(ModuleKeys.Loans))
             {
-                decimal loanDue = _services.Loans.GetMonthlyDeduction(SelectedEmployee.Id, SelectedYear, SelectedMonth);
-                if (loanDue > 0m)
+                // One line per loan or advance (0048), oldest first — the same lines as the month run.
+                foreach (OptiPaie.Core.Dtos.LoanDue due in _services.Loans.GetMonthlyDue(SelectedEmployee.Id, SelectedYear, SelectedMonth))
                 {
-                    // An advance on salary is printed as what it is; a loan instalment as before.
-                    decimal advanceDue = Math.Min(loanDue, _services.Loans.GetMonthlyAdvanceDeduction(SelectedEmployee.Id, SelectedYear, SelectedMonth));
-                    if (loanDue - advanceDue > 0m)
+                    if (due.Due <= 0m) continue;
+                    Lines.Add(new PayrollLineVM(Recompute)
                     {
-                        Lines.Add(new PayrollLineVM(Recompute)
-                        {
-                            IsManual = true,
-                            IsLoan = true,
-                            IsGain = false,
-                            Rubrique = OptiPaie.Core.Payroll.LoanLines.LoanLabel,
-                            Base = FmtBase(loanDue - advanceDue)
-                        });
-                    }
-                    if (advanceDue > 0m)
-                    {
-                        Lines.Add(new PayrollLineVM(Recompute)
-                        {
-                            IsManual = true,
-                            IsLoan = true,
-                            IsGain = false,
-                            Rubrique = OptiPaie.Core.Payroll.LoanLines.AdvanceLabel,
-                            Base = FmtBase(advanceDue)
-                        });
-                    }
+                        IsManual = true,
+                        IsLoan = true,
+                        IsGain = false,
+                        Rubrique = due.Type == LoanType.Advance
+                            ? OptiPaie.Core.Payroll.LoanLines.AdvanceLabel
+                            : OptiPaie.Core.Payroll.LoanLines.LoanLabel,
+                        Base = FmtBase(due.Due)
+                    });
                 }
             }
 
@@ -704,13 +691,18 @@ namespace OptiPaie.Desktop.ViewModels
             decimal advance = _lastResult != null
                 ? _lastResult.Lines.Where(l => l.ElementType == ElementType.Deduction && OptiPaie.Core.Payroll.LoanLines.IsAdvance(l.LabelFr)).Sum(l => l.Amount)
                 : Lines.Where(l => l.IsLoan && OptiPaie.Core.Payroll.LoanLines.IsAdvance(l.Rubrique)).Sum(l => l.Amount);
-            Result<decimal> recorded =
-                _services.Loans.RecordPayrollDeductionsByKind(SelectedEmployee.Id, SelectedYear, SelectedMonth, withheld - advance, advance, payslipId);
+            // Normally already recorded inside the payslip's own transaction (0048); this call is then a
+            // no-op and only covers a payroll service without the recorder wired.
+            _services.Loans.RecordPayrollDeductionsByKind(SelectedEmployee.Id, SelectedYear, SelectedMonth, withheld - advance, advance, payslipId);
 
-            if (recorded.IsFailure || recorded.Value <= 0m) return string.Empty;
+            System.Collections.Generic.IReadOnlyList<OptiPaie.Core.Dtos.PayslipLoanLine> lines = _services.Loans.GetPayslipLines(payslipId);
+            decimal taken = lines.Sum(l => l.Withheld);
+            decimal postponed = lines.Sum(l => l.Postponed);
+            if (taken <= 0m && postponed <= 0m) return string.Empty;
 
-            return Environment.NewLine + "Remboursement de prêt enregistré : " +
-                   recorded.Value.ToString("N2", Fr) + " DA.";
+            string note = Environment.NewLine + "Remboursement de prêt enregistré : " + taken.ToString("N2", Fr) + " DA.";
+            if (postponed > 0m) note += Environment.NewLine + "Net insuffisant : " + postponed.ToString("N2", Fr) + " DA reportés au mois suivant.";
+            return note;
         }
 
         private void ExportPdf()

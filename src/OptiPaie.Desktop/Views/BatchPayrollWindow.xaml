@@ -143,6 +143,8 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTextColumn Header="{loc:Loc Batch_RecoveryCol}" Binding="{Binding RecoveryText}" Width="1.3*" />
+                <DataGridTextColumn Header="{loc:Loc Batch_ProjectedNetCol}" Binding="{Binding NetText}" Width="110" />
                 <DataGridTextColumn Header="{loc:Loc Batch_Detail}" Binding="{Binding Reason}" Width="2*" />
             </DataGrid.Columns>
         </DataGrid>
@@ -196,10 +198,13 @@
             </Grid>
         </StackPanel>
 
+        <!-- What the plan or the run says, in full words (0048): its own line, wrapped, never hidden
+             behind the buttons - « déjà émis », the deductions of the month, the reasons for a refusal. -->
+        <TextBlock Grid.Row="5" Margin="0,12,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap" FlowDirection="LeftToRight"
+                   Text="{Binding StatusMessage}" Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVis}}" />
+
         <!-- Actions -->
-        <Grid Grid.Row="6" Margin="0,16,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}"
-                       Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVis}}" />
+        <Grid Grid.Row="6" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Batch_Recheck}" Command="{Binding CheckCommand}" />
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{loc:Loc Batch_Open}" Command="{Binding OpenSelectedCommand}"

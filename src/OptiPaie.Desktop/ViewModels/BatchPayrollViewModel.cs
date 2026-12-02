@@ -24,6 +24,12 @@ namespace OptiPaie.Desktop.ViewModels
         public string StatusLabel { get; set; }
         public string StatusKind { get; set; }   // success / pending / danger — drives the pill
         public string Reason { get; set; }
+
+        /// <summary>The loan/advance deductions this month will take (0048), e.g. « Avance 10 000 ».</summary>
+        public string RecoveryText { get; set; }
+
+        /// <summary>The net the payslip will show, deductions included (0048).</summary>
+        public string NetText { get; set; }
     }
 
     /// <summary>One employee row in the completed-run results.</summary>
@@ -71,10 +77,15 @@ namespace OptiPaie.Desktop.ViewModels
             _fiche.Access = services.Authorization; // payslip print/export follows the role
             _company = services.CompanyContext.Active;
 
-            _batch = new BatchPayrollService(
+            var batch = new BatchPayrollService(
                 services.Employees, services.PayrollElements, services.Loans, services.Attendance,
                 services.Payroll, services.Contracts, services.Archive, services.LicenseGate.IsEnabled,
                 services.Authorization, services.WorkCalendar, services.StandingPay);
+            // 0048: the plan flags a net that falls below the SNMG after the loan/advance deductions.
+            batch.NetFloor = () => services.ConfigurationService.GetLegalSnapshot().Snmg;
+            // 0048: redoing a month already issued cancels the old payslip first (loans given back).
+            batch.CancelPayslip = (id, reason) => services.PayslipRevision.Cancel(id, reason);
+            _batch = batch;
 
             for (int y = DateTime.Today.Year - 3; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
             for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
@@ -133,7 +144,8 @@ namespace OptiPaie.Desktop.ViewModels
         public string FailedText => _result != null ? _result.Failed.ToString() : "0";
         public bool IsComplete => _result != null && _result.IsComplete;
 
-        public bool CanRun => _company != null && !_isRunning && _plan != null && _plan.Ready > 0 && !_plan.AlreadyArchived;
+        public bool CanRun => _company != null && !_isRunning && _plan != null
+            && (_plan.Ready > 0 || _plan.AlreadyIssuedCount > 0) && !_plan.AlreadyArchived;
 
         public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
 
@@ -157,21 +169,68 @@ namespace OptiPaie.Desktop.ViewModels
             PlanRows.Clear();
             foreach (BatchEmployeeCheck c in _plan.Employees)
             {
+                string reason = c.Reason ?? string.Empty;
+                if (c.Capped)
+                    reason = Join(reason, string.Format(Fr, L("Batch_RowCapped"), (c.RecoveryDue - c.RecoveryWithheld).ToString("N2", Fr)));
+                if (c.BelowFloor && c.ProjectedNet.HasValue)
+                    reason = Join(reason, string.Format(Fr, L("Batch_RowBelowFloor"), c.ProjectedNet.Value.ToString("N2", Fr)));
+
                 PlanRows.Add(new BatchCheckRow
                 {
                     EmployeeName = c.EmployeeName,
-                    StatusLabel = SeverityLabel(c.Severity),
-                    StatusKind = SeverityKind(c.Severity),
-                    Reason = c.Reason
+                    StatusLabel = c.AlreadyIssued ? L("Batch_IssuedStatus") : SeverityLabel(c.Severity),
+                    StatusKind = c.AlreadyIssued ? "pending" : SeverityKind(c.Severity),
+                    Reason = reason,
+                    RecoveryText = c.RecoveryDue > 0m
+                        ? (c.Capped ? c.RecoveryWithheld.ToString("N0", Fr) + " / " + c.RecoveryText : c.RecoveryText)
+                        : string.Empty,
+                    NetText = c.RecoveryDue > 0m && c.ProjectedNet.HasValue
+                        ? (c.Capped || c.BelowFloor ? "⚠ " : string.Empty) + c.ProjectedNet.Value.ToString("N2", Fr)
+                        : string.Empty
                 });
             }
 
             HasPlan = true;
-            StatusMessage = _plan.AlreadyArchived
-                ? L("Batch_AlreadyArchived")
-                : string.Format(Fr, "{0} employé(s) · {1} prêt(s) · {2} bloqué(s)", _plan.TotalActive, _plan.Ready, _plan.Blocked);
+            string summary = string.Format(Fr, "{0} employé(s) · {1} prêt(s) · {2} bloqué(s)", _plan.TotalActive, _plan.Ready, _plan.Blocked);
+            if (_plan.RecoveryEmployees > 0)
+            {
+                summary += "  ·  " + string.Format(Fr, L("Batch_RecoverySummary"), _plan.RecoveryEmployees, _plan.RecoveryTotal.ToString("N2", Fr));
+                if (_plan.CappedCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryCapped"), _plan.CappedCount);
+                if (_plan.BelowFloorCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloor"), _plan.BelowFloorCount);
+            }
+
+            if (_plan.AlreadyIssuedCount > 0)
+                summary = string.Format(Fr, L("Batch_IssuedBanner"), PeriodName(), _plan.AlreadyIssuedCount) + "  ·  " + summary;
+
+            StatusMessage = _plan.AlreadyArchived ? L("Batch_AlreadyArchived") : summary;
 
             RaiseSummary();
+        }
+
+        private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b : a + "  ·  " + b;
+
+        private string PeriodName() => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
+
+        /// <summary>
+        /// The reason a payslip was not made, in the user's language (0048). A known code gets its
+        /// plain sentence; anything else keeps the program's own message - never a bare red number.
+        /// </summary>
+        private static string Reason(BatchEmployeeResult r)
+        {
+            if (!string.IsNullOrEmpty(r.Code))
+            {
+                string key = "Batch_Reason_" + r.Code;
+                string text = L(key);
+                if (!string.IsNullOrEmpty(text) && text != key)
+                {
+                    // A sanity block keeps its details (which line, which amount) after the sentence.
+                    return r.Code == OptiPaie.Core.Constants.PayrollErrorCodes.SanityBlocked && !string.IsNullOrEmpty(r.Message)
+                        ? text + "  —  " + r.Message.Replace(Environment.NewLine, " ")
+                        : text;
+                }
+            }
+
+            return string.IsNullOrEmpty(r.Message) ? r.Code : r.Message;
         }
 
         // -- run --------------------------------------------------------------
@@ -203,6 +262,19 @@ namespace OptiPaie.Desktop.ViewModels
                     "Paie du mois (lot) émise après revue : " + review.Count + " employé(s), " + noteworthy + " à vérifier, " + noData + " sans pointage.");
             }
 
+            // 0048: a month already issued is said in words BEFORE running, with the choice to redo it.
+            bool regenerate = false;
+            if (_plan.AlreadyIssuedCount > 0)
+            {
+                regenerate = Dialogs.Confirm(string.Format(Fr, L("Batch_RedoConfirm").Replace("\\n", Environment.NewLine),
+                    PeriodName(), _plan.AlreadyIssuedCount, _plan.Ready));
+                if (!regenerate && _plan.Ready == 0)
+                {
+                    StatusMessage = L("Batch_NothingToDo");
+                    return;
+                }
+            }
+
             IsRunning = true;
             HasResults = false;
             ProgressTotal = _plan.TotalActive;
@@ -222,7 +294,7 @@ namespace OptiPaie.Desktop.ViewModels
             BatchPayrollResult result;
             try
             {
-                result = await Task.Run(() => _batch.Run(companyId, year, month, progress));
+                result = await Task.Run(() => _batch.Run(companyId, year, month, progress, regenerate));
             }
             catch (Exception ex)
             {
@@ -242,16 +314,22 @@ namespace OptiPaie.Desktop.ViewModels
                     EmployeeId = r.EmployeeId,
                     EmployeeName = r.EmployeeName,
                     StatusLabel = OutcomeLabel(r.Outcome),
-                    StatusKind = OutcomeKind(r.Outcome),
-                    Message = r.Message,
+                    StatusKind = r.Code == BatchPayrollService.AlreadyIssuedCode ? "pending" : OutcomeKind(r.Outcome),
+                    Message = r.Outcome == BatchOutcome.Succeeded ? r.Message : Reason(r),
                     NetText = r.Outcome == BatchOutcome.Succeeded ? r.Net.ToString("N2", Fr) + " DA" : "—"
                 });
             }
 
             IsRunning = false;
             HasResults = true;
+            // Every payslip not made is named with its reason in the grid; here, the reasons counted.
+            string reasons = string.Join("  ·  ", result.Results
+                .Where(x => x.Outcome != BatchOutcome.Succeeded)
+                .GroupBy(Reason)
+                .Select(g => g.Count() + " × " + g.Key));
             StatusMessage = string.Format(Fr, "{0} réussi(s) · {1} ignoré(s) · {2} échoué(s)",
                 result.Succeeded, result.Skipped, result.Failed)
+                + (string.IsNullOrEmpty(reasons) ? string.Empty : "  ·  " + string.Format(Fr, L("Batch_ResultReasons"), reasons))
                 + (reviewed ? string.Empty : "  ·  Présence vérifiée : rien à signaler · تم التحقق من الحضور: لا شيء يستدعي الانتباه");
             RaiseResults();
         }

@@ -1,0 +1,19 @@
+﻿S11 10/2026: 19 payslips | payslip net total 780608.80 | bank/CCP/cash/cheque total 780608.8 | employees whose three nets differ: 0
+     GHERBI: payslip 27586.40 = livre de paie 27586.40 = payment list 27586.40
+     LOUNICI: payslip 4035.49 = livre de paie 4035.49 = payment list 4035.49
+     FERHAT: payslip 28922.10 = livre de paie 28922.10 = payment list 28922.10
+     CHERIF: payslip 26230.10 = livre de paie 26230.10 = payment list 26230.10
+     SAADI: payslip 39586.40 = livre de paie 39586.40 = payment list 39586.40
+S11 11/2026: 18 payslips | payslip net total 748442.56 | bank/CCP/cash/cheque total 748442.56 | employees whose three nets differ: 0
+     GHERBI: payslip 37462.80 = livre de paie 37462.80 = payment list 37462.80
+     LOUNICI: payslip 32819.43 = livre de paie 32819.43 = payment list 32819.43
+     FERHAT: payslip 27882.53 = livre de paie 27882.53 = payment list 27882.53
+     CHERIF: payslip 30221.73 = livre de paie 30221.73 = payment list 30221.73
+     SAADI: payslip 27586.40 = livre de paie 27586.40 = payment list 27586.40
+S11 12/2026: 18 payslips | payslip net total 782229.91 | bank/CCP/cash/cheque total 782229.91 | employees whose three nets differ: 0
+     GHERBI: payslip 39586.40 = livre de paie 39586.40 = payment list 39586.40
+     LOUNICI: payslip 34828.70 = livre de paie 34828.70 = payment list 34828.70
+     FERHAT: payslip 28922.10 = livre de paie 28922.10 = payment list 28922.10
+     CHERIF: payslip 32230.10 = livre de paie 32230.10 = payment list 32230.10
+     SAADI: payslip 39586.40 = livre de paie 39586.40 = payment list 39586.40
+

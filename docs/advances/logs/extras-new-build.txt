@@ -1,0 +1,17 @@
+﻿== EXTRA A: cash repayment entered by hand, then that month's payslip (MEZIANE, December)
+loan #13 MEZIANE Loan 20000 / 10000 from 12/2026
+   [XA granted] loan #13: granted 20000 | deducted 0 | remaining 20000 | status Active | late 1 | ledger: 
+ok MEZIANE pays 10 000 cash for December (Remboursement manuel)
+   [XA after cash] loan #13: granted 20000 | deducted 10000 | remaining 10000 | status Active | late 0 | ledger: 12/2026=10000(manual)
+ok cancel MEZIANE December payslip (it predates the loan)
+RUN 12/2026: succeeded 1, refused as already issued 0, other failures 0
+   payslip #59 MEZIANE 12/2026: days 31 | brut 92000 | deductions: none | NET 68704.00
+   [XA after December payslip] loan #13: granted 20000 | deducted 10000 | remaining 10000 | status Active | late 0 | ledger: 12/2026=10000(manual)
+== EXTRA B: 'Supprimer ce remboursement' on an instalment already withheld on a payslip (FERHAT, October)
+   [XB before] loan #5: granted 30000 | deducted 30000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=10000(slip 7), 11/2026=10000(slip 27), 12/2026=10000(slip 46)
+FAIL remove FERHAT's October repayment (payslip still shows it) : Ce remboursement a été retenu sur le bulletin de 10/2026. Il ne peut pas être supprimé ici, sinon la même mensualité serait retenue une deuxième fois. Pour l'annuler, corrigez ou supprimez ce bulletin dans l'Archive.
+   payslip #7 FERHAT 10/2026: days 31 | brut 47000 | deductions: Remboursement prêt 10000 | NET 28922.10
+   [XB after removal] loan #5: granted 30000 | deducted 30000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=10000(slip 7), 11/2026=10000(slip 27), 12/2026=10000(slip 46)
+   next month due for FERHAT (January 2027 would take): 0
+LEDGER CHECK: problems 0 | granted 582000 = payslips 235000.00 + by hand 220000 + end of service 30000 + written off 0 + remaining 97000.00
+

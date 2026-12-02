@@ -74,6 +74,7 @@ namespace OptiPaie.Services
             DateTime endOfMonth = firstOfMonth.AddMonths(1).AddDays(-1);
 
             var checks = new List<BatchEmployeeCheck>();
+            Dictionary<long, long> issued = IssuedPayslips(companyId, year, month);
             // Date-aware population: an employee is on this run if they were employed AT ANY POINT in
             // the month — including a departing employee for their LAST month (exit date within the
             // month). A résiliation that takes effect on the 30th no longer silently drops the whole
@@ -105,6 +106,20 @@ namespace OptiPaie.Services
                     check.Severity = BatchCheckSeverity.Ok;
                 }
 
+                if (issued.TryGetValue(emp.Id, out long issuedId))
+                {
+                    // 0048: never refuse in silence - the month is already issued for this person.
+                    check.AlreadyIssued = true;
+                    check.IssuedPayslipId = issuedId;
+                    check.Reason = string.IsNullOrEmpty(check.Reason)
+                        ? AlreadyIssuedReason
+                        : AlreadyIssuedReason + "  |  " + check.Reason;
+                }
+                else if (check.WillProcess)
+                {
+                    ProjectRecovery(companyId, check, year, month);
+                }
+
                 checks.Add(check);
             }
 
@@ -114,13 +129,98 @@ namespace OptiPaie.Services
                 Year = year,
                 Month = month,
                 AlreadyArchived = IsPeriodArchived(companyId, year, month),
-                Employees = checks
+                Employees = checks,
+                NetFloor = SafeFloor()
             };
+        }
+
+        public const string AlreadyIssuedCode = "Batch_AlreadyIssued";
+
+        private const string AlreadyIssuedReason =
+            "Bulletin déjà émis pour ce mois · كشف الراتب صادر مسبقًا لهذا الشهر";
+
+        /// <summary>Employee id → live payslip id for the period (0048).</summary>
+        private Dictionary<long, long> IssuedPayslips(long companyId, int year, int month)
+        {
+            var map = new Dictionary<long, long>();
+            try
+            {
+                foreach (PayrollRun run in _archive.SearchRuns(companyId, year, month))
+                {
+                    PayrollRun full = _archive.GetRun(run.Id);
+                    if (full?.Payslips == null) continue;
+                    foreach (Payslip p in full.Payslips)
+                        if (p.Status == PayslipStatus.Active && !map.ContainsKey(p.EmployeeId)) map[p.EmployeeId] = p.Id;
+                }
+            }
+            catch (Exception)
+            {
+                // The plan never fails on this; the payroll service still refuses a duplicate.
+            }
+
+            return map;
+        }
+
+        /// <summary>Cancels one payslip with a reason (wired to the payslip revision service) - used
+        /// only when the user explicitly asks to redo a month already issued.</summary>
+        public Func<long, string, Result> CancelPayslip { get; set; }
+
+        /// <summary>The floor for the « net below » flag (the SNMG); null provider = no flag.</summary>
+        public Func<decimal> NetFloor { get; set; }
+
+        private decimal SafeFloor()
+        {
+            try { return NetFloor != null ? NetFloor() : 0m; }
+            catch (Exception) { return 0m; }
+        }
+
+        /// <summary>
+        /// Before the run (0048): every loan/advance deduction this month will take for the employee,
+        /// and the net the payslip will show with it — calculated exactly as the run will (same
+        /// request, same engine, same cap). Only employees with something due are calculated.
+        /// </summary>
+        private void ProjectRecovery(long companyId, BatchEmployeeCheck check, int year, int month)
+        {
+            if (!_isModuleEnabled(ModuleKeys.Loans)) return;
+            IReadOnlyList<LoanDue> dues = _loans.GetMonthlyDue(check.EmployeeId, year, month)
+                .Where(d => d.Due > 0m && !d.RepaidByHand).ToList();
+            if (dues.Count == 0) return;
+
+            check.RecoveryDue = dues.Sum(d => d.Due);
+            check.RecoveryText = string.Join(" + ", dues.Select(d =>
+                (d.Type == LoanType.Advance ? "Avance " : "Prêt ")
+                + (d.InstallmentNo > 0 ? d.InstallmentNo + "/" + (d.InstallmentNo - 1 + LoanLedgerMath.InstallmentsLeft(d.Outstanding, d.Installment)) + " " : string.Empty)
+                + d.Due.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))));
+
+            try
+            {
+                PayrollGenerationRequest request = BuildRequest(companyId, check.EmployeeId, year, month);
+                if (request == null) return;
+                PayrollResult preview = _payroll.Preview(request);
+                if (preview == null || !preview.IsSuccess) return;
+
+                check.ProjectedNet = preview.Totals.NetSalaire;
+                check.RecoveryWithheld = preview.Lines
+                    .Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsRecovery(l.LabelFr))
+                    .Sum(l => l.Amount);
+                check.Capped = check.RecoveryWithheld < check.RecoveryDue;
+                decimal floor = SafeFloor();
+                check.BelowFloor = floor > 0m && preview.Totals.NetSalaire < floor;
+            }
+            catch (Exception)
+            {
+                // A projection must never block the plan: the run itself decides.
+            }
         }
 
         // ------------------------------------------------------------------ run
 
         public BatchPayrollResult Run(long companyId, int year, int month, IProgress<BatchProgress> progress = null)
+        {
+            return Run(companyId, year, month, progress, false);
+        }
+
+        public BatchPayrollResult Run(long companyId, int year, int month, IProgress<BatchProgress> progress, bool regenerateIssued)
         {
             // The batch run is a first-class WRITE entry point (it persists a payslip per employee),
             // so it is guarded in its own right — not merely "transitively" via the services it calls.
@@ -144,11 +244,44 @@ namespace OptiPaie.Services
 
                 var r = new BatchEmployeeResult { EmployeeId = check.EmployeeId, EmployeeName = check.EmployeeName };
 
+                // 0048: a month already issued for this person is either kept (said in words) or, when
+                // the user asked to redo it, its payslip is cancelled first (loan deductions given back
+                // in the same step) and then made again.
+                string issuedProblem = null;
+                if (check.Severity != BatchCheckSeverity.Blocking && check.AlreadyIssued && regenerateIssued)
+                {
+                    if (CancelPayslip == null)
+                    {
+                        issuedProblem = AlreadyIssuedReason;
+                    }
+                    else
+                    {
+                        Result cancelled = CancelPayslip(check.IssuedPayslipId, "Refait par « Traiter tout le mois »");
+                        if (cancelled.IsFailure) { issuedProblem = cancelled.Error; r.Code = cancelled.ErrorCode ?? string.Empty; }
+                    }
+                }
+
                 if (check.Severity == BatchCheckSeverity.Blocking)
                 {
                     // Never silently produce a wrong payslip — skip and report.
                     r.Outcome = BatchOutcome.Skipped;
                     r.Message = check.Reason;
+                    r.Code = "Batch_Blocked";
+                }
+                else if (check.AlreadyIssued && !regenerateIssued)
+                {
+                    // Kept as issued, said in words - never a red « failed » with no sentence.
+                    r.Outcome = BatchOutcome.Skipped;
+                    r.PayslipId = check.IssuedPayslipId;
+                    r.Net = NetOf(check.IssuedPayslipId);
+                    r.Message = AlreadyIssuedReason;
+                    r.Code = AlreadyIssuedCode;
+                }
+                else if (issuedProblem != null)
+                {
+                    r.Outcome = BatchOutcome.Failed;
+                    r.Message = issuedProblem;
+                    if (string.IsNullOrEmpty(r.Code)) r.Code = AlreadyIssuedCode;
                 }
                 else
                 {
@@ -184,6 +317,7 @@ namespace OptiPaie.Services
                     {
                         r.Outcome = BatchOutcome.Failed;
                         r.Message = generated.Error;
+                        r.Code = generated.ErrorCode ?? string.Empty;
                     }
                 }
 
@@ -260,37 +394,24 @@ namespace OptiPaie.Services
                 }
             }
 
-            // Automatic loan deduction — mirrors PayrollViewModel.LoadWorksheet.
+            // Automatic loan deduction — mirrors PayrollViewModel.LoadWorksheet. ONE line per loan or
+            // advance (0048), oldest first, so a worker with two advances reads two lines; the payslip's
+            // « Prêts et avances » box gives each one its instalment number and balance.
             if (_isModuleEnabled(ModuleKeys.Loans))
             {
-                decimal loanDue = _loans.GetMonthlyDeduction(employeeId, year, month);
-                if (loanDue > 0m)
+                foreach (LoanDue due in _loans.GetMonthlyDue(employeeId, year, month))
                 {
-                    // An advance on salary is printed as what it is; a loan instalment as before.
-                    decimal advanceDue = Math.Min(loanDue, _loans.GetMonthlyAdvanceDeduction(employeeId, year, month));
-                    if (loanDue - advanceDue > 0m)
+                    if (due.Due <= 0m) continue;
+                    bool advance = due.Type == LoanType.Advance;
+                    elements.Add(new PayrollElementEntry
                     {
-                        elements.Add(new PayrollElementEntry
-                        {
-                            ElementId = 0,
-                            LineAmount = loanDue - advanceDue,
-                            IsManual = true,
-                            ManualLabel = LoanLines.LoanLabel,
-                            ManualType = ElementType.Deduction
-                        });
-                    }
-                    if (advanceDue > 0m)
-                    {
-                        elements.Add(new PayrollElementEntry
-                        {
-                            ElementId = 0,
-                            LineAmount = advanceDue,
-                            IsManual = true,
-                            ManualLabel = LoanLines.AdvanceLabel,
-                            ManualLabelAr = "استرجاع تسبيق على الأجر",
-                            ManualType = ElementType.Deduction
-                        });
-                    }
+                        ElementId = 0,
+                        LineAmount = due.Due,
+                        IsManual = true,
+                        ManualLabel = advance ? LoanLines.AdvanceLabel : LoanLines.LoanLabel,
+                        ManualLabelAr = advance ? "استرجاع تسبيق على الأجر" : null,
+                        ManualType = ElementType.Deduction
+                    });
                 }
             }
 

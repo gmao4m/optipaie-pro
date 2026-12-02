@@ -89,8 +89,8 @@ namespace OptiPaie.Desktop.ViewModels
 
         public bool CanChooseEmployee => _loan.Id == 0;
 
-        public Employee SelectedEmployee { get => _selectedEmployee; set => Set(ref _selectedEmployee, value); }
-        public LoanTypeOption SelectedType { get => _selectedType; set => Set(ref _selectedType, value); }
+        public Employee SelectedEmployee { get => _selectedEmployee; set { if (Set(ref _selectedEmployee, value)) RecomputeSchedule(); } }
+        public LoanTypeOption SelectedType { get => _selectedType; set { if (Set(ref _selectedType, value)) RecomputeSchedule(); } }
 
         public string Principal
         {
@@ -104,8 +104,8 @@ namespace OptiPaie.Desktop.ViewModels
             set { if (Set(ref _installment, value)) RecomputeSchedule(); }
         }
 
-        public int StartYear { get => _startYear; set => Set(ref _startYear, value); }
-        public int StartMonth { get => _startMonth; set => Set(ref _startMonth, value); }
+        public int StartYear { get => _startYear; set { if (Set(ref _startYear, value)) RecomputeSchedule(); } }
+        public int StartMonth { get => _startMonth; set { if (Set(ref _startMonth, value)) RecomputeSchedule(); } }
         public string Reason { get => _reason; set => Set(ref _reason, value); }
 
         public string ScheduleText { get => _scheduleText; private set => Set(ref _scheduleText, value); }
@@ -113,19 +113,112 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand SaveCommand { get; }
         public ICommand CancelCommand { get; }
 
+        /// <summary>
+        /// BEFORE saving (0048), in plain words: which payroll month takes the first deduction, how
+        /// much, and the employee's net that month once it is taken - then, for a loan, the whole
+        /// schedule month by month. The net is the payroll's own preview of that month (same request,
+        /// same engine, same cap), so what is announced here is what the payslip will show.
+        /// </summary>
         private void RecomputeSchedule()
         {
-            if (TryDecimal(_principal, out decimal principal) && TryDecimal(_installment, out decimal installment)
-                && principal > 0m && installment > 0m)
+            if (!(TryDecimal(_principal, out decimal principal) && TryDecimal(_installment, out decimal installment)
+                && principal > 0m && installment > 0m && installment <= principal))
             {
+                ScheduleText = string.Empty;
+                return;
+            }
+
+            try
+            {
+                ScheduleText = BuildProjection(principal, installment);
+            }
+            catch (Exception)
+            {
+                // A projection never blocks the dialog: fall back to the plain count.
                 int months = (int)Math.Ceiling(principal / installment);
                 ScheduleText = string.Format(L("Loan_ScheduleText"), months,
                     (principal - installment * (months - 1)).ToString("N2", Fr));
             }
-            else
+        }
+
+        private string BuildProjection(decimal principal, decimal installment)
+        {
+            if (_services == null) return string.Empty;
+            int start = _startYear * 12 + (_startMonth - 1);
+
+            // A month whose payroll is already issued for this employee cannot take it any more:
+            // the first deduction goes to the next month not yet issued.
+            var issued = new HashSet<int>();
+            if (_selectedEmployee != null && _services.Archive != null)
             {
-                ScheduleText = string.Empty;
+                foreach (Payslip p in _services.Archive.GetPayslipsByEmployee(_selectedEmployee.Id))
+                {
+                    if (p.Status != PayslipStatus.Active) continue;
+                    PayrollRun run = _services.Archive.GetRun(p.RunId);
+                    if (run != null) issued.Add(run.PeriodYear * 12 + run.PeriodMonth - 1);
+                }
             }
+
+            int first = start;
+            while (issued.Contains(first)) first++;
+
+            IReadOnlyList<OptiPaie.Core.Dtos.LoanScheduleLine> schedule =
+                _services.Loans.ProjectSchedule(principal, installment, first / 12, first % 12 + 1);
+            if (schedule.Count == 0) return string.Empty;
+            OptiPaie.Core.Dtos.LoanScheduleLine head = schedule[0];
+            string firstMonth = MonthName(head.Year, head.Month);
+
+            var text = new System.Text.StringBuilder();
+            if (first != start)
+                text.Append(string.Format(Fr, L("LoanEdit_AlreadyIssued"), MonthName(start / 12, start % 12 + 1), firstMonth)).Append(Environment.NewLine);
+
+            if (schedule.Count == 1)
+                text.Append(string.Format(Fr, L("LoanEdit_ProjectionOne"), Money(head.Amount), firstMonth));
+            else
+                text.Append(string.Format(Fr, L("LoanEdit_ProjectionMany"), Money(installment), firstMonth,
+                    MonthName(schedule[schedule.Count - 1].Year, schedule[schedule.Count - 1].Month), schedule.Count));
+
+            // The employee's net that month: the payroll's own preview, the deductions already due included.
+            if (_selectedEmployee != null && _services.CompanyContext?.Active != null && _services.Batch != null && _services.Payroll != null)
+            {
+                int today = DateTime.Today.Year * 12 + DateTime.Today.Month - 1;
+                int basis = Math.Min(first, today); // a future month is estimated on this month's figures
+                OptiPaie.Core.Dtos.PayrollGenerationRequest request =
+                    _services.Batch.BuildRequest(_services.CompanyContext.Active.Id, _selectedEmployee.Id, basis / 12, basis % 12 + 1, null);
+                OptiPaie.Core.Dtos.PayrollResult preview = request != null ? _services.Payroll.Preview(request) : null;
+                if (preview != null && preview.IsSuccess)
+                {
+                    decimal before = preview.Totals.NetSalaire;
+                    decimal taken = Math.Min(head.Amount, Math.Max(0m, before));
+                    decimal after = before - taken;
+                    text.Append(Environment.NewLine).Append(string.Format(Fr,
+                        basis == first ? L("LoanEdit_ProjectedNet") : L("LoanEdit_ProjectedNetEstimate"),
+                        Name(_selectedEmployee), Money(after), Money(before)));
+                    if (taken < head.Amount)
+                        text.Append(Environment.NewLine).Append(string.Format(Fr, L("LoanEdit_ProjectedCapped"), Money(taken), Money(head.Amount - taken)));
+                }
+            }
+
+            if (schedule.Count > 1)
+            {
+                var parts = new List<string>();
+                foreach (OptiPaie.Core.Dtos.LoanScheduleLine l in schedule)
+                    parts.Add(l.Month.ToString("00") + "/" + l.Year + " : " + l.Amount.ToString("N2", Fr));
+                text.Append(Environment.NewLine).Append(L("LoanEdit_Schedule")).Append(" ").Append(string.Join("  ·  ", parts));
+            }
+
+            return text.ToString();
+        }
+
+        private static string Money(decimal v) => v.ToString("N2", Fr) + " DA";
+
+        private static string Name(Employee e) => (e.LastNameFr + " " + e.FirstNameFr).Trim();
+
+        private string MonthName(int year, int month)
+        {
+            bool ar = _services?.Localization != null && _services.Localization.IsRightToLeft;
+            CultureInfo c = ar ? CultureInfo.GetCultureInfo("ar-DZ") : Fr;
+            return c.DateTimeFormat.GetMonthName(month) + " " + year;
         }
 
         private void Save()

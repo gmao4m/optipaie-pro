@@ -84,6 +84,8 @@ namespace OptiPaie.Desktop.Documents
                     col.Item().PaddingTop(10).Element(MainTable);
                     if (_m.LeaveLines != null && _m.LeaveLines.Count > 0)
                         col.Item().PaddingTop(8).Element(LeaveBlock);
+                    if (_m.LoanLines != null && _m.LoanLines.Count > 0)
+                        col.Item().PaddingTop(8).Element(LoanBlock);
                     col.Item().PaddingTop(8).Element(NetBar);
                     col.Item().PaddingTop(16).Element(Stamp);
                 });
@@ -325,6 +327,48 @@ namespace OptiPaie.Desktop.Documents
         }
 
         /// <summary>
+        /// « Prêts et avances » (0048): for each loan or advance this payslip touched, the instalment
+        /// number, what was withheld, what was postponed (net too low — carried to next month) and
+        /// what is still owed. Display only: the deduction lines above are the figures.
+        /// </summary>
+        private void LoanBlock(IContainer c)
+        {
+            bool ar = _m.IsArabic;
+            c.Border(0.6f).BorderColor(Divider).Column(col =>
+            {
+                col.Item().Background(HeadFill).PaddingVertical(4).PaddingHorizontal(8)
+                    .Text(ar ? "القروض والتسبيقات" : "Prêts et avances").FontSize(8.5f).Bold().FontColor(Navy);
+                col.Item().Table(t =>
+                {
+                    t.ColumnsDefinition(cols =>
+                    {
+                        cols.RelativeColumn(2.6f);
+                        cols.RelativeColumn(1.2f);
+                        cols.RelativeColumn(1.5f);
+                        cols.RelativeColumn(1.5f);
+                        cols.RelativeColumn(1.6f);
+                    });
+                    uint r = 1;
+                    Th(t.Cell().Row(r).Column(1), ar ? "النوع" : "Type", false);
+                    Th(t.Cell().Row(r).Column(2), ar ? "القسط" : "Échéance", true);
+                    Th(t.Cell().Row(r).Column(3), ar ? "المقتطع" : "Retenu", true);
+                    Th(t.Cell().Row(r).Column(4), ar ? "المؤجّل" : "Reporté", true);
+                    Th(t.Cell().Row(r).Column(5), ar ? "الباقي" : "Reste dû", true);
+                    r++;
+                    foreach (FicheLoanLine l in _m.LoanLines)
+                    {
+                        LabelCell(t.Cell().Row(r).Column(1), l.Label);
+                        Cell(t.Cell().Row(r).Column(2), string.IsNullOrEmpty(l.InstallmentText) ? "—" : l.InstallmentText, true, true);
+                        Cell(t.Cell().Row(r).Column(3), Money(l.Withheld), true, true);
+                        Cell(t.Cell().Row(r).Column(4), l.Postponed > 0m ? Money(l.Postponed) : "—", true, true);
+                        Cell(t.Cell().Row(r).Column(5), l.Remaining.HasValue ? Money(l.Remaining.Value) : "—", true, true);
+                        r++;
+                    }
+                });
+            });
+        }
+
+        /// <summary>
         /// The Libellé cell. The PDF library has no bidi: an Arabic label that also carries a number
         /// ("عمل يوم الراحة +100 %") would be laid out as ONE right-to-left run and print "% 001+".
         /// So an Arabic label with a trailing Latin/number part is printed as TWO runs that never
@@ -366,7 +410,7 @@ namespace OptiPaie.Desktop.Documents
             string tail = text.Substring(last + 1).Trim();
             bool hasDigit = false;
             foreach (char ch in tail) if (char.IsDigit(ch)) { hasDigit = true; break; }
-            if (!hasDigit || tail.Length > 16) return false; // only a short rate ("+100 %") is split off
+            if (!hasDigit || tail.Length > 24) return false; // only a short rate ("+100 %") or an instalment note ("12/12 - 120 000,00") is split off
             arabic = text.Substring(0, last + 1).Trim();
             suffix = tail;
             return true;

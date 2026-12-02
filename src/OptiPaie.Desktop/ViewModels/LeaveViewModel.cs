@@ -857,11 +857,9 @@ namespace OptiPaie.Desktop.ViewModels
         private void PrintSettlement()
         {
             if (_selectedRequest == null) return;
-            Employee emp = _services.Employees.Get(_selectedRequest.Request.EmployeeId);
-            DateTime exit = emp != null && emp.ExitDate.HasValue ? emp.ExitDate.Value : DateTime.Today;
-            FinalSettlement s = _services.Leave.ComputeFinalSettlement(_selectedRequest.Request.EmployeeId, exit);
+            // 0048: the same end-of-service paper as the contract termination, loans included.
             string company = _selectedCompany != null ? _selectedCompany.NameFr : string.Empty;
-            SavePdf(p => Document.Create(new LeaveSettlementDocument(s, company).Compose).GeneratePdf(p), "Reliquat_conge");
+            OptiPaie.Desktop.Documents.ExitSettlementPrinter.Print(_services, _selectedRequest.Request.EmployeeId, company);
         }
 
         private void SavePdf(Action<string> generate, string defaultName)

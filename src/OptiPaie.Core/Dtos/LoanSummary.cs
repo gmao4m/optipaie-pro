@@ -39,5 +39,17 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Approximate amount not yet recovered because of those misses (capped at the balance).</summary>
         public decimal MissedAmount { get; set; }
+
+        /// <summary>Part of past instalments not withheld (net too low) and still to catch up (0048).</summary>
+        public decimal Carry { get; set; }
+
+        /// <summary>Written off when the loan was cancelled (0048).</summary>
+        public decimal WrittenOff { get; set; }
+
+        public OptiPaie.Core.Enums.LoanType Type { get; set; }
+
+        /// <summary>The next payroll month that will take an instalment (null when nothing is due any more).</summary>
+        public int? NextYear { get; set; }
+        public int? NextMonth { get; set; }
     }
 }

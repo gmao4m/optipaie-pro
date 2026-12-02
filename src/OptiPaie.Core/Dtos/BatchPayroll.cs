@@ -28,6 +28,33 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>True unless the finding is blocking.</summary>
         public bool WillProcess => Severity != BatchCheckSeverity.Blocking;
+
+        /// <summary>A live payslip already exists for this employee and month (0048): the run keeps it
+        /// unless the user explicitly asks to redo it.</summary>
+        public bool AlreadyIssued { get; set; }
+
+        /// <summary>The existing payslip's id when <see cref="AlreadyIssued"/>.</summary>
+        public long IssuedPayslipId { get; set; }
+
+        // -- loans and advances this month (0048), shown BEFORE the run ------------
+
+        /// <summary>What the loans and advances ask of this month (instalments + carries).</summary>
+        public decimal RecoveryDue { get; set; }
+
+        /// <summary>What the payslip will actually withhold (less than due when the net is too low).</summary>
+        public decimal RecoveryWithheld { get; set; }
+
+        /// <summary>The net the payslip will show, recovery included (null when not projected).</summary>
+        public decimal? ProjectedNet { get; set; }
+
+        /// <summary>The net could not take every instalment: the rest is carried to next month.</summary>
+        public bool Capped { get; set; }
+
+        /// <summary>The net after the deductions falls below the floor (the SNMG).</summary>
+        public bool BelowFloor { get; set; }
+
+        /// <summary>The deductions in words: « Avance 10 000 + Prêt 2/3 10 000 ».</summary>
+        public string RecoveryText { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -43,9 +70,22 @@ namespace OptiPaie.Core.Dtos
         public IReadOnlyList<BatchEmployeeCheck> Employees { get; set; } = new List<BatchEmployeeCheck>();
 
         public int TotalActive => Employees.Count;
-        public int Ready => Employees.Count(e => e.WillProcess);
+
+        /// <summary>Will get a NEW payslip (not blocked, not already issued).</summary>
+        public int Ready => Employees.Count(e => e.WillProcess && !e.AlreadyIssued);
+
+        /// <summary>Already have a payslip for this month (0048).</summary>
+        public int AlreadyIssuedCount => Employees.Count(e => e.AlreadyIssued);
         public int Blocked => Employees.Count(e => e.Severity == BatchCheckSeverity.Blocking);
         public int Warnings => Employees.Count(e => e.Severity == BatchCheckSeverity.Warning);
+
+        /// <summary>The floor used for the « net below » flag (the SNMG), 0 when unknown.</summary>
+        public decimal NetFloor { get; set; }
+
+        public int RecoveryEmployees => Employees.Count(e => e.WillProcess && e.RecoveryDue > 0m);
+        public decimal RecoveryTotal => Employees.Where(e => e.WillProcess).Sum(e => e.RecoveryWithheld);
+        public int CappedCount => Employees.Count(e => e.WillProcess && e.Capped);
+        public int BelowFloorCount => Employees.Count(e => e.WillProcess && e.BelowFloor);
     }
 
     /// <summary>What happened to one employee in a completed batch run.</summary>
@@ -64,6 +104,9 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Reason for a skip/failure, or a warning note on a success; empty otherwise.</summary>
         public string Message { get; set; } = string.Empty;
+
+        /// <summary>The reason's code (e.g. Payroll_DuplicatePayroll) so the screen can say it in the user's language.</summary>
+        public string Code { get; set; } = string.Empty;
 
         /// <summary>The archived payslip id (0 when not generated).</summary>
         public long PayslipId { get; set; }

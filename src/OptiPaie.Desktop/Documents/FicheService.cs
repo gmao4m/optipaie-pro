@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
@@ -90,6 +91,57 @@ namespace OptiPaie.Desktop.Documents
         }
 
         /// <summary>The « Congés et absences du mois » lines, in the payslip's language.</summary>
+        /// <summary>
+        /// Each « Retenue sur avance » / « Remboursement prêt » line of the payslip gets ITS loan's
+        /// instalment number and balance after it (0048) — the lines are written oldest loan first and
+        /// so are the ledger rows, so the n-th line of a kind is the n-th loan of that kind. Display
+        /// only: the stored label and every figure stay as they are.
+        /// </summary>
+        private static void AnnotateRecoveryLines(FichePaieModel model, Payslip payslip, bool isArabic)
+        {
+            var queues = new Dictionary<bool, Queue<OptiPaie.Core.Dtos.PayslipLoanLine>>
+            {
+                [true] = new Queue<OptiPaie.Core.Dtos.PayslipLoanLine>(payslip.LoanLines.Where(l => l.Withheld > 0m && l.Type == OptiPaie.Core.Enums.LoanType.Advance)),
+                [false] = new Queue<OptiPaie.Core.Dtos.PayslipLoanLine>(payslip.LoanLines.Where(l => l.Withheld > 0m && l.Type != OptiPaie.Core.Enums.LoanType.Advance))
+            };
+            int i = 0;
+            foreach (PayrollDetail line in payslip.Details)
+            {
+                FicheLineModel shown = model.Lines[i++];
+                if (line.ElementType != ElementType.Deduction || !OptiPaie.Core.Payroll.LoanLines.IsRecovery(line.LabelFr)) continue;
+                Queue<OptiPaie.Core.Dtos.PayslipLoanLine> q = queues[OptiPaie.Core.Payroll.LoanLines.IsAdvance(line.LabelFr)];
+                if (q.Count == 0) continue;
+                OptiPaie.Core.Dtos.PayslipLoanLine l = q.Dequeue();
+                if (!l.InstallmentNo.HasValue) continue;
+                string no = l.InstallmentNo.Value + (l.InstallmentCount.HasValue ? "/" + l.InstallmentCount.Value : string.Empty);
+                string rest = l.BalanceAfter.HasValue ? l.BalanceAfter.Value.ToString("N2", Fr) : null;
+                // Arabic: numbers only - the PDF library has no bidi, an Arabic word inside the
+                // parentheses would print out of order; the box below names each column.
+                shown.Label += isArabic
+                    ? " " + no + (rest != null ? " - " + rest : string.Empty)
+                    : " (" + no + (rest != null ? " · reste " + rest : string.Empty) + ")";
+            }
+        }
+
+        /// <summary>The payslip's « Prêts et avances » rows (0048), from the ledger lines of that payslip.</summary>
+        public static IEnumerable<FicheLoanLine> LoanLines(IEnumerable<OptiPaie.Core.Dtos.PayslipLoanLine> rows, bool isArabic)
+        {
+            foreach (OptiPaie.Core.Dtos.PayslipLoanLine l in rows)
+            {
+                bool advance = l.Type == OptiPaie.Core.Enums.LoanType.Advance;
+                yield return new FicheLoanLine
+                {
+                    Label = isArabic ? (advance ? "تسبيق على الأجر" : "قرض") : (advance ? "Avance sur salaire" : "Prêt"),
+                    InstallmentText = l.InstallmentNo.HasValue
+                        ? l.InstallmentNo.Value + (l.InstallmentCount.HasValue ? " / " + l.InstallmentCount.Value : string.Empty)
+                        : string.Empty,
+                    Withheld = l.Withheld,
+                    Postponed = l.Postponed,
+                    Remaining = l.BalanceAfter
+                };
+            }
+        }
+
         public static IEnumerable<FicheLeaveLine> LeaveLines(IEnumerable<PayslipLeaveDay> rows, bool isArabic)
         {
             foreach (PayslipLeaveDay d in rows)
@@ -162,6 +214,12 @@ namespace OptiPaie.Desktop.Documents
             }
 
             if (payslip.LeaveDays != null) model.LeaveLines.AddRange(LeaveLines(payslip.LeaveDays, isArabic));
+            if (payslip.LoanLines != null)
+            {
+                model.LoanLines.AddRange(LoanLines(payslip.LoanLines, isArabic));
+                AnnotateRecoveryLines(model, payslip, isArabic);
+            }
+
             return model;
         }
 

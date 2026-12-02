@@ -1,0 +1,51 @@
+using System;
+using OptiPaie.Core.Dtos;
+using OptiPaie.Core.Entities;
+using OptiPaie.Desktop.Common;
+using OptiPaie.Desktop.Composition;
+using OptiPaie.Services.Documents;
+using QuestPDF.Fluent;
+
+namespace OptiPaie.Desktop.Documents
+{
+    /// <summary>
+    /// The leaver's end-of-service paper (« Reliquat de congé (solde de tout compte) ») with the loans
+    /// and advances still owed (0048). For an employee who has LEFT (exit date set), producing the paper
+    /// closes the loans there: what is owed is taken from the end-of-service amount, up to it, and any
+    /// rest is named as owed outside payroll. Recorded once - a reprint shows the same figures and
+    /// writes nothing. One helper, so the Leave screen and the contract termination print the same paper.
+    /// </summary>
+    public static class ExitSettlementPrinter
+    {
+        public static void Print(AppServices services, long employeeId, string companyName)
+        {
+            Employee emp = services.Employees.Get(employeeId);
+            DateTime exit = emp != null && emp.ExitDate.HasValue ? emp.ExitDate.Value : DateTime.Today;
+            FinalSettlement s = services.Leave.ComputeFinalSettlement(employeeId, exit);
+            string name = emp != null ? (emp.LastNameFr + "_" + emp.FirstNameFr).Replace(' ', '_') : "employe";
+
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Document PDF (*.pdf)|*.pdf",
+                FileName = "Solde_de_tout_compte_" + name + ".pdf"
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                // Loans are closed only for an employee who has actually left.
+                ExitLoanSettlement loans = emp != null && emp.ExitDate.HasValue
+                    ? services.Loans.SettleForExit(employeeId, exit, s.Amount)
+                    : null;
+                Document.Create(new LeaveSettlementDocument(s, companyName, loans).Compose).GeneratePdf(dialog.FileName);
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                catch { Dialogs.Info(dialog.FileName); }
+            }
+            catch (Exception ex)
+            {
+                services.Logger?.Error("Solde de tout compte", ex);
+                Dialogs.ErrorWithLog("Impossible de générer le PDF. تعذّر إنشاء ملف PDF.", ex);
+            }
+        }
+    }
+}

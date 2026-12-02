@@ -29,6 +29,24 @@ namespace OptiPaie.Desktop.Documents
         public decimal? Withheld { get; set; }
     }
 
+    /// <summary>One line of the « Prêts et avances » block (0048): what this payslip did to one loan. Display only.</summary>
+    public sealed class FicheLoanLine
+    {
+        /// <summary>« Avance sur salaire » / « Prêt ».</summary>
+        public string Label { get; set; }
+
+        /// <summary>« 2 / 3 » — the instalment number and the schedule's length; empty when unknown.</summary>
+        public string InstallmentText { get; set; }
+
+        public decimal Withheld { get; set; }
+
+        /// <summary>Not withheld because the net could not take it, carried to the next month.</summary>
+        public decimal Postponed { get; set; }
+
+        /// <summary>Still owed after this payslip.</summary>
+        public decimal? Remaining { get; set; }
+    }
+
     /// <summary>
     /// Everything the Fiche de Paie document needs to render, gathered from a payroll
     /// result or an archived payslip. The document itself computes nothing.
@@ -75,5 +93,8 @@ namespace OptiPaie.Desktop.Documents
 
         /// <summary>The month's leave, frozen with the payslip (empty on payslips saved before 1.48).</summary>
         public List<FicheLeaveLine> LeaveLines { get; set; } = new List<FicheLeaveLine>();
+
+        /// <summary>« Prêts et avances » (0048): one line per loan this payslip touched. Empty = no block.</summary>
+        public List<FicheLoanLine> LoanLines { get; set; } = new List<FicheLoanLine>();
     }
 }

@@ -305,7 +305,12 @@ namespace OptiPaie.Tests
 
             BatchPayrollResult again = _batch.Run(_companyId, Year, Month);
             Assert.That(again.Succeeded, Is.EqualTo(0));
-            Assert.That(again.Failed, Is.EqualTo(1), "the already-paid employee is reported, not double-paid");
+            // 0048: the already-paid employee is reported in words (kept, « déjà émis »), not double-paid,
+            // and no longer shown as a bare failure.
+            Assert.That(again.Failed, Is.EqualTo(0));
+            Assert.That(again.Skipped, Is.EqualTo(1), "the already-paid employee is reported, not double-paid");
+            Assert.That(again.Results.Single().Code, Is.EqualTo(BatchPayrollService.AlreadyIssuedCode));
+            Assert.That(again.Results.Single().Message, Does.Contain("déjà émis"));
             Assert.That(_archive.SearchRuns(_companyId, Year, Month).Single().Id, Is.EqualTo(again.RunId));
         }
 

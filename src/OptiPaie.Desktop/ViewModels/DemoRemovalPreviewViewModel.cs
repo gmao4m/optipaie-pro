@@ -38,6 +38,7 @@ namespace OptiPaie.Desktop.ViewModels
             ["ArchiveDocuments"] = ("Documents archivés", "الوثائق المؤرشفة"),
             ["Loans"] = ("Prêts", "القروض"),
             ["LoanRepayments"] = ("Remboursements de prêts", "تسديدات القروض"),
+            ["LoanMovements"] = ("Historique des prêts et avances", "سجلّ القروض والتسبيقات"),
             ["AttendanceRecords"] = ("Pointages", "سجلّات الحضور"),
             ["LeaveRequests"] = ("Congés", "طلبات العطل"),
             ["EmploymentContracts"] = ("Contrats", "العقود"),

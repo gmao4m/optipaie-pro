@@ -447,6 +447,13 @@ namespace OptiPaie.Tests
             public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal actualWithheld, long payslipId) => _inner.RecordPayrollDeductions(employeeId, year, month, actualWithheld, payslipId);
             public LoanLedgerReport BuildLedger(long companyId, long? employeeId, int fromYear, int fromMonth, int toYear, int toMonth) => _inner.BuildLedger(companyId, employeeId, fromYear, fromMonth, toYear, toMonth);
             public decimal GetOutstanding(long employeeId) => _inner.GetOutstanding(employeeId);
+            public IReadOnlyList<LoanMovement> GetMovements(long loanId) => _inner.GetMovements(loanId);
+            public IReadOnlyList<LoanScheduleLine> GetSchedule(long loanId) => _inner.GetSchedule(loanId);
+            public IReadOnlyList<LoanScheduleLine> ProjectSchedule(decimal principal, decimal installment, int startYear, int startMonth) => _inner.ProjectSchedule(principal, installment, startYear, startMonth);
+            public IReadOnlyList<LoanDue> GetMonthlyDue(long employeeId, int year, int month) => _inner.GetMonthlyDue(employeeId, year, month);
+            public IReadOnlyList<PayslipLoanLine> GetPayslipLines(long payslipId) => _inner.GetPayslipLines(payslipId);
+            public LoanLedgerCheck CheckCompany(long companyId) => _inner.CheckCompany(companyId);
+            public ExitLoanSettlement SettleForExit(long employeeId, System.DateTime exitDate, decimal available) => _inner.SettleForExit(employeeId, exitDate, available);
         }
     }
 }

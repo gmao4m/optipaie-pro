@@ -72,7 +72,9 @@ namespace OptiPaie.Services
             // Rule 3 — two applied (non-zero) lines share a name.
             IReadOnlyList<PayrollLineResult> lines = result.Lines ?? new List<PayrollLineResult>();
             foreach (IGrouping<string, PayrollLineResult> group in lines
-                .Where(l => l.Amount != 0m && !string.IsNullOrWhiteSpace(l.LabelFr))
+                // Loan/advance recovery lines (one per loan, 0048) are net deductions that enter no
+                // base: two advances legitimately carry the same name.
+                .Where(l => l.Amount != 0m && !string.IsNullOrWhiteSpace(l.LabelFr) && !OptiPaie.Core.Payroll.LoanLines.IsRecovery(l.LabelFr))
                 .GroupBy(l => l.LabelFr.Trim(), StringComparer.OrdinalIgnoreCase)
                 .Where(g => g.Count() > 1))
             {

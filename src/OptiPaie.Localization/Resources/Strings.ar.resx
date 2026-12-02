@@ -2216,4 +2216,42 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Leave_To" xml:space="preserve"><value>إلى</value></data>
   <data name="Leave_ByDepartment" xml:space="preserve"><value>حسب المصلحة</value></data>
   <data name="Leave_Employees" xml:space="preserve"><value>الموظفون</value></data>
+  <data name="Batch_RecoveryCol" xml:space="preserve"><value>اقتطاعات القرض / التسبيق</value></data>
+  <data name="Batch_ProjectedNetCol" xml:space="preserve"><value>الصافي المتوقّع</value></data>
+  <data name="Batch_RecoverySummary" xml:space="preserve"><value>القروض والتسبيقات هذا الشهر: {0} موظّف، {1} دج مقتطعة</value></data>
+  <data name="Batch_RecoveryCapped" xml:space="preserve"><value>{0} صافٍ غير كافٍ (الباقي مؤجّل)</value></data>
+  <data name="Batch_RecoveryBelowFloor" xml:space="preserve"><value>{0} صافٍ أقلّ من الأجر الأدنى</value></data>
+  <data name="Batch_RowCapped" xml:space="preserve"><value>الصافي غير كافٍ: {0} دج مؤجّلة إلى الشهر الموالي</value></data>
+  <data name="Batch_RowBelowFloor" xml:space="preserve"><value>الصافي بعد الاقتطاعات أقلّ من الأجر الأدنى ({0} دج)</value></data>
+  <data name="Contract_ExitLoansConfirm" xml:space="preserve"><value>{0} لا يزال مدينًا بـ {1} دج من القروض أو التسبيقات. هل تريد إعداد تصفية كل الحسابات الآن (العطل + القروض)؟ ستُقتطع القروض وتُغلق فيها.</value></data>
+  <data name="Batch_IssuedStatus" xml:space="preserve"><value>صادر مسبقًا</value></data>
+  <data name="Batch_IssuedBanner" xml:space="preserve"><value>أجور {0} صادرة مسبقًا لـ {1} موظّف: ستُحفظ كشوفهم.</value></data>
+  <data name="Batch_RedoConfirm" xml:space="preserve"><value>أجور {0} صادرة مسبقًا لـ {1} موظّف.
+
+نعم: إعادة إعداد كشوفهم. تُلغى الكشوف القديمة وتبقى في الأرشيف، وتُعاد اقتطاعات القروض والتسبيقات ثم تُقتطع مرة واحدة فقط.
+
+لا: الإبقاء على هذه الكشوف ومعالجة {2} موظّف بلا كشف فقط.</value></data>
+  <data name="Batch_NothingToDo" xml:space="preserve"><value>لا شيء للمعالجة: كل كشوف هذا الشهر موجودة وتم الإبقاء عليها.</value></data>
+  <data name="Batch_ResultReasons" xml:space="preserve"><value>لم تُعالج: {0}</value></data>
+  <data name="Batch_Reason_Batch_AlreadyIssued" xml:space="preserve"><value>كشف الراتب صادر مسبقًا لهذا الشهر وتم الإبقاء عليه. لإعادته أعد التشغيل وأجب بنعم، أو صحّحه في الأرشيف.</value></data>
+  <data name="Batch_Reason_Payroll_DuplicatePayroll" xml:space="preserve"><value>توجد أجرة مسجّلة لهذا الموظّف هذا الشهر.</value></data>
+  <data name="Batch_Reason_Payroll_NetNegative" xml:space="preserve"><value>الاقتطاعات تتجاوز الأجر: الصافي سيكون سالبًا. راجع الاقتطاعات المدخلة.</value></data>
+  <data name="Batch_Reason_Payroll_PeriodFuture" xml:space="preserve"><value>هذا الشهر لم يحن بعد: لا يمكن إعداد أجور شهر قادم.</value></data>
+  <data name="Batch_Reason_Payroll_EmployeeNotActive" xml:space="preserve"><value>لم يكن الموظّف في نشاط هذا الشهر (تاريخ التوظيف أو المغادرة).</value></data>
+  <data name="Batch_Reason_Payroll_EmployeeNotFound" xml:space="preserve"><value>الموظّف غير موجود.</value></data>
+  <data name="Batch_Reason_Payroll_CompanyNotFound" xml:space="preserve"><value>المؤسسة غير موجودة.</value></data>
+  <data name="Batch_Reason_Payroll_PersistFailed" xml:space="preserve"><value>تعذّر حفظ الكشف ولم يُقتطع أي شيء. أعد المحاولة.</value></data>
+  <data name="Batch_Reason_Payroll_SanityBlocked" xml:space="preserve"><value>كشف مشكوك فيه، تم إيقاف إصداره: افتح أجرة الموظّف لرؤية التنبيه وتأكيده.</value></data>
+  <data name="LoanEdit_AlreadyIssued" xml:space="preserve"><value>أجور {0} صادرة مسبقًا لهذا الموظّف: سيكون أول اقتطاع في أجور {1}.</value></data>
+  <data name="LoanEdit_ProjectionOne" xml:space="preserve"><value>اقتطاع {0} من أجور {1}.</value></data>
+  <data name="LoanEdit_ProjectionMany" xml:space="preserve"><value>اقتطاع {0} شهريًا، من {1} إلى {2} ({3} أشهر).</value></data>
+  <data name="LoanEdit_ProjectedNet" xml:space="preserve"><value>صافي {0} في ذلك الشهر بعد الاقتطاع: {1} (بدل {2}).</value></data>
+  <data name="LoanEdit_ProjectedNetEstimate" xml:space="preserve"><value>الصافي المقدّر لـ {0} بعد الاقتطاع (على أساس الشهر الجاري): {1} (بدل {2}).</value></data>
+  <data name="LoanEdit_ProjectedCapped" xml:space="preserve"><value>الصافي غير كافٍ: سيُقتطع {0} ويؤجَّل {1} إلى الشهر الموالي.</value></data>
+  <data name="LoanEdit_Schedule" xml:space="preserve"><value>جدول الأقساط:</value></data>
+  <data name="Profile_LoanTotals" xml:space="preserve"><value>الممنوح {0} · المقتطع {1} · الباقي {2}</value></data>
+  <data name="Profile_LoanCarry" xml:space="preserve"><value>منها مؤجّل {0}</value></data>
+  <data name="Profile_LoanNext" xml:space="preserve"><value>الاقتطاع القادم: أجور {0}</value></data>
+  <data name="Profile_LoanNoNext" xml:space="preserve"><value>لا اقتطاع مقرّر بعد الآن</value></data>
+  <data name="Profile_LoanPostponed" xml:space="preserve"><value>مؤجّل</value></data>
 </root>

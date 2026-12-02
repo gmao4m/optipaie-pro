@@ -69,8 +69,50 @@ namespace OptiPaie.Desktop.ViewModels
     public sealed class ProfileLoanRow
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        public ProfileLoanRow(LoanSummary s) { S = s; }
+        public ProfileLoanRow(LoanSummary s) : this(s, null) { }
+
+        /// <param name="schedule">The loan's schedule (0048): months withheld, then months to come.</param>
+        public ProfileLoanRow(LoanSummary s, System.Collections.Generic.IReadOnlyList<LoanScheduleLine> schedule)
+        {
+            S = s;
+            Schedule = schedule ?? new System.Collections.Generic.List<LoanScheduleLine>();
+        }
+
         public LoanSummary S { get; }
+        public System.Collections.Generic.IReadOnlyList<LoanScheduleLine> Schedule { get; }
+
+        private static string L(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
+
+        /// <summary>« Avance sur salaire » / « Prêt ».</summary>
+        public string TypeLabel => LoanLabels.Type(S.Type);
+
+        /// <summary>Granted · withheld · still owed (0048).</summary>
+        public string TotalsText => string.Format(Fr, L("Profile_LoanTotals"),
+            S.Principal.ToString("N2", Fr), S.Repaid.ToString("N2", Fr), S.Outstanding.ToString("N2", Fr))
+            + (S.Carry > 0m ? "  ·  " + string.Format(Fr, L("Profile_LoanCarry"), S.Carry.ToString("N2", Fr)) : string.Empty);
+
+        /// <summary>The next payroll month that will take an instalment.</summary>
+        public string NextText => S.NextYear.HasValue && S.NextMonth.HasValue
+            ? string.Format(Fr, L("Profile_LoanNext"), Fr.DateTimeFormat.GetMonthName(S.NextMonth.Value) + " " + S.NextYear.Value)
+            : L("Profile_LoanNoNext");
+
+        /// <summary>The schedule month by month: ✓ = withheld, ✋ = repaid by hand, then the months to come.</summary>
+        public string ScheduleText
+        {
+            get
+            {
+                if (Schedule.Count == 0) return string.Empty;
+                var parts = new System.Collections.Generic.List<string>();
+                foreach (LoanScheduleLine l in Schedule)
+                {
+                    string mark = l.Done ? (l.ByHand ? "✋ " : "✓ ") : string.Empty;
+                    parts.Add(mark + l.Month.ToString("00") + "/" + l.Year + " " + l.Amount.ToString("N0", Fr)
+                        + (l.Postponed > 0m ? " (" + L("Profile_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr) + ")" : string.Empty));
+                }
+
+                return L("LoanEdit_Schedule") + " " + string.Join("  ·  ", parts);
+            }
+        }
         public string PrincipalText => S.Principal.ToString("N2", Fr);
         public string OutstandingText => S.Outstanding.ToString("N2", Fr);
         public string InstallmentText => S.MonthlyInstallment.ToString("N2", Fr);
@@ -344,7 +386,7 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (LoanSummary l in _services.Loans.GetByEmployee(_employeeId)
                          .OrderByDescending(x => x.Status == LoanStatus.Active))
             {
-                Loans.Add(new ProfileLoanRow(l));
+                Loans.Add(new ProfileLoanRow(l, _services.Loans.GetSchedule(l.LoanId)));
             }
         }
 

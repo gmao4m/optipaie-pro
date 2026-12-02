@@ -48,38 +48,38 @@ namespace OptiPaie.Data.Repositories
 
         public LoanPortfolio GetActivePortfolio(long companyId)
         {
-            // ONE flat query: every active loan of the company joined to its (non-deleted)
-            // repayments. Money is stored as invariant TEXT, so a SQL SUM would be REAL-lossy —
-            // we fold the exact decimals in memory instead (Principal − Σrepayments, clamped at 0,
-            // exactly like LoanService.Summarise). Still a single round-trip, no per-loan query.
+            // ONE flat query: every active loan of the company joined to its LEDGER movements (0048).
+            // Money is stored as invariant TEXT, so a SQL SUM would be REAL-lossy — we fold the exact
+            // decimals in memory with the ledger's own effect rule (LoanLedgerMath.Effect), clamped
+            // at 0, exactly like LoanService. Still a single round-trip, no per-loan query.
             const string sql =
-                "SELECT l.Id AS LoanId, l.Principal AS Principal, r.Amount AS Repayment " +
+                "SELECT l.Id AS LoanId, m.Kind AS Kind, m.Amount AS Amount " +
                 "FROM Loans l " +
                 "INNER JOIN Employees e ON e.Id = l.EmployeeId " +
-                "LEFT JOIN LoanRepayments r ON r.LoanId = l.Id AND r.IsDeleted = 0 " +
+                "LEFT JOIN LoanMovements m ON m.LoanId = l.Id " +
                 "WHERE e.CompanyId = @companyId AND e.IsDeleted = 0 AND l.IsDeleted = 0 AND l.Status = @active;";
 
-            var byLoan = new Dictionary<long, decimal[]>(); // [0] principal, [1] repaid
+            var byLoan = new Dictionary<long, decimal>();
             foreach (LoanRow row in Connection.Query<LoanRow>(sql, new { companyId, active = (int)LoanStatus.Active }, Transaction))
             {
-                if (!byLoan.TryGetValue(row.LoanId, out decimal[] acc))
+                if (!byLoan.ContainsKey(row.LoanId)) byLoan[row.LoanId] = 0m;
+                if (row.Kind.HasValue)
                 {
-                    acc = new[] { row.Principal, 0m };
-                    byLoan[row.LoanId] = acc;
+                    byLoan[row.LoanId] += OptiPaie.Core.Payroll.LoanLedgerMath.Effect(
+                        new LoanMovement { Kind = (LoanMovementKind)row.Kind.Value, Amount = row.Amount ?? 0m });
                 }
-                acc[1] += row.Repayment ?? 0m;
             }
 
             decimal outstanding = 0m;
-            foreach (decimal[] acc in byLoan.Values) outstanding += Math.Max(0m, acc[0] - acc[1]);
+            foreach (decimal remaining in byLoan.Values) outstanding += Math.Max(0m, remaining);
             return new LoanPortfolio { ActiveCount = byLoan.Count, TotalOutstanding = outstanding };
         }
 
         private sealed class LoanRow
         {
             public long LoanId { get; set; }
-            public decimal Principal { get; set; }
-            public decimal? Repayment { get; set; }
+            public long? Kind { get; set; }
+            public decimal? Amount { get; set; }
         }
 
         public long Insert(Loan loan)
@@ -197,6 +197,63 @@ namespace OptiPaie.Data.Repositories
         {
             public int Year { get; set; }
             public int Month { get; set; }
+        }
+
+        // -- ledger (0048) — append-only ----------------------------------------
+
+        public IEnumerable<LoanMovement> GetMovements(long loanId)
+        {
+            return Connection.Query<LoanMovement>(
+                "SELECT * FROM LoanMovements WHERE LoanId = @loanId ORDER BY Id;",
+                new { loanId }, Transaction);
+        }
+
+        public IEnumerable<LoanMovement> GetMovementsByPayslip(long payslipId)
+        {
+            return Connection.Query<LoanMovement>(
+                "SELECT * FROM LoanMovements WHERE PayslipId = @payslipId ORDER BY Id;",
+                new { payslipId }, Transaction);
+        }
+
+        public IEnumerable<LoanMovement> GetMovementsByCompany(long companyId)
+        {
+            return Connection.Query<LoanMovement>(
+                "SELECT m.* FROM LoanMovements m " +
+                "INNER JOIN Loans l ON l.Id = m.LoanId " +
+                "INNER JOIN Employees e ON e.Id = l.EmployeeId " +
+                "WHERE e.CompanyId = @companyId AND e.IsDeleted = 0 AND l.IsDeleted = 0 " +
+                "ORDER BY m.Id;",
+                new { companyId }, Transaction);
+        }
+
+        public long InsertMovement(LoanMovement movement)
+        {
+            if (movement.CreatedAtUtc == default(DateTime)) movement.CreatedAtUtc = DateTime.UtcNow;
+
+            const string sql =
+                "INSERT INTO LoanMovements " +
+                "(LoanId, EmployeeId, Kind, Year, Month, Amount, PayslipId, InstallmentNo, InstallmentCount, BalanceAfter, Note, CreatedAtUtc) " +
+                "VALUES " +
+                "(@LoanId, @EmployeeId, @Kind, @Year, @Month, @Amount, @PayslipId, @InstallmentNo, @InstallmentCount, @BalanceAfter, @Note, @CreatedAtUtc); " +
+                "SELECT last_insert_rowid();";
+
+            long id = Connection.ExecuteScalar<long>(sql, new
+            {
+                movement.LoanId,
+                movement.EmployeeId,
+                Kind = (int)movement.Kind,
+                movement.Year,
+                movement.Month,
+                movement.Amount,
+                movement.PayslipId,
+                movement.InstallmentNo,
+                movement.InstallmentCount,
+                movement.BalanceAfter,
+                movement.Note,
+                movement.CreatedAtUtc
+            }, Transaction);
+            movement.Id = id;
+            return id;
         }
     }
 }

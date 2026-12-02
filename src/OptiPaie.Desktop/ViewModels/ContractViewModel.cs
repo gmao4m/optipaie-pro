@@ -286,6 +286,16 @@ namespace OptiPaie.Desktop.ViewModels
             // Cross-module exit clearance (Contrats → Matériel): list the assets this employee
             // still holds so they are recovered on departure. Reads the real Assets data.
             ShowExitClearance(employeeId, employeeName);
+
+            // 0048: a leaver with loans or advances still owed - offer the end-of-service paper now,
+            // which closes them (taken from the end-of-service amount, any rest named as owed).
+            decimal owed = _services.Loans.GetOutstanding(employeeId);
+            if (owed > 0m && Dialogs.Confirm(string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitLoansConfirm"),
+                    employeeName, owed.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")))))
+            {
+                OptiPaie.Desktop.Documents.ExitSettlementPrinter.Print(_services, employeeId,
+                    _services.CompanyContext.Active != null ? _services.CompanyContext.Active.NameFr : string.Empty);
+            }
         }
 
         private void ShowExitClearance(long employeeId, string employeeName)

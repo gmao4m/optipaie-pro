@@ -31,6 +31,14 @@ namespace OptiPaie.Core.Interfaces.Services
         BatchPayrollResult Run(long companyId, int year, int month, IProgress<BatchProgress> progress = null);
 
         /// <summary>
+        /// Same as <see cref="Run(long,int,int,IProgress{BatchProgress})"/>; with
+        /// <paramref name="regenerateIssued"/> the employees who already have a payslip this month get it
+        /// redone (the old one is cancelled, kept in the Archive, its loan deductions given back first);
+        /// without it they are skipped with a plain reason (0048).
+        /// </summary>
+        BatchPayrollResult Run(long companyId, int year, int month, IProgress<BatchProgress> progress, bool regenerateIssued);
+
+        /// <summary>
         /// Builds the payroll request for one employee EXACTLY as the single-employee
         /// worksheet does (same inputs). Exposed so the orchestration can be verified against
         /// the single path field-for-field.

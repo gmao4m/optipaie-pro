@@ -104,5 +104,10 @@ namespace OptiPaie.Core.Entities
         /// <summary>The month's leave lines frozen with this payslip (0047); empty on older payslips.
         /// Display only — never part of a figure.</summary>
         public IList<PayslipLeaveDay> LeaveDays { get; set; } = new List<PayslipLeaveDay>();
+
+        /// <summary>What this payslip did to each loan and advance (0048), from the ledger: instalment
+        /// number, withheld, postponed, still owed. Empty on payslips recorded before 0048.
+        /// Display only — never part of a figure.</summary>
+        public IList<OptiPaie.Core.Dtos.PayslipLoanLine> LoanLines { get; set; } = new List<OptiPaie.Core.Dtos.PayslipLoanLine>();
     }
 }

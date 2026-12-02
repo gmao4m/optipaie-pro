@@ -1,0 +1,198 @@
+﻿===== BEFORE OCTOBER
+loan #4 TOUATI Advance 60000 / 60000 from 10/2026
+loan #5 FERHAT Loan 30000 / 10000 from 10/2026
+loan #6 GHERBI Advance 5000 / 5000 from 10/2026
+loan #7 GHERBI Advance 7000 / 7000 from 10/2026
+loan #8 LOUNICI Advance 8000 / 8000 from 10/2026
+loan #9 SLIMANI Loan 40000 / 10000 from 10/2026
+loan #10 MEDJANI Loan 30000 / 10000 from 10/2026
+loan #11 CHERIF Advance 20000 / 10000 from 10/2026
+S8: LOUNICI marked absent on 21 working days of October
+ok S9: SLIMANI contract terminated 31/10/2026
+   [S5 before Oct] loan #4: granted 60000 | deducted 0 | remaining 60000 | status Active | late 0 | ledger: 
+   [S6 before Oct] loan #5: granted 30000 | deducted 0 | remaining 30000 | status Active | late 0 | ledger: 
+   [S7a before Oct] loan #6: granted 5000 | deducted 0 | remaining 5000 | status Active | late 0 | ledger: 
+   [S7b before Oct] loan #7: granted 7000 | deducted 0 | remaining 7000 | status Active | late 0 | ledger: 
+   [S8 before Oct] loan #8: granted 8000 | deducted 0 | remaining 8000 | status Active | late 0 | ledger: 
+   [S9 before Oct] loan #9: granted 40000 | deducted 0 | remaining 40000 | status Active | late 0 | ledger: 
+   [S10 before Oct] loan #10: granted 30000 | deducted 0 | remaining 30000 | status Active | late 0 | ledger: 
+   [S12 before Oct] loan #11: granted 20000 | deducted 0 | remaining 20000 | status Active | late 0 | ledger: 
+===== RUN OCTOBER
+RUN 10/2026: succeeded 19, refused as already issued 0, other failures 1
+   FAILED TOUATI Lila : Le total des retenues dépasse le salaire; le net est négatif.
+S5
+   payslip TOUATI 10/2026: none
+   [S5 after Oct] loan #4: granted 60000 | deducted 0 | remaining 60000 | status Active | late 0 | ledger: 
+S6
+   payslip #7 FERHAT 10/2026: days 31 | brut 47000 | deductions: Remboursement prêt 10000 | NET 28922.10
+   [S6 after Oct] loan #5: granted 30000 | deducted 10000 | remaining 20000 | status Active | late 0 | ledger: 10/2026=10000(slip 7)
+S7
+   payslip #8 GHERBI 10/2026: days 31 | brut 48000 | deductions: Retenue sur avance 12000 | NET 27586.40
+   [S7a after Oct] loan #6: granted 5000 | deducted 5000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=5000(slip 8)
+   [S7b after Oct] loan #7: granted 7000 | deducted 7000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=7000(slip 8)
+S8
+   payslip #12 LOUNICI 10/2026: days 10.0 | brut 13225.81 | deductions: Retenue sur avance 8000 | NET 4035.49
+   [S8 after Oct] loan #8: granted 8000 | deducted 8000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=8000(slip 12)
+S9
+   payslip #18 SLIMANI 10/2026: days 31 | brut 68000 | deductions: Remboursement prêt 10000 | NET 42872.40
+   [S9 after Oct] loan #9: granted 40000 | deducted 10000 | remaining 30000 | status Active | late 0 | ledger: 10/2026=10000(slip 18)
+S10
+   payslip #13 MEDJANI 10/2026: days 31 | brut 65000 | deductions: Remboursement prêt 10000 | NET 40879.50
+   [S10 after Oct] loan #10: granted 30000 | deducted 10000 | remaining 20000 | status Active | late 0 | ledger: 10/2026=10000(slip 13)
+S12
+   payslip #6 CHERIF 10/2026: days 31 | brut 43000 | deductions: Retenue sur avance 10000 | NET 26230.10
+   [S12 after Oct] loan #11: granted 20000 | deducted 10000 | remaining 10000 | status Active | late 0 | ledger: 10/2026=10000(slip 6)
+   DIFFERS AMRANI Salima: payslip 37558.00 / payment list 
+   DIFFERS BELKACEM Sabrina: payslip 42243.60 / payment list 
+   DIFFERS BENALI Karim: payslip 70615.00 / payment list 
+   DIFFERS BOUDIAF Rachid: payslip 35529.40 / payment list 
+   DIFFERS BOUZID Walid: payslip 35529.60 / payment list 
+   DIFFERS CHERIF Mourad: payslip 26230.10 / payment list 
+   DIFFERS FERHAT Yasmine: payslip 28922.10 / payment list 
+   DIFFERS GHERBI Karima: payslip 27586.40 / payment list 
+   DIFFERS HADDAD Bilal: payslip 33352.38 / payment list 
+   DIFFERS HAMADI Sofiane: payslip 72526.00 / payment list 
+   DIFFERS KADDOUR Amine: payslip 34128.00 / payment list 
+   DIFFERS LOUNICI Djamel: payslip 4035.49 / payment list 
+   DIFFERS MEDJANI Imene: payslip 40879.50 / payment list 
+   DIFFERS MEZIANE Yacine: payslip 68704.00 / payment list 
+   DIFFERS OULD ALI Nassim: payslip 40915.00 / payment list 
+   DIFFERS REBAI Hafida: payslip 31965.43 / payment list 
+   DIFFERS SAADI Farid: payslip 39586.40 / payment list 
+   DIFFERS SLIMANI Ryad: payslip 42872.40 / payment list 
+   DIFFERS ZEROUAL Nadia: payslip 67430.00 / payment list 
+   S11 10/2026: payslips net total 780608.80 | payment lists total 780608.80 | unassigned 0 | employees differing: 19
+      TOUATI: journal net  | payment list net 
+      GHERBI: journal net 27586.40 | payment list net 
+      LOUNICI: journal net 4035.49 | payment list net 
+      FERHAT: journal net 28922.10 | payment list net 
+===== S2 THE SAME MONTH RUN AGAIN (October)
+RUN 10/2026: succeeded 0, refused as already issued 19, other failures 1
+   FAILED TOUATI Lila : Le total des retenues dépasse le salaire; le net est négatif.
+   payslip #7 FERHAT 10/2026: days 31 | brut 47000 | deductions: Remboursement prêt 10000 | NET 28922.10
+   [S6 after 2nd Oct run] loan #5: granted 30000 | deducted 10000 | remaining 20000 | status Active | late 0 | ledger: 10/2026=10000(slip 7)
+   payslip #8 GHERBI 10/2026: days 31 | brut 48000 | deductions: Retenue sur avance 12000 | NET 27586.40
+   [S7a after 2nd run] loan #6: granted 5000 | deducted 5000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=5000(slip 8)
+   [S7b after 2nd run] loan #7: granted 7000 | deducted 7000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=7000(slip 8)
+===== AFTER OCTOBER WAS CLOSED
+loan #12 SAADI Advance 12000 / 12000 from 10/2026
+   [S4 created after Oct run] loan #12: granted 12000 | deducted 0 | remaining 12000 | status Active | late 1 | ledger: 
+S10: delete MEDJANI's loan (deducted once in October)
+ok delete loan S10
+   [S10 after delete] loan #10: DELETED (no longer listed)
+   payslip #13 MEDJANI 10/2026: days 31 | brut 65000 | deductions: Remboursement prêt 10000 | NET 40879.50
+   repayment rows of loan S10 in the database, including deleted ones:
+S12: edit CHERIF's advance after October was closed: instalment 10 000 -> 4 000, first month -> November
+ok edit S12
+   [S12 after edit] loan #11: granted 20000 | deducted 10000 | remaining 10000 | status Active | late 0 | ledger: 10/2026=10000(slip 6)
+   payslip #6 CHERIF 10/2026: days 31 | brut 43000 | deductions: Retenue sur avance 10000 | NET 26230.10
+   DIFFERS AMRANI Salima: payslip 37558.00 / payment list 
+   DIFFERS BELKACEM Sabrina: payslip 42243.60 / payment list 
+   DIFFERS BENALI Karim: payslip 70615.00 / payment list 
+   DIFFERS BOUDIAF Rachid: payslip 35529.40 / payment list 
+   DIFFERS BOUZID Walid: payslip 35529.60 / payment list 
+   DIFFERS CHERIF Mourad: payslip 26230.10 / payment list 
+   DIFFERS FERHAT Yasmine: payslip 28922.10 / payment list 
+   DIFFERS GHERBI Karima: payslip 27586.40 / payment list 
+   DIFFERS HADDAD Bilal: payslip 33352.38 / payment list 
+   DIFFERS HAMADI Sofiane: payslip 72526.00 / payment list 
+   DIFFERS KADDOUR Amine: payslip 34128.00 / payment list 
+   DIFFERS LOUNICI Djamel: payslip 4035.49 / payment list 
+   DIFFERS MEDJANI Imene: payslip 40879.50 / payment list 
+   DIFFERS MEZIANE Yacine: payslip 68704.00 / payment list 
+   DIFFERS OULD ALI Nassim: payslip 40915.00 / payment list 
+   DIFFERS REBAI Hafida: payslip 31965.43 / payment list 
+   DIFFERS SAADI Farid: payslip 39586.40 / payment list 
+   DIFFERS SLIMANI Ryad: payslip 42872.40 / payment list 
+   DIFFERS ZEROUAL Nadia: payslip 67430.00 / payment list 
+   S11 10/2026: payslips net total 780608.80 | payment lists total 780608.80 | unassigned 0 | employees differing: 19
+      CHERIF: journal net 26230.10 | payment list net 
+      MEDJANI: journal net 40879.50 | payment list net 
+===== RUN NOVEMBER
+RUN 11/2026: succeeded 18, refused as already issued 0, other failures 1
+   FAILED TOUATI Lila : Le total des retenues dépasse le salaire; le net est négatif.
+S4
+   payslip #36 SAADI 11/2026: days 30.0 | brut 48000 | deductions: Retenue sur avance 12000 | NET 27586.40
+   [S4 after Nov] loan #12: granted 12000 | deducted 12000 | remaining 0 | status Settled | late 0 | ledger: 11/2026=12000(slip 36)
+S5
+   payslip TOUATI 11/2026: none
+   [S5 after Nov] loan #4: granted 60000 | deducted 0 | remaining 60000 | status Active | late 0 | ledger: 
+S6
+   payslip #26 FERHAT 11/2026: days 29.0 | brut 45433.33 | deductions: Remboursement prêt 10000 | NET 27882.53
+   [S6 after Nov] loan #5: granted 30000 | deducted 20000 | remaining 10000 | status Active | late 0 | ledger: 10/2026=10000(slip 7), 11/2026=10000(slip 26)
+S8
+   payslip #31 LOUNICI 11/2026: days 28.0 | brut 38266.67 | deductions: none | NET 32819.43
+   [S8 after Nov] loan #8: granted 8000 | deducted 8000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=8000(slip 12)
+S9
+   payslip SLIMANI 11/2026: none
+   [S9 after Nov] loan #9: granted 40000 | deducted 10000 | remaining 30000 | status Active | late 0 | ledger: 10/2026=10000(slip 18)
+S12
+   payslip #25 CHERIF 11/2026: days 28.0 | brut 40133.33 | deductions: Retenue sur avance 4000 | NET 30221.73
+   [S12 after Nov] loan #11: granted 20000 | deducted 14000 | remaining 6000 | status Active | late 0 | ledger: 10/2026=10000(slip 6), 11/2026=4000(slip 25)
+   DIFFERS AMRANI Salima: payslip 36229.40 / payment list 
+   DIFFERS BELKACEM Sabrina: payslip 38791.40 / payment list 
+   DIFFERS BENALI Karim: payslip 68600.33 / payment list 
+   DIFFERS BOUDIAF Rachid: payslip 33509.54 / payment list 
+   DIFFERS BOUZID Walid: payslip 32341.50 / payment list 
+   DIFFERS CHERIF Mourad: payslip 30221.73 / payment list 
+   DIFFERS FERHAT Yasmine: payslip 27882.53 / payment list 
+   DIFFERS GHERBI Karima: payslip 37462.80 / payment list 
+   DIFFERS HADDAD Bilal: payslip 32496.53 / payment list 
+   DIFFERS HAMADI Sofiane: payslip 68365.67 / payment list 
+   DIFFERS KADDOUR Amine: payslip 33091.83 / payment list 
+   DIFFERS LOUNICI Djamel: payslip 32819.43 / payment list 
+   DIFFERS MEDJANI Imene: payslip 50879.50 / payment list 
+   DIFFERS MEZIANE Yacine: payslip 64743.57 / payment list 
+   DIFFERS OULD ALI Nassim: payslip 38702.47 / payment list 
+   DIFFERS REBAI Hafida: payslip 31216.73 / payment list 
+   DIFFERS SAADI Farid: payslip 27586.40 / payment list 
+   DIFFERS ZEROUAL Nadia: payslip 63501.20 / payment list 
+   S11 11/2026: payslips net total 748442.56 | payment lists total 748442.56 | unassigned 0 | employees differing: 18
+      SAADI: journal net 27586.40 | payment list net 
+      TOUATI: journal net  | payment list net 
+      FERHAT: journal net 27882.53 | payment list net 
+      CHERIF: journal net 30221.73 | payment list net 
+===== RUN DECEMBER
+RUN 12/2026: succeeded 18, refused as already issued 0, other failures 1
+   FAILED TOUATI Lila : Le total des retenues dépasse le salaire; le net est négatif.
+S6
+   payslip #44 FERHAT 12/2026: days 31 | brut 47000 | deductions: Remboursement prêt 10000 | NET 28922.10
+   [S6 after Dec] loan #5: granted 30000 | deducted 30000 | remaining 0 | status Settled | late 0 | ledger: 10/2026=10000(slip 7), 11/2026=10000(slip 26), 12/2026=10000(slip 44)
+S9
+   [S9 after Dec] loan #9: granted 40000 | deducted 10000 | remaining 30000 | status Active | late 0 | ledger: 10/2026=10000(slip 18)
+S12
+   payslip #43 CHERIF 12/2026: days 31 | brut 43000 | deductions: Retenue sur avance 4000 | NET 32230.10
+   [S12 after Dec] loan #11: granted 20000 | deducted 18000 | remaining 2000 | status Active | late 0 | ledger: 10/2026=10000(slip 6), 11/2026=4000(slip 25), 12/2026=4000(slip 43)
+   DIFFERS AMRANI Salima: payslip 37558.00 / payment list 
+   DIFFERS BELKACEM Sabrina: payslip 42243.60 / payment list 
+   DIFFERS BENALI Karim: payslip 70615.00 / payment list 
+   DIFFERS BOUDIAF Rachid: payslip 35529.40 / payment list 
+   DIFFERS BOUZID Walid: payslip 35529.60 / payment list 
+   DIFFERS CHERIF Mourad: payslip 32230.10 / payment list 
+   DIFFERS FERHAT Yasmine: payslip 28922.10 / payment list 
+   DIFFERS GHERBI Karima: payslip 39586.40 / payment list 
+   DIFFERS HADDAD Bilal: payslip 33352.38 / payment list 
+   DIFFERS HAMADI Sofiane: payslip 72526.00 / payment list 
+   DIFFERS KADDOUR Amine: payslip 19128.00 / payment list 
+   DIFFERS LOUNICI Djamel: payslip 34828.70 / payment list 
+   DIFFERS MEDJANI Imene: payslip 50879.50 / payment list 
+   DIFFERS MEZIANE Yacine: payslip 68704.00 / payment list 
+   DIFFERS OULD ALI Nassim: payslip 40915.00 / payment list 
+   DIFFERS REBAI Hafida: payslip 32665.73 / payment list 
+   DIFFERS SAADI Farid: payslip 39586.40 / payment list 
+   DIFFERS ZEROUAL Nadia: payslip 67430.00 / payment list 
+   S11 12/2026: payslips net total 782229.91 | payment lists total 782229.91 | unassigned 0 | employees differing: 18
+      FERHAT: journal net 28922.10 | payment list net 
+      CHERIF: journal net 32230.10 | payment list net 
+S9 end-of-service: the leave settlement computed for SLIMANI (the only exit paper)
+EmployeeId    : 19
+EmployeeName  : SLIMANI Ryad
+ExitDate      : 2026/10/31 12:00:00 AM
+Acquired      : 25.0
+Taken         : 0
+RemainingDays : 25.0
+MonthlySalary : 68000
+DailyRate     : 2266.6666666666666666666666667
+Amount        : 56666.67
+ShowSalary    : True
+

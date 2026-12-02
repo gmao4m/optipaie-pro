@@ -131,6 +131,8 @@ namespace OptiPaie.Desktop.Composition
             // suspicious payslip records WHO issued it. Sanity service defaults inside.
             var payrollService = new PayrollService(
                 unitOfWorkFactory, configurationService, engine, access, new PayslipSanityService(), auditService);
+            // 0048: a payslip and its loan/advance deductions are saved in ONE transaction.
+            payrollService.LoanRecorder = loanService;
 
             // Payslip correction / deletion / restore. Re-runs the SAME engine (via Preview) and
             // persists the result; the payslip status change and the loan reversal/re-application
@@ -258,10 +260,14 @@ namespace OptiPaie.Desktop.Composition
             appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
             // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
             appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService);
-            appServices.Batch = new BatchPayrollService(
+            var batchService = new BatchPayrollService(
                 employeeService, elementService, loanService, attendanceService, payrollService,
                 contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService,
                 appServices.StandingPay);
+            batchService.NetFloor = () => configurationService.GetLegalSnapshot().Snmg; // 0048 plan flag
+            // 0048: redoing a month already issued cancels the old payslip first (its loans given back).
+            batchService.CancelPayslip = (id, reason) => payslipRevisionService.Cancel(id, reason);
+            appServices.Batch = batchService;
 
             // Bind the service-layer authorization choke point to the real session now that it exists.
             // Enforcement activates only while the login gate is on AND a user exists; the signed-in

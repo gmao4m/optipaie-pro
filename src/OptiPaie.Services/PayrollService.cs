@@ -47,10 +47,23 @@ namespace OptiPaie.Services
             _audit = audit ?? NullAuditSink.Instance;
         }
 
+        /// <summary>
+        /// Records each payslip's loan and advance deductions inside the payslip's OWN transaction
+        /// (null = not wired: the caller records them afterwards, as before 0048).
+        /// </summary>
+        public IPayrollLoanRecorder LoanRecorder { get; set; }
+
         public PayrollResult Preview(PayrollGenerationRequest request)
         {
             BuildOutcome outcome = BuildContext(request);
-            return outcome.Failure ?? _engine.Calculate(outcome.Context);
+            if (outcome.Failure != null) return outcome.Failure;
+            PayrollResult result = _engine.Calculate(outcome.Context);
+            if (!result.IsSuccess && TryCapRecoveries(request, result, out _, out PayrollResult capped, addNotice: false))
+            {
+                return capped;
+            }
+
+            return result;
         }
 
         public Result<long> Generate(PayrollGenerationRequest request)
@@ -68,6 +81,16 @@ namespace OptiPaie.Services
             }
 
             PayrollResult result = _engine.Calculate(outcome.Context);
+            bool netCapped = false;
+            if (!result.IsSuccess && TryCapRecoveries(request, result, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, addNotice: true))
+            {
+                // Never a negative net: the loan/advance recovery was reduced to what the net could
+                // take; the rest is recorded as postponed and carried to the next month (0048).
+                outcome = cappedOutcome;
+                result = cappedResult;
+                netCapped = true;
+            }
+
             if (!result.IsSuccess)
             {
                 return ToFailure(result);
@@ -84,7 +107,7 @@ namespace OptiPaie.Services
                     PayrollErrorCodes.SanityBlocked);
             }
 
-            Result<long> persisted = Persist(request, outcome, result);
+            Result<long> persisted = Persist(request, outcome, result, netCapped);
             if (persisted.IsSuccess && report.HasWarnings && acknowledgeWarnings)
             {
                 _audit.Record(
@@ -376,7 +399,7 @@ namespace OptiPaie.Services
 
         // -- Persistence ----------------------------------------------------------
 
-        private Result<long> Persist(PayrollGenerationRequest request, BuildOutcome outcome, PayrollResult result)
+        private Result<long> Persist(PayrollGenerationRequest request, BuildOutcome outcome, PayrollResult result, bool netCapped)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
@@ -451,6 +474,24 @@ namespace OptiPaie.Services
                         uow.LeaveExtras.InsertPayslipLeave(leave);
                     }
 
+                    // The loan/advance deductions are recorded in the SAME transaction as the payslip:
+                    // both are saved or neither is - a crash can never leave money withheld from a
+                    // worker with no trace on the loan (0048). A failure here cancels the payslip.
+                    if (LoanRecorder != null)
+                    {
+                        decimal advanceWithheld = result.Lines
+                            .Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsAdvance(l.LabelFr))
+                            .Sum(l => l.Amount);
+                        decimal recoveryWithheld = result.Lines
+                            .Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsRecovery(l.LabelFr))
+                            .Sum(l => l.Amount);
+                        if (recoveryWithheld > 0m || netCapped)
+                        {
+                            LoanRecorder.RecordForPayslip(uow, request.EmployeeId, request.Year, request.Month, payslip.Id,
+                                recoveryWithheld - advanceWithheld, advanceWithheld, netCapped);
+                        }
+                    }
+
                     uow.Commit();
                     return Result.Ok(payslip.Id);
                 }
@@ -460,6 +501,105 @@ namespace OptiPaie.Services
                     return Result.Fail<long>("Erreur lors de l'enregistrement de la paie.", PayrollErrorCodes.PersistFailed);
                 }
             }
+        }
+
+        // -- The cap: never a negative net (0048) ----------------------------------
+
+        private static bool IsRecoveryEntry(PayrollElementEntry e)
+        {
+            return e != null && e.IsManual && e.ManualType == ElementType.Deduction && LoanLines.IsRecovery(e.ManualLabel);
+        }
+
+        /// <summary>
+        /// When the engine refuses a payslip because the net would be negative AND the payslip carries
+        /// loan/advance recovery lines, the recovery is reduced to what the net can take (advances
+        /// first, then loans), the payslip is calculated again, and the rest stays owed. The engine is
+        /// not touched: it simply calculates the payslip with smaller recovery lines. Those lines are
+        /// net deductions only (they enter neither the CNAS nor the IRG base), so nothing else on the
+        /// payslip changes. Returns false (keeping the engine's refusal) when the net is negative even
+        /// with no recovery at all.
+        /// </summary>
+        private bool TryCapRecoveries(PayrollGenerationRequest request, PayrollResult failed, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, bool addNotice)
+        {
+            cappedOutcome = null;
+            cappedResult = null;
+            if (request?.Elements == null || failed == null) return false;
+            if (!failed.Errors.Any(e => e.Code == PayrollErrorCodes.NetNegative)) return false;
+
+            List<PayrollElementEntry> recovery = request.Elements.Where(IsRecoveryEntry).ToList();
+            if (recovery.Count == 0) return false;
+            List<PayrollElementEntry> others = request.Elements.Where(e => !IsRecoveryEntry(e)).ToList();
+
+            BuildOutcome withoutOutcome = BuildContext(CloneRequest(request, others));
+            if (withoutOutcome.Failure != null) return false;
+            PayrollResult without = _engine.Calculate(withoutOutcome.Context);
+            if (!without.IsSuccess) return false;
+
+            decimal available = Math.Max(0m, without.Totals.NetSalaire);
+            decimal postponed = 0m;
+            var kept = new List<PayrollElementEntry>();
+            foreach (PayrollElementEntry e in recovery.OrderBy(x => LoanLines.IsAdvance(x.ManualLabel) ? 0 : 1))
+            {
+                decimal wanted = e.LineAmount ?? e.Amount ?? 0m;
+                decimal take = Math.Min(wanted, available);
+                available -= take;
+                postponed += wanted - take;
+                if (take > 0m) kept.Add(WithAmount(e, take));
+            }
+
+            BuildOutcome capOutcome = BuildContext(CloneRequest(request, others.Concat(kept)));
+            if (capOutcome.Failure != null) return false;
+            PayrollResult capped = _engine.Calculate(capOutcome.Context);
+            if (!capped.IsSuccess) return false;
+
+            if (addNotice)
+            {
+                string amount = postponed.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+                request.Notices.Add(new PayrollNotice(
+                    "Net insuffisant : retenue prêt/avance limitée, " + amount + " DA reportés au mois suivant",
+                    "الصافي غير كافٍ: خُفِّض اقتطاع القرض/التسبيق، و" + amount + " دج مؤجّلة إلى الشهر الموالي"));
+            }
+
+            cappedOutcome = capOutcome;
+            cappedResult = capped;
+            return true;
+        }
+
+        private static PayrollGenerationRequest CloneRequest(PayrollGenerationRequest r, IEnumerable<PayrollElementEntry> elements)
+        {
+            return new PayrollGenerationRequest
+            {
+                CompanyId = r.CompanyId,
+                EmployeeId = r.EmployeeId,
+                Year = r.Year,
+                Month = r.Month,
+                WorkedDays = r.WorkedDays,
+                WorkableDays = r.WorkableDays,
+                WorkedHours = r.WorkedHours,
+                BaseSalaryOverride = r.BaseSalaryOverride,
+                Elements = elements.ToList(),
+                RecoveryDaysEarned = r.RecoveryDaysEarned
+            };
+        }
+
+        private static PayrollElementEntry WithAmount(PayrollElementEntry e, decimal amount)
+        {
+            return new PayrollElementEntry
+            {
+                ElementId = e.ElementId,
+                Amount = e.LineAmount.HasValue ? e.Amount : amount,
+                Rate = e.Rate,
+                Quantity = e.Quantity,
+                UnitPrice = e.UnitPrice,
+                LissageMonths = e.LissageMonths,
+                LissageReferenceBases = e.LissageReferenceBases,
+                LineAmount = e.LineAmount.HasValue ? amount : e.LineAmount,
+                IsManual = e.IsManual,
+                ManualLabel = e.ManualLabel,
+                ManualType = e.ManualType,
+                ManualLabelAr = e.ManualLabelAr,
+                MethodOverride = e.MethodOverride
+            };
         }
 
         // -- Helpers --------------------------------------------------------------

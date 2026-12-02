@@ -168,7 +168,14 @@ namespace OptiPaie.Services.Documents
     {
         private readonly FinalSettlement _s;
         private readonly string _companyName;
-        public LeaveSettlementDocument(FinalSettlement settlement, string companyName) { _s = settlement; _companyName = companyName; }
+        private readonly ExitLoanSettlement _loans;
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName) : this(settlement, companyName, null) { }
+
+        /// <param name="loans">The leaver's loans and advances closed on this document (0048); null or empty = no loan section.</param>
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans)
+        {
+            _s = settlement; _companyName = companyName; _loans = loans;
+        }
 
         public void Compose(IDocumentContainer container)
         {
@@ -198,6 +205,25 @@ namespace OptiPaie.Services.Documents
                     LeaveDoc.Line(col, "Taux journalier / الأجر اليومي :", Pay(_s.DailyRate));
                     col.Item().PaddingTop(8);
                     LeaveDoc.Line(col, "Montant du reliquat / مبلغ التصفية :", Pay(_s.Amount), 14f);
+                    if (_loans != null && _loans.Lines.Count > 0)
+                    {
+                        // 0048: the leaver's loans and advances are closed HERE - taken from the
+                        // end-of-service amount, up to it; any rest is named as owed outside payroll.
+                        col.Item().PaddingTop(12);
+                        LeaveDoc.Title(col, "Prêts et avances", "القروض والتسبيقات", 12);
+                        foreach (ExitLoanLine l in _loans.Lines)
+                        {
+                            string kind = l.Type == OptiPaie.Core.Enums.LoanType.Advance ? "Avance sur salaire / تسبيق على الأجر" : "Prêt / قرض";
+                            LeaveDoc.Line(col, kind + " - reste dû / الباقي :", Money(l.Outstanding));
+                        }
+
+                        LeaveDoc.Line(col, "Retenu sur le solde / المقتطع من التصفية :", Money(_loans.Withheld));
+                        LeaveDoc.Line(col, "Net du solde à payer / صافي التصفية :", Money(Math.Max(0m, _s.Amount - _loans.Withheld)), 14f);
+                        if (_loans.NotCovered > 0m)
+                            LeaveDoc.Line(col, "Reste dû par l'employé (hors paie) / الباقي على الموظف :", Money(_loans.NotCovered));
+                        LeaveDoc.Line(col, "Prêts et avances / القروض والتسبيقات :", _loans.NotCovered > 0m ? "Clôturés - reste à recouvrer / مغلقة" : "Soldés / مسدّدة");
+                    }
+
                     col.Item().PaddingTop(40);
                     LeaveDoc.RightPair(col, "Signature et cachet", "التوقيع والختم");
                 });
@@ -208,6 +234,8 @@ namespace OptiPaie.Services.Documents
 
         private static string D(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         private static string Num(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+        private static string Money(decimal v) => v.ToString("0.00", CultureInfo.InvariantCulture) + " DA";
 
         private string Pay(decimal v) => PayText(v, _s.ShowSalary);
 

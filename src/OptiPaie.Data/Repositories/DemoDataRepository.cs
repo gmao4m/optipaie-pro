@@ -44,6 +44,7 @@ namespace OptiPaie.Data.Repositories
             ("ArchiveDocuments",     "PayslipId IN " + P),
             ("PayslipLeaveDays",     "PayslipId IN " + P),
             ("PayrollDetails",       "PayslipId IN " + P),
+            ("LoanMovements",        "LoanId IN (SELECT Id FROM Loans WHERE EmployeeId IN " + E + ") OR PayslipId IN " + P),
             ("LoanRepayments",       "LoanId IN (SELECT Id FROM Loans WHERE EmployeeId IN " + E + ") OR PayslipId IN " + P),
             ("Payslips",             "Id IN " + P),
             ("PayrollRuns",          "CompanyId = @c"),

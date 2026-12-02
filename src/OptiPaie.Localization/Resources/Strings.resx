@@ -2216,4 +2216,42 @@ Sauvegarde faite avant la suppression :
   <data name="Leave_To" xml:space="preserve"><value>Au</value></data>
   <data name="Leave_ByDepartment" xml:space="preserve"><value>Par service</value></data>
   <data name="Leave_Employees" xml:space="preserve"><value>Salariés</value></data>
+  <data name="Batch_RecoveryCol" xml:space="preserve"><value>Retenues prêt / avance</value></data>
+  <data name="Batch_ProjectedNetCol" xml:space="preserve"><value>Net prévu</value></data>
+  <data name="Batch_RecoverySummary" xml:space="preserve"><value>Prêts et avances ce mois : {0} employé(s), {1} DA retenus</value></data>
+  <data name="Batch_RecoveryCapped" xml:space="preserve"><value>{0} net insuffisant (reste reporté)</value></data>
+  <data name="Batch_RecoveryBelowFloor" xml:space="preserve"><value>{0} net sous le SNMG</value></data>
+  <data name="Batch_RowCapped" xml:space="preserve"><value>Net insuffisant : {0} DA reportés au mois suivant</value></data>
+  <data name="Batch_RowBelowFloor" xml:space="preserve"><value>Net après retenues sous le SNMG ({0} DA)</value></data>
+  <data name="Contract_ExitLoansConfirm" xml:space="preserve"><value>{0} doit encore {1} DA de prêts ou d'avances. Produire maintenant le solde de tout compte (congés + prêts) ? Les prêts y seront retenus et clôturés.</value></data>
+  <data name="Batch_IssuedStatus" xml:space="preserve"><value>Déjà émis</value></data>
+  <data name="Batch_IssuedBanner" xml:space="preserve"><value>La paie de {0} est déjà émise pour {1} employé(s) : leurs bulletins seront gardés.</value></data>
+  <data name="Batch_RedoConfirm" xml:space="preserve"><value>La paie de {0} est déjà émise pour {1} employé(s).
+
+Oui : refaire leurs bulletins. Les anciens sont annulés et restent consultables dans l'Archive ; leurs retenues de prêts et d'avances sont rendues puis reprises une seule fois.
+
+Non : garder ces bulletins et ne traiter que les {2} employé(s) sans bulletin.</value></data>
+  <data name="Batch_NothingToDo" xml:space="preserve"><value>Rien à traiter : tous les bulletins de ce mois existent déjà et sont gardés.</value></data>
+  <data name="Batch_ResultReasons" xml:space="preserve"><value>Non traités : {0}</value></data>
+  <data name="Batch_Reason_Batch_AlreadyIssued" xml:space="preserve"><value>Bulletin déjà émis pour ce mois : gardé tel quel. Pour le refaire, relancez et répondez Oui, ou corrigez-le dans l'Archive.</value></data>
+  <data name="Batch_Reason_Payroll_DuplicatePayroll" xml:space="preserve"><value>Une paie existe déjà pour cet employé ce mois-ci.</value></data>
+  <data name="Batch_Reason_Payroll_NetNegative" xml:space="preserve"><value>Les retenues dépassent le salaire : le net serait négatif. Vérifiez les retenues saisies.</value></data>
+  <data name="Batch_Reason_Payroll_PeriodFuture" xml:space="preserve"><value>Ce mois n'est pas encore arrivé : la paie d'un mois futur ne peut pas être établie.</value></data>
+  <data name="Batch_Reason_Payroll_EmployeeNotActive" xml:space="preserve"><value>L'employé n'était pas en activité ce mois-ci (date d'embauche ou de sortie).</value></data>
+  <data name="Batch_Reason_Payroll_EmployeeNotFound" xml:space="preserve"><value>Employé introuvable.</value></data>
+  <data name="Batch_Reason_Payroll_CompanyNotFound" xml:space="preserve"><value>Entreprise introuvable.</value></data>
+  <data name="Batch_Reason_Payroll_PersistFailed" xml:space="preserve"><value>Le bulletin n'a pas pu être enregistré ; rien n'a été retenu. Réessayez.</value></data>
+  <data name="Batch_Reason_Payroll_SanityBlocked" xml:space="preserve"><value>Bulletin suspect, émission bloquée : ouvrez la paie de l'employé pour voir l'alerte et confirmer.</value></data>
+  <data name="LoanEdit_AlreadyIssued" xml:space="preserve"><value>La paie de {0} est déjà établie pour cet employé : la première retenue ira sur la paie de {1}.</value></data>
+  <data name="LoanEdit_ProjectionOne" xml:space="preserve"><value>Retenue de {0} sur la paie de {1}.</value></data>
+  <data name="LoanEdit_ProjectionMany" xml:space="preserve"><value>Retenue de {0} par mois, de {1} à {2} ({3} mois).</value></data>
+  <data name="LoanEdit_ProjectedNet" xml:space="preserve"><value>Net de {0} ce mois-là après la retenue : {1} (au lieu de {2}).</value></data>
+  <data name="LoanEdit_ProjectedNetEstimate" xml:space="preserve"><value>Net estimé de {0} après la retenue (sur la base du mois en cours) : {1} (au lieu de {2}).</value></data>
+  <data name="LoanEdit_ProjectedCapped" xml:space="preserve"><value>Le net ne suffit pas : {0} seront retenus, {1} reportés au mois suivant.</value></data>
+  <data name="LoanEdit_Schedule" xml:space="preserve"><value>Échéancier :</value></data>
+  <data name="Profile_LoanTotals" xml:space="preserve"><value>Accordé {0} · retenu {1} · reste {2}</value></data>
+  <data name="Profile_LoanCarry" xml:space="preserve"><value>dont reporté {0}</value></data>
+  <data name="Profile_LoanNext" xml:space="preserve"><value>Prochaine retenue : paie de {0}</value></data>
+  <data name="Profile_LoanNoNext" xml:space="preserve"><value>Plus aucune retenue prévue</value></data>
+  <data name="Profile_LoanPostponed" xml:space="preserve"><value>reporté</value></data>
 </root>

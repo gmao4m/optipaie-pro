@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using OptiPaie.Common.Validation;
 using OptiPaie.Core.Auditing;
@@ -9,6 +10,7 @@ using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
 using OptiPaie.Common.Constants;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Primitives;
 
 namespace OptiPaie.Services
@@ -16,16 +18,20 @@ namespace OptiPaie.Services
     /// <summary>
     /// Loan / salary-advance orchestration. Owns ALL loan rules so every screen and the
     /// payroll chain agree:
-    ///   • the outstanding balance is ALWAYS derived (principal − recorded repayments);
-    ///   • the monthly instalment fed to payroll is capped at the balance;
-    ///   • a payroll run records the recovery exactly once per (loan, period);
-    ///   • a loan settles automatically when its balance reaches zero.
-    /// The payroll integration is input-only: the engine is never modified — the desktop
-    /// worksheet simply reads <see cref="GetMonthlyDeduction"/> and, on save, calls
-    /// <see cref="RecordPayrollDeductions"/>.
+    ///   • every movement is written to an append-only LEDGER (LoanMovements, 0048) and the balance
+    ///     is COMPUTED from it (<see cref="LoanLedgerMath"/>) — never a stored figure;
+    ///   • ONE deduction per loan and payroll period, ever: the LoanRepayments row (unique per loan
+    ///     and period) is the lock, written in the payslip's own transaction (<see cref="IPayrollLoanRecorder"/>);
+    ///   • a month already repaid BY HAND is not withheld again on the payslip;
+    ///   • a deduction that sits on a payslip can only be undone with that payslip (correction or
+    ///     deletion), never removed from the loan screen, and a loan already withheld cannot be deleted;
+    ///   • when the net could not take the whole instalment the rest is POSTPONED (recorded, carried
+    ///     to the next month, printed on the payslip) — never lost, never taken twice.
+    /// The payroll engine is never modified.
     /// </summary>
-    public sealed class LoanService : ILoanService
+    public sealed class LoanService : ILoanService, IPayrollLoanRecorder
     {
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
         private readonly OptiPaie.Core.Security.IAccessContext _access;
 
@@ -37,6 +43,8 @@ namespace OptiPaie.Services
 
         /// <summary>Optional audit sink (no-op unless wired by composition).</summary>
         public IAuditSink Audit { get; set; } = NullAuditSink.Instance;
+
+        // ===================================================================== create / edit
 
         public Result<long> Save(Loan loan)
         {
@@ -81,40 +89,117 @@ namespace OptiPaie.Services
 
                 if (loan.Id > 0)
                 {
-                    Loan existing = uow.Loans.GetById(loan.Id);
-                    if (existing == null)
-                    {
-                        return Result.Fail<long>("Prêt introuvable.", "Loan_NotFound");
-                    }
-
-                    decimal repaid = Repaid(uow, loan.Id);
-                    if (loan.Principal < repaid)
-                    {
-                        return Result.Fail<long>(
-                            "Le montant ne peut pas être inférieur au total déjà remboursé.", "Loan_PrincipalBelowRepaid");
-                    }
-
-                    loan.CreatedAtUtc = existing.CreatedAtUtc;
-                    // Status is managed through SetStatus / repayments, not by an edit.
-                    loan.Status = existing.Status;
-                    try
-                    {
-                        uow.Loans.Update(loan);
-                    }
-                    catch (ConcurrencyException)
-                    {
-                        return Result.Fail<long>(ConcurrencyException.UserMessage, ErrorCodes.Concurrency);
-                    }
-                    ReconcileStatus(uow, loan.Id);
-                    Audit.Record("Loan", loan.Id, AuditAction.Updated, "Prêt modifié");
-                    return Result.Ok(loan.Id);
+                    return Edit(uow, loan);
                 }
 
-                loan.Status = LoanStatus.Active;
-                long newId = uow.Loans.Insert(loan);
-                Audit.Record("Loan", newId, AuditAction.Created, "Prêt créé", null, loan.Principal.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                return Result.Ok(newId);
+                uow.BeginTransaction();
+                try
+                {
+                    loan.Status = LoanStatus.Active;
+                    long newId = uow.Loans.Insert(loan);
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = newId,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Granted,
+                        Year = loan.StartYear,
+                        Month = loan.StartMonth,
+                        Amount = loan.Principal,
+                        BalanceAfter = loan.Principal,
+                        Note = loan.Type == LoanType.Advance ? "Avance accordée" : "Prêt accordé"
+                    });
+                    uow.Commit();
+                    Audit.Record("Loan", newId, AuditAction.Created, "Prêt créé", null, loan.Principal.ToString(Inv));
+                    return Result.Ok(newId);
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
             }
+        }
+
+        /// <summary>
+        /// An edit changes the FUTURE only: months already withheld stay exactly as their payslips
+        /// show them (they are tied to those payslips). A change of the amount granted is recorded
+        /// as an « Adjusted » movement; once anything was recovered, the loan cannot move to another
+        /// employee and the amount granted cannot fall below what was recovered.
+        /// </summary>
+        private Result<long> Edit(IUnitOfWork uow, Loan loan)
+        {
+            Loan existing = uow.Loans.GetById(loan.Id);
+            if (existing == null)
+            {
+                return Result.Fail<long>("Prêt introuvable.", "Loan_NotFound");
+            }
+
+            List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+            LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+
+            if (loan.EmployeeId != existing.EmployeeId && (totals.Recovered > 0m || uow.Loans.GetRepayments(loan.Id).Any()))
+            {
+                return Result.Fail<long>(
+                    "Ce prêt a déjà été remboursé en partie : il ne peut plus être attribué à un autre employé.",
+                    "Loan_EmployeeLocked");
+            }
+
+            if (loan.Principal < totals.Recovered)
+            {
+                return Result.Fail<long>(
+                    "Le montant ne peut pas être inférieur au total déjà remboursé.", "Loan_PrincipalBelowRepaid");
+            }
+
+            loan.CreatedAtUtc = existing.CreatedAtUtc;
+            // Status is managed through SetStatus / repayments, not by an edit.
+            loan.Status = existing.Status;
+
+            uow.BeginTransaction();
+            try
+            {
+                uow.Loans.Update(loan);
+
+                var changes = new List<string>();
+                if (existing.MonthlyInstallment != loan.MonthlyInstallment)
+                    changes.Add("mensualité " + Money(existing.MonthlyInstallment) + " → " + Money(loan.MonthlyInstallment));
+                if (existing.StartYear != loan.StartYear || existing.StartMonth != loan.StartMonth)
+                    changes.Add("premier mois " + existing.StartMonth.ToString("00") + "/" + existing.StartYear + " → " + loan.StartMonth.ToString("00") + "/" + loan.StartYear);
+                if (existing.Type != loan.Type)
+                    changes.Add("type " + existing.Type + " → " + loan.Type);
+                if (existing.EmployeeId != loan.EmployeeId)
+                    changes.Add("employé modifié");
+
+                decimal delta = loan.Principal - existing.Principal;
+                if (delta != 0m || changes.Count > 0)
+                {
+                    if (delta != 0m) changes.Insert(0, "montant " + Money(existing.Principal) + " → " + Money(loan.Principal));
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Adjusted,
+                        Amount = delta,
+                        BalanceAfter = totals.Remaining + delta,
+                        Note = "Modifié (les mois déjà retenus ne changent pas) : " + string.Join(" ; ", changes)
+                    });
+                }
+
+                ReconcileStatus(uow, loan.Id);
+                uow.Commit();
+            }
+            catch (ConcurrencyException)
+            {
+                uow.Rollback();
+                return Result.Fail<long>(ConcurrencyException.UserMessage, ErrorCodes.Concurrency);
+            }
+            catch
+            {
+                uow.Rollback();
+                throw;
+            }
+
+            Audit.Record("Loan", loan.Id, AuditAction.Updated, "Prêt modifié");
+            return Result.Ok(loan.Id);
         }
 
         public Result SetStatus(long id, LoanStatus status)
@@ -128,14 +213,59 @@ namespace OptiPaie.Services
                     return Result.Fail("Prêt introuvable.", "Loan_NotFound");
                 }
 
+                if (loan.Status == LoanStatus.Cancelled && status != LoanStatus.Cancelled)
+                {
+                    return Result.Fail("Un prêt annulé ne peut pas être réactivé : créez un nouveau prêt pour le reste dû.", "Loan_CancelledFinal");
+                }
+
+                if (loan.Status == status)
+                {
+                    return Result.Ok();
+                }
+
                 LoanStatus old = loan.Status;
-                loan.Status = status;
-                uow.Loans.Update(loan);
+                uow.BeginTransaction();
+                try
+                {
+                    if (status == LoanStatus.Cancelled)
+                    {
+                        // The rest is written off — recorded, so the books still close:
+                        // granted = recovered + written off + remaining (0).
+                        LoanLedgerTotals totals = LoanLedgerMath.Totals(uow.Loans.GetMovements(id));
+                        if (totals.Remaining > 0m)
+                        {
+                            uow.Loans.InsertMovement(new LoanMovement
+                            {
+                                LoanId = id,
+                                EmployeeId = loan.EmployeeId,
+                                Kind = LoanMovementKind.Cancelled,
+                                Amount = totals.Remaining,
+                                BalanceAfter = 0m,
+                                Note = "Prêt annulé : reste abandonné"
+                            });
+                        }
+                    }
+
+                    loan.Status = status;
+                    uow.Loans.Update(loan);
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
                 Audit.Record("Loan", id, AuditAction.StatusChanged, "Statut du prêt modifié", old.ToString(), status.ToString());
                 return Result.Ok();
             }
         }
 
+        /// <summary>
+        /// A loan with nothing recovered yet can be deleted. Once a payslip withheld it (or the
+        /// employee repaid part by hand) it cannot: deleting it would erase the record of money
+        /// already taken from the worker. Cancel it instead (the rest is written off, recorded).
+        /// </summary>
         public Result Delete(long id)
         {
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
@@ -147,17 +277,24 @@ namespace OptiPaie.Services
                     return Result.Ok();
                 }
 
+                List<LoanRepayment> live = uow.Loans.GetRepayments(id).ToList();
+                LoanLedgerTotals totals = LoanLedgerMath.Totals(uow.Loans.GetMovements(id));
+                if (live.Count > 0 || totals.Recovered > 0m)
+                {
+                    string months = string.Join(", ", live.Select(r => r.Month.ToString("00") + "/" + r.Year));
+                    return Result.Fail(
+                        "Ce prêt a déjà été remboursé (" + Money(totals.Recovered) + " DA" + (months.Length > 0 ? " : " + months : "") + "). "
+                        + "Il ne peut plus être supprimé, sinon la trace de l'argent retenu disparaîtrait. "
+                        + "Pour arrêter les retenues, suspendez-le ou annulez-le.",
+                        "Loan_DeleteRecovered");
+                }
+
                 uow.BeginTransaction();
                 try
                 {
-                    foreach (LoanRepayment repayment in uow.Loans.GetRepayments(id))
-                    {
-                        uow.Loans.SoftDeleteRepayment(repayment.Id);
-                    }
-
                     uow.Loans.SoftDelete(id);
                     uow.Commit();
-                    Audit.Record("Loan", id, AuditAction.Deleted, "Prêt supprimé (avec son historique de remboursement)");
+                    Audit.Record("Loan", id, AuditAction.Deleted, "Prêt supprimé (aucune retenue)");
                     return Result.Ok();
                 }
                 catch
@@ -167,6 +304,8 @@ namespace OptiPaie.Services
                 }
             }
         }
+
+        // ===================================================================== reads
 
         public Loan Get(long id)
         {
@@ -266,12 +405,17 @@ namespace OptiPaie.Services
                     // Not yet granted by the end of the window — nothing to report.
                     if (Period(loan.StartYear, loan.StartMonth) > to) continue;
 
-                    List<LoanRepayment> repayments = uow.Loans.GetRepayments(loan.Id).ToList();
-                    decimal recoveredTotal = repayments.Sum(r => r.Amount);
-                    decimal recoveredInPeriod = repayments
-                        .Where(r => { int p = Period(r.Year, r.Month); return p >= from && p <= to; })
-                        .Sum(r => r.Amount);
-                    decimal outstanding = Math.Max(0m, loan.Principal - recoveredTotal);
+                    List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                    LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+                    decimal recoveredInPeriod = LoanLedgerMath.Totals(movements.Where(m =>
+                    {
+                        if (!m.Year.HasValue || !m.Month.HasValue) return false;
+                        int p = Period(m.Year.Value, m.Month.Value);
+                        return p >= from && p <= to
+                            && (m.Kind == LoanMovementKind.Deducted || m.Kind == LoanMovementKind.Reversed
+                                || m.Kind == LoanMovementKind.ManualRepayment || m.Kind == LoanMovementKind.ManualRemoved);
+                    })).Recovered;
+                    decimal outstanding = Math.Max(0m, totals.Remaining);
 
                     bool grantedInWindow = Period(loan.StartYear, loan.StartMonth) >= from;
                     bool relevant = outstanding > 0m || recoveredInPeriod > 0m || grantedInWindow;
@@ -283,7 +427,7 @@ namespace OptiPaie.Services
                         issuedCache[loan.EmployeeId] = issued;
                     }
 
-                    int missed = MissedInstallments(loan, repayments, outstanding, issued);
+                    int missed = MissedInstallments(loan, uow.Loans.GetRepayments(loan.Id).ToList(), outstanding, issued);
                     names.TryGetValue(loan.EmployeeId, out string name);
 
                     lines.Add(new LoanLedgerLine
@@ -292,9 +436,9 @@ namespace OptiPaie.Services
                         EmployeeName = name,
                         Type = loan.Type,
                         Status = loan.Status,
-                        Lent = loan.Principal,
+                        Lent = totals.Granted,
                         RecoveredInPeriod = recoveredInPeriod,
-                        RecoveredTotal = recoveredTotal,
+                        RecoveredTotal = totals.Recovered,
                         Remaining = outstanding,
                         IsLate = missed > 0,
                         MissedInstallments = missed
@@ -326,6 +470,16 @@ namespace OptiPaie.Services
             }
         }
 
+        public IReadOnlyList<LoanMovement> GetMovements(long loanId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return uow.Loans.GetMovements(loanId).ToList();
+            }
+        }
+
+        // ===================================================================== repaid by hand
+
         public Result AddManualRepayment(long loanId, int year, int month, decimal amount)
         {
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
@@ -352,7 +506,7 @@ namespace OptiPaie.Services
                     return Result.Fail("Un remboursement existe déjà pour cette période.", "Loan_RepaymentExists");
                 }
 
-                decimal outstanding = loan.Principal - Repaid(uow, loanId);
+                decimal outstanding = Remaining(uow, loanId);
                 if (amount > outstanding)
                 {
                     return Result.Fail(
@@ -370,10 +524,21 @@ namespace OptiPaie.Services
                         Amount = amount,
                         IsManual = true
                     });
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loanId,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.ManualRepayment,
+                        Year = year,
+                        Month = month,
+                        Amount = amount,
+                        BalanceAfter = outstanding - amount,
+                        Note = "Remboursé à la main : rien ne sera retenu sur la paie de " + month.ToString("00") + "/" + year
+                    });
 
                     ReconcileStatus(uow, loanId);
                     uow.Commit();
-                    Audit.Record("Loan", loanId, AuditAction.Updated, "Remboursement manuel ajouté (" + month.ToString("00") + "/" + year + ")", null, amount.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    Audit.Record("Loan", loanId, AuditAction.Updated, "Remboursement manuel ajouté (" + month.ToString("00") + "/" + year + ")", null, amount.ToString(Inv));
                     return Result.Ok();
                 }
                 catch
@@ -384,6 +549,11 @@ namespace OptiPaie.Services
             }
         }
 
+        /// <summary>
+        /// Only a repayment made BY HAND can be removed here. A deduction withheld on a payslip is
+        /// part of that payslip: removing it from the loan alone would make the program take the
+        /// same instalment a second time. It is undone by correcting or deleting the payslip.
+        /// </summary>
         public Result RemoveRepayment(long repaymentId)
         {
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
@@ -395,13 +565,34 @@ namespace OptiPaie.Services
                     return Result.Ok();
                 }
 
+                if (!repayment.IsManual)
+                {
+                    return Result.Fail(
+                        "Ce remboursement a été retenu sur le bulletin de " + repayment.Month.ToString("00") + "/" + repayment.Year + ". "
+                        + "Il ne peut pas être supprimé ici, sinon la même mensualité serait retenue une deuxième fois. "
+                        + "Pour l'annuler, corrigez ou supprimez ce bulletin dans l'Archive.",
+                        "Loan_RepaymentOnPayslip");
+                }
+
+                Loan loan = uow.Loans.GetById(repayment.LoanId);
                 uow.BeginTransaction();
                 try
                 {
                     uow.Loans.SoftDeleteRepayment(repaymentId);
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = repayment.LoanId,
+                        EmployeeId = loan?.EmployeeId ?? 0,
+                        Kind = LoanMovementKind.ManualRemoved,
+                        Year = repayment.Year,
+                        Month = repayment.Month,
+                        Amount = repayment.Amount,
+                        BalanceAfter = Remaining(uow, repayment.LoanId) + repayment.Amount,
+                        Note = "Remboursement manuel supprimé"
+                    });
                     ReconcileStatus(uow, repayment.LoanId);
                     uow.Commit();
-                    Audit.Record("Loan", repayment.LoanId, AuditAction.Updated, "Remboursement supprimé", repayment.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture), null);
+                    Audit.Record("Loan", repayment.LoanId, AuditAction.Updated, "Remboursement supprimé", repayment.Amount.ToString(Inv), null);
                     return Result.Ok();
                 }
                 catch
@@ -412,6 +603,8 @@ namespace OptiPaie.Services
             }
         }
 
+        // ===================================================================== what a month owes
+
         public decimal GetMonthlyDeduction(long employeeId, int year, int month) => MonthlyDeduction(employeeId, year, month, null);
 
         /// <summary>The part of <see cref="GetMonthlyDeduction"/> that recovers ADVANCES on salary
@@ -420,93 +613,113 @@ namespace OptiPaie.Services
 
         private decimal MonthlyDeduction(long employeeId, int year, int month, LoanType? onlyType)
         {
+            return GetMonthlyDue(employeeId, year, month)
+                .Where(d => !onlyType.HasValue || d.Type == onlyType.Value)
+                .Sum(d => d.Due);
+        }
+
+        public IReadOnlyList<LoanDue> GetMonthlyDue(long employeeId, int year, int month)
+        {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                decimal total = 0m;
-                int period = Period(year, month);
-
-                foreach (Loan loan in uow.Loans.GetByEmployee(employeeId))
-                {
-                    if (onlyType.HasValue && loan.Type != onlyType.Value) continue;
-                    LoanRepayment existing = uow.Loans.GetRepayment(loan.Id, year, month);
-                    if (existing != null)
-                    {
-                        // Reproducible: an already-recorded period keeps its exact amount.
-                        total += existing.Amount;
-                        continue;
-                    }
-
-                    if (loan.Status != LoanStatus.Active) continue;
-                    if (period < Period(loan.StartYear, loan.StartMonth)) continue;
-
-                    decimal outstanding = loan.Principal - Repaid(uow, loan.Id);
-                    if (outstanding <= 0m) continue;
-
-                    total += Math.Min(loan.MonthlyInstallment, outstanding);
-                }
-
-                return total;
+                return Dues(uow, employeeId, year, month, includeRecorded: true);
             }
         }
+
+        /// <summary>
+        /// What each loan asks of the period. A period already recorded keeps its exact amount (a
+        /// reprint is reproducible) — EXCEPT a month repaid by hand, which asks nothing of the
+        /// payslip (the employee already paid it). An open period asks the instalment plus any
+        /// carry from a month where the net could not take it all, capped at what is still owed.
+        /// </summary>
+        private static List<LoanDue> Dues(IUnitOfWork uow, long employeeId, int year, int month, bool includeRecorded)
+        {
+            var result = new List<LoanDue>();
+            int period = Period(year, month);
+            foreach (Loan loan in OldestFirst(uow.Loans.GetByEmployee(employeeId)))
+            {
+                List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+                LoanRepayment existing = uow.Loans.GetRepayment(loan.Id, year, month);
+                if (existing != null)
+                {
+                    if (!includeRecorded) continue;
+                    result.Add(new LoanDue
+                    {
+                        LoanId = loan.Id,
+                        Type = loan.Type,
+                        Installment = loan.MonthlyInstallment,
+                        Due = existing.IsManual ? 0m : existing.Amount,
+                        Outstanding = Math.Max(0m, totals.Remaining),
+                        RepaidByHand = existing.IsManual,
+                        InstallmentNo = CountDeductionPeriods(uow, loan.Id, period)
+                    });
+                    continue;
+                }
+
+                if (loan.Status != LoanStatus.Active) continue;
+                if (period < Period(loan.StartYear, loan.StartMonth)) continue;
+
+                decimal outstanding = totals.Remaining;
+                if (outstanding <= 0m) continue;
+
+                decimal carry = Math.Max(0m, totals.Postponed);
+                result.Add(new LoanDue
+                {
+                    LoanId = loan.Id,
+                    Type = loan.Type,
+                    Installment = loan.MonthlyInstallment,
+                    Carry = carry,
+                    Due = Math.Min(loan.MonthlyInstallment + carry, outstanding),
+                    Outstanding = outstanding,
+                    InstallmentNo = CountDeductionPeriods(uow, loan.Id, period - 1) + 1
+                });
+            }
+
+            return result;
+        }
+
+        // ===================================================================== payroll recording
 
         [OptiPaie.Core.Security.WriteGuardExempt("Internal payroll-pipeline write: invoked only by the guarded payroll run (RunPayroll) when persisting loan deductions, never as a standalone user action.")]
         public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month)
         {
             // No explicit amount → each active loan recovers its theoretical instalment (batch path,
             // where the recovery line is never edited so theoretical == actually withheld).
-            return RecordPayrollDeductions(employeeId, year, month, null, null);
+            return Record(employeeId, year, month, null, null, null);
         }
 
         [OptiPaie.Core.Security.WriteGuardExempt("Internal payroll-pipeline write: invoked only by the guarded payroll run (RunPayroll) when persisting loan deductions, never as a standalone user action.")]
         public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal actualWithheld)
         {
-            // Non-nullable public overload: the caller passes the amount actually withheld on the
-            // payslip, which is then distributed across the loans (capped at each outstanding).
-            return RecordPayrollDeductions(employeeId, year, month, (decimal?)actualWithheld, null);
+            return Record(employeeId, year, month, null, actualWithheld, null);
         }
 
         [OptiPaie.Core.Security.WriteGuardExempt("Internal payroll-pipeline write: invoked only by the guarded payroll run (RunPayroll) when persisting loan deductions, never as a standalone user action.")]
         public Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal actualWithheld, long payslipId)
         {
-            // Same as above, plus the id of the payslip that deducted the recovery, so each new
-            // repayment row carries a hard link to its bulletin (migration 0042).
-            return RecordPayrollDeductions(employeeId, year, month, (decimal?)actualWithheld, payslipId > 0 ? (long?)payslipId : null);
-        }
-
-        private Result<decimal> RecordPayrollDeductions(long employeeId, int year, int month, decimal? actualWithheld, long? payslipId)
-        {
-            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
-            {
-                uow.BeginTransaction();
-                try
-                {
-                    decimal total = ApplyCore(uow, employeeId, year, month, actualWithheld, payslipId);
-                    uow.Commit();
-                    return Result.Ok(total);
-                }
-                catch
-                {
-                    uow.Rollback();
-                    throw;
-                }
-            }
+            return Record(employeeId, year, month, null, actualWithheld, payslipId > 0 ? (long?)payslipId : null);
         }
 
         /// <summary>
         /// Records the period's recovery when the payslip carries an ADVANCE line and/or a LOAN line:
-        /// each amount is credited to its own kind (advances first get the advance line, loans the loan
-        /// line), so a month with both never credits the whole amount to whichever loan comes first.
+        /// each amount is credited to its own kind first. Idempotent: a period already recorded
+        /// (normally inside the payslip's own transaction) is never recorded again.
         /// </summary>
         [OptiPaie.Core.Security.WriteGuardExempt("Internal payroll-pipeline write: invoked only by the guarded payroll run (RunPayroll) when persisting loan deductions, never as a standalone user action.")]
         public Result<decimal> RecordPayrollDeductionsByKind(long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId)
         {
-            if (advanceWithheld <= 0m) return RecordPayrollDeductions(employeeId, year, month, loanWithheld, payslipId);
+            return Record(employeeId, year, month, Math.Max(0m, advanceWithheld), Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null);
+        }
+
+        private Result<decimal> Record(long employeeId, int year, int month, decimal? advancePot, decimal? loanPot, long? payslipId)
+        {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 uow.BeginTransaction();
                 try
                 {
-                    decimal total = ApplyByKind(uow, employeeId, year, month, loanWithheld, advanceWithheld, payslipId > 0 ? (long?)payslipId : null);
+                    decimal total = Allocate(uow, employeeId, year, month, advancePot, loanPot, payslipId);
                     uow.Commit();
                     return Result.Ok(total);
                 }
@@ -518,19 +731,18 @@ namespace OptiPaie.Services
             }
         }
 
-        /// <summary>The same split inside an existing unit of work (payslip correction).</summary>
+        /// <summary>Inside the payslip's own transaction (see <see cref="IPayrollLoanRecorder"/>).</summary>
+        public void RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId, decimal loanWithheld, decimal advanceWithheld, bool netCapped)
+        {
+            Guard.AgainstNull(uow, nameof(uow));
+            Allocate(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null, netCapped);
+        }
+
+        /// <summary>The same split inside an existing unit of work (payslip correction / restore).</summary>
         public decimal ApplyPayrollRepaymentByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long payslipId)
         {
             Guard.AgainstNull(uow, nameof(uow));
-            if (advanceWithheld <= 0m) return ApplyCore(uow, employeeId, year, month, Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null);
-            return ApplyByKind(uow, employeeId, year, month, loanWithheld, advanceWithheld, payslipId > 0 ? (long?)payslipId : null);
-        }
-
-        private static decimal ApplyByKind(IUnitOfWork uow, long employeeId, int year, int month, decimal loanWithheld, decimal advanceWithheld, long? payslipId)
-        {
-            decimal total = ApplyCore(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), payslipId, LoanType.Advance);
-            total += ApplyCore(uow, employeeId, year, month, Math.Max(0m, loanWithheld), payslipId, LoanType.Loan);
-            return total;
+            return Allocate(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null);
         }
 
         public void ReversePayrollRepayment(IUnitOfWork uow, long employeeId, int year, int month)
@@ -542,83 +754,219 @@ namespace OptiPaie.Services
         public decimal ApplyPayrollRepayment(IUnitOfWork uow, long employeeId, int year, int month, decimal withheld)
         {
             Guard.AgainstNull(uow, nameof(uow));
-            // Always an explicit amount here (the corrected/restored payslip's recovery line), so the
-            // loan schedule is credited exactly what that payslip deducts — never the theoretical one.
-            return ApplyCore(uow, employeeId, year, month, Math.Max(0m, withheld), null);
+            // One amount for every kind (payslips saved before the advance line existed).
+            return Allocate(uow, employeeId, year, month, 0m, Math.Max(0m, withheld), null);
         }
 
         public decimal ApplyPayrollRepayment(IUnitOfWork uow, long employeeId, int year, int month, decimal withheld, long payslipId)
         {
             Guard.AgainstNull(uow, nameof(uow));
-            return ApplyCore(uow, employeeId, year, month, Math.Max(0m, withheld), payslipId > 0 ? (long?)payslipId : null);
+            return Allocate(uow, employeeId, year, month, 0m, Math.Max(0m, withheld), payslipId > 0 ? (long?)payslipId : null);
         }
 
         /// <summary>
-        /// Records the period's recovery for the employee's active loans, enlisting in the given
-        /// unit of work (no commit). When <paramref name="actualWithheld"/> is null each loan takes
-        /// its theoretical instalment; otherwise that amount is the pot distributed across the loans
-        /// in order, each capped at its outstanding — so the schedule is credited exactly what the
-        /// payslip deducted. Idempotent per (loan, period). Returns the total applied.
+        /// Records the period's deduction for each loan still open for it, enlisting in the given
+        /// unit of work (no commit). Null pots = every loan takes what it is due (theoretical). Given
+        /// pots = exactly what the payslip withheld, allocated oldest loan first:
+        ///   1. advances from the advance line, loans from the loan line, each up to what it is due;
+        ///   2. what one line has left covers what the other kind is still due (a payslip saved before
+        ///      the advance line existed carried both in « Remboursement prêt »);
+        ///   3. anything still left (a line typed larger than due) goes to the loans up to what is owed.
+        /// A loan that got less than it was due records the rest as POSTPONED (carried to the next
+        /// month); a loan that caught up a carry records it as caught up. One deduction per loan and
+        /// period, ever — a period already recorded is skipped. Returns the total recorded.
         /// </summary>
-        private static decimal ApplyCore(IUnitOfWork uow, long employeeId, int year, int month, decimal? actualWithheld, long? payslipId, LoanType? onlyType = null)
+        private static decimal Allocate(IUnitOfWork uow, long employeeId, int year, int month, decimal? advancePot, decimal? loanPot, long? payslipId, bool netCapped = false)
         {
-            int period = Period(year, month);
-            List<Loan> loans = uow.Loans.GetByEmployee(employeeId).Where(l => !onlyType.HasValue || l.Type == onlyType.Value).ToList();
-            decimal? remaining = actualWithheld.HasValue ? Math.Max(0m, actualWithheld.Value) : (decimal?)null;
-            decimal total = 0m;
+            List<LoanDue> dues = Dues(uow, employeeId, year, month, includeRecorded: false);
+            if (dues.Count == 0) return 0m;
 
-            foreach (Loan loan in loans)
+            var take = dues.ToDictionary(d => d.LoanId, d => 0m);
+            bool theoretical = !advancePot.HasValue && !loanPot.HasValue;
+            if (theoretical)
             {
-                if (loan.Status != LoanStatus.Active) continue;
-                if (period < Period(loan.StartYear, loan.StartMonth)) continue;
+                foreach (LoanDue d in dues) take[d.LoanId] = d.Due;
+            }
+            else
+            {
+                decimal adv = advancePot ?? 0m;
+                decimal lo = loanPot ?? 0m;
 
-                // Idempotent: never record the same period twice.
-                if (uow.Loans.GetRepayment(loan.Id, year, month) != null) continue;
-
-                decimal outstanding = loan.Principal - Repaid(uow, loan.Id);
-                if (outstanding <= 0m)
+                // 1. each kind from its own line
+                foreach (LoanDue d in dues)
                 {
-                    SettleIfNeeded(uow, loan, 0m);
-                    continue;
+                    if (d.Type == LoanType.Advance) { decimal a = Math.Min(adv, d.Due); take[d.LoanId] += a; adv -= a; }
+                    else { decimal a = Math.Min(lo, d.Due); take[d.LoanId] += a; lo -= a; }
                 }
 
-                decimal amount = remaining.HasValue
-                    ? Math.Min(remaining.Value, outstanding)               // exactly what was withheld
-                    : Math.Min(loan.MonthlyInstallment, outstanding);      // theoretical instalment
-
-                if (amount <= 0m) continue;
-
-                uow.Loans.InsertRepayment(new LoanRepayment
+                // 2. what is left of one line covers the other kind's remaining due
+                foreach (LoanDue d in dues)
                 {
-                    LoanId = loan.Id,
-                    Year = year,
-                    Month = month,
-                    Amount = amount,
-                    IsManual = false,
-                    PayslipId = payslipId
-                });
+                    decimal need = d.Due - take[d.LoanId];
+                    if (need <= 0m) continue;
+                    decimal pot = d.Type == LoanType.Advance ? lo : adv;
+                    decimal a = Math.Min(pot, need);
+                    take[d.LoanId] += a;
+                    if (d.Type == LoanType.Advance) lo -= a; else adv -= a;
+                }
 
-                total += amount;
-                if (remaining.HasValue) remaining -= amount;
-                SettleIfNeeded(uow, loan, outstanding - amount);
+                // 3. anything still left goes to what is owed (loans first, then advances)
+                decimal rest = adv + lo;
+                foreach (LoanDue d in dues.OrderBy(x => x.Type == LoanType.Advance ? 1 : 0))
+                {
+                    if (rest <= 0m) break;
+                    decimal room = d.Outstanding - take[d.LoanId];
+                    decimal a = Math.Min(rest, room);
+                    if (a > 0m) { take[d.LoanId] += a; rest -= a; }
+                }
+            }
+
+            decimal total = 0m;
+            foreach (LoanDue d in dues)
+            {
+                Loan loan = uow.Loans.GetById(d.LoanId);
+                decimal amount = take[d.LoanId];
+                decimal carryAfter = Math.Max(0m, d.Due - amount);
+                decimal carryDelta = carryAfter - d.Carry; // + newly postponed, − carry caught up
+
+                if (amount > 0m)
+                {
+                    uow.Loans.InsertRepayment(new LoanRepayment
+                    {
+                        LoanId = d.LoanId,
+                        Year = year,
+                        Month = month,
+                        Amount = amount,
+                        IsManual = false,
+                        PayslipId = payslipId
+                    });
+
+                    decimal balanceAfter = d.Outstanding - amount;
+                    int no = d.InstallmentNo;
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = d.LoanId,
+                        EmployeeId = employeeId,
+                        Kind = LoanMovementKind.Deducted,
+                        Year = year,
+                        Month = month,
+                        Amount = amount,
+                        PayslipId = payslipId,
+                        InstallmentNo = no,
+                        InstallmentCount = no + LoanLedgerMath.InstallmentsLeft(balanceAfter, d.Installment),
+                        BalanceAfter = balanceAfter,
+                        Note = "Retenu sur la paie de " + month.ToString("00") + "/" + year
+                    });
+                    total += amount;
+                }
+
+                // A carry is created only when the CAP limited the net (never because someone removed a
+                // line by hand — that month simply stays unpaid and shows as late); a carry is caught up
+                // whenever a payslip took it.
+                bool record = carryDelta < 0m || (carryDelta > 0m && netCapped);
+                if (record && !PostponedAlreadyRecorded(uow, d.LoanId, payslipId, year, month))
+                {
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = d.LoanId,
+                        EmployeeId = employeeId,
+                        Kind = LoanMovementKind.Postponed,
+                        Year = year,
+                        Month = month,
+                        Amount = carryDelta,
+                        PayslipId = payslipId,
+                        BalanceAfter = d.Outstanding - amount,
+                        Note = carryDelta > 0m
+                            ? "Net insuffisant : " + Money(carryDelta) + " DA reportés au mois suivant"
+                            : "Report rattrapé : " + Money(-carryDelta) + " DA"
+                    });
+                }
+
+                if (d.Outstanding - amount <= 0m && loan != null && loan.Status == LoanStatus.Active)
+                {
+                    loan.Status = LoanStatus.Settled;
+                    uow.Loans.Update(loan);
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = d.LoanId,
+                        EmployeeId = employeeId,
+                        Kind = LoanMovementKind.Settled,
+                        Year = year,
+                        Month = month,
+                        Amount = 0m,
+                        PayslipId = payslipId,
+                        BalanceAfter = 0m,
+                        Note = "Entièrement remboursé"
+                    });
+                }
             }
 
             return total;
         }
 
+        private static bool PostponedAlreadyRecorded(IUnitOfWork uow, long loanId, long? payslipId, int year, int month)
+        {
+            // A period's postponement is written once per payslip; an idempotent re-record (the batch's
+            // second call after the payslip's own transaction) must not write it again.
+            return uow.Loans.GetMovements(loanId).Any(m =>
+                m.Kind == LoanMovementKind.Postponed && m.Year == year && m.Month == month
+                && m.PayslipId == payslipId && payslipId.HasValue);
+        }
+
         /// <summary>
-        /// Soft-deletes the PAYROLL (non-manual) repayment of each of the employee's loans for the
-        /// period and reconciles the loan status, enlisting in the given unit of work (no commit). A
-        /// manual repayment the user entered by hand is deliberately left intact.
+        /// Undoes the PAYROLL (not by-hand) recovery of each of the employee's loans for the period —
+        /// the lock row is released and the ledger gets a « Reversed » movement (and the period's
+        /// postponement is undone). Enlists in the given unit of work (no commit).
         /// </summary>
         private static void ReverseCore(IUnitOfWork uow, long employeeId, int year, int month)
         {
             foreach (Loan loan in uow.Loans.GetByEmployee(employeeId).ToList())
             {
                 LoanRepayment repayment = uow.Loans.GetRepayment(loan.Id, year, month);
-                if (repayment == null || repayment.IsManual) continue;
+                List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
 
-                uow.Loans.SoftDeleteRepayment(repayment.Id);
+                // The period's postponement (if any) is undone with its payslip.
+                decimal postponed = movements
+                    .Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == year && m.Month == month)
+                    .Sum(m => m.Amount);
+
+                if ((repayment == null || repayment.IsManual) && postponed == 0m) continue;
+
+                decimal remaining = LoanLedgerMath.Totals(movements).Remaining;
+                if (repayment != null && !repayment.IsManual)
+                {
+                    uow.Loans.SoftDeleteRepayment(repayment.Id);
+                    remaining += repayment.Amount;
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Reversed,
+                        Year = year,
+                        Month = month,
+                        Amount = repayment.Amount,
+                        PayslipId = repayment.PayslipId,
+                        BalanceAfter = remaining,
+                        Note = "Bulletin de " + month.ToString("00") + "/" + year + " supprimé ou corrigé : retenue annulée"
+                    });
+                }
+
+                if (postponed != 0m)
+                {
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Postponed,
+                        Year = year,
+                        Month = month,
+                        Amount = -postponed,
+                        PayslipId = repayment?.PayslipId,
+                        BalanceAfter = remaining,
+                        Note = "Report du mois annulé avec son bulletin"
+                    });
+                }
+
                 ReconcileStatus(uow, loan.Id);
             }
         }
@@ -631,38 +979,326 @@ namespace OptiPaie.Services
                 foreach (Loan loan in uow.Loans.GetByEmployee(employeeId))
                 {
                     if (loan.Status == LoanStatus.Cancelled) continue;
-                    total += Math.Max(0m, loan.Principal - Repaid(uow, loan.Id));
+                    total += Math.Max(0m, Remaining(uow, loan.Id));
                 }
 
                 return total;
             }
         }
 
-        // -- internals ---------------------------------------------------------
+        // ===================================================================== schedule & payslip box
+
+        public IReadOnlyList<LoanScheduleLine> GetSchedule(long loanId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Loan loan = uow.Loans.GetById(loanId);
+                if (loan == null) return new List<LoanScheduleLine>();
+
+                List<LoanMovement> movements = uow.Loans.GetMovements(loanId).ToList();
+                var lines = new List<LoanScheduleLine>();
+                decimal granted = 0m;
+                int no = 0;
+
+                // Done months: every period with a live recovery (payslip or by hand).
+                foreach (LoanRepayment r in uow.Loans.GetRepayments(loanId).OrderBy(x => Period(x.Year, x.Month)))
+                {
+                    no++;
+                    decimal postponed = movements.Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == r.Year && m.Month == r.Month && m.Amount > 0m).Sum(m => m.Amount);
+                    lines.Add(new LoanScheduleLine { Year = r.Year, Month = r.Month, InstallmentNo = no, Amount = r.Amount, Postponed = postponed, Done = true, ByHand = r.IsManual });
+                }
+
+                granted = LoanLedgerMath.Totals(movements).Granted;
+                decimal running = granted;
+                foreach (LoanScheduleLine l in lines) { running -= l.Amount; l.BalanceAfter = running; }
+
+                // To come: from the month after the last recorded one (or the start), month by month.
+                LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+                decimal remaining = totals.Remaining;
+                if (loan.Status == LoanStatus.Active && remaining > 0m && loan.MonthlyInstallment > 0m)
+                {
+                    int next = Period(loan.StartYear, loan.StartMonth);
+                    if (lines.Count > 0) next = Math.Max(next, Period(lines[lines.Count - 1].Year, lines[lines.Count - 1].Month) + 1);
+                    // Months whose payroll is already issued without a deduction are behind us.
+                    IReadOnlyCollection<int> issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
+                    while (issued.Contains(next)) next++;
+
+                    decimal carry = Math.Max(0m, totals.Postponed);
+                    int guard = 0;
+                    while (remaining > 0m && guard++ < 600)
+                    {
+                        decimal amount = Math.Min(loan.MonthlyInstallment + carry, remaining);
+                        carry = 0m;
+                        remaining -= amount;
+                        no++;
+                        lines.Add(new LoanScheduleLine { Year = next / 12, Month = next % 12 + 1, InstallmentNo = no, Amount = amount, BalanceAfter = remaining, Done = false });
+                        next++;
+                    }
+                }
+
+                return lines;
+            }
+        }
+
+        public IReadOnlyList<LoanScheduleLine> ProjectSchedule(decimal principal, decimal installment, int startYear, int startMonth)
+        {
+            var lines = new List<LoanScheduleLine>();
+            if (principal <= 0m || installment <= 0m || startMonth < 1 || startMonth > 12) return lines;
+            decimal remaining = principal;
+            int p = Period(startYear, startMonth);
+            int no = 0;
+            while (remaining > 0m && no < 600)
+            {
+                decimal amount = Math.Min(installment, remaining);
+                remaining -= amount;
+                no++;
+                lines.Add(new LoanScheduleLine { Year = p / 12, Month = p % 12 + 1, InstallmentNo = no, Amount = amount, BalanceAfter = remaining });
+                p++;
+            }
+
+            return lines;
+        }
+
+        public IReadOnlyList<PayslipLoanLine> GetPayslipLines(long payslipId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return PayslipLines(uow, payslipId);
+            }
+        }
+
+        /// <summary>
+        /// The « Prêts et avances » box of one payslip, from the ledger: per loan, the instalment
+        /// number, what was withheld, what was postponed and what is still owed after it. Payslips
+        /// recorded before 0048 (no instalment number) return nothing and print exactly as before.
+        /// </summary>
+        public static List<PayslipLoanLine> PayslipLines(IUnitOfWork uow, long payslipId)
+        {
+            var result = new List<PayslipLoanLine>();
+            List<LoanMovement> rows = uow.Loans.GetMovementsByPayslip(payslipId).ToList();
+            foreach (IGrouping<long, LoanMovement> g in rows.GroupBy(m => m.LoanId))
+            {
+                // Only what happened after the last undo of this payslip counts (a deleted-then-restored
+                // payslip is recorded again under the same id).
+                List<LoanMovement> list = g.OrderBy(m => m.Id).ToList();
+                int lastUndo = list.FindLastIndex(m => m.Kind == LoanMovementKind.Reversed || (m.Kind == LoanMovementKind.Postponed && m.Amount < 0m && m.Note != null && m.Note.StartsWith("Report du mois annulé", StringComparison.Ordinal)));
+                List<LoanMovement> current = list.Skip(lastUndo + 1).ToList();
+                LoanMovement deducted = current.LastOrDefault(m => m.Kind == LoanMovementKind.Deducted);
+                decimal postponed = current.Where(m => m.Kind == LoanMovementKind.Postponed && m.Amount > 0m).Sum(m => m.Amount);
+                if (deducted == null && postponed <= 0m) continue;
+                if (deducted != null && !deducted.InstallmentNo.HasValue) continue; // history taken over: print as before
+
+                Loan loan = uow.Loans.GetById(g.Key);
+                LoanMovement last = current.Last();
+                result.Add(new PayslipLoanLine
+                {
+                    LoanId = g.Key,
+                    Type = loan?.Type ?? LoanType.Loan,
+                    InstallmentNo = deducted?.InstallmentNo,
+                    InstallmentCount = deducted?.InstallmentCount,
+                    Withheld = deducted?.Amount ?? 0m,
+                    Postponed = postponed,
+                    BalanceAfter = deducted?.BalanceAfter ?? last.BalanceAfter
+                });
+            }
+
+            return result;
+        }
+
+        // ===================================================================== end of service
+
+        private const string ExitTag = "Solde de tout compte";
+
+        public ExitLoanSettlement SettleForExit(long employeeId, DateTime exitDate, decimal available)
+        {
+            OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var result = new ExitLoanSettlement();
+                List<Loan> loans = OldestFirst(uow.Loans.GetByEmployee(employeeId)).ToList();
+
+                // A reprint: the settlement is already in the ledger - return it, write nothing.
+                var recorded = new List<LoanMovement>();
+                foreach (Loan loan in loans)
+                    recorded.AddRange(uow.Loans.GetMovements(loan.Id).Where(m => m.Note != null && m.Note.StartsWith(ExitTag, StringComparison.Ordinal)));
+                if (recorded.Count > 0)
+                {
+                    result.AlreadyRecorded = true;
+                    foreach (IGrouping<long, LoanMovement> g in recorded.GroupBy(m => m.LoanId))
+                    {
+                        Loan loan = loans.First(l => l.Id == g.Key);
+                        decimal w = g.Where(m => m.Kind == LoanMovementKind.ExitSettlement).Sum(m => m.Amount);
+                        decimal n = g.Where(m => m.Kind == LoanMovementKind.Cancelled).Sum(m => m.Amount);
+                        result.Lines.Add(new ExitLoanLine { LoanId = g.Key, Type = loan.Type, Outstanding = w + n, Withheld = w, NotCovered = n });
+                    }
+
+                    Totalise(result);
+                    return result;
+                }
+
+                decimal pot = Math.Max(0m, available);
+                uow.BeginTransaction();
+                try
+                {
+                    foreach (Loan loan in loans)
+                    {
+                        if (loan.Status == LoanStatus.Cancelled) continue;
+                        decimal remaining = Remaining(uow, loan.Id);
+                        if (remaining <= 0m) continue;
+
+                        decimal take = Math.Min(pot, remaining);
+                        decimal rest = remaining - take;
+                        pot -= take;
+                        if (take > 0m)
+                        {
+                            uow.Loans.InsertMovement(new LoanMovement
+                            {
+                                LoanId = loan.Id, EmployeeId = employeeId, Kind = LoanMovementKind.ExitSettlement,
+                                Year = exitDate.Year, Month = exitDate.Month, Amount = take, BalanceAfter = rest,
+                                Note = ExitTag + " du " + exitDate.ToString("dd/MM/yyyy", Inv) + " : retenu sur le solde"
+                            });
+                        }
+
+                        if (rest > 0m)
+                        {
+                            uow.Loans.InsertMovement(new LoanMovement
+                            {
+                                LoanId = loan.Id, EmployeeId = employeeId, Kind = LoanMovementKind.Cancelled,
+                                Year = exitDate.Year, Month = exitDate.Month, Amount = rest, BalanceAfter = 0m,
+                                Note = ExitTag + " du " + exitDate.ToString("dd/MM/yyyy", Inv) + " : reste non couvert, du par l'employe hors paie"
+                            });
+                        }
+
+                        loan.Status = rest > 0m ? LoanStatus.Cancelled : LoanStatus.Settled;
+                        uow.Loans.Update(loan);
+                        result.Lines.Add(new ExitLoanLine { LoanId = loan.Id, Type = loan.Type, Outstanding = remaining, Withheld = take, NotCovered = rest });
+                    }
+
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
+                Totalise(result);
+                if (result.Lines.Count > 0)
+                    Audit.Record("Loan", employeeId, AuditAction.Updated, "Prets clotures au solde de tout compte", null, result.Withheld.ToString(Inv));
+                return result;
+            }
+        }
+
+        private static void Totalise(ExitLoanSettlement r)
+        {
+            r.OutstandingBefore = r.Lines.Sum(l => l.Outstanding);
+            r.Withheld = r.Lines.Sum(l => l.Withheld);
+            r.NotCovered = r.Lines.Sum(l => l.NotCovered);
+        }
+
+        // ===================================================================== the proof
+
+        public LoanLedgerCheck CheckCompany(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var check = new LoanLedgerCheck();
+                var byPayslipLedger = new Dictionary<long, decimal>();
+
+                foreach (Loan loan in uow.Loans.GetByCompany(companyId))
+                {
+                    List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                    LoanLedgerTotals t = LoanLedgerMath.Totals(movements);
+                    check.TotalGranted += t.Granted;
+                    check.TotalDeductedOnPayslips += t.DeductedOnPayslips;
+                    check.TotalRepaidByHand += t.RepaidByHand;
+                    check.TotalTakenAtExit += t.TakenAtExit;
+                    check.TotalWrittenOff += t.WrittenOff;
+                    check.TotalRemaining += t.Remaining;
+
+                    if (t.Granted != loan.Principal)
+                        check.Problems.Add("Prêt #" + loan.Id + " : montant accordé " + Money(loan.Principal) + " ≠ historique " + Money(t.Granted));
+
+                    decimal live = uow.Loans.GetRepayments(loan.Id).Sum(r => r.Amount);
+                    if (live != t.DeductedOnPayslips + t.RepaidByHand)
+                        check.Problems.Add("Prêt #" + loan.Id + " : remboursements enregistrés " + Money(live) + " ≠ historique " + Money(t.Recovered));
+
+                    if (t.Remaining < 0m)
+                        check.Problems.Add("Prêt #" + loan.Id + " : solde négatif " + Money(t.Remaining));
+
+                    foreach (LoanRepayment r in uow.Loans.GetRepayments(loan.Id).Where(x => !x.IsManual && x.PayslipId.HasValue))
+                    {
+                        byPayslipLedger.TryGetValue(r.PayslipId.Value, out decimal acc);
+                        byPayslipLedger[r.PayslipId.Value] = acc + r.Amount;
+                    }
+                }
+
+                // Every live payslip's recovery lines against what the ledger says that payslip withheld.
+                foreach (PayrollRun run in uow.PayrollRuns.Search(companyId, null, null))
+                {
+                    foreach (Payslip p in uow.Payslips.GetByRun(run.Id))
+                    {
+                        decimal onSlip = uow.PayrollDetails.GetByPayslip(p.Id)
+                            .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr))
+                            .Sum(d => d.Amount);
+                        check.TotalOnLivePayslips += onSlip;
+                        byPayslipLedger.TryGetValue(p.Id, out decimal inLedger);
+                        if (onSlip != inLedger && (onSlip > 0m || inLedger > 0m))
+                        {
+                            check.Problems.Add("Bulletin #" + p.Id + " (" + run.PeriodMonth.ToString("00") + "/" + run.PeriodYear + ") : retenu sur le bulletin "
+                                + Money(onSlip) + " DA ≠ enregistré sur les prêts " + Money(inLedger) + " DA");
+                        }
+
+                        byPayslipLedger.Remove(p.Id);
+                    }
+                }
+
+                foreach (KeyValuePair<long, decimal> orphan in byPayslipLedger)
+                {
+                    check.Problems.Add("Retenue de " + Money(orphan.Value) + " DA enregistrée sur un bulletin #" + orphan.Key + " qui n'est plus actif");
+                }
+
+                if (check.TotalGranted != check.TotalDeductedOnPayslips + check.TotalRepaidByHand + check.TotalTakenAtExit + check.TotalWrittenOff + check.TotalRemaining)
+                {
+                    check.Problems.Add("Les totaux ne ferment pas : accordé " + Money(check.TotalGranted) + " ≠ retenu + remboursé + abandonné + restant");
+                }
+
+                return check;
+            }
+        }
+
+        // ===================================================================== internals
 
         private static LoanSummary Summarise(IUnitOfWork uow, Loan loan, IReadOnlyCollection<int> issuedPeriods)
         {
+            List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
             List<LoanRepayment> repayments = uow.Loans.GetRepayments(loan.Id).ToList();
-            decimal repaid = repayments.Sum(r => r.Amount);
-            decimal outstanding = Math.Max(0m, loan.Principal - repaid);
-
-            int remaining = 0;
-            if (loan.MonthlyInstallment > 0m && outstanding > 0m)
-            {
-                remaining = (int)Math.Ceiling(outstanding / loan.MonthlyInstallment);
-            }
+            LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+            decimal outstanding = Math.Max(0m, totals.Remaining);
 
             var summary = new LoanSummary
             {
                 LoanId = loan.Id,
                 EmployeeId = loan.EmployeeId,
                 Status = loan.Status,
-                Principal = loan.Principal,
+                Type = loan.Type,
+                Principal = totals.Granted,
                 MonthlyInstallment = loan.MonthlyInstallment,
-                Repaid = repaid,
+                Repaid = totals.Recovered,
                 Outstanding = outstanding,
-                RemainingInstallments = remaining
+                RemainingInstallments = LoanLedgerMath.InstallmentsLeft(outstanding, loan.MonthlyInstallment),
+                Carry = Math.Max(0m, totals.Postponed),
+                WrittenOff = totals.WrittenOff
             };
+
+            if (loan.Status == LoanStatus.Active && outstanding > 0m)
+            {
+                int next = Period(loan.StartYear, loan.StartMonth);
+                foreach (LoanRepayment r in repayments) next = Math.Max(next, Period(r.Year, r.Month) + 1);
+                if (issuedPeriods != null) while (issuedPeriods.Contains(next)) next++;
+                summary.NextYear = next / 12;
+                summary.NextMonth = next % 12 + 1;
+            }
 
             ApplyLate(summary, loan, repayments, outstanding, issuedPeriods);
             return summary;
@@ -687,11 +1323,6 @@ namespace OptiPaie.Services
             summary.IsLate = true;
         }
 
-        /// <summary>
-        /// Number of ISSUED-payroll months, on or after the loan's start, that carry no repayment for
-        /// this loan — i.e. instalments the payroll could have taken and did not. Zero unless the loan
-        /// is Active with a positive balance and a positive instalment.
-        /// </summary>
         private static int MissedInstallments(
             Loan loan, List<LoanRepayment> repayments, decimal outstanding, IReadOnlyCollection<int> issuedPeriods)
         {
@@ -713,18 +1344,25 @@ namespace OptiPaie.Services
             return missed;
         }
 
-        private static decimal Repaid(IUnitOfWork uow, long loanId)
+        /// <summary>What is still owed — computed from the ledger, never stored.</summary>
+        private static decimal Remaining(IUnitOfWork uow, long loanId)
         {
-            return uow.Loans.GetRepayments(loanId).Sum(r => r.Amount);
+            return LoanLedgerMath.Totals(uow.Loans.GetMovements(loanId)).Remaining;
         }
 
-        /// <summary>Recomputes the status from the balance after repayments changed.</summary>
+        /// <summary>Number of periods up to <paramref name="upToPeriod"/> (included) with a live recovery.</summary>
+        private static int CountDeductionPeriods(IUnitOfWork uow, long loanId, int upToPeriod)
+        {
+            return uow.Loans.GetRepayments(loanId).Count(r => Period(r.Year, r.Month) <= upToPeriod);
+        }
+
+        /// <summary>Recomputes the status from the ledger balance after a movement.</summary>
         private static void ReconcileStatus(IUnitOfWork uow, long loanId)
         {
             Loan loan = uow.Loans.GetById(loanId);
             if (loan == null || loan.Status == LoanStatus.Cancelled) return;
 
-            decimal outstanding = loan.Principal - Repaid(uow, loanId);
+            decimal outstanding = Remaining(uow, loanId);
 
             LoanStatus target = outstanding <= 0m ? LoanStatus.Settled : LoanStatus.Active;
 
@@ -738,14 +1376,12 @@ namespace OptiPaie.Services
             }
         }
 
-        private static void SettleIfNeeded(IUnitOfWork uow, Loan loan, decimal remainingAfter)
+        private static IEnumerable<Loan> OldestFirst(IEnumerable<Loan> loans)
         {
-            if (remainingAfter <= 0m && loan.Status == LoanStatus.Active)
-            {
-                loan.Status = LoanStatus.Settled;
-                uow.Loans.Update(loan);
-            }
+            return loans.OrderBy(l => Period(l.StartYear, l.StartMonth)).ThenBy(l => l.Id);
         }
+
+        private static string Money(decimal value) => value.ToString("N2", CultureInfo.GetCultureInfo("fr-FR"));
 
         private static int Period(int year, int month) => (year * 12) + (month - 1);
     }

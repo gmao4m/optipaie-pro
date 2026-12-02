@@ -1,0 +1,387 @@
+using System;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+using OptiPaie.Core.Dtos;
+using OptiPaie.Core.Entities;
+using OptiPaie.Core.Enums;
+using OptiPaie.Core.Interfaces.Repositories;
+using OptiPaie.Core.Interfaces.Services;
+using OptiPaie.Core.Payroll;
+using OptiPaie.Data.Context;
+using OptiPaie.Data.Migrations;
+using OptiPaie.PayrollEngine;
+using OptiPaie.Services;
+using OptiPaie.Services.Validation;
+
+namespace OptiPaie.Tests
+{
+    /// <summary>
+    /// The advances-and-loans fix (0048), on real SQLite and the real payroll chain (month run,
+    /// payroll service with the in-transaction loan recorder, payslip revision):
+    ///   1. an advance larger than the net never blocks the payslip — capped, the rest carried;
+    ///   2. two advances in one month are two payslip lines, each with its own number and balance;
+    ///   3. a month repaid by hand is not withheld again;
+    ///   4. a payslip deduction cannot be removed from the loan, a repaid loan cannot be deleted;
+    ///   5. a leaver's balance is taken from the end-of-service amount and the loan closed, once;
+    ///   6. a month already issued is kept with a reason, or redone with its deductions given back first;
+    ///   7. the payslip and its loan record are saved together or not at all.
+    /// Every test ends with the ledger proof: granted = recovered + written off + remaining, and
+    /// every payslip's recovery lines equal what the loans recorded for it.
+    /// </summary>
+    [TestFixture]
+    public sealed class LoanLedgerTests
+    {
+        private string _directory;
+        private IUnitOfWorkFactory _uow;
+        private IEmployeeService _employees;
+        private IContractService _contracts;
+        private LoanService _loans;
+        private IArchiveService _archive;
+        private PayrollService _payroll;
+        private BatchPayrollService _batch;
+        private PayslipRevisionService _revision;
+        private long _companyId;
+
+        // A past year, so every month is payable whatever today's date.
+        private static readonly int Year = DateTime.Today.Year - 1;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _directory = Path.Combine(Path.GetTempPath(), "optipaie-ledger-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_directory);
+            SqliteTypeHandlers.Register();
+            var factory = new SqliteConnectionFactory(Path.Combine(_directory, "test.db"));
+            using (var c = factory.CreateOpenConnection()) new MigrationRunner(c).Run();
+
+            _uow = new UnitOfWorkFactory(factory);
+            var access = OptiPaie.Core.Security.AccessContext.Unrestricted;
+            var companies = new CompanyService(_uow, new CompanyValidator(), access);
+            _employees = new EmployeeService(_uow, new EmployeeValidator(), access);
+            _contracts = new ContractService(_uow, access);
+            var elements = new PayrollElementService(_uow, new PayrollElementValidator(), access);
+            _loans = new LoanService(_uow, access);
+            var attendance = new AttendanceService(_uow, access);
+            _archive = new ArchiveService(_uow);
+            var config = new ConfigurationService(_uow);
+            _payroll = new PayrollService(_uow, config, new PayrollCalculationEngine(), access) { LoanRecorder = _loans };
+            _revision = new PayslipRevisionService(_uow, _payroll, config, _loans, access);
+            _batch = new BatchPayrollService(_employees, elements, _loans, attendance, _payroll, _contracts, _archive, _ => true, access)
+            {
+                CancelPayslip = (id, reason) => _revision.Cancel(id, reason)
+            };
+
+            _companyId = companies.Create(new Company { NameFr = "SARL Ledger", Nif = "000000000000000" }).Value;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            System.Data.SQLite.SQLiteConnection.ClearAllPools();
+            try { Directory.Delete(_directory, true); } catch (IOException) { }
+        }
+
+        private long AddEmployee(string last, decimal salary)
+        {
+            long id = _employees.Create(new Employee
+            {
+                CompanyId = _companyId, LastNameFr = last, FirstNameFr = "Test", Poste = "Agent",
+                Gender = Gender.Male, MaritalStatus = MaritalStatus.Single, PaymentMode = PaymentMode.Cash,
+                ContractType = ContractType.Cdi, HireDate = new DateTime(Year - 3, 1, 1), BaseSalary = salary, IsActive = true
+            }).Value;
+            _contracts.Activate(_contracts.CreateDraftFromEmployee(id).Value);
+            return id;
+        }
+
+        private long Grant(long employeeId, LoanType type, decimal principal, decimal installment, int month)
+        {
+            var r = _loans.Save(new Loan
+            {
+                EmployeeId = employeeId, Type = type, Principal = principal, MonthlyInstallment = installment,
+                StartYear = Year, StartMonth = month
+            });
+            Assert.That(r.IsSuccess, Is.True, r.Error);
+            return r.Value;
+        }
+
+        private Payslip SlipOf(long employeeId, int month)
+        {
+            foreach (Payslip p in _archive.GetPayslipsByEmployee(employeeId).Where(x => x.Status == PayslipStatus.Active))
+            {
+                PayrollRun run = _archive.GetRun(p.RunId);
+                if (run.PeriodYear == Year && run.PeriodMonth == month) return _archive.GetPayslip(p.Id);
+            }
+
+            return null;
+        }
+
+        private static decimal Recovery(Payslip p) => p.Details
+            .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr)).Sum(d => d.Amount);
+
+        private void AssertLedgerCloses()
+        {
+            LoanLedgerCheck check = _loans.CheckCompany(_companyId);
+            Assert.That(check.Problems, Is.Empty, string.Join(" | ", check.Problems));
+            Assert.That(check.TotalGranted, Is.EqualTo(check.TotalDeductedOnPayslips + check.TotalRepaidByHand
+                + check.TotalTakenAtExit + check.TotalWrittenOff + check.TotalRemaining));
+            Assert.That(check.TotalOnLivePayslips, Is.EqualTo(check.TotalDeductedOnPayslips));
+        }
+
+        // ------------------------------------------------------------------ 1. the cap
+
+        [Test]
+        public void AdvanceLargerThanNet_PayslipIsPaid_TheRestIsCarried_ThenTaken()
+        {
+            long emp = AddEmployee("TOUATI", 40000m);
+            long loan = Grant(emp, LoanType.Advance, 60000m, 60000m, 6);
+
+            BatchPayrollResult june = _batch.Run(_companyId, Year, 6);
+            Assert.That(june.Succeeded, Is.EqualTo(1), june.Results.Single().Message);
+            Payslip p6 = SlipOf(emp, 6);
+            Assert.That(p6.NetSalaire, Is.GreaterThanOrEqualTo(0m), "never a negative net");
+            Assert.That(p6.NetSalaire, Is.EqualTo(0m), "the advance takes everything the net allows, no more");
+            decimal taken6 = Recovery(p6);
+            Assert.That(taken6, Is.GreaterThan(0m));
+            Assert.That(june.Results.Single().Message, Does.Contain("reportés"), "the cap is said, never silent");
+
+            PayslipLoanLine box6 = p6.LoanLines.Single();
+            Assert.That(box6.Withheld, Is.EqualTo(taken6));
+            Assert.That(box6.Postponed, Is.EqualTo(60000m - taken6), "the carry is printed on the payslip");
+            Assert.That(box6.BalanceAfter, Is.EqualTo(60000m - taken6));
+            Assert.That(_loans.GetSummary(loan).Carry, Is.EqualTo(60000m - taken6));
+
+            // July takes the carried rest (the advance's instalment is the whole amount), and settles it.
+            _batch.Run(_companyId, Year, 7);
+            Payslip p7 = SlipOf(emp, 7);
+            Assert.That(Recovery(p7), Is.EqualTo(60000m - taken6));
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(0m));
+            Assert.That(_loans.GetSummary(loan).Carry, Is.EqualTo(0m), "the carry is caught up");
+            Assert.That(_loans.Get(loan).Status, Is.EqualTo(LoanStatus.Settled));
+
+            // June: the employee is not lost - the payment screen names him with his real net (0: nothing
+            // to transfer). July: he is on the transfer list with the payslip's net.
+            PaymentLists june6 = new MonthCloseService(_uow).BuildPaymentLists(_companyId, Year, 6);
+            Assert.That(june6.Problems.Any(n => n.Fr.Contains("TOUATI") && n.Fr.Contains("nul")), Is.True);
+            Assert.That(june6.PayslipsNet, Is.EqualTo(p6.NetSalaire));
+            PaymentLists july = new MonthCloseService(_uow).BuildPaymentLists(_companyId, Year, 7);
+            Assert.That(july.Lists.Values.SelectMany(l => l.Rows).Single(r => r.EmployeeId == emp).Net, Is.EqualTo(p7.NetSalaire));
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void LoanCapped_CarryIsAddedToTheNextInstalment()
+        {
+            long emp = AddEmployee("FERHAT", 30000m);
+            long loan = Grant(emp, LoanType.Loan, 60000m, 30000m, 6); // 30 000 a month on a ~26 000 net
+
+            _batch.Run(_companyId, Year, 6);
+            decimal taken6 = Recovery(SlipOf(emp, 6));
+            decimal carry = 30000m - taken6;
+            Assert.That(carry, Is.GreaterThan(0m));
+            Assert.That(_loans.GetMonthlyDue(emp, Year, 7).Single().Due, Is.EqualTo(Math.Min(30000m + carry, 60000m - taken6)),
+                "next month asks the instalment plus the carry");
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 2. one line per advance
+
+        [Test]
+        public void TwoAdvancesInOneMonth_AreTwoLines_EachWithItsNumberAndBalance()
+        {
+            long emp = AddEmployee("GHERBI", 48000m);
+            Grant(emp, LoanType.Advance, 5000m, 5000m, 6);
+            Grant(emp, LoanType.Advance, 7000m, 7000m, 6);
+
+            _batch.Run(_companyId, Year, 6);
+            Payslip p = SlipOf(emp, 6);
+            var lines = p.Details.Where(d => LoanLines.IsAdvance(d.LabelFr)).Select(d => d.Amount).ToList();
+            Assert.That(lines, Is.EqualTo(new[] { 5000m, 7000m }), "two lines, not one of 12 000");
+            Assert.That(p.LoanLines.Count, Is.EqualTo(2));
+            Assert.That(p.LoanLines.All(l => l.InstallmentNo == 1 && l.InstallmentCount == 1 && l.BalanceAfter == 0m), Is.True);
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 3. repaid by hand
+
+        [Test]
+        public void MonthRepaidByHand_IsNotWithheldAgain()
+        {
+            long emp = AddEmployee("MEZIANE", 92000m);
+            long loan = Grant(emp, LoanType.Loan, 20000m, 10000m, 6);
+            Assert.That(_loans.AddManualRepayment(loan, Year, 6, 10000m).IsSuccess, Is.True);
+
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(0m), "June was paid in cash: nothing withheld");
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(10000m));
+
+            _batch.Run(_companyId, Year, 7);
+            Assert.That(Recovery(SlipOf(emp, 7)), Is.EqualTo(10000m));
+            Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(20000m), "20 000 recovered for a 20 000 loan, not 30 000");
+            Assert.That(_loans.Get(loan).Status, Is.EqualTo(LoanStatus.Settled));
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 4. no erasing money taken
+
+        [Test]
+        public void DeductionOnAPayslip_CannotBeRemovedOrDeleted_FromTheLoan()
+        {
+            long emp = AddEmployee("MEDJANI", 65000m);
+            long loan = Grant(emp, LoanType.Loan, 30000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+
+            Assert.That(_loans.RemoveRepayment(_loans.GetRepayments(loan).Single().Id).ErrorCode, Is.EqualTo("Loan_RepaymentOnPayslip"));
+            Assert.That(_loans.Delete(loan).ErrorCode, Is.EqualTo("Loan_DeleteRecovered"));
+            Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(10000m));
+            Assert.That(_loans.GetMonthlyDue(emp, Year, 7).Single().Due, Is.EqualTo(10000m), "no fourth instalment appears");
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 5. the leaver
+
+        [Test]
+        public void Leaver_BalanceTakenFromTheEndOfServiceAmount_LoanClosed_Once()
+        {
+            long emp = AddEmployee("SLIMANI", 68000m);
+            long loan = Grant(emp, LoanType.Loan, 40000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(30000m));
+
+            ExitLoanSettlement s = _loans.SettleForExit(emp, new DateTime(Year, 6, 30), 56666.67m);
+            Assert.That(s.OutstandingBefore, Is.EqualTo(30000m));
+            Assert.That(s.Withheld, Is.EqualTo(30000m));
+            Assert.That(s.NotCovered, Is.EqualTo(0m));
+            Assert.That(_loans.Get(loan).Status, Is.EqualTo(LoanStatus.Settled), "closed on the end-of-service document");
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(0m));
+
+            int movements = _loans.GetMovements(loan).Count;
+            ExitLoanSettlement reprint = _loans.SettleForExit(emp, new DateTime(Year, 6, 30), 56666.67m);
+            Assert.That(reprint.AlreadyRecorded, Is.True);
+            Assert.That(reprint.Withheld, Is.EqualTo(30000m));
+            Assert.That(_loans.GetMovements(loan).Count, Is.EqualTo(movements), "a reprint writes nothing");
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void Leaver_NotCoveredRest_IsNamed_AndTheLoanIsClosed()
+        {
+            long emp = AddEmployee("SAADI", 48000m);
+            long loan = Grant(emp, LoanType.Loan, 40000m, 10000m, 6);
+
+            ExitLoanSettlement s = _loans.SettleForExit(emp, new DateTime(Year, 6, 30), 15000m);
+            Assert.That(s.Withheld, Is.EqualTo(15000m));
+            Assert.That(s.NotCovered, Is.EqualTo(25000m));
+            Assert.That(_loans.Get(loan).Status, Is.EqualTo(LoanStatus.Cancelled));
+            Assert.That(_loans.GetMonthlyDue(emp, Year, 7), Is.Empty, "a closed loan asks nothing of payroll any more");
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 6. month already issued
+
+        [Test]
+        public void MonthAlreadyIssued_KeptWithAReason_OrRedoneWithItsDeductionsGivenBackFirst()
+        {
+            long emp = AddEmployee("HADDAD", 39000m);
+            long loan = Grant(emp, LoanType.Advance, 10000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+
+            BatchPayrollPlan plan = _batch.Plan(_companyId, Year, 6);
+            Assert.That(plan.AlreadyIssuedCount, Is.EqualTo(1));
+            Assert.That(plan.Employees.Single().Reason, Does.Contain("déjà émis"));
+
+            BatchPayrollResult kept = _batch.Run(_companyId, Year, 6);
+            Assert.That(kept.Failed, Is.EqualTo(0));
+            Assert.That(kept.Results.Single().Code, Is.EqualTo(BatchPayrollService.AlreadyIssuedCode));
+
+            long before = SlipOf(emp, 6).Id;
+            BatchPayrollResult redone = _batch.Run(_companyId, Year, 6, null, true);
+            Assert.That(redone.Succeeded, Is.EqualTo(1), redone.Results.Single().Message);
+            Assert.That(SlipOf(emp, 6).Id, Is.Not.EqualTo(before));
+            Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(10000m), "taken once, not twice");
+            Assert.That(_loans.GetMovements(loan).Count(m => m.Kind == LoanMovementKind.Reversed), Is.EqualTo(1));
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 7. atomic save
+
+        private sealed class ExplodingRecorder : IPayrollLoanRecorder
+        {
+            public void RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId,
+                decimal loanWithheld, decimal advanceWithheld, bool netCapped)
+            {
+                throw new InvalidOperationException("crash between the payslip and the loan record");
+            }
+        }
+
+        [Test]
+        public void CrashWhileRecordingTheLoan_NoPayslip_NoDeduction()
+        {
+            long emp = AddEmployee("BOUDIAF", 42000m);
+            long loan = Grant(emp, LoanType.Loan, 30000m, 10000m, 6);
+            _payroll.LoanRecorder = new ExplodingRecorder();
+
+            BatchPayrollResult r = _batch.Run(_companyId, Year, 6);
+            Assert.That(r.Succeeded, Is.EqualTo(0));
+            Assert.That(r.Results.Single().Code, Is.EqualTo(OptiPaie.Core.Constants.PayrollErrorCodes.PersistFailed));
+            Assert.That(SlipOf(emp, 6), Is.Null, "no payslip withholding money without its loan record");
+            Assert.That(_loans.GetRepayments(loan), Is.Empty);
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(30000m));
+
+            _payroll.LoanRecorder = _loans;
+            Assert.That(_batch.Run(_companyId, Year, 6).Succeeded, Is.EqualTo(1), "the month runs normally once the fault is gone");
+            Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(10000m));
+            AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ the ledger
+
+        [Test]
+        public void Ledger_EveryMovementRecorded_BalanceComputed()
+        {
+            long emp = AddEmployee("CHERIF", 43000m);
+            long loan = Grant(emp, LoanType.Advance, 20000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+
+            Loan l = _loans.Get(loan);
+            l.Principal = 24000m;
+            Assert.That(_loans.Save(l).IsSuccess, Is.True);
+            Assert.That(_loans.SetStatus(loan, LoanStatus.Cancelled).IsSuccess, Is.True);
+
+            var kinds = _loans.GetMovements(loan).Select(m => m.Kind).ToList();
+            Assert.That(kinds, Is.EqualTo(new[] { LoanMovementKind.Granted, LoanMovementKind.Deducted, LoanMovementKind.Adjusted, LoanMovementKind.Cancelled }));
+            LoanLedgerTotals t = LoanLedgerMath.Totals(_loans.GetMovements(loan));
+            Assert.That(t.Granted, Is.EqualTo(24000m));
+            Assert.That(t.DeductedOnPayslips, Is.EqualTo(10000m));
+            Assert.That(t.WrittenOff, Is.EqualTo(14000m));
+            Assert.That(t.Remaining, Is.EqualTo(0m));
+            Assert.That(_loans.SetStatus(loan, LoanStatus.Active).IsFailure, Is.True, "a cancelled loan is final");
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void Plan_ShowsEveryDeduction_AndTheProjectedNet_BeforeTheRun()
+        {
+            long emp = AddEmployee("TOUATI", 40000m);
+            Grant(emp, LoanType.Advance, 60000m, 60000m, 6);
+            long other = AddEmployee("FERHAT", 47000m);
+            Grant(other, LoanType.Loan, 30000m, 10000m, 6);
+            _batch.NetFloor = () => 20000m;
+
+            BatchPayrollPlan plan = _batch.Plan(_companyId, Year, 6);
+            BatchEmployeeCheck t = plan.Employees.Single(e => e.EmployeeId == emp);
+            Assert.That(t.RecoveryDue, Is.EqualTo(60000m));
+            Assert.That(t.Capped, Is.True);
+            Assert.That(t.ProjectedNet, Is.EqualTo(0m));
+            Assert.That(t.BelowFloor, Is.True);
+            BatchEmployeeCheck f = plan.Employees.Single(e => e.EmployeeId == other);
+            Assert.That(f.RecoveryDue, Is.EqualTo(10000m));
+            Assert.That(f.Capped, Is.False);
+
+            // What the plan announced is what the run does.
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(SlipOf(other, 6).NetSalaire, Is.EqualTo(f.ProjectedNet));
+            Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(t.RecoveryWithheld));
+        }
+    }
+}

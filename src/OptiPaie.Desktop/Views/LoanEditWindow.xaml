@@ -69,7 +69,7 @@
             </Grid>
 
             <Border Background="{DynamicResource BrandSoft}" CornerRadius="8" Padding="10,7" Margin="0,12,0,0">
-                <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Text="{Binding ScheduleText}" />
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding ScheduleText}" />
             </Border>
 
             <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{loc:Loc LoanEdit_Reason}" />

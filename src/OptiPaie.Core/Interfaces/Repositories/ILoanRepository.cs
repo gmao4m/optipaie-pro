@@ -50,5 +50,18 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// payslip — the only months in which a missing instalment counts as late.
         /// </summary>
         IReadOnlyCollection<int> GetIssuedPeriods(long employeeId);
+
+        // -- ledger (0048) — append-only ----------------------------------------
+
+        /// <summary>Every movement of one loan, oldest first.</summary>
+        IEnumerable<LoanMovement> GetMovements(long loanId);
+
+        /// <summary>The movements tied to one payslip (deducted, postponed, reversed).</summary>
+        IEnumerable<LoanMovement> GetMovementsByPayslip(long payslipId);
+
+        /// <summary>Every movement of the company's live loans, oldest first.</summary>
+        IEnumerable<LoanMovement> GetMovementsByCompany(long companyId);
+
+        long InsertMovement(LoanMovement movement);
     }
 }

@@ -257,19 +257,27 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public void RemoveRepayment_ReopensASettledLoan()
+        public void RemoveRepayment_ByHand_ReopensASettledLoan_OnAPayslip_IsRefused()
         {
+            // A repayment made by hand can be removed and reopens the loan.
             long id = _service.Save(NewLoan(20000m, 20000m, 2026, 1)).Value;
-            _service.RecordPayrollDeductions(_employeeId, 2026, 1);
+            Assert.That(_service.AddManualRepayment(id, 2026, 1, 20000m).IsSuccess, Is.True);
             Assert.That(_service.Get(id).Status, Is.EqualTo(LoanStatus.Settled));
 
-            LoanRepayment repayment = _service.GetRepayments(id).Single();
-            Result removed = _service.RemoveRepayment(repayment.Id);
-
+            Result removed = _service.RemoveRepayment(_service.GetRepayments(id).Single().Id);
             Assert.That(removed.IsSuccess, Is.True, removed.Error);
             Assert.That(_service.GetSummary(id).Outstanding, Is.EqualTo(20000m));
             Assert.That(_service.Get(id).Status, Is.EqualTo(LoanStatus.Active),
                 "removing the final repayment reopens the loan");
+
+            // 0048: a deduction withheld on a payslip cannot be removed from the loan screen -
+            // the same instalment would be taken a second time.
+            long other = _service.Save(NewLoan(20000m, 20000m, 2026, 2)).Value;
+            _service.RecordPayrollDeductions(_employeeId, 2026, 2);
+            Result refused = _service.RemoveRepayment(_service.GetRepayments(other).Single().Id);
+            Assert.That(refused.IsFailure, Is.True);
+            Assert.That(refused.ErrorCode, Is.EqualTo("Loan_RepaymentOnPayslip"));
+            Assert.That(_service.GetSummary(other).Outstanding, Is.EqualTo(0m));
         }
 
         [Test]
@@ -310,16 +318,23 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public void Delete_RemovesTheLoanAndItsRepayments()
+        public void Delete_AfterADeduction_IsRefused_ANewLoanCanBeDeleted()
         {
+            // 0048: a loan already withheld cannot be deleted (the trace of the money taken would vanish).
             long id = _service.Save(NewLoan(100000m, 20000m, 2026, 1)).Value;
             _service.RecordPayrollDeductions(_employeeId, 2026, 1);
 
-            Result deleted = _service.Delete(id);
+            Result refused = _service.Delete(id);
+            Assert.That(refused.IsFailure, Is.True);
+            Assert.That(refused.ErrorCode, Is.EqualTo("Loan_DeleteRecovered"));
+            Assert.That(_service.GetSummary(id).Repaid, Is.EqualTo(20000m), "the deduction is still on record");
 
+            // A loan with nothing recovered is deleted, and asks nothing of payroll any more.
+            long fresh = _service.Save(NewLoan(30000m, 10000m, 2026, 3)).Value;
+            Result deleted = _service.Delete(fresh);
             Assert.That(deleted.IsSuccess, Is.True, deleted.Error);
-            Assert.That(_service.Get(id), Is.Null);
-            Assert.That(_service.GetMonthlyDeduction(_employeeId, 2026, 2), Is.EqualTo(0m));
+            Assert.That(_service.Get(fresh), Is.Null);
+            Assert.That(_service.GetMonthlyDue(_employeeId, 2026, 3).Any(d => d.LoanId == fresh), Is.False);
         }
 
         [Test]

@@ -148,6 +148,10 @@ namespace OptiPaie.Tests
             Assert.That(loans.AddManualRepayment(id, 2026, 2, 5000m).IsSuccess, Is.True);
             Assert.That(audit.GetForEntity("Loan", id).Any(e => e.Action == AuditAction.Updated), Is.True, "a manual repayment is audited");
 
+            // 0048: a loan with money recovered cannot be deleted; removing the hand repayment first
+            // brings it back to « nothing recovered », and that deletion is audited.
+            Assert.That(loans.Delete(id).IsFailure, Is.True, "a loan already repaid cannot be deleted");
+            Assert.That(loans.RemoveRepayment(loans.GetRepayments(id).Single().Id).IsSuccess, Is.True);
             Assert.That(loans.Delete(id).IsSuccess, Is.True);
             Assert.That(audit.GetForEntity("Loan", id).Any(e => e.Action == AuditAction.Deleted), Is.True, "loan deletion is audited");
         }

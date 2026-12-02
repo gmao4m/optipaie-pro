@@ -1,0 +1,12 @@
+﻿== S1 (on screen)
+   payslip #29 HADDAD 12/2026: days 31 | brut 39000 | deductions: Retenue sur avance 10000 | NET 23352.38
+   [S1 after the December run] loan #4: granted 10000 | deducted 10000 | remaining 0 | status Settled | late 0 | ledger: 12/2026=10000(slip 29)
+== S3 delete HADDAD's December payslip, then regenerate
+ok cancel payslip 29
+   payslip HADDAD 12/2026: none
+   [S3 after delete] loan #4: granted 10000 | deducted 0 | remaining 10000 | status Active | late 0 | ledger: 
+RUN 12/2026: succeeded 1, refused as already issued 0, other failures 0
+   payslip #41 HADDAD 12/2026: days 31 | brut 39000 | deductions: Retenue sur avance 10000 | NET 23352.38
+   [S3 after regenerate] loan #4: granted 10000 | deducted 10000 | remaining 0 | status Settled | late 0 | ledger: 12/2026=10000(slip 41)
+ledger check: problems 0 | granted 360000 = payslips 55000 + by hand 210000 + exit 0 + written off 0 + remaining 95000 | on live payslips 55000
+

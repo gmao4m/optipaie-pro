@@ -120,5 +120,33 @@ namespace OptiPaie.Core.Interfaces.Services
         /// or corrected repayment carries its bulletin link. Enlists in the caller's transaction.
         /// </summary>
         decimal ApplyPayrollRepayment(IUnitOfWork uow, long employeeId, int year, int month, decimal withheld, long payslipId);
+
+        // -- ledger (0048) -------------------------------------------------------
+
+        /// <summary>Every movement of one loan, oldest first (granted, deducted, postponed, reversed…).</summary>
+        IReadOnlyList<LoanMovement> GetMovements(long loanId);
+
+        /// <summary>The loan's schedule: months already withheld (from the ledger) then the months still to come.</summary>
+        IReadOnlyList<LoanScheduleLine> GetSchedule(long loanId);
+
+        /// <summary>The schedule a loan WOULD have if saved now (the dialog shows it before saving).</summary>
+        IReadOnlyList<LoanScheduleLine> ProjectSchedule(decimal principal, decimal installment, int startYear, int startMonth);
+
+        /// <summary>What each of the employee's loans asks of this month's payroll (before the cap).</summary>
+        IReadOnlyList<LoanDue> GetMonthlyDue(long employeeId, int year, int month);
+
+        /// <summary>What one payslip did to each loan (its « Prêts et avances » box).</summary>
+        IReadOnlyList<PayslipLoanLine> GetPayslipLines(long payslipId);
+
+        /// <summary>Proves the ledger, the repayment rows and the live payslips agree, to the dinar.</summary>
+        LoanLedgerCheck CheckCompany(long companyId);
+
+        /// <summary>
+        /// The leaver's end-of-service: every loan/advance still owed is taken from the end-of-service
+        /// amount (<paramref name="available"/>), up to that amount, and the loans are closed - settled
+        /// when covered, closed with the rest named as owed outside payroll when not. Recorded once:
+        /// a reprint returns the recorded figures and writes nothing.
+        /// </summary>
+        ExitLoanSettlement SettleForExit(long employeeId, System.DateTime exitDate, decimal available);
     }
 }
