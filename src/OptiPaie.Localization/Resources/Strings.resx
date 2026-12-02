@@ -2297,4 +2297,11 @@ Non : garder ces bulletins et ne traiter que les {2} employé(s) sans bulletin.<
   <data name="Contract_NoticeDays" xml:space="preserve"><value>Préavis (jours)</value></data>
   <data name="Contract_Msg_NoticeInvalid" xml:space="preserve"><value>Le préavis est un nombre de jours (ou laissez la case vide).</value></data>
   <data name="Contract_NoticeInvalid" xml:space="preserve"><value>Le préavis est un nombre de jours.</value></data>
+  <data name="Loan_LedgerRepairedMsg" xml:space="preserve"><value>Des paies ont été faites avec une ancienne version du programme. Les prêts et avances ont été remis à jour à partir de ces bulletins : rien ne sera retenu deux fois.
+
+صُنعت بعض الأجور بنسخة قديمة من البرنامج. أُعيد ضبط القروض والتسبيقات انطلاقًا من هذه الكشوف: لن يُقتطع أيّ شيء مرّتين.</value></data>
+  <data name="Settings_PreUpdateTitle" xml:space="preserve"><value>Sauvegardes prises avant chaque mise à jour</value></data>
+  <data name="Settings_PreUpdateItem" xml:space="preserve"><value>Avant la mise à jour du {0}</value></data>
+  <data name="Settings_PreUpdateRestore" xml:space="preserve"><value>Restaurer</value></data>
+  <data name="Settings_PreUpdateConfirm" xml:space="preserve"><value>Revenir aux données telles qu'elles étaient avant la mise à jour du {0} ? Tout ce qui a été saisi depuis sera perdu.</value></data>
 </root>

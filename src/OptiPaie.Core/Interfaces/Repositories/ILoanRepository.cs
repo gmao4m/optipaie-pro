@@ -56,6 +56,9 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// <summary>Every movement of one loan, oldest first.</summary>
         IEnumerable<LoanMovement> GetMovements(long loanId);
 
+        /// <summary>When the loan ledger was created in this file (migration 0048), UTC; null if unknown.</summary>
+        System.DateTime? GetLedgerStartUtc();
+
         /// <summary>The movements tied to one payslip (deducted, postponed, reversed).</summary>
         IEnumerable<LoanMovement> GetMovementsByPayslip(long payslipId);
 

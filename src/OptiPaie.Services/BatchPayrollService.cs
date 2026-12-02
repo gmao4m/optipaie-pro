@@ -246,6 +246,10 @@ namespace OptiPaie.Services
             // so it is guarded in its own right — not merely "transitively" via the services it calls.
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.RunPayroll);
 
+            // 1.51.0: no month is run on a loan ledger an older program left behind - it is put back in
+            // line first, from the repayment rows of the payslips that are actually there.
+            if (_isModuleEnabled(ModuleKeys.Loans)) _loans.EnsureLedgerInLine();
+
             BatchPayrollPlan plan = Plan(companyId, year, month);
             var results = new List<BatchEmployeeResult>();
             int total = plan.Employees.Count;

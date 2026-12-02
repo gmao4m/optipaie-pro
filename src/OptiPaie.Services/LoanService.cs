@@ -454,6 +454,202 @@ namespace OptiPaie.Services
             }
         }
 
+        // ===================================================================== the rollback guard (1.51.0)
+
+        /// <summary>
+        /// The loan ledger (0048) is written only by 1.49+. A customer who goes back to an older program
+        /// without restoring the pre-update backup keeps working: that program records its payslip
+        /// deductions, hand repayments, payslip cancellations, new loans, amount changes and
+        /// cancellations in the repayment rows and the loan rows only. Back on this version, the ledger
+        /// would ignore them - the balance would be too high and the instalments taken a second time.
+        ///
+        /// This compares, loan by loan and month by month, what the rows say with what the ledger says,
+        /// and adds ONLY the missing ledger lines (never removes one): a Granted line for a loan the old
+        /// program created, an Adjusted line for an amount it changed, Deducted/Reversed for payslip
+        /// deductions and their cancellations, ManualRepayment/ManualRemoved for hand repayments, and a
+        /// Cancelled line for a loan it cancelled. Data written by this version is always in line, so
+        /// nothing is added for it. Idempotent: a second run finds nothing.
+        /// </summary>
+        public LedgerRepairResult RepairLedger(bool apply, long? employeeId = null)
+        {
+            var result = new LedgerRepairResult { Applied = apply };
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var loans = new List<Loan>();
+                if (employeeId.HasValue)
+                {
+                    loans.AddRange(uow.Loans.GetByEmployee(employeeId.Value));
+                }
+                else
+                {
+                    foreach (Company c in uow.Companies.GetAll()) loans.AddRange(uow.Loans.GetByCompany(c.Id));
+                }
+
+                var pending = new Dictionary<long, List<LoanMovement>>();
+                var pendingMovements = new Dictionary<long, List<LoanMovement>>();
+                if (apply) uow.BeginTransaction();
+                try
+                {
+                    foreach (Loan loan in loans.Where(l => !l.IsDeleted).GroupBy(l => l.Id).Select(g => g.First()))
+                    {
+                        List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                        List<LoanRepayment> repayments = uow.Loans.GetRepayments(loan.Id).ToList(); // live rows
+                        var fixes = new List<LoanMovement>();
+
+                        // 1. a loan the old program created: its Granted line
+                        if (!movements.Any(m => m.Kind == LoanMovementKind.Granted))
+                            fixes.Add(Fix(loan, LoanMovementKind.Granted, loan.StartYear, loan.StartMonth, loan.Principal, null, "Prêt saisi avec une ancienne version"));
+
+                        // 2. an amount the old program changed
+                        decimal granted = movements.Where(m => m.Kind == LoanMovementKind.Granted || m.Kind == LoanMovementKind.Adjusted).Sum(m => m.Amount)
+                                          + fixes.Where(m => m.Kind == LoanMovementKind.Granted).Sum(m => m.Amount);
+                        if (loan.Principal != granted)
+                            fixes.Add(Fix(loan, LoanMovementKind.Adjusted, null, null, loan.Principal - granted, null, "Montant modifié avec une ancienne version"));
+
+                        // 3. month by month: payslip deductions and hand repayments
+                        var periods = new HashSet<int>(repayments.Select(r => Period(r.Year, r.Month)));
+                        foreach (LoanMovement m in movements.Where(x => x.Year.HasValue && x.Month.HasValue
+                                     && (x.Kind == LoanMovementKind.Deducted || x.Kind == LoanMovementKind.Reversed
+                                         || x.Kind == LoanMovementKind.ManualRepayment || x.Kind == LoanMovementKind.ManualRemoved)))
+                            periods.Add(Period(m.Year.Value, m.Month.Value));
+
+                        foreach (int p in periods.OrderBy(x => x))
+                        {
+                            int y = p / 12, mo = p % 12 + 1;
+                            List<LoanMovement> inPeriod = movements.Where(x => x.Year == y && x.Month == mo).ToList();
+                            decimal payrollLedger = inPeriod.Where(x => x.Kind == LoanMovementKind.Deducted && !LoanLedgerMath.IsUnrecordedPayslipDeduction(x)).Sum(x => x.Amount)
+                                                  - inPeriod.Where(x => x.Kind == LoanMovementKind.Reversed && !IsUnrecordedReversal(x)).Sum(x => x.Amount);
+                            decimal handLedger = inPeriod.Where(x => x.Kind == LoanMovementKind.ManualRepayment).Sum(x => x.Amount)
+                                               - inPeriod.Where(x => x.Kind == LoanMovementKind.ManualRemoved).Sum(x => x.Amount);
+                            LoanRepayment row = repayments.FirstOrDefault(r => Period(r.Year, r.Month) == p);
+                            decimal payrollRows = row != null && !row.IsManual ? row.Amount : 0m;
+                            decimal handRows = row != null && row.IsManual ? row.Amount : 0m;
+
+                            if (payrollRows > payrollLedger)
+                                fixes.Add(Fix(loan, LoanMovementKind.Deducted, y, mo, payrollRows - payrollLedger, row?.PayslipId, "Retenue faite avec une ancienne version (" + mo.ToString("00") + "/" + y + ")"));
+                            else if (payrollRows < payrollLedger)
+                                fixes.Add(Fix(loan, LoanMovementKind.Reversed, y, mo, payrollLedger - payrollRows, null, "Retenue annulée avec une ancienne version (" + mo.ToString("00") + "/" + y + ")"));
+
+                            if (handRows > handLedger)
+                                fixes.Add(Fix(loan, LoanMovementKind.ManualRepayment, y, mo, handRows - handLedger, null, "Remboursé à la main avec une ancienne version (" + mo.ToString("00") + "/" + y + ")"));
+                            else if (handRows < handLedger)
+                                fixes.Add(Fix(loan, LoanMovementKind.ManualRemoved, y, mo, handLedger - handRows, null, "Remboursement à la main retiré avec une ancienne version (" + mo.ToString("00") + "/" + y + ")"));
+                        }
+
+                        // 4. a loan the old program cancelled: the rest is written off
+                        if (loan.Status == LoanStatus.Cancelled && !movements.Any(m => m.Kind == LoanMovementKind.Cancelled))
+                        {
+                            decimal rest = LoanLedgerMath.Totals(movements.Concat(fixes)).Remaining;
+                            if (rest > 0m) fixes.Add(Fix(loan, LoanMovementKind.Cancelled, null, null, rest, null, "Prêt annulé avec une ancienne version"));
+                        }
+
+                        pending[loan.Id] = fixes;
+                        pendingMovements[loan.Id] = movements;
+                    }
+
+                    // 5. what an older program withheld on its payslips AFTER the upgrade without recording it
+                    //    on the loan (the month was already repaid by hand, for instance): the payslip says
+                    //    the worker paid it, so it is credited - from the payslip, never twice.
+                    DateTime? ledgerStart = uow.Loans.GetLedgerStartUtc();
+                    if (ledgerStart.HasValue)
+                    {
+                        foreach (IGrouping<long, Loan> byEmployee in loans.Where(l => !l.IsDeleted).GroupBy(l => l.EmployeeId))
+                        {
+                            foreach (Payslip p in uow.Payslips.GetByEmployee(byEmployee.Key).Where(x => x.Status == PayslipStatus.Active && x.CreatedAtUtc > ledgerStart.Value))
+                            {
+                                decimal onSlip = uow.PayrollDetails.GetByPayslip(p.Id)
+                                    .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr)).Sum(d => d.Amount);
+                                if (onSlip <= 0m) continue;
+                                PayrollRun run = uow.PayrollRuns.GetById(p.RunId);
+                                if (run == null) continue;
+                                var all = byEmployee.SelectMany(l => pendingMovements[l.Id].Concat(pending[l.Id])).ToList();
+                                // 1.49+ always links its payslips to the ledger: such a payslip is left alone.
+                                if (all.Any(m => m.PayslipId == p.Id && !pending.Values.Any(f => f.Contains(m))) ) continue;
+                                // What is already recorded for this employee and this month (one live payslip per
+                                // employee and month) - linked to the payslip or not, so a deduction recorded
+                                // without its payslip link is never credited twice.
+                                decimal credited = all.Where(m => m.Year == run.PeriodYear && m.Month == run.PeriodMonth && m.Kind == LoanMovementKind.Deducted).Sum(m => m.Amount)
+                                                 - all.Where(m => m.Year == run.PeriodYear && m.Month == run.PeriodMonth && m.Kind == LoanMovementKind.Reversed).Sum(m => m.Amount);
+                                decimal extra = onSlip - credited;
+                                foreach (Loan l in OldestFirst(byEmployee).Where(x => Period(run.PeriodYear, run.PeriodMonth) >= Period(x.StartYear, x.StartMonth)))
+                                {
+                                    if (extra <= 0m) break;
+                                    decimal room = LoanLedgerMath.Totals(pendingMovements[l.Id].Concat(pending[l.Id])).Remaining;
+                                    decimal take = Math.Min(extra, Math.Max(0m, room));
+                                    if (take <= 0m) continue;
+                                    LoanMovement f = Fix(l, LoanMovementKind.Deducted, run.PeriodYear, run.PeriodMonth, take, p.Id,
+                                        LoanLedgerMath.UnrecordedPayslipNote + " (" + run.PeriodMonth.ToString("00") + "/" + run.PeriodYear + ")");
+                                    f.Note = LoanLedgerMath.UnrecordedPayslipNote + " (" + run.PeriodMonth.ToString("00") + "/" + run.PeriodYear + ") — remis à jour automatiquement";
+                                    pending[l.Id].Add(f);
+                                    extra -= take;
+                                }
+                            }
+                        }
+                    }
+
+                    foreach (Loan loan in loans.Where(l => !l.IsDeleted).GroupBy(l => l.Id).Select(g => g.First()))
+                    {
+                        List<LoanMovement> fixes = pending[loan.Id];
+                        List<LoanMovement> movements = pendingMovements[loan.Id];
+                        if (fixes.Count == 0) continue;
+                        decimal owedBefore = Math.Max(0m, LoanLedgerMath.Totals(movements).Remaining);
+                        decimal after = Math.Max(0m, LoanLedgerMath.Totals(movements.Concat(fixes)).Remaining);
+                        result.LoansConcerned++;
+                        result.Fixes += fixes.Count;
+                        result.OwedBefore += owedBefore;
+                        result.OwedAfter += after;
+                        foreach (LoanMovement f in fixes)
+                            result.Lines.Add("Prêt #" + loan.Id + " : " + f.Kind + " " + Money(f.Amount) + " — " + f.Note);
+
+                        if (!apply) continue;
+                        decimal running = LoanLedgerMath.Totals(movements).Remaining;
+                        foreach (LoanMovement f in fixes)
+                        {
+                            running += LoanLedgerMath.Effect(f);
+                            f.BalanceAfter = running;
+                            uow.Loans.InsertMovement(f);
+                        }
+                    }
+
+                    if (apply) uow.Commit();
+                }
+                catch
+                {
+                    if (apply) uow.Rollback();
+                    throw;
+                }
+            }
+
+            if (apply && result.Fixes > 0)
+                Audit.Record("Loan", 0, AuditAction.Updated,
+                    "Prêts remis à jour après l'usage d'une ancienne version : " + result.Fixes + " ligne(s), " + result.LoansConcerned + " prêt(s)",
+                    Money(result.OwedBefore), Money(result.OwedAfter));
+            return result;
+        }
+
+        /// <summary>Checks, and repairs only when something is missing (1.51.0).</summary>
+        public LedgerRepairResult EnsureLedgerInLine(long? employeeId = null)
+        {
+            LedgerRepairResult check = RepairLedger(false, employeeId);
+            return check.Fixes > 0 ? RepairLedger(true, employeeId) : check;
+        }
+
+        private static bool IsUnrecordedReversal(LoanMovement m) =>
+            m != null && m.Kind == LoanMovementKind.Reversed && m.Note != null && m.Note.StartsWith("Bulletin d'une ancienne version supprimé", StringComparison.Ordinal);
+
+        private static LoanMovement Fix(Loan loan, LoanMovementKind kind, int? year, int? month, decimal amount, long? payslipId, string note) =>
+            new LoanMovement
+            {
+                LoanId = loan.Id,
+                EmployeeId = loan.EmployeeId,
+                Kind = kind,
+                Year = year,
+                Month = month,
+                Amount = amount,
+                PayslipId = payslipId,
+                Note = note + " — remis à jour automatiquement"
+            };
+
         public LoanPortfolio GetActivePortfolio(long companyId)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
@@ -783,6 +979,8 @@ namespace OptiPaie.Services
 
         public IReadOnlyList<LoanDue> GetMonthlyDue(long employeeId, int year, int month)
         {
+            // 1.51.0: never compute a month from a ledger an older program left behind.
+            EnsureLedgerInLine(employeeId);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 return Dues(uow, employeeId, year, month, includeRecorded: true);
@@ -1151,7 +1349,26 @@ namespace OptiPaie.Services
                     .Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == year && m.Month == month && !LoanLedgerMath.IsDeferral(m))
                     .Sum(m => m.Amount);
 
-                if ((repayment == null || repayment.IsManual) && postponed == 0m) continue;
+                // 1.51.0: what was credited from an older program's payslip goes back with that payslip.
+                decimal fromSlip = movements.Where(m => LoanLedgerMath.IsUnrecordedPayslipDeduction(m) && m.Year == year && m.Month == month).Sum(m => m.Amount)
+                                 - movements.Where(m => IsUnrecordedReversal(m) && m.Year == year && m.Month == month).Sum(m => m.Amount);
+                if (fromSlip > 0m)
+                {
+                    uow.Loans.InsertMovement(new LoanMovement
+                    {
+                        LoanId = loan.Id,
+                        EmployeeId = loan.EmployeeId,
+                        Kind = LoanMovementKind.Reversed,
+                        Year = year,
+                        Month = month,
+                        Amount = fromSlip,
+                        BalanceAfter = LoanLedgerMath.Totals(movements).Remaining + fromSlip,
+                        Note = "Bulletin d'une ancienne version supprimé : retenue annulée"
+                    });
+                    movements = uow.Loans.GetMovements(loan.Id).ToList();
+                }
+
+                if ((repayment == null || repayment.IsManual) && postponed == 0m) { if (fromSlip > 0m) ReconcileStatus(uow, loan.Id); continue; }
 
                 decimal remaining = LoanLedgerMath.Totals(movements).Remaining;
                 if (repayment != null && !repayment.IsManual)
@@ -1550,7 +1767,19 @@ namespace OptiPaie.Services
                     if (t.Granted != loan.Principal)
                         check.Problems.Add("Prêt #" + loan.Id + " : montant accordé " + Money(loan.Principal) + " ≠ historique " + Money(t.Granted));
 
-                    decimal live = uow.Loans.GetRepayments(loan.Id).Sum(r => r.Amount);
+                    // 1.51.0: what an older program withheld on a payslip without recording it is credited
+                    // from the payslip itself (no repayment row - the month's row is the anti-double lock).
+                    decimal fromSlips = movements.Where(LoanLedgerMath.IsUnrecordedPayslipDeduction).Sum(m => m.Amount)
+                                      - movements.Where(IsUnrecordedReversal).Sum(m => m.Amount);
+                    decimal live = uow.Loans.GetRepayments(loan.Id).Sum(r => r.Amount) + fromSlips;
+                    foreach (IGrouping<long, LoanMovement> g in movements.Where(m => m.PayslipId.HasValue && (LoanLedgerMath.IsUnrecordedPayslipDeduction(m) || IsUnrecordedReversal(m))).GroupBy(m => m.PayslipId.Value))
+                    {
+                        decimal net = g.Where(LoanLedgerMath.IsUnrecordedPayslipDeduction).Sum(m => m.Amount) - g.Where(IsUnrecordedReversal).Sum(m => m.Amount);
+                        if (net == 0m) continue;
+                        byPayslipLedger.TryGetValue(g.Key, out decimal acc0);
+                        byPayslipLedger[g.Key] = acc0 + net;
+                    }
+
                     if (live != t.DeductedOnPayslips + t.RepaidByHand)
                         check.Problems.Add("Prêt #" + loan.Id + " : remboursements enregistrés " + Money(live) + " ≠ historique " + Money(t.Recovered));
 

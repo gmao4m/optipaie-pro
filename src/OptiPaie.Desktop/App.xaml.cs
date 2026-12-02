@@ -243,7 +243,32 @@ namespace OptiPaie.Desktop
                 StartUpdateChecks();
                 StartTrialWatchdog();
                 WarmAttendanceScreen();
+                CheckLoanLedger();
             }
+        }
+
+        /// <summary>
+        /// 1.51.0 - the rollback guard. If payslips were made with an older program after this file was
+        /// upgraded (a customer went back without restoring the backup), the loans are put back in line
+        /// from those payslips' repayment rows BEFORE any month is run, and one plain sentence says so.
+        /// The month run and every loan calculation check again by themselves (LoanService).
+        /// </summary>
+        private void CheckLoanLedger()
+        {
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                try
+                {
+                    if (Services == null) return;
+                    OptiPaie.Core.Dtos.LedgerRepairResult r = Services.Loans.EnsureLedgerInLine();
+                    if (r.Applied && r.Fixes > 0)
+                        OptiPaie.Desktop.Common.Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Loan_LedgerRepairedMsg"]);
+                }
+                catch (Exception ex)
+                {
+                    Services?.Logger?.Error("Loan ledger check at start", ex);
+                }
+            }));
         }
 
         /// <summary>

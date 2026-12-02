@@ -126,6 +126,9 @@ namespace OptiPaie.Tests
             Assert.That(check.TotalGranted, Is.EqualTo(check.TotalDeductedOnPayslips + check.TotalRepaidByHand
                 + check.TotalTakenAtExit + check.TotalWrittenOff + check.TotalRemaining));
             Assert.That(check.TotalOnLivePayslips, Is.EqualTo(check.TotalDeductedOnPayslips));
+            // 1.51.0: data written by this version never needs the rollback repair (no false alarm).
+            LedgerRepairResult repair = _loans.RepairLedger(false);
+            Assert.That(repair.Fixes, Is.EqualTo(0), string.Join(" | ", repair.Lines));
         }
 
         // ------------------------------------------------------------------ 1. the cap
@@ -570,6 +573,64 @@ namespace OptiPaie.Tests
             Assert.That(june.RepaidOnPayslips, Is.EqualTo(15000m));
             Assert.That(june.RepaidThisMonth, Is.EqualTo(june.Rows.Sum(r => r.Repaid)));
             AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 1.51.0: the rollback guard
+
+        [Test]
+        public void OlderProgramUsedAfterTheUpgrade_LedgerRepaired_FromTheRows_NothingTakenTwice()
+        {
+            long a = AddEmployee("AMRANI", 60000m);
+            long b = AddEmployee("SAADI", 60000m);
+            long loanA = Grant(a, LoanType.Loan, 30000m, 10000m, 6);
+            long loanB = Grant(b, LoanType.Loan, 40000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6); // June: this version, ledger in line
+
+            // July with an OLDER program: it writes the repayment rows only (no ledger lines) -
+            // AMRANI's July instalment on his payslip, SAADI repays July by hand, a new advance.
+            using (var c = new OptiPaie.Data.Context.SqliteConnectionFactory(System.IO.Path.Combine(_directory, "test.db")).CreateOpenConnection())
+            {
+                Dapper.SqlMapper.Execute(c, "INSERT INTO LoanRepayments (LoanId, Year, Month, Amount, IsManual, CreatedAtUtc, IsDeleted) VALUES (@l, @y, 7, '10000', 0, '2026-07-31', 0)", new { l = loanA, y = Year });
+                Dapper.SqlMapper.Execute(c, "INSERT INTO LoanRepayments (LoanId, Year, Month, Amount, IsManual, CreatedAtUtc, IsDeleted) VALUES (@l, @y, 7, '10000', 1, '2026-07-31', 0)", new { l = loanB, y = Year });
+                Dapper.SqlMapper.Execute(c, "INSERT INTO Loans (EmployeeId, Type, Status, Principal, MonthlyInstallment, StartYear, StartMonth, Reason, CreatedAtUtc, IsDeleted, RowVersion) VALUES (@e, 2, 1, '5000', '5000', @y, 8, 'old', '2026-07-31', 0, 0)", new { e = a, y = Year });
+            }
+
+            Assert.That(_loans.GetSummary(loanA).Outstanding, Is.EqualTo(20000m), "before the repair the ledger ignores July: too high");
+            LedgerRepairResult check = _loans.RepairLedger(false);
+            Assert.That(check.Fixes, Is.EqualTo(3));
+
+            // August: the month calculation repairs by itself before computing.
+            var dueA = _loans.GetMonthlyDue(a, Year, 8);   // each employee is repaired when his month is computed
+            _loans.GetMonthlyDue(b, Year, 8);
+            Assert.That(_loans.GetSummary(loanA).Outstanding, Is.EqualTo(10000m), "the true balance: 30 000 - June - July");
+            Assert.That(_loans.GetSummary(loanB).Outstanding, Is.EqualTo(20000m), "SAADI's July cash counted");
+            Assert.That(dueA.Where(d => d.LoanId == loanA).Single().Due, Is.EqualTo(10000m), "one instalment, never July's again");
+            Assert.That(_loans.RepairLedger(false).Fixes, Is.EqualTo(0), "repaired once, nothing left");
+
+            _batch.Run(_companyId, Year, 8);
+            Assert.That(Recovery(SlipOf(a, 8)), Is.EqualTo(15000m), "AMRANI: last loan instalment 10 000 + the old program's advance 5 000");
+            Assert.That(_loans.GetSummary(loanA).Outstanding, Is.EqualTo(0m));
+            Assert.That(_loans.GetSummary(loanB).Outstanding, Is.EqualTo(10000m));
+            // (The July row was written here without a real payslip behind it, so only the balance rule
+            // is checked - the payslip-lines comparison needs the old program's real payslip.)
+            LoanLedgerCheck closing = _loans.CheckCompany(_companyId);
+            Assert.That(closing.TotalGranted, Is.EqualTo(closing.TotalDeductedOnPayslips + closing.TotalRepaidByHand
+                + closing.TotalTakenAtExit + closing.TotalWrittenOff + closing.TotalRemaining));
+            Assert.That(_loans.RepairLedger(false).Fixes, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OlderProgramCancelledAPayslipDeduction_LedgerGivesItBack()
+        {
+            long a = AddEmployee("HADDAD", 60000m);
+            long loan = Grant(a, LoanType.Loan, 30000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+            using (var c = new OptiPaie.Data.Context.SqliteConnectionFactory(System.IO.Path.Combine(_directory, "test.db")).CreateOpenConnection())
+                Dapper.SqlMapper.Execute(c, "UPDATE LoanRepayments SET IsDeleted = 1 WHERE LoanId = @l", new { l = loan });
+
+            Assert.That(_loans.EnsureLedgerInLine().Fixes, Is.EqualTo(1));
+            Assert.That(_loans.GetSummary(loan).Outstanding, Is.EqualTo(30000m));
+            Assert.That(_loans.RepairLedger(false).Fixes, Is.EqualTo(0));
         }
 
         [Test]

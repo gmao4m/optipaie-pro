@@ -56,6 +56,16 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>The month in three figures and one table (1.50.0): granted, repaid, still owed.</summary>
         LoanMonthReport BuildMonthReport(long companyId, int year, int month);
 
+        /// <summary>
+        /// 1.51.0 — brings the loan ledger back in line with the repayment rows (what an older program
+        /// wrote after an upgrade). <paramref name="apply"/> false = only count what is missing.
+        /// <paramref name="employeeId"/> null = every loan of every company.
+        /// </summary>
+        LedgerRepairResult RepairLedger(bool apply, long? employeeId = null);
+
+        /// <summary>Checks the ledger and repairs it only when something is missing (1.51.0).</summary>
+        LedgerRepairResult EnsureLedgerInLine(long? employeeId = null);
+
         /// <summary>Removes a repayment and reopens the loan if it was settled.</summary>
         Result RemoveRepayment(long repaymentId);
 

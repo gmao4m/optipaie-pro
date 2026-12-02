@@ -2297,4 +2297,11 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Contract_NoticeDays" xml:space="preserve"><value>مهلة الإشعار (أيام)</value></data>
   <data name="Contract_Msg_NoticeInvalid" xml:space="preserve"><value>مهلة الإشعار عدد من الأيام (أو اترك الخانة فارغة).</value></data>
   <data name="Contract_NoticeInvalid" xml:space="preserve"><value>مهلة الإشعار عدد من الأيام.</value></data>
+  <data name="Loan_LedgerRepairedMsg" xml:space="preserve"><value>صُنعت بعض الأجور بنسخة قديمة من البرنامج. أُعيد ضبط القروض والتسبيقات انطلاقًا من هذه الكشوف: لن يُقتطع أيّ شيء مرّتين.
+
+Des paies ont été faites avec une ancienne version du programme. Les prêts et avances ont été remis à jour à partir de ces bulletins : rien ne sera retenu deux fois.</value></data>
+  <data name="Settings_PreUpdateTitle" xml:space="preserve"><value>نسخ احتياطية أُخذت قبل كلّ تحديث</value></data>
+  <data name="Settings_PreUpdateItem" xml:space="preserve"><value>قبل تحديث {0}</value></data>
+  <data name="Settings_PreUpdateRestore" xml:space="preserve"><value>استرجاع</value></data>
+  <data name="Settings_PreUpdateConfirm" xml:space="preserve"><value>الرجوع إلى البيانات كما كانت قبل تحديث {0}؟ كلّ ما أُدخل منذ ذلك الحين سيضيع.</value></data>
 </root>

@@ -136,6 +136,14 @@ namespace OptiPaie.Core.Payroll
             return live > 0;
         }
 
+        /// <summary>1.51.0: what an OLDER program withheld on a payslip after the upgrade without recording
+        /// it on the loan (e.g. a month already repaid by hand) - credited from the payslip itself.</summary>
+        public const string UnrecordedPayslipNote = "Retenu sur un bulletin d'une ancienne version, sans être enregistré";
+
+        public static bool IsUnrecordedPayslipDeduction(LoanMovement m) =>
+            m != null && m.Kind == LoanMovementKind.Deducted && m.Note != null
+            && m.Note.StartsWith(UnrecordedPayslipNote, StringComparison.Ordinal);
+
         /// <summary>Number of instalments still to take for <paramref name="remaining"/> at <paramref name="installment"/> a month.</summary>
         public static int InstallmentsLeft(decimal remaining, decimal installment)
         {

@@ -250,6 +250,75 @@ namespace OptiPaie.Desktop.ViewModels
             RefreshLegalDeductions();
             RefreshLicense();
             RefreshDemo();
+            RefreshPreUpdateBackups();
+        }
+
+        // -- 1.51.0: the backups taken before each update, restorable in one click ------------------
+        public sealed class PreUpdateBackup
+        {
+            public string Path { get; set; }
+            public string Label { get; set; }
+            public DateTime TakenAt { get; set; }
+        }
+
+        public System.Collections.ObjectModel.ObservableCollection<PreUpdateBackup> PreUpdateBackups { get; } =
+            new System.Collections.ObjectModel.ObservableCollection<PreUpdateBackup>();
+
+        public bool HasPreUpdateBackups => PreUpdateBackups.Count > 0;
+
+        private ICommand _restorePreUpdateCommand;
+        public ICommand RestorePreUpdateCommand => _restorePreUpdateCommand ??
+            (_restorePreUpdateCommand = new RelayCommand(p => RestorePreUpdate(p as PreUpdateBackup)));
+
+        private void RefreshPreUpdateBackups()
+        {
+            PreUpdateBackups.Clear();
+            try
+            {
+                string dir = _services.Configuration?.BackupDirectory;
+                if (!string.IsNullOrEmpty(dir) && System.IO.Directory.Exists(dir))
+                {
+                    var t = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+                    foreach (string f in System.IO.Directory.GetFiles(dir, "pre-migration-v*.db"))
+                    {
+                        // pre-migration-v47-20261202-191714.db
+                        string name = System.IO.Path.GetFileNameWithoutExtension(f);
+                        string[] parts = name.Split('-');
+                        DateTime at = System.IO.File.GetLastWriteTime(f);
+                        if (parts.Length >= 4 && DateTime.TryParseExact(parts[3] + parts[4 < parts.Length ? 4 : 3], "yyyyMMddHHmmss",
+                                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsed))
+                            at = parsed;
+                        PreUpdateBackups.Add(new PreUpdateBackup
+                        {
+                            Path = f,
+                            TakenAt = at,
+                            Label = string.Format(CultureInfo.GetCultureInfo("fr-FR"), t["Settings_PreUpdateItem"], at.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+                        });
+                    }
+
+                    var sorted = PreUpdateBackups.OrderByDescending(b => b.TakenAt).ToList();
+                    PreUpdateBackups.Clear();
+                    foreach (PreUpdateBackup b in sorted) PreUpdateBackups.Add(b);
+                }
+            }
+            catch (Exception ex)
+            {
+                _services.Logger?.Warn("Pre-update backups list: " + ex.Message);
+            }
+
+            Raise(nameof(HasPreUpdateBackups));
+        }
+
+        private void RestorePreUpdate(PreUpdateBackup b)
+        {
+            if (b == null) return;
+            var t = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+            if (!Dialogs.Confirm(string.Format(CultureInfo.GetCultureInfo("fr-FR"), t["Settings_PreUpdateConfirm"], b.TakenAt.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))))
+                return;
+
+            Result result = _services.Backup.Restore(b.Path);
+            if (result.IsSuccess) Dialogs.Info("Restauration effectuée. Veuillez redémarrer l'application. · تمّ الاسترجاع. أعد تشغيل البرنامج.");
+            else Dialogs.Error(result.Error);
         }
 
         // -- "تحديث الترخيص": force a licence check now ---------------------------

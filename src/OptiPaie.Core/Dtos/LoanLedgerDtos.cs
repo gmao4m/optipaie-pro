@@ -50,6 +50,28 @@ namespace OptiPaie.Core.Dtos
         public bool Deferred { get; set; }
     }
 
+    /// <summary>
+    /// 1.51.0 — the result of comparing the loan ledger with the repayment rows the payslips left
+    /// (what an OLDER program writes when it is used again after an upgrade).
+    /// </summary>
+    public sealed class LedgerRepairResult
+    {
+        /// <summary>Ledger lines added (or that would be added, when only checking).</summary>
+        public int Fixes { get; set; }
+
+        /// <summary>Loans concerned.</summary>
+        public int LoansConcerned { get; set; }
+
+        /// <summary>What is still owed over the loans concerned, before and after the repair.</summary>
+        public decimal OwedBefore { get; set; }
+        public decimal OwedAfter { get; set; }
+
+        /// <summary>One line per fix, for the journal (never shown as such on screen).</summary>
+        public System.Collections.Generic.List<string> Lines { get; set; } = new System.Collections.Generic.List<string>();
+
+        public bool Applied { get; set; }
+    }
+
     /// <summary>What one loan asks of one month's payroll (before the cap).</summary>
     public sealed class LoanDue
     {

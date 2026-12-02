@@ -435,6 +435,8 @@ namespace OptiPaie.Tests
             public Result AddManualRepayment(long loanId, int year, int month, decimal amount) => _inner.AddManualRepayment(loanId, year, month, amount);
             public Result SetDeferral(long loanId, int year, int month, bool deferred) => _inner.SetDeferral(loanId, year, month, deferred);
             public LoanMonthReport BuildMonthReport(long companyId, int year, int month) => _inner.BuildMonthReport(companyId, year, month);
+            public LedgerRepairResult RepairLedger(bool apply, long? employeeId = null) => _inner.RepairLedger(apply, employeeId);
+            public LedgerRepairResult EnsureLedgerInLine(long? employeeId = null) => _inner.EnsureLedgerInLine(employeeId);
             public Result RemoveRepayment(long repaymentId) => _inner.RemoveRepayment(repaymentId);
             public decimal GetMonthlyDeduction(long employeeId, int year, int month) => _inner.GetMonthlyDeduction(employeeId, year, month);
             public decimal GetMonthlyAdvanceDeduction(long employeeId, int year, int month) => _inner.GetMonthlyAdvanceDeduction(employeeId, year, month);

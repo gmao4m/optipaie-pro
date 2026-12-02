@@ -186,6 +186,28 @@
                             <Button Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Content="{loc:Loc Settings_RestoreBackup}" Command="{Binding RestoreCommand}" />
                         </StackPanel>
 
+                        <!-- 1.51.0: the backups taken before each update, one click to go back. -->
+                        <StackPanel Margin="0,18,0,0" Visibility="{Binding HasPreUpdateBackups, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource Caption}" FontWeight="SemiBold" Text="{loc:Loc Settings_PreUpdateTitle}" />
+                            <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding PreUpdateBackups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock VerticalAlignment="Center" FontSize="12.5" Text="{Binding Label}" />
+                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Content="{loc:Loc Settings_PreUpdateRestore}"
+                                                    AutomationProperties.Name="{Binding Label}"
+                                                    Command="{Binding DataContext.RestorePreUpdateCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
                         <!-- Trial demo company: shown ONLY to an administrator AND when the demo is positively
                              identified. Preview with counts, automatic backup first, refused if it is the only company. -->
                         <StackPanel Margin="0,22,0,0" Visibility="{Binding CanRemoveDemo, Converter={StaticResource BoolToVis}}">

@@ -208,6 +208,16 @@ namespace OptiPaie.Data.Repositories
                 new { loanId }, Transaction);
         }
 
+        public System.DateTime? GetLedgerStartUtc()
+        {
+            string applied = Connection.ExecuteScalar<string>(
+                "SELECT AppliedAtUtc FROM SchemaMigrations WHERE Version = 48;", null, Transaction);
+            if (string.IsNullOrEmpty(applied)) return null;
+            return System.DateTime.TryParseExact(applied, "yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out System.DateTime t)
+                ? t : (System.DateTime?)null;
+        }
+
         public IEnumerable<LoanMovement> GetMovementsByPayslip(long payslipId)
         {
             return Connection.Query<LoanMovement>(

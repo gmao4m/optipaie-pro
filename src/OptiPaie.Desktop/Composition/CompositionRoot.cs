@@ -57,6 +57,34 @@ namespace OptiPaie.Desktop.Composition
         /// over a temporary data directory — e.g. the startup render smoke test constructing the shell.
         /// Behaviour for production is unchanged (same body, config simply injected).
         /// </summary>
+        public const string KeyLastProgramVersion = "Database.LastProgramVersion";
+        public const string KeyHighestProgramVersion = "Database.HighestProgramVersion";
+
+        /// <summary>Writes the running program's version into the file (1.51.0). Best-effort.</summary>
+        private static void RecordProgramVersion(IUnitOfWorkFactory factory)
+        {
+            try
+            {
+                string version = (System.Reflection.Assembly.GetExecutingAssembly()
+                    .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                    is object[] attrs && attrs.Length > 0 ? attrs[0] : null) is System.Reflection.AssemblyInformationalVersionAttribute info
+                    ? info.InformationalVersion : "?";
+                string numeric = version.Split('+')[0];
+                using (IUnitOfWork uow = factory.Create())
+                {
+                    uow.AppSettings.Upsert(KeyLastProgramVersion, version);
+                    var highest = uow.AppSettings.Get(KeyHighestProgramVersion);
+                    if (highest == null || !Version.TryParse(highest.SettingValue, out Version h)
+                        || (Version.TryParse(numeric, out Version cur) && cur > h))
+                        uow.AppSettings.Upsert(KeyHighestProgramVersion, numeric);
+                }
+            }
+            catch (Exception)
+            {
+                // Never blocks the start: the ledger check does not depend on it.
+            }
+        }
+
         public static AppServices Build(AppConfiguration configuration)
         {
             // Refuse to run from a shared/network location BEFORE touching the database: an SQLite
@@ -72,6 +100,11 @@ namespace OptiPaie.Desktop.Composition
 
             IUnitOfWorkFactory unitOfWorkFactory = new UnitOfWorkFactory(connectionFactory);
             IDatabaseBackupProvider backupProvider = new SqliteBackupProvider(connectionFactory, configuration);
+
+            // 1.51.0: the file remembers which program version opened it last (and the highest one).
+            // An older program does not write these; the loan ledger itself is checked against the
+            // repayment rows on every month (LoanService.EnsureLedgerInLine), so a gap is always caught.
+            RecordProgramVersion(unitOfWorkFactory);
 
             // Service-layer authorization choke point. Created now (empty), passed into every
             // write-capable service, and Bind-ed to the real session once it exists (below). Until
