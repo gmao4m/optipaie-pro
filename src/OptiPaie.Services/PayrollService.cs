@@ -53,12 +53,18 @@ namespace OptiPaie.Services
         /// </summary>
         public IPayrollLoanRecorder LoanRecorder { get; set; }
 
+        /// <summary>
+        /// « Minimum que l'employé garde toujours » (1.49.0): the loan/advance deductions stop at the
+        /// floor it gives; the rest is carried. Null = the 0048 rule only (never a negative net).
+        /// </summary>
+        public IRecoveryFloorProvider RecoveryFloor { get; set; }
+
         public PayrollResult Preview(PayrollGenerationRequest request)
         {
             BuildOutcome outcome = BuildContext(request);
             if (outcome.Failure != null) return outcome.Failure;
             PayrollResult result = _engine.Calculate(outcome.Context);
-            if (!result.IsSuccess && TryCapRecoveries(request, result, out _, out PayrollResult capped, addNotice: false))
+            if (TryCapRecoveries(request, result, out _, out PayrollResult capped, addNotice: false))
             {
                 return capped;
             }
@@ -82,10 +88,10 @@ namespace OptiPaie.Services
 
             PayrollResult result = _engine.Calculate(outcome.Context);
             bool netCapped = false;
-            if (!result.IsSuccess && TryCapRecoveries(request, result, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, addNotice: true))
+            if (TryCapRecoveries(request, result, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, addNotice: true))
             {
-                // Never a negative net: the loan/advance recovery was reduced to what the net could
-                // take; the rest is recorded as postponed and carried to the next month (0048).
+                // The loan/advance recovery was reduced so the worker keeps his minimum (1.49.0; and
+                // never a negative net, 0048); the rest is recorded as postponed and carried.
                 outcome = cappedOutcome;
                 result = cappedResult;
                 netCapped = true;
@@ -487,8 +493,21 @@ namespace OptiPaie.Services
                             .Sum(l => l.Amount);
                         if (recoveryWithheld > 0m || netCapped)
                         {
-                            LoanRecorder.RecordForPayslip(uow, request.EmployeeId, request.Year, request.Month, payslip.Id,
+                            decimal recorded = LoanRecorder.RecordForPayslip(uow, request.EmployeeId, request.Year, request.Month, payslip.Id,
                                 recoveryWithheld - advanceWithheld, advanceWithheld, netCapped);
+                            if (recorded < recoveryWithheld)
+                            {
+                                // 1.49.0: never withhold loan money that no loan receives (a month already
+                                // repaid in cash, a loan already settled): the payslip is refused, in words.
+                                uow.Rollback();
+                                var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+                                return Result.Fail<long>(
+                                    "Ce bulletin retient " + recoveryWithheld.ToString("N2", fr) + " DA de prêt ou d'avance, mais seulement "
+                                    + recorded.ToString("N2", fr) + " DA sont dus sur les prêts pour " + request.Month.ToString("00") + "/" + request.Year
+                                    + " (mois déjà remboursé à la main, ou prêt déjà soldé). Rechargez l'employé pour reprendre les lignes du mois. "
+                                    + "· يقتطع هذا الكشف مبلغ قرض/تسبيق غير مستحقّ لهذا الشهر؛ أعد تحميل الموظّف.",
+                                    PayrollErrorCodes.RecoveryUnmatched);
+                            }
                         }
                     }
 
@@ -511,31 +530,51 @@ namespace OptiPaie.Services
         }
 
         /// <summary>
-        /// When the engine refuses a payslip because the net would be negative AND the payslip carries
-        /// loan/advance recovery lines, the recovery is reduced to what the net can take (advances
-        /// first, then loans), the payslip is calculated again, and the rest stays owed. The engine is
-        /// not touched: it simply calculates the payslip with smaller recovery lines. Those lines are
-        /// net deductions only (they enter neither the CNAS nor the IRG base), so nothing else on the
-        /// payslip changes. Returns false (keeping the engine's refusal) when the net is negative even
-        /// with no recovery at all.
+        /// The loan/advance recovery stops where the worker keeps his minimum:
+        ///   • 1.49.0: the company's « minimum que l'employé garde toujours » (default one third of the
+        ///     net before loans), when <see cref="RecoveryFloor"/> is wired;
+        ///   • 0048: in any case, never a negative net (the engine refuses one).
+        /// The recovery is reduced (advances first, then loans), the payslip is calculated again, and
+        /// the rest stays owed (carried). The engine is not touched: it calculates the payslip with
+        /// smaller recovery lines. Those lines are net deductions only (they enter neither the CNAS nor
+        /// the IRG base), so nothing else on the payslip changes. Returns false (nothing to change, or
+        /// the engine's own refusal kept) when the recovery already fits or there is none.
         /// </summary>
-        private bool TryCapRecoveries(PayrollGenerationRequest request, PayrollResult failed, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, bool addNotice)
+        private bool TryCapRecoveries(PayrollGenerationRequest request, PayrollResult first, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, bool addNotice)
         {
             cappedOutcome = null;
             cappedResult = null;
-            if (request?.Elements == null || failed == null) return false;
-            if (!failed.Errors.Any(e => e.Code == PayrollErrorCodes.NetNegative)) return false;
+            if (request?.Elements == null || first == null) return false;
 
             List<PayrollElementEntry> recovery = request.Elements.Where(IsRecoveryEntry).ToList();
             if (recovery.Count == 0) return false;
+            decimal wantedTotal = recovery.Sum(e => e.LineAmount ?? e.Amount ?? 0m);
+
+            bool negative = !first.IsSuccess && first.Errors.Any(e => e.Code == PayrollErrorCodes.NetNegative);
+            if (!first.IsSuccess && !negative) return false;          // another refusal: not ours to change
+            if (first.IsSuccess && RecoveryFloor == null) return false; // 0048 rule only: a positive net is fine
+
+            // The net BEFORE the loans: recovery lines are net-only deductions, so it is the net plus
+            // what they take (exact), or - when the engine refused - a calculation without them.
+            decimal netBefore;
             List<PayrollElementEntry> others = request.Elements.Where(e => !IsRecoveryEntry(e)).ToList();
+            if (first.IsSuccess)
+            {
+                netBefore = first.Totals.NetSalaire + first.Lines
+                    .Where(l => l.ElementType == ElementType.Deduction && LoanLines.IsRecovery(l.LabelFr)).Sum(l => l.Amount);
+            }
+            else
+            {
+                BuildOutcome withoutOutcome = BuildContext(CloneRequest(request, others));
+                if (withoutOutcome.Failure != null) return false;
+                PayrollResult without = _engine.Calculate(withoutOutcome.Context);
+                if (!without.IsSuccess) return false;
+                netBefore = without.Totals.NetSalaire;
+            }
 
-            BuildOutcome withoutOutcome = BuildContext(CloneRequest(request, others));
-            if (withoutOutcome.Failure != null) return false;
-            PayrollResult without = _engine.Calculate(withoutOutcome.Context);
-            if (!without.IsSuccess) return false;
-
-            decimal available = Math.Max(0m, without.Totals.NetSalaire);
+            decimal keep = RecoveryFloor != null ? Math.Max(0m, RecoveryFloor.MinimumKept(request.CompanyId, netBefore)) : 0m;
+            decimal available = Math.Max(0m, netBefore - keep);
+            if (first.IsSuccess && wantedTotal <= available) return false; // fits: the payslip stays exactly as calculated
             decimal postponed = 0m;
             var kept = new List<PayrollElementEntry>();
             foreach (PayrollElementEntry e in recovery.OrderBy(x => LoanLines.IsAdvance(x.ManualLabel) ? 0 : 1))
@@ -554,10 +593,16 @@ namespace OptiPaie.Services
 
             if (addNotice)
             {
-                string amount = postponed.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
-                request.Notices.Add(new PayrollNotice(
-                    "Net insuffisant : retenue prêt/avance limitée, " + amount + " DA reportés au mois suivant",
-                    "الصافي غير كافٍ: خُفِّض اقتطاع القرض/التسبيق، و" + amount + " دج مؤجّلة إلى الشهر الموالي"));
+                var fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+                string amount = postponed.ToString("N2", fr);
+                string keptText = keep.ToString("N2", fr);
+                request.Notices.Add(keep > 0m
+                    ? new PayrollNotice(
+                        "Minimum garanti : l'employé garde " + keptText + " DA ; retenue prêt/avance limitée, " + amount + " DA reportés au mois suivant",
+                        "الحدّ الأدنى المضمون: يحتفظ الموظّف بـ " + keptText + " دج؛ خُفِّض اقتطاع القرض/التسبيق، و" + amount + " دج مؤجّلة إلى الشهر الموالي")
+                    : new PayrollNotice(
+                        "Net insuffisant : retenue prêt/avance limitée, " + amount + " DA reportés au mois suivant",
+                        "الصافي غير كافٍ: خُفِّض اقتطاع القرض/التسبيق، و" + amount + " دج مؤجّلة إلى الشهر الموالي"));
             }
 
             cappedOutcome = capOutcome;

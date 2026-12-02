@@ -133,6 +133,8 @@ namespace OptiPaie.Desktop.Composition
                 unitOfWorkFactory, configurationService, engine, access, new PayslipSanityService(), auditService);
             // 0048: a payslip and its loan/advance deductions are saved in ONE transaction.
             payrollService.LoanRecorder = loanService;
+            // 1.49.0: the worker always keeps his minimum (company setting, default one third of the net).
+            payrollService.RecoveryFloor = loanService;
 
             // Payslip correction / deletion / restore. Re-runs the SAME engine (via Preview) and
             // persists the result; the payslip status change and the loan reversal/re-application

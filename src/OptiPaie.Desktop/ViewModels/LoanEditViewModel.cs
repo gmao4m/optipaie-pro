@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows.Input;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
@@ -189,13 +190,19 @@ namespace OptiPaie.Desktop.ViewModels
                 if (preview != null && preview.IsSuccess)
                 {
                     decimal before = preview.Totals.NetSalaire;
-                    decimal taken = Math.Min(head.Amount, Math.Max(0m, before));
+                    // Existing loans already taken this month are in « before »; the new one takes what
+                    // the worker's minimum leaves (company setting, default one third of the net).
+                    decimal netBeforeLoans = before + preview.Lines
+                        .Where(l => l.ElementType == ElementType.Deduction && OptiPaie.Core.Payroll.LoanLines.IsRecovery(l.LabelFr))
+                        .Sum(l => l.Amount);
+                    decimal keep = _services.Loans.MinimumKept(_services.CompanyContext.Active.Id, netBeforeLoans);
+                    decimal taken = Math.Min(head.Amount, Math.Max(0m, before - keep));
                     decimal after = before - taken;
                     text.Append(Environment.NewLine).Append(string.Format(Fr,
                         basis == first ? L("LoanEdit_ProjectedNet") : L("LoanEdit_ProjectedNetEstimate"),
                         Name(_selectedEmployee), Money(after), Money(before)));
                     if (taken < head.Amount)
-                        text.Append(Environment.NewLine).Append(string.Format(Fr, L("LoanEdit_ProjectedCapped"), Money(taken), Money(head.Amount - taken)));
+                        text.Append(Environment.NewLine).Append(string.Format(Fr, L("LoanEdit_ProjectedCapped"), Money(taken), Money(head.Amount - taken), Money(keep)));
                 }
             }
 

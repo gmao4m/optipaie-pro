@@ -195,7 +195,12 @@ namespace OptiPaie.Desktop.ViewModels
             if (_plan.RecoveryEmployees > 0)
             {
                 summary += "  ·  " + string.Format(Fr, L("Batch_RecoverySummary"), _plan.RecoveryEmployees, _plan.RecoveryTotal.ToString("N2", Fr));
-                if (_plan.CappedCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryCapped"), _plan.CappedCount);
+                if (_plan.CappedCount > 0)
+                {
+                    string who = string.Join(", ", _plan.Employees.Where(e => e.WillProcess && e.Capped)
+                        .Select(e => e.EmployeeName + " (" + (e.RecoveryDue - e.RecoveryWithheld).ToString("N2", Fr) + " DA)"));
+                    summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryCapped"), who);
+                }
                 if (_plan.BelowFloorCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloor"), _plan.BelowFloorCount);
             }
 

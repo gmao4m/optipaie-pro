@@ -307,7 +307,7 @@ namespace OptiPaie.Tests
 
         private sealed class ExplodingRecorder : IPayrollLoanRecorder
         {
-            public void RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId,
+            public decimal RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId,
                 decimal loanWithheld, decimal advanceWithheld, bool netCapped)
             {
                 throw new InvalidOperationException("crash between the payslip and the loan record");
@@ -332,6 +332,95 @@ namespace OptiPaie.Tests
             Assert.That(_batch.Run(_companyId, Year, 6).Succeeded, Is.EqualTo(1), "the month runs normally once the fault is gone");
             Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(10000m));
             AssertLedgerCloses();
+        }
+
+        // ------------------------------------------------------------------ 1.49.0: the minimum kept
+
+        [Test]
+        public void MinimumKept_DefaultOneThird_PayslipPaysAThird_RestCarried_OnTheBankListEveryMonth()
+        {
+            _payroll.RecoveryFloor = _loans; // as the program wires it
+            long emp = AddEmployee("TOUATI", 55000m);
+            _employees.Get(emp);
+            long loan = Grant(emp, LoanType.Advance, 60000m, 60000m, 6);
+
+            BatchPayrollResult june = _batch.Run(_companyId, Year, 6);
+            Assert.That(june.Succeeded, Is.EqualTo(1));
+            Payslip p6 = SlipOf(emp, 6);
+            decimal taken = Recovery(p6);
+            decimal netBefore = p6.NetSalaire + taken;
+            Assert.That(p6.NetSalaire, Is.EqualTo(Math.Round(netBefore / 3m, 2, MidpointRounding.AwayFromZero)),
+                "the worker keeps exactly one third of his net");
+            Assert.That(june.Results.Single().Message, Does.Contain("Minimum garanti"));
+            Assert.That(p6.LoanLines.Single().Postponed, Is.EqualTo(60000m - taken), "the carry is printed");
+
+            // He is on the TRANSFER list with his real net, every month.
+            PaymentLists l6 = new MonthCloseService(_uow).BuildPaymentLists(_companyId, Year, 6);
+            Assert.That(l6.Lists.Values.SelectMany(l => l.Rows).Single(r => r.EmployeeId == emp).Net, Is.EqualTo(p6.NetSalaire));
+            _batch.Run(_companyId, Year, 7);
+            Payslip p7 = SlipOf(emp, 7);
+            Assert.That(p7.NetSalaire, Is.GreaterThanOrEqualTo(Math.Round((p7.NetSalaire + Recovery(p7)) / 3m, 2, MidpointRounding.AwayFromZero)));
+            PaymentLists l7 = new MonthCloseService(_uow).BuildPaymentLists(_companyId, Year, 7);
+            Assert.That(l7.Lists.Values.SelectMany(l => l.Rows).Single(r => r.EmployeeId == emp).Net, Is.EqualTo(p7.NetSalaire));
+            AssertLedgerCloses();
+        }
+
+        [Test]
+        public void MinimumKept_Setting_PercentAndDinarFloor_AndValidation()
+        {
+            Assert.That(_loans.GetRecoveryFloor(_companyId).IsDefault, Is.True);
+            Assert.That(_loans.GetRecoveryFloor(_companyId).Percent, Is.EqualTo(RecoveryFloor.DefaultPercent));
+            Assert.That(_loans.MinimumKept(_companyId, 44236.50m), Is.EqualTo(14745.50m), "an exact third");
+
+            Assert.That(_loans.SaveRecoveryFloor(_companyId, 50m, 30000m).IsSuccess, Is.True);
+            Assert.That(_loans.MinimumKept(_companyId, 40000m), Is.EqualTo(30000m), "the dinar floor wins when higher");
+            Assert.That(_loans.MinimumKept(_companyId, 80000m), Is.EqualTo(40000m), "the percentage wins when higher");
+            Assert.That(_loans.MinimumKept(_companyId, 20000m), Is.EqualTo(20000m), "never more than the net");
+            Assert.That(_loans.SaveRecoveryFloor(_companyId, 100m, null).IsFailure, Is.True);
+            Assert.That(_loans.SaveRecoveryFloor(_companyId, 10m, -1m).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void MinimumKept_ALoanThatFits_IsNotTouched()
+        {
+            _payroll.RecoveryFloor = _loans;
+            long emp = AddEmployee("FERHAT", 47000m);
+            Grant(emp, LoanType.Loan, 30000m, 10000m, 6);
+            _batch.Run(_companyId, Year, 6);
+            Assert.That(Recovery(SlipOf(emp, 6)), Is.EqualTo(10000m), "10 000 leaves far more than a third: withheld in full");
+        }
+
+        [Test]
+        public void Plan_NamesWhoTheMinimumHolds_BeforeTheRun()
+        {
+            _payroll.RecoveryFloor = _loans;
+            long emp = AddEmployee("TOUATI", 55000m);
+            Grant(emp, LoanType.Advance, 60000m, 60000m, 6);
+            BatchEmployeeCheck c = _batch.Plan(_companyId, Year, 6).Employees.Single();
+            Assert.That(c.Capped, Is.True);
+            Assert.That(c.ProjectedNet, Is.GreaterThan(0m));
+            Assert.That(c.RecoveryDue - c.RecoveryWithheld, Is.GreaterThan(0m));
+        }
+
+        [Test]
+        public void LoanLineOnAMonthRepaidInCash_IsRefused_NeverWithheldWithoutRecord()
+        {
+            // The single-employee screen used to keep the loan line of the month shown before when the
+            // month changed (1.49.0 reloads it). Whatever the path, a payslip that withholds loan money no
+            // loan is due to receive is refused, never saved.
+            long emp = AddEmployee("AMRANI", 60000m);
+            long loan = Grant(emp, LoanType.Loan, 120000m, 10000m, 6);
+            Assert.That(_loans.AddManualRepayment(loan, Year, 6, 10000m).IsSuccess, Is.True);
+            var request = _batch.BuildRequest(_companyId, emp, Year, 6);
+            request.Elements.Add(new PayrollElementEntry
+            {
+                ElementId = 0, LineAmount = 10000m, IsManual = true, ManualLabel = LoanLines.LoanLabel, ManualType = ElementType.Deduction
+            });
+            OptiPaie.Core.Primitives.Result<long> r = _payroll.Generate(request);
+            Assert.That(r.IsFailure, Is.True);
+            Assert.That(r.ErrorCode, Is.EqualTo(OptiPaie.Core.Constants.PayrollErrorCodes.RecoveryUnmatched));
+            Assert.That(SlipOf(emp, 6), Is.Null);
+            Assert.That(_loans.GetSummary(loan).Repaid, Is.EqualTo(10000m), "only the cash repayment");
         }
 
         // ------------------------------------------------------------------ the ledger

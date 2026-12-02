@@ -14,7 +14,10 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <param name="advanceWithheld">The payslip's « Retenue sur avance » amount.</param>
         /// <param name="netCapped">True when the deductions were reduced so the net does not go negative:
         /// the part not withheld is then recorded as postponed and carried to the next month.</param>
-        void RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId,
+        /// <returns>The amount recorded on the loans. Less than what the payslip withholds means some
+        /// of it has no loan to receive it (a month already repaid in cash, a settled loan): the
+        /// payroll service then refuses the payslip rather than withhold money with no record.</returns>
+        decimal RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId,
             decimal loanWithheld, decimal advanceWithheld, bool netCapped);
     }
 }

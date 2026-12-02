@@ -20,6 +20,9 @@ namespace OptiPaie.Core.Constants
         public const string MissingCalculationBase = "Payroll_MissingCalculationBase";
         public const string NegativeTaxableBase = "Payroll_NegativeTaxableBase";
         public const string NetNegative = "Payroll_NetNegative";
+
+        /// <summary>1.49.0: the payslip withholds loan/advance money that no loan is due to receive this month.</summary>
+        public const string RecoveryUnmatched = "Payroll_RecoveryUnmatched";
         public const string LissageReferenceMissing = "Payroll_LissageReferenceMissing";
 
         // Service-level (orchestration) checks

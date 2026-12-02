@@ -454,6 +454,9 @@ namespace OptiPaie.Tests
             public IReadOnlyList<PayslipLoanLine> GetPayslipLines(long payslipId) => _inner.GetPayslipLines(payslipId);
             public LoanLedgerCheck CheckCompany(long companyId) => _inner.CheckCompany(companyId);
             public ExitLoanSettlement SettleForExit(long employeeId, System.DateTime exitDate, decimal available) => _inner.SettleForExit(employeeId, exitDate, available);
+            public RecoveryFloor GetRecoveryFloor(long companyId) => _inner.GetRecoveryFloor(companyId);
+            public Result SaveRecoveryFloor(long companyId, decimal percent, decimal? minimumAmount) => _inner.SaveRecoveryFloor(companyId, percent, minimumAmount);
+            public decimal MinimumKept(long companyId, decimal netBeforeRecovery) => _inner.MinimumKept(companyId, netBeforeRecovery);
         }
     }
 }

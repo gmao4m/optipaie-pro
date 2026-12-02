@@ -29,7 +29,7 @@ namespace OptiPaie.Services
     ///     to the next month, printed on the payslip) — never lost, never taken twice.
     /// The payroll engine is never modified.
     /// </summary>
-    public sealed class LoanService : ILoanService, IPayrollLoanRecorder
+    public sealed class LoanService : ILoanService, IPayrollLoanRecorder, IRecoveryFloorProvider
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private readonly IUnitOfWorkFactory _unitOfWorkFactory;
@@ -732,10 +732,10 @@ namespace OptiPaie.Services
         }
 
         /// <summary>Inside the payslip's own transaction (see <see cref="IPayrollLoanRecorder"/>).</summary>
-        public void RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId, decimal loanWithheld, decimal advanceWithheld, bool netCapped)
+        public decimal RecordForPayslip(IUnitOfWork uow, long employeeId, int year, int month, long payslipId, decimal loanWithheld, decimal advanceWithheld, bool netCapped)
         {
             Guard.AgainstNull(uow, nameof(uow));
-            Allocate(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null, netCapped);
+            return Allocate(uow, employeeId, year, month, Math.Max(0m, advanceWithheld), Math.Max(0m, loanWithheld), payslipId > 0 ? (long?)payslipId : null, netCapped);
         }
 
         /// <summary>The same split inside an existing unit of work (payslip correction / restore).</summary>
@@ -1103,6 +1103,76 @@ namespace OptiPaie.Services
             }
 
             return result;
+        }
+
+        // ===================================================================== the minimum the worker keeps (1.49.0)
+
+        private const string KeyFloorPercent = "Loans.MinimumKeptPercent";
+        private const string KeyFloorAmount = "Loans.MinimumKeptAmount";
+
+        private static string Scoped(string key, long companyId) => key + "." + companyId.ToString(Inv);
+
+        public RecoveryFloor GetRecoveryFloor(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return ReadFloor(uow, companyId);
+            }
+        }
+
+        private static RecoveryFloor ReadFloor(IUnitOfWork uow, long companyId)
+        {
+            var floor = new RecoveryFloor { IsDefault = true };
+            AppSetting pct = uow.AppSettings.Get(Scoped(KeyFloorPercent, companyId));
+            if (pct != null && decimal.TryParse(pct.SettingValue, NumberStyles.Number, Inv, out decimal p) && p >= 0m && p < 100m)
+            {
+                floor.Percent = p;
+                floor.IsDefault = false;
+            }
+
+            AppSetting amount = uow.AppSettings.Get(Scoped(KeyFloorAmount, companyId));
+            if (amount != null && !string.IsNullOrWhiteSpace(amount.SettingValue)
+                && decimal.TryParse(amount.SettingValue, NumberStyles.Number, Inv, out decimal a) && a > 0m)
+            {
+                floor.MinimumAmount = a;
+                floor.IsDefault = false;
+            }
+
+            return floor;
+        }
+
+        public Result SaveRecoveryFloor(long companyId, decimal percent, decimal? minimumAmount)
+        {
+            OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageLoans);
+            if (percent < 0m || percent >= 100m)
+                return Result.Fail("Le pourcentage doit être compris entre 0 et 100 (100 exclu).", "Loan_FloorPercentInvalid");
+            if (minimumAmount.HasValue && minimumAmount.Value < 0m)
+                return Result.Fail("Le plancher en dinars ne peut pas être négatif.", "Loan_FloorAmountInvalid");
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                RecoveryFloor old = ReadFloor(uow, companyId);
+                uow.AppSettings.Upsert(Scoped(KeyFloorPercent, companyId), percent.ToString(Inv));
+                uow.AppSettings.Upsert(Scoped(KeyFloorAmount, companyId), minimumAmount.HasValue && minimumAmount.Value > 0m ? minimumAmount.Value.ToString(Inv) : string.Empty);
+                Audit.Record("LoanSettings", companyId, AuditAction.Updated, "Minimum que l'employé garde toujours",
+                    old.Percent.ToString("0.##", Inv) + " % / " + (old.MinimumAmount?.ToString(Inv) ?? "-"),
+                    percent.ToString("0.##", Inv) + " % / " + (minimumAmount?.ToString(Inv) ?? "-"));
+                return Result.Ok();
+            }
+        }
+
+        /// <summary>
+        /// The worker keeps the larger of « percent of the net » and the floor in dinars, never more
+        /// than the net itself and never below 0. Rounded to the centime (an exact third of
+        /// 44 236,50 is 14 745,50).
+        /// </summary>
+        public decimal MinimumKept(long companyId, decimal netBeforeRecovery)
+        {
+            if (netBeforeRecovery <= 0m) return 0m;
+            RecoveryFloor floor = GetRecoveryFloor(companyId);
+            decimal keep = Math.Round(netBeforeRecovery * floor.Percent / 100m, 2, MidpointRounding.AwayFromZero);
+            if (floor.MinimumAmount.HasValue && floor.MinimumAmount.Value > keep) keep = floor.MinimumAmount.Value;
+            return Math.Min(keep, netBeforeRecovery);
         }
 
         // ===================================================================== end of service

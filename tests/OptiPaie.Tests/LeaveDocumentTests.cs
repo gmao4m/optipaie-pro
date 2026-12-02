@@ -68,5 +68,24 @@ namespace OptiPaie.Tests
             Assert.DoesNotThrow(() => Document.Create(doc.Compose).GeneratePdf(path));
             Assert.That(new FileInfo(path).Length, Is.GreaterThan(500));
         }
+
+        [Test]
+        public void Settlement_FrenchAndArabicVersions_WithLoans_GeneratePdf()
+        {
+            var s = new FinalSettlement
+            {
+                EmployeeName = "SLIMANI Ryad", ExitDate = new DateTime(2026, 10, 31), Acquired = 25m, Taken = 0m,
+                RemainingDays = 25m, MonthlySalary = 68000m, DailyRate = 68000m / 30m, Amount = 56666.67m
+            };
+            var loans = new OptiPaie.Core.Dtos.ExitLoanSettlement { Withheld = 30000m, OutstandingBefore = 30000m };
+            loans.Lines.Add(new OptiPaie.Core.Dtos.ExitLoanLine { LoanId = 1, Type = OptiPaie.Core.Enums.LoanType.Loan, Outstanding = 30000m, Withheld = 30000m });
+            foreach (bool arabic in new[] { false, true })
+            {
+                var doc = new LeaveSettlementDocument(s, arabic ? "ش.ذ.م.م أطلس للصناعة" : "SARL Atlas Industrie", loans, arabic);
+                string path = Path.Combine(_dir, arabic ? "settlement-ar.pdf" : "settlement-fr.pdf");
+                Assert.DoesNotThrow(() => Document.Create(doc.Compose).GeneratePdf(path));
+                Assert.That(new FileInfo(path).Length, Is.GreaterThan(500));
+            }
+        }
     }
 }

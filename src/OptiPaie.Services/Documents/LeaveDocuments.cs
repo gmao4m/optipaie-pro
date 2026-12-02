@@ -33,16 +33,71 @@ namespace OptiPaie.Services.Documents
             col.Item().AlignCenter().Text(ar).FontSize(size).Bold();
         }
 
-        /// <summary>One info line: "label :" (French + single Arabic word) then the value in its
-        /// OWN text element so an Arabic value keeps its correct right-to-left order.</summary>
+        /// <summary>
+        /// One bilingual info line, printed the way the payslip prints Arabic: NOTHING is mixed in
+        /// one text element. "Français / عربي :" is split into the French label (left), the value
+        /// (its own element, middle) and the Arabic label (its own pure-Arabic element, right).
+        /// QuestPDF 2022.12 has no bidi: a French label and an Arabic word in the same element
+        /// printed the Arabic letters reversed - every old line of the leave papers did.
+        /// </summary>
         public static void Line(ColumnDescriptor col, string label, string value, float valueSize = 0f)
+        {
+            SplitLabel(label, out string fr, out string ar);
+            col.Item().Row(row =>
+            {
+                row.AutoItem().Text(fr + " :").SemiBold();
+                var span = row.RelativeItem().PaddingHorizontal(8).Text(Value(value));
+                if (valueSize > 0f) span.FontSize(valueSize);
+                if (!string.IsNullOrEmpty(ar)) row.AutoItem().AlignRight().Text(ar + " :").SemiBold();
+            });
+        }
+
+        /// <summary>A French-only line: label left, value right after it.</summary>
+        public static void LineFr(ColumnDescriptor col, string label, string value, float valueSize = 0f)
         {
             col.Item().Row(row =>
             {
-                row.AutoItem().Text(label).SemiBold();
-                var span = row.RelativeItem().PaddingLeft(6).Text(value ?? string.Empty);
+                row.AutoItem().Text(label + " :").SemiBold();
+                var span = row.RelativeItem().PaddingLeft(8).Text(Value(value));
                 if (valueSize > 0f) span.FontSize(valueSize);
             });
+        }
+
+        /// <summary>An Arabic-only line, right to left: the Arabic label on the RIGHT (its own
+        /// pure-Arabic element), the value to its left in its own element, right-aligned.</summary>
+        public static void LineAr(ColumnDescriptor col, string label, string value, float valueSize = 0f)
+        {
+            col.Item().Row(row =>
+            {
+                var span = row.RelativeItem().PaddingRight(8).AlignRight().Text(Value(value));
+                if (valueSize > 0f) span.FontSize(valueSize);
+                row.AutoItem().AlignRight().Text(label + " :").SemiBold();
+            });
+        }
+
+        /// <summary>A value alone in its element: an Arabic value has its digit runs pre-reversed
+        /// (the engine reverses digits inside Arabic); a Latin or numeric value is printed as is.</summary>
+        public static string Value(string value)
+        {
+            string v = value ?? string.Empty;
+            return OptiPaie.Common.Text.ArabicText.ContainsArabic(v) ? OptiPaie.Common.Text.ArabicText.FixRtlDigits(v) : v;
+        }
+
+        private static void SplitLabel(string label, out string fr, out string ar)
+        {
+            string l = (label ?? string.Empty).Trim();
+            if (l.EndsWith(":", StringComparison.Ordinal)) l = l.Substring(0, l.Length - 1).Trim();
+            int i = l.IndexOf(" / ", StringComparison.Ordinal);
+            if (i > 0 && OptiPaie.Common.Text.ArabicText.ContainsArabic(l.Substring(i + 3)))
+            {
+                fr = l.Substring(0, i).Trim();
+                ar = l.Substring(i + 3).Trim();
+            }
+            else
+            {
+                fr = l;
+                ar = null;
+            }
         }
 
         /// <summary>A right-aligned pair of single-language lines (French then Arabic).</summary>
@@ -163,23 +218,46 @@ namespace OptiPaie.Services.Documents
         private static string Num(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Reliquat de congé (solde de tout compte) — تصفية رصيد العطل (A4).</summary>
+    /// <summary>
+    /// Solde de tout compte — the leaver's end-of-service paper (A4): the leave owed and, since 0048,
+    /// the loans and advances closed on it. A person signs it, so it is printed in ONE language at a
+    /// time, French or Arabic (the program's language), like the payslip - never French and Arabic
+    /// mixed in one text element (QuestPDF 2022.12 has no bidi and reversed the Arabic).
+    /// </summary>
     public sealed class LeaveSettlementDocument
     {
         private readonly FinalSettlement _s;
         private readonly string _companyName;
         private readonly ExitLoanSettlement _loans;
-        public LeaveSettlementDocument(FinalSettlement settlement, string companyName) : this(settlement, companyName, null) { }
+        private readonly bool _arabic;
+
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName) : this(settlement, companyName, null, false) { }
+
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans) : this(settlement, companyName, loans, false) { }
 
         /// <param name="loans">The leaver's loans and advances closed on this document (0048); null or empty = no loan section.</param>
-        public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans)
+        /// <param name="arabic">True = the Arabic version (right to left), false = the French version.</param>
+        public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans, bool arabic)
         {
-            _s = settlement; _companyName = companyName; _loans = loans;
+            _s = settlement; _companyName = companyName; _loans = loans; _arabic = arabic;
+        }
+
+        private void L(ColumnDescriptor col, string fr, string ar, string value, float size = 0f)
+        {
+            if (_arabic) LeaveDoc.LineAr(col, ar, value, size);
+            else LeaveDoc.LineFr(col, fr, value, size);
+        }
+
+        private void Heading(ColumnDescriptor col, string fr, string ar, float size)
+        {
+            var t = _arabic ? col.Item().PaddingTop(6).AlignCenter().Text(ar) : col.Item().PaddingTop(6).AlignCenter().Text(fr);
+            t.FontSize(size).Bold();
         }
 
         public void Compose(IDocumentContainer container)
         {
             DocumentFonts.EnsureRegistered();
+            bool ar = _arabic;
             container.Page(page =>
             {
                 page.Size(PageSizes.A4);
@@ -188,44 +266,66 @@ namespace OptiPaie.Services.Documents
 
                 page.Header().Column(col =>
                 {
-                    col.Item().Text(_companyName ?? string.Empty).FontSize(14).SemiBold();
-                    LeaveDoc.Title(col, "Reliquat de congé (solde de tout compte)", "تصفية رصيد العطل", 14);
+                    var company = ar ? col.Item().AlignRight().Text(LeaveDoc.Value(_companyName)) : col.Item().Text(_companyName ?? string.Empty);
+                    company.FontSize(14).SemiBold();
+                    Heading(col, "Solde de tout compte", "تصفية كلّ الحسابات", 15);
+                    Heading(col, "Reliquat de congé, prêts et avances", "رصيد العطل والقروض والتسبيقات", 11);
                 });
 
-                page.Content().PaddingTop(24).Column(col =>
+                page.Content().PaddingTop(20).Column(col =>
                 {
-                    col.Spacing(10);
-                    LeaveDoc.Line(col, "Employé / الموظف :", _s.EmployeeName);
-                    LeaveDoc.Line(col, "Date de sortie / تاريخ المغادرة :", D(_s.ExitDate));
-                    col.Item().PaddingTop(10);
-                    LeaveDoc.Line(col, "Droit acquis (prorata) / المكتسب :", Num(_s.Acquired) + " jours");
-                    LeaveDoc.Line(col, "Déjà pris / المستهلك :", Num(_s.Taken) + " jours");
-                    LeaveDoc.Line(col, "Jours dus / الأيام المستحقة :", Num(_s.RemainingDays) + " jours");
-                    LeaveDoc.Line(col, "Salaire mensuel / الأجر الشهري :", Pay(_s.MonthlySalary));
-                    LeaveDoc.Line(col, "Taux journalier / الأجر اليومي :", Pay(_s.DailyRate));
+                    col.Spacing(9);
+                    L(col, "Employé", "الموظّف", _s.EmployeeName);
+                    L(col, "Date de sortie", "تاريخ المغادرة", D(_s.ExitDate));
                     col.Item().PaddingTop(8);
-                    LeaveDoc.Line(col, "Montant du reliquat / مبلغ التصفية :", Pay(_s.Amount), 14f);
+                    Heading(col, "Congé", "العطلة", 12);
+                    L(col, "Droit acquis au prorata (jours)", "الحقّ المكتسب بالتناسب (أيام)", Num(_s.Acquired));
+                    L(col, "Déjà pris (jours)", "المأخوذ (أيام)", Num(_s.Taken));
+                    L(col, "Jours dus (jours)", "الأيام المستحقّة (أيام)", Num(_s.RemainingDays));
+                    L(col, "Salaire mensuel", "الأجر الشهري", Pay(_s.MonthlySalary));
+                    L(col, "Taux journalier", "الأجر اليومي", Pay(_s.DailyRate));
+                    L(col, "Indemnité de congé due", "تعويض العطلة المستحقّ", Pay(_s.Amount), 13f);
                     if (_loans != null && _loans.Lines.Count > 0)
                     {
                         // 0048: the leaver's loans and advances are closed HERE - taken from the
                         // end-of-service amount, up to it; any rest is named as owed outside payroll.
-                        col.Item().PaddingTop(12);
-                        LeaveDoc.Title(col, "Prêts et avances", "القروض والتسبيقات", 12);
+                        col.Item().PaddingTop(8);
+                        Heading(col, "Prêts et avances", "القروض والتسبيقات", 12);
                         foreach (ExitLoanLine l in _loans.Lines)
                         {
-                            string kind = l.Type == OptiPaie.Core.Enums.LoanType.Advance ? "Avance sur salaire / تسبيق على الأجر" : "Prêt / قرض";
-                            LeaveDoc.Line(col, kind + " - reste dû / الباقي :", Money(l.Outstanding));
+                            bool advance = l.Type == OptiPaie.Core.Enums.LoanType.Advance;
+                            L(col, advance ? "Avance sur salaire, reste dû" : "Prêt, reste dû",
+                                advance ? "تسبيق على الأجر، الباقي" : "قرض، الباقي", Money(l.Outstanding));
                         }
 
-                        LeaveDoc.Line(col, "Retenu sur le solde / المقتطع من التصفية :", Money(_loans.Withheld));
-                        LeaveDoc.Line(col, "Net du solde à payer / صافي التصفية :", Money(Math.Max(0m, _s.Amount - _loans.Withheld)), 14f);
+                        L(col, "Retenu sur le solde", "المقتطع من التصفية", Money(_loans.Withheld));
                         if (_loans.NotCovered > 0m)
-                            LeaveDoc.Line(col, "Reste dû par l'employé (hors paie) / الباقي على الموظف :", Money(_loans.NotCovered));
-                        LeaveDoc.Line(col, "Prêts et avances / القروض والتسبيقات :", _loans.NotCovered > 0m ? "Clôturés - reste à recouvrer / مغلقة" : "Soldés / مسدّدة");
+                            L(col, "Reste dû par l'employé, hors paie", "الباقي على الموظّف خارج الأجر", Money(_loans.NotCovered));
+                        L(col, "Prêts et avances", "القروض والتسبيقات",
+                            ar ? (_loans.NotCovered > 0m ? "مغلقة، الباقي يُسترجع خارج الأجر" : "مسدّدة")
+                               : (_loans.NotCovered > 0m ? "Clôturés, reste à recouvrer" : "Soldés"));
+                        col.Item().PaddingTop(6);
+                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Money(Math.Max(0m, _s.Amount - _loans.Withheld)), 14f);
+                    }
+                    else
+                    {
+                        col.Item().PaddingTop(6);
+                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Pay(_s.Amount), 14f);
                     }
 
-                    col.Item().PaddingTop(40);
-                    LeaveDoc.RightPair(col, "Signature et cachet", "التوقيع والختم");
+                    col.Item().PaddingTop(36).Row(row =>
+                    {
+                        if (ar)
+                        {
+                            row.RelativeItem().AlignLeft().Text("توقيع الموظّف").SemiBold();
+                            row.RelativeItem().AlignRight().Text("التوقيع والختم").SemiBold();
+                        }
+                        else
+                        {
+                            row.RelativeItem().AlignLeft().Text("Signature de l'employé").SemiBold();
+                            row.RelativeItem().AlignRight().Text("Signature et cachet").SemiBold();
+                        }
+                    });
                 });
 
                 page.Footer().AlignCenter().Text("OptiPaie PRO");

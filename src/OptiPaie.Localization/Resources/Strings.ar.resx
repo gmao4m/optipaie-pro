@@ -1945,7 +1945,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_State_Late" xml:space="preserve"><value>متأخّر</value></data>
   <data name="Loan_ConfirmCancel" xml:space="preserve"><value>إلغاء هذا القرض؟ لن يُقتطع بعد الآن من الأجور.</value></data>
   <data name="Loan_CancelledMsg" xml:space="preserve"><value>تم إلغاء القرض.</value></data>
-  <data name="Loan_ConfirmDelete" xml:space="preserve"><value>حذف هذا القرض وسجل سداده نهائيًا؟</value></data>
+  <data name="Loan_ConfirmDelete" xml:space="preserve"><value>حذف هذا القرض؟ لا يُحذف إلا قرض لم يُقتطع منه شيء بعد؛ وإلا فأوقفه أو ألغِه.</value></data>
   <data name="Loan_DeletedMsg" xml:space="preserve"><value>تم حذف القرض.</value></data>
   <data name="Loan_SourceManual" xml:space="preserve"><value>يدوي</value></data>
   <data name="Loan_SourcePayroll" xml:space="preserve"><value>الأجر</value></data>
@@ -2219,9 +2219,9 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_RecoveryCol" xml:space="preserve"><value>اقتطاعات القرض / التسبيق</value></data>
   <data name="Batch_ProjectedNetCol" xml:space="preserve"><value>الصافي المتوقّع</value></data>
   <data name="Batch_RecoverySummary" xml:space="preserve"><value>القروض والتسبيقات هذا الشهر: {0} موظّف، {1} دج مقتطعة</value></data>
-  <data name="Batch_RecoveryCapped" xml:space="preserve"><value>{0} صافٍ غير كافٍ (الباقي مؤجّل)</value></data>
+  <data name="Batch_RecoveryCapped" xml:space="preserve"><value>الحدّ الأدنى المضمون مطبَّق، مؤجّل إلى الشهر الموالي: {0}</value></data>
   <data name="Batch_RecoveryBelowFloor" xml:space="preserve"><value>{0} صافٍ أقلّ من الأجر الأدنى</value></data>
-  <data name="Batch_RowCapped" xml:space="preserve"><value>الصافي غير كافٍ: {0} دج مؤجّلة إلى الشهر الموالي</value></data>
+  <data name="Batch_RowCapped" xml:space="preserve"><value>الحدّ الأدنى المضمون: {0} دج مؤجّلة إلى الشهر الموالي</value></data>
   <data name="Batch_RowBelowFloor" xml:space="preserve"><value>الصافي بعد الاقتطاعات أقلّ من الأجر الأدنى ({0} دج)</value></data>
   <data name="Contract_ExitLoansConfirm" xml:space="preserve"><value>{0} لا يزال مدينًا بـ {1} دج من القروض أو التسبيقات. هل تريد إعداد تصفية كل الحسابات الآن (العطل + القروض)؟ ستُقتطع القروض وتُغلق فيها.</value></data>
   <data name="Batch_IssuedStatus" xml:space="preserve"><value>صادر مسبقًا</value></data>
@@ -2243,15 +2243,21 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_Reason_Payroll_PersistFailed" xml:space="preserve"><value>تعذّر حفظ الكشف ولم يُقتطع أي شيء. أعد المحاولة.</value></data>
   <data name="Batch_Reason_Payroll_SanityBlocked" xml:space="preserve"><value>كشف مشكوك فيه، تم إيقاف إصداره: افتح أجرة الموظّف لرؤية التنبيه وتأكيده.</value></data>
   <data name="LoanEdit_AlreadyIssued" xml:space="preserve"><value>أجور {0} صادرة مسبقًا لهذا الموظّف: سيكون أول اقتطاع في أجور {1}.</value></data>
-  <data name="LoanEdit_ProjectionOne" xml:space="preserve"><value>اقتطاع {0} من أجور {1}.</value></data>
-  <data name="LoanEdit_ProjectionMany" xml:space="preserve"><value>اقتطاع {0} شهريًا، من {1} إلى {2} ({3} أشهر).</value></data>
+  <data name="LoanEdit_ProjectionOne" xml:space="preserve"><value>اقتطاع {0} من أجور شهر {1}.</value></data>
+  <data name="LoanEdit_ProjectionMany" xml:space="preserve"><value>اقتطاع {0} شهريًا، من شهر {1} إلى شهر {2} ({3} أشهر).</value></data>
   <data name="LoanEdit_ProjectedNet" xml:space="preserve"><value>صافي {0} في ذلك الشهر بعد الاقتطاع: {1} (بدل {2}).</value></data>
   <data name="LoanEdit_ProjectedNetEstimate" xml:space="preserve"><value>الصافي المقدّر لـ {0} بعد الاقتطاع (على أساس الشهر الجاري): {1} (بدل {2}).</value></data>
-  <data name="LoanEdit_ProjectedCapped" xml:space="preserve"><value>الصافي غير كافٍ: سيُقتطع {0} ويؤجَّل {1} إلى الشهر الموالي.</value></data>
+  <data name="LoanEdit_ProjectedCapped" xml:space="preserve"><value>يحتفظ الموظّف بـ {2} على الأقلّ: سيُقتطع {0} ويؤجَّل {1} إلى الشهر الموالي.</value></data>
   <data name="LoanEdit_Schedule" xml:space="preserve"><value>جدول الأقساط:</value></data>
   <data name="Profile_LoanTotals" xml:space="preserve"><value>الممنوح {0} · المقتطع {1} · الباقي {2}</value></data>
   <data name="Profile_LoanCarry" xml:space="preserve"><value>منها مؤجّل {0}</value></data>
   <data name="Profile_LoanNext" xml:space="preserve"><value>الاقتطاع القادم: أجور {0}</value></data>
   <data name="Profile_LoanNoNext" xml:space="preserve"><value>لا اقتطاع مقرّر بعد الآن</value></data>
   <data name="Profile_LoanPostponed" xml:space="preserve"><value>مؤجّل</value></data>
+  <data name="Loan_FloorLabel" xml:space="preserve"><value>الحدّ الأدنى الذي يحتفظ به الموظّف دائمًا:</value></data>
+  <data name="Loan_FloorPercentSuffix" xml:space="preserve"><value>% من الصافي · على الأقلّ</value></data>
+  <data name="Loan_FloorSavedMsg" xml:space="preserve"><value>تم حفظ الحدّ الأدنى: تتوقّف اقتطاعات القروض والتسبيقات عنده، ويؤجَّل الباقي.</value></data>
+  <data name="Loan_FloorPercentInvalidMsg" xml:space="preserve"><value>نسبة غير صالحة: رقم بين 0 و100.</value></data>
+  <data name="Loan_FloorAmountInvalidMsg" xml:space="preserve"><value>مبلغ غير صالح: رقم بالدينار، أو اتركه فارغًا.</value></data>
+  <data name="Batch_Reason_Payroll_RecoveryUnmatched" xml:space="preserve"><value>اقتطاع قرض أو تسبيق دون قرض مستحقّ هذا الشهر (شهر مسدَّد يدويًا أو قرض مسدَّد): رُفض الكشف ولم يُقتطع شيء.</value></data>
 </root>

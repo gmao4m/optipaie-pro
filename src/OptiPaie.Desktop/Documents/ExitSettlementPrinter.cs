@@ -37,9 +37,21 @@ namespace OptiPaie.Desktop.Documents
                 ExitLoanSettlement loans = emp != null && emp.ExitDate.HasValue
                     ? services.Loans.SettleForExit(employeeId, exit, s.Amount)
                     : null;
-                Document.Create(new LeaveSettlementDocument(s, companyName, loans).Compose).GeneratePdf(dialog.FileName);
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
-                catch { Dialogs.Info(dialog.FileName); }
+                bool arabic = services.Localization != null && services.Localization.IsRightToLeft;
+                string company = companyName;
+                if (arabic && emp != null)
+                {
+                    Company c = services.Companies.Get(emp.CompanyId);
+                    if (c != null && !string.IsNullOrWhiteSpace(c.NameAr)) company = c.NameAr;
+                }
+
+                Document.Create(new LeaveSettlementDocument(s, company, loans, arabic).Compose).GeneratePdf(dialog.FileName);
+                // A paper a person signs: say where it is and ASK before opening it.
+                if (Dialogs.Confirm("Solde de tout compte enregistré :\n" + dialog.FileName + "\n\nL'ouvrir maintenant ? · فتح الوثيقة الآن؟"))
+                {
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                    catch { Dialogs.Info(dialog.FileName); }
+                }
             }
             catch (Exception ex)
             {

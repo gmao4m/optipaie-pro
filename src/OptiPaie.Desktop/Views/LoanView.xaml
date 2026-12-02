@@ -49,6 +49,20 @@
             <StackPanel HorizontalAlignment="Left">
                 <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Loan_Title}" />
                 <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="{loc:Loc Loan_Subtitle}" />
+                <!-- 1.49.0: « Minimum que l'employé garde toujours » - the deductions stop at it, the rest is carried. -->
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Loan_FloorLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="FloorPercent"
+                             Text="{Binding FloorPercentText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanManage}" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Loan_FloorPercentSuffix}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="FloorAmount"
+                             Text="{Binding FloorAmountText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanManage}" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="DA" />
+                    <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="10,0,0,0" Content="{loc:Loc Common_Save}"
+                            Command="{Binding SaveFloorCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <!-- Company selection is global (header selector) -->

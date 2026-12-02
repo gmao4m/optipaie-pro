@@ -148,5 +148,14 @@ namespace OptiPaie.Core.Interfaces.Services
         /// a reprint returns the recorded figures and writes nothing.
         /// </summary>
         ExitLoanSettlement SettleForExit(long employeeId, System.DateTime exitDate, decimal available);
+
+        /// <summary>The company's « minimum que l'employé garde toujours » (default: one third of the net).</summary>
+        RecoveryFloor GetRecoveryFloor(long companyId);
+
+        /// <summary>Saves it: a percentage (0 to 100, excluded) and an optional floor in dinars (0 or more).</summary>
+        Result SaveRecoveryFloor(long companyId, decimal percent, decimal? minimumAmount);
+
+        /// <summary>How much of <paramref name="netBeforeRecovery"/> the worker keeps under the company's setting.</summary>
+        decimal MinimumKept(long companyId, decimal netBeforeRecovery);
     }
 }

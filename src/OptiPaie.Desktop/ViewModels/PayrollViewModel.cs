@@ -149,13 +149,13 @@ namespace OptiPaie.Desktop.ViewModels
         public int SelectedMonth
         {
             get => _selectedMonth;
-            set { if (Set(ref _selectedMonth, value)) Recompute(); }
+            set { if (Set(ref _selectedMonth, value)) { ReloadLoanLines(); Recompute(); } }
         }
 
         public int SelectedYear
         {
             get => _selectedYear;
-            set { if (Set(ref _selectedYear, value)) Recompute(); }
+            set { if (Set(ref _selectedYear, value)) { ReloadLoanLines(); Recompute(); } }
         }
 
         public PayrollElement SelectedCatalogElement
@@ -243,6 +243,39 @@ namespace OptiPaie.Desktop.ViewModels
             SelectedEmployee = Employees.FirstOrDefault();
         }
 
+        /// <summary>
+        /// The automatic loan/advance lines of the SELECTED month: one line per loan or advance (0048),
+        /// oldest first — the same lines as the month run. Called when the worksheet loads AND when the
+        /// month or year changes (1.49.0): a line belongs to its month, and keeping December's line
+        /// on an October payslip withheld a month the employee had already repaid in cash.
+        /// </summary>
+        private void AddLoanLines()
+        {
+            if (SelectedEmployee == null || !_services.LicenseGate.IsEnabled(ModuleKeys.Loans)) return;
+            foreach (OptiPaie.Core.Dtos.LoanDue due in _services.Loans.GetMonthlyDue(SelectedEmployee.Id, SelectedYear, SelectedMonth))
+            {
+                if (due.Due <= 0m) continue;
+                Lines.Add(new PayrollLineVM(Recompute)
+                {
+                    IsManual = true,
+                    IsLoan = true,
+                    IsGain = false,
+                    Rubrique = due.Type == LoanType.Advance
+                        ? OptiPaie.Core.Payroll.LoanLines.AdvanceLabel
+                        : OptiPaie.Core.Payroll.LoanLines.LoanLabel,
+                    Base = FmtBase(due.Due)
+                });
+            }
+        }
+
+        /// <summary>The period changed: the loan lines are replaced by the new month's (other lines kept).</summary>
+        private void ReloadLoanLines()
+        {
+            if (SelectedEmployee == null) return;
+            foreach (PayrollLineVM l in Lines.Where(x => x.IsLoan).ToList()) Lines.Remove(l);
+            AddLoanLines();
+        }
+
         private void LoadWorksheet()
         {
             _loading = true;
@@ -326,24 +359,7 @@ namespace OptiPaie.Desktop.ViewModels
             // licensed and the employee has an instalment due this period, it appears as
             // a deduction line. Removing the line before saving skips the recovery for
             // the month; the loan schedule itself is only touched when payroll is saved.
-            if (_services.LicenseGate.IsEnabled(ModuleKeys.Loans))
-            {
-                // One line per loan or advance (0048), oldest first — the same lines as the month run.
-                foreach (OptiPaie.Core.Dtos.LoanDue due in _services.Loans.GetMonthlyDue(SelectedEmployee.Id, SelectedYear, SelectedMonth))
-                {
-                    if (due.Due <= 0m) continue;
-                    Lines.Add(new PayrollLineVM(Recompute)
-                    {
-                        IsManual = true,
-                        IsLoan = true,
-                        IsGain = false,
-                        Rubrique = due.Type == LoanType.Advance
-                            ? OptiPaie.Core.Payroll.LoanLines.AdvanceLabel
-                            : OptiPaie.Core.Payroll.LoanLines.LoanLabel,
-                        Base = FmtBase(due.Due)
-                    });
-                }
-            }
+            AddLoanLines();
 
             _loading = false;
             Recompute();

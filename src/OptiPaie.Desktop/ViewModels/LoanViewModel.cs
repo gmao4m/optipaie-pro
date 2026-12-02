@@ -141,6 +141,7 @@ namespace OptiPaie.Desktop.ViewModels
             CancelCommand = new RelayCommand(CancelLoan, () => _selectedLoan != null && _selectedLoan.Loan.Status != LoanStatus.Cancelled);
             DeleteCommand = new RelayCommand(Delete, () => _selectedLoan != null);
             ReportCommand = new RelayCommand(Report, () => _selectedCompany != null);
+            SaveFloorCommand = new RelayCommand(SaveFloor, () => _selectedCompany != null && CanManage);
 
             BuildStateFilters();
             BuildMonthFilters();
@@ -205,6 +206,53 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand DeleteCommand { get; }
         public ICommand ReportCommand { get; }
 
+        // -- « Minimum que l'employé garde toujours » (1.49.0) ---------------------
+        private string _floorPercentText = string.Empty;
+        private string _floorAmountText = string.Empty;
+
+        /// <summary>Percentage of the net (before loans) the worker always keeps; default 33,33.</summary>
+        public string FloorPercentText { get => _floorPercentText; set => Set(ref _floorPercentText, value); }
+
+        /// <summary>Optional floor in dinars; empty = none.</summary>
+        public string FloorAmountText { get => _floorAmountText; set => Set(ref _floorAmountText, value); }
+
+        public ICommand SaveFloorCommand { get; }
+
+        private void LoadFloor()
+        {
+            if (_selectedCompany == null) { FloorPercentText = FloorAmountText = string.Empty; return; }
+            OptiPaie.Core.Dtos.RecoveryFloor f = _services.Loans.GetRecoveryFloor(_selectedCompany.Id);
+            FloorPercentText = f.Percent.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+            FloorAmountText = f.MinimumAmount.HasValue ? f.MinimumAmount.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : string.Empty;
+        }
+
+        private void SaveFloor()
+        {
+            if (_selectedCompany == null) return;
+            if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_floorPercentText, out decimal pct))
+            {
+                Dialogs.Error(L("Loan_FloorPercentInvalidMsg"));
+                return;
+            }
+
+            // « 33,33 » typed by hand means the exact third (the default), not 33,33 %.
+            if (pct == 33.33m) pct = OptiPaie.Core.Dtos.RecoveryFloor.DefaultPercent;
+            decimal? amount = null;
+            if (!string.IsNullOrWhiteSpace(_floorAmountText))
+            {
+                if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_floorAmountText, out decimal a))
+                {
+                    Dialogs.Error(L("Loan_FloorAmountInvalidMsg"));
+                    return;
+                }
+
+                amount = a;
+            }
+
+            Run(_services.Loans.SaveRecoveryFloor(_selectedCompany.Id, pct, amount), L("Loan_FloorSavedMsg"));
+            LoadFloor();
+        }
+
         private static string L(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
 
         public void OnActivated()
@@ -217,6 +265,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Load()
         {
+            LoadFloor();
             Loans.Clear();
             _allRows.Clear();
             _employeeNames.Clear();
