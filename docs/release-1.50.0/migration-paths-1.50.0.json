@@ -1,0 +1,164 @@
+﻿[
+    {
+        "From":  "m1440",
+        "SchemaBefore":  44,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 44, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401296.8499999999,
+        "NetAfter":  1401296.8499999999,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1441",
+        "SchemaBefore":  44,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 44, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401296.8499999999,
+        "NetAfter":  1401296.8499999999,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1450",
+        "SchemaBefore":  45,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 45, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401296.8499999999,
+        "NetAfter":  1401296.8499999999,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1451",
+        "SchemaBefore":  45,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 45, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1452",
+        "SchemaBefore":  45,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 45, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1453",
+        "SchemaBefore":  45,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 45, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1460",
+        "SchemaBefore":  46,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 46, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1470",
+        "SchemaBefore":  46,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 46, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    },
+    {
+        "From":  "m1480",
+        "SchemaBefore":  47,
+        "SchemaAfter":  48,
+        "Integrity":  "ok",
+        "Backup":  "yes (schema 47, 36 slips)",
+        "LoansDiff":  0,
+        "SlipsDiff":  0,
+        "LeaveDiff":  0,
+        "OutstandingBefore":  120000,
+        "OutstandingAfter":  120000,
+        "NetBefore":  1401313.92,
+        "NetAfter":  1401313.92,
+        "Movements":  23,
+        "Error":  {
+
+                  }
+    }
+]

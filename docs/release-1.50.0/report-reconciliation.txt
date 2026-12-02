@@ -1,0 +1,10 @@
+FIGURE 1 granted this month  = 115000   | sum of column Accordé   = 115000
+FIGURE 2 repaid this month   = 39491.00   | sum of column Remboursé = 39491   (payslips 39491.00 + cash 0 + end of service 0)
+FIGURE 3 owed today          = 75509.00   | sum of column Reste dû  = 75509   | ledger check total remaining = 75509.00
+  ROW GHERBI Karima | 30000 | 10000 | 20000 | next 1/2027 10000
+  ROW HADDAD Bilal | 10000 | 0 | 10000 | next 1/2027 10000
+  ROW SAADI Farid | 15000 | 0 | 15000 | next 1/2027 15000
+  ROW TOUATI Lila | 60000 | 29491.00 | 30509.00 | next 1/2027 30509.00
+ok report-fr.pdf
+ok report-ar.pdf
+ok report-fr.xlsx
