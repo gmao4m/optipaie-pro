@@ -124,6 +124,27 @@ namespace OptiPaie.Tests
         // ---------------------------------------------------------------- hire (the link)
 
         [Test]
+        public void Hire_WithTheRealJournal_JournalsTheHire_WithoutWaitingOnItsOwnTransaction()
+        {
+            // 1.53.0: the journal writes on its own connection; recorded inside the hire's transaction each
+            // entry waited the 30 s busy timeout and was lost. Now written right after the commit.
+            var journal = new AuditService(_unitOfWorkFactory, OptiPaie.Common.Logging.NullLogger.Instance);
+            ((AtsService)_service).Audit = journal;
+            long postingId = _service.SavePosting(NewPosting("Comptable", 1)).Value;
+            long candidateId = HireReadyCandidate(postingId, "AMRANI", "Yacine");
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Result<HireResult> hired = _service.Hire(candidateId);
+            clock.Stop();
+
+            Assert.That(hired.IsSuccess, Is.True, hired.Error);
+            Assert.That(clock.Elapsed.TotalSeconds, Is.LessThan(10), "no 30 s wait per journal entry");
+            Assert.That(journal.GetForEntity("Employee", hired.Value.EmployeeId).Count, Is.EqualTo(1));
+            Assert.That(journal.GetForEntity("Recruitment", candidateId).Count(e => e.Summary.StartsWith("Candidat recruté")), Is.EqualTo(1));
+        }
+
+
+        [Test]
         public void Hire_CreatesTheSharedEmployee()
         {
             long postingId = _service.SavePosting(NewPosting("Comptable", 1)).Value;

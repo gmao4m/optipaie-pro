@@ -25,6 +25,9 @@ namespace OptiPaie.Core.Dtos
         public ClassificationBand Band { get; set; }
         public EvaluationStatus Status { get; set; }
         public DateTime? EvaluatedDate { get; set; }
+
+        /// <summary>Who evaluated (the author typed on the evaluation).</summary>
+        public string Evaluator { get; set; }
     }
 
     /// <summary>One row of the templates list.</summary>

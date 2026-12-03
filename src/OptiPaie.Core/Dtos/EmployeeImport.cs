@@ -28,7 +28,8 @@ namespace OptiPaie.Core.Dtos
         /// <summary>Matches an existing employee (or an earlier row): handled per <see cref="DuplicateResolution"/>.</summary>
         Duplicate = 2,
 
-        /// <summary>Has one or more validation problems: blocks the whole import until fixed.</summary>
+        /// <summary>Has one or more problems: NOT imported, listed with its reason in plain words.
+        /// The other rows still import; the user fixes the file and imports it again (no duplicates).</summary>
         Error = 3
     }
 
@@ -80,10 +81,13 @@ namespace OptiPaie.Core.Dtos
     /// <summary>One previewed row: its status, a display name, and any issues.</summary>
     public sealed class ImportRowPreview
     {
-        public ImportRowPreview(int rowNumber, string displayName, ImportRowStatus status, IReadOnlyList<ImportIssue> issues)
+        public ImportRowPreview(int rowNumber, string displayName, ImportRowStatus status, IReadOnlyList<ImportIssue> issues, string note = null)
         {
-            RowNumber = rowNumber; DisplayName = displayName; Status = status; Issues = issues ?? new List<ImportIssue>();
+            RowNumber = rowNumber; DisplayName = displayName; Status = status; Issues = issues ?? new List<ImportIssue>(); Note = note;
         }
+
+        /// <summary>For a duplicate: why, in plain words (« déjà présent : même N° de sécurité sociale »).</summary>
+        public string Note { get; }
 
         public int RowNumber { get; }
         public string DisplayName { get; }
@@ -97,12 +101,17 @@ namespace OptiPaie.Core.Dtos
         public ImportPreview(
             IReadOnlyList<ImportRowPreview> rows,
             IReadOnlyList<ImportIssue> issues,
-            IReadOnlyList<string> missingColumns)
+            IReadOnlyList<string> missingColumns,
+            IReadOnlyList<string> ignoredColumns = null)
         {
             Rows = rows ?? new List<ImportRowPreview>();
             Issues = issues ?? new List<ImportIssue>();
             MissingColumns = missingColumns ?? new List<string>();
+            IgnoredColumns = ignoredColumns ?? new List<string>();
         }
+
+        /// <summary>Columns of the user's file that match none of ours: read, then ignored (never an error).</summary>
+        public IReadOnlyList<string> IgnoredColumns { get; }
 
         public IReadOnlyList<ImportRowPreview> Rows { get; }
 
@@ -117,8 +126,9 @@ namespace OptiPaie.Core.Dtos
         public int DuplicateCount => Count(ImportRowStatus.Duplicate);
         public int ErrorCount => Count(ImportRowStatus.Error);
 
-        /// <summary>True only when the import can proceed: columns resolved and no row-level errors.</summary>
-        public bool CanImport => MissingColumns.Count == 0 && ErrorCount == 0 && NewCount + DuplicateCount > 0;
+        /// <summary>True when the import can proceed: required columns resolved and at least one new
+        /// employee to create. Rows with a problem do not block it: they are skipped and listed.</summary>
+        public bool CanImport => MissingColumns.Count == 0 && NewCount > 0;
 
         private int Count(ImportRowStatus s)
         {
@@ -138,5 +148,14 @@ namespace OptiPaie.Core.Dtos
 
         public int Created { get; }
         public int SkippedDuplicates { get; }
+
+        /// <summary>Rows with a problem, listed in the preview and left out.</summary>
+        public int NotImported { get; set; }
+
+        /// <summary>Employees created with an ACTIVE contract (paid from their first month).</summary>
+        public int ActiveContracts { get; set; }
+
+        /// <summary>Opening leave balances written from the file.</summary>
+        public int OpeningBalances { get; set; }
     }
 }

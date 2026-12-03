@@ -38,7 +38,10 @@ namespace OptiPaie.Services
             ("Chômage", 0.01m, 0.005m),
             ("Œuvres sociales", 0.005m, 0m),
         };
-        private const decimal OfficialPatronaleRate = 0.255m; // 25 % + 0,5 % œuvres sociales
+        // 1.53.0 - ONE employer rate: the figure compared with the applied one is no longer a second,
+        // fixed 25,5 % here; it reads the SAME configurable source as the payslip engine
+        // (IConfigurationService.GetCnasEmployerRate = legal parameter CNAS_EMPLOYER_RATE, default 26 %,
+        // unchanged). The split above stays a documentary reference « à confirmer » only.
         private const decimal OfficialSalarialeRate = 0.09m;
 
         private readonly ICompanyService _companies;
@@ -191,7 +194,7 @@ namespace OptiPaie.Services
                 employer, employerMissing, employerMalformed,
                 effectif, assiette, rateSalariale, ratePatronale,
                 frozenEmployee, frozenEmployer,
-                branches, OfficialSalarialeRate, OfficialPatronaleRate);
+                branches, OfficialSalarialeRate, ratePatronale);
         }
 
         public IReadOnlyList<CnasMovementRow> BuildMovements(long companyId, int year, IReadOnlyList<int> months)

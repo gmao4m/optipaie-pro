@@ -355,6 +355,7 @@ namespace OptiPaie.Services
                     return Result.Fail<HireResult>("Offre introuvable.", "Ats_PostingNotFound");
                 }
 
+                var journal = new DeferredAuditSink(Audit);
                 uow.BeginTransaction();
                 try
                 {
@@ -375,7 +376,7 @@ namespace OptiPaie.Services
                     };
 
                     // SAME validated + audited path as EmployeeService.Create, inside this transaction.
-                    Result<long> inserted = EmployeeCreation.InsertValidated(uow, employee, _employeeValidator, Audit);
+                    Result<long> inserted = EmployeeCreation.InsertValidated(uow, employee, _employeeValidator, journal);
                     if (inserted.IsFailure)
                     {
                         uow.Rollback();
@@ -401,10 +402,11 @@ namespace OptiPaie.Services
                         filled = true;
                     }
 
-                    Audit.Record("Recruitment", candidateId, AuditAction.StatusChanged,
+                    journal.Record("Recruitment", candidateId, AuditAction.StatusChanged,
                         "Candidat recruté → employé #" + employeeId, "Retenu", "Recruté");
 
                     uow.Commit();
+                    journal.Flush(); // the journal writes on its own connection: after the commit, never inside it
                     return Result.Ok(new HireResult
                     {
                         EmployeeId = employeeId,

@@ -7,6 +7,7 @@ using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Primitives;
 using OptiPaie.Desktop.Common;
 using OptiPaie.Desktop.Composition;
+using OptiPaie.Services.ImportExport;
 using OptiPaie.Desktop.Mvvm;
 
 namespace OptiPaie.Desktop.ViewModels
@@ -39,7 +40,10 @@ namespace OptiPaie.Desktop.ViewModels
             set { if (Set(ref _selectedHeader, value)) { Raise(nameof(IsUnmappedRequired)); _changed?.Invoke(); } }
         }
 
-        public bool IsMapped => !string.IsNullOrEmpty(_selectedHeader);
+        public bool IsMapped => !string.IsNullOrEmpty(_selectedHeader) && _selectedHeader != Ignore;
+
+        /// <summary>The « leave this field out » choice of the list.</summary>
+        public const string Ignore = "—";
 
         /// <summary>Required but nothing chosen → blocks the import (highlighted in the UI).</summary>
         public bool IsUnmappedRequired => Required && !IsMapped;
@@ -53,7 +57,7 @@ namespace OptiPaie.Desktop.ViewModels
     /// </summary>
     public sealed class EmployeeImportViewModel : ObservableObject
     {
-        private const string Ignore = "—";
+        private const string Ignore = ImportMappingRow.Ignore;
 
         private readonly AppServices _services;
         private readonly long _companyId;
@@ -63,7 +67,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private int _newCount, _dupCount, _errCount;
         private string _status = string.Empty;
-        private bool _skipDuplicates = true;
+        private string _ignoredText = string.Empty;
 
         public EmployeeImportViewModel(AppServices services, long companyId, string filePath, ImportTable table)
         {
@@ -74,7 +78,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             Mapping = new ObservableCollection<ImportMappingRow>();
             Issues = new ObservableCollection<ImportIssue>();
-            RecheckCommand = new RelayCommand(Recompute);
+            Duplicates = new ObservableCollection<ImportIssue>();
             ConfirmCommand = new RelayCommand(Confirm);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
 
@@ -85,8 +89,15 @@ namespace OptiPaie.Desktop.ViewModels
         public Action<bool> RequestClose { get; set; }
 
         public ObservableCollection<ImportMappingRow> Mapping { get; }
+        /// <summary>Rows with a problem: NOT imported, each with its row, column and reason in plain words.</summary>
         public ObservableCollection<ImportIssue> Issues { get; }
-        public ICommand RecheckCommand { get; }
+
+        /// <summary>Rows already present (or repeated in the file): skipped, each with why.</summary>
+        public ObservableCollection<ImportIssue> Duplicates { get; }
+
+        /// <summary>« Colonnes ignorées : … » — columns of the file that match none of ours.</summary>
+        public string IgnoredText { get => _ignoredText; private set => Set(ref _ignoredText, value); }
+        public bool HasIgnored => !string.IsNullOrEmpty(_ignoredText);
         public ICommand ConfirmCommand { get; }
         public ICommand CancelCommand { get; }
 
@@ -98,6 +109,7 @@ namespace OptiPaie.Desktop.ViewModels
         public bool HasErrors => _errCount > 0;
         public bool HasDuplicates => _dupCount > 0;
         public bool HasIssues => Issues.Count > 0;
+        public bool HasDuplicateLines => Duplicates.Count > 0;
 
         /// <summary>Required fields still unmapped — blocks import, named in the warning.</summary>
         public IReadOnlyList<string> UnmappedRequired => Mapping.Where(m => m.IsUnmappedRequired).Select(m => m.Label).ToList();
@@ -105,13 +117,11 @@ namespace OptiPaie.Desktop.ViewModels
         public string UnmappedRequiredText => HasUnmappedRequired
             ? string.Format(L("Import_RequiredMissing"), string.Join(", ", UnmappedRequired)) : string.Empty;
 
-        public bool SkipDuplicates { get => _skipDuplicates; set => Set(ref _skipDuplicates, value); }
-        public bool StopOnDuplicates { get => !_skipDuplicates; set => SkipDuplicates = !value; }
-
         public string Status { get => _status; private set => Set(ref _status, value); }
 
-        /// <summary>Import allowed only when no required column is unmapped and no row is in error.</summary>
-        public bool CanConfirm => !HasUnmappedRequired && !HasErrors && (_newCount + _dupCount) > 0;
+        /// <summary>One button: allowed as soon as every required column is matched and at least one new
+        /// employee can be created. Rows with a problem do not block: they are listed and left out.</summary>
+        public bool CanConfirm => !HasUnmappedRequired && _newCount > 0;
 
         private void BuildMappingRows()
         {
@@ -120,12 +130,15 @@ namespace OptiPaie.Desktop.ViewModels
 
             IReadOnlyDictionary<string, string> saved = LoadSavedMapping();
 
+            var rows = new List<ImportMappingRow>();
             foreach (ImportColumn col in _services.EmployeeImportExport.Columns)
             {
                 string selected = AutoMatch(col, saved);
-                Mapping.Add(new ImportMappingRow(col.Key, col.Header, col.Required, headers,
+                rows.Add(new ImportMappingRow(col.Key, _services.Localization.IsRightToLeft ? col.HeaderAr : col.HeaderFr, col.Required, headers,
                     string.IsNullOrEmpty(selected) ? Ignore : selected, OnMappingChanged));
             }
+            // What still needs the user comes first, not under the scroll bar.
+            foreach (ImportMappingRow row in rows.OrderByDescending(r => r.IsUnmappedRequired)) Mapping.Add(row);
         }
 
         private string AutoMatch(ImportColumn col, IReadOnlyDictionary<string, string> saved)
@@ -134,16 +147,24 @@ namespace OptiPaie.Desktop.ViewModels
             if (saved != null && saved.TryGetValue(col.Key, out string s) && _table.Headers.Any(h => Norm(h) == Norm(s)))
                 return _table.Headers.First(h => Norm(h) == Norm(s));
 
-            // 2) auto-match by the combined bilingual header, either language, or the field key
-            foreach (string candidate in new[] { col.Header, col.HeaderFr, col.HeaderAr, col.Key })
-            {
-                string hit = _table.Headers.FirstOrDefault(h => Norm(h) == Norm(candidate));
-                if (hit != null) return hit;
-            }
-            return string.Empty;
+            // 2) our own column names (French, Arabic) and the usual names companies give them
+            int i = EmployeeImportColumns.FindHeader(col, _table.Headers);
+            return i >= 0 ? _table.Headers[i] : string.Empty;
         }
 
         private static string Norm(string s) => (s ?? string.Empty).Trim().Replace("  ", " ").ToLowerInvariant();
+
+        /// <summary>The services answer « français / العربية »: shows only the program's language.</summary>
+        private string OneLanguage(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            for (int i = text.IndexOf(" / ", StringComparison.Ordinal); i >= 0; i = text.IndexOf(" / ", i + 3, StringComparison.Ordinal))
+            {
+                if (i + 3 < text.Length && text[i + 3] >= '؀' && text[i + 3] <= 'ۿ')
+                    return _services.Localization.IsRightToLeft ? text.Substring(i + 3) : text.Substring(0, i);
+            }
+            return text;
+        }
 
         private void OnMappingChanged()
         {
@@ -155,7 +176,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             var map = new Dictionary<string, string>();
             foreach (ImportMappingRow row in Mapping)
-                if (row.IsMapped && row.SelectedHeader != Ignore) map[row.Key] = row.SelectedHeader;
+                map[row.Key] = row.IsMapped ? row.SelectedHeader : string.Empty; // blank = the user left it out
             return map;
         }
 
@@ -170,7 +191,12 @@ namespace OptiPaie.Desktop.ViewModels
                 _errCount = preview.ErrorCount;
 
                 Issues.Clear();
-                foreach (ImportIssue i in preview.Issues.Take(200)) Issues.Add(i);
+                foreach (ImportIssue i in preview.Issues.Take(300)) Issues.Add(new ImportIssue(i.RowNumber, OneLanguage(i.Column), OneLanguage(i.Message)));
+                Duplicates.Clear();
+                foreach (ImportRowPreview r in preview.Rows.Where(x => x.Status == ImportRowStatus.Duplicate).Take(300))
+                    Duplicates.Add(new ImportIssue(r.RowNumber, r.DisplayName, OneLanguage(r.Note)));
+                IgnoredText = preview.IgnoredColumns.Count > 0
+                    ? string.Format(L("Import_IgnoredColumns"), string.Join(", ", preview.IgnoredColumns)) : string.Empty;
 
                 RaiseAll();
             }
@@ -181,9 +207,9 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (!CanConfirm) return;
 
-            DuplicateResolution resolution = _skipDuplicates ? DuplicateResolution.SkipDuplicates : DuplicateResolution.Stop;
+            // Duplicates are always skipped (never written twice): one button, no second question.
             Result<ImportSummary> result = _services.EmployeeImportExport.Commit(
-                _companyId, _table, CurrentMapping(), resolution, FileName);
+                _companyId, _table, CurrentMapping(), DuplicateResolution.SkipDuplicates, FileName);
 
             if (result.IsFailure)
             {
@@ -192,7 +218,8 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             SaveMapping();
-            Dialogs.Info(string.Format(L("Employees_ImportDone"), result.Value.Created, result.Value.SkippedDuplicates));
+            Dialogs.Info(string.Format(L("Employees_ImportDone"), result.Value.Created, result.Value.SkippedDuplicates,
+                result.Value.NotImported, result.Value.ActiveContracts, result.Value.OpeningBalances));
             RequestClose?.Invoke(true);
         }
 
@@ -219,7 +246,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             try
             {
-                string serialized = string.Join("\n", CurrentMapping().Select(kv => kv.Key + "=" + kv.Value));
+                string serialized = string.Join("\n", CurrentMapping().Where(kv => kv.Value.Length > 0).Select(kv => kv.Key + "=" + kv.Value));
                 _services.Settings.Set(MapKey, serialized);
             }
             catch { /* best-effort */ }
@@ -228,6 +255,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void RaiseAll()
         {
             Raise(nameof(SummaryText)); Raise(nameof(HasErrors)); Raise(nameof(HasDuplicates)); Raise(nameof(HasIssues));
+            Raise(nameof(HasDuplicateLines)); Raise(nameof(HasIgnored));
             Raise(nameof(UnmappedRequired)); Raise(nameof(HasUnmappedRequired)); Raise(nameof(UnmappedRequiredText));
             Raise(nameof(CanConfirm));
         }

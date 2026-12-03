@@ -80,7 +80,7 @@ namespace OptiPaie.Tests
         public void GetReports_ListsTheLibrary()
         {
             var reports = _reports.GetReports();
-            Assert.That(reports.Count, Is.EqualTo(8));
+            Assert.That(reports.Count, Is.EqualTo(13), "8 + the five 1.53.0 reports");
             Assert.That(reports.Any(r => r.Key == ReportService.Headcount));
             Assert.That(reports.Any(r => r.Key == ReportService.Attendance && r.NeedsMonth));
         }
@@ -184,7 +184,7 @@ namespace OptiPaie.Tests
             var offered = _reports.GetReports(btph);
             Assert.That(offered.Any(r => r.Key == ReportService.DasCacobatph && r.Category == "Déclarations CACOBATPH"), Is.True);
             Assert.That(offered.Any(r => r.Key == ReportService.DacCacobatph && r.Category == "Déclarations CACOBATPH"), Is.True);
-            Assert.That(_reports.GetReports().Count, Is.EqualTo(8), "the base library is unchanged");
+            Assert.That(_reports.GetReports().Count, Is.EqualTo(13), "the base library is unchanged");
         }
 
         [Test]

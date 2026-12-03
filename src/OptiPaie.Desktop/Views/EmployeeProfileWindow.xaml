@@ -248,19 +248,23 @@
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="{loc:Loc Profile_OpenModule}" Command="{Binding GoAssetsCommand}" />
                                 <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Asset_Title}" />
                             </DockPanel>
-                            <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding Assets}">
+                            <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" Text="{Binding HeldSummary}"
+                                       Visibility="{Binding HasHeldSummary, Converter={StaticResource BoolToVis}}" />
+                            <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Assets}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Padding="0,7" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                                             <Grid>
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Style="{StaticResource RowText}" Text="{Binding AssetName}" />
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="80" /></Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                <TextBlock Grid.Column="0" Style="{StaticResource RowText}" Text="{Binding AssetName}" ToolTip="{Binding AssetName}" />
+                                                <TextBlock Grid.Column="1" Grid.RowSpan="2" Style="{StaticResource RowNum}" Text="{Binding ValueText}" />
                                                 <!-- Force LTR so the assignment date range reads start → end even under Arabic RTL. -->
-                                                <TextBlock Grid.Column="1" Style="{StaticResource RowMuted}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                                <TextBlock Grid.Row="1" Grid.Column="0" HorizontalAlignment="Left" Style="{StaticResource RowMuted}" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
                                                            FlowDirection="LeftToRight">
                                                     <Run Text="{Binding AssignedText, Mode=OneWay}" /><Run Text=" → " /><Run Text="{Binding ReturnedText, Mode=OneWay}" />
                                                 </TextBlock>
-                                                <Border Grid.Column="2" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" /></Border>
+                                                <Border Grid.Column="2" Grid.RowSpan="2" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" /></Border>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -283,11 +287,14 @@
                                 <DataTemplate>
                                     <Border Padding="0,7" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                                         <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="95" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="130" /><ColumnDefinition Width="85" /><ColumnDefinition Width="85" /><ColumnDefinition Width="90" /><ColumnDefinition Width="100" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Style="{StaticResource RowText}" Text="{Binding Title}" />
                                             <TextBlock Grid.Column="1" Style="{StaticResource RowMuted}" Text="{Binding Provider}" />
                                             <TextBlock Grid.Column="2" Style="{StaticResource RowMuted}" FontFamily="{StaticResource MonoFont}" TextAlignment="Center" Text="{Binding DateText}" />
-                                            <Border Grid.Column="3" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding ResultLabel}" /></Border>
+                                            <TextBlock Grid.Column="3" Style="{StaticResource RowNum}" Text="{Binding CostText}" ToolTip="{loc:Loc Profile_TrainingCost}" />
+                                            <TextBlock Grid.Column="4" Style="{StaticResource RowMuted}" FontFamily="{StaticResource MonoFont}" TextAlignment="Center" Text="{Binding ExpiryText}" ToolTip="{loc:Loc Profile_TrainingExpiry}" />
+                                            <Border Grid.Column="5" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding ResultLabel}" /></Border>
+                                            <Button Grid.Column="6" Margin="8,0,0,0" Style="{StaticResource Link}" Content="{loc:Loc Profile_PrintAttestation}" Command="{Binding PrintCommand}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -322,12 +329,14 @@
                                 <DataTemplate>
                                     <Border Padding="0,6" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                                         <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="70" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="85" /><ColumnDefinition Width="70" /><ColumnDefinition Width="120" /><ColumnDefinition Width="100" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Style="{StaticResource RowText}" Text="{Binding Title}" />
-                                            <ProgressBar Grid.Column="1" Height="8" VerticalAlignment="Center" Minimum="0" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}"
-                                                         Background="{DynamicResource SurfaceMuted}" Foreground="{DynamicResource Accent}" BorderThickness="0" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource RowMuted}" FontFamily="{StaticResource MonoFont}" TextAlignment="Center" Text="{Binding DateText}" />
                                             <TextBlock Grid.Column="2" Style="{StaticResource RowNum}" Text="{Binding ProgressText}" />
-                                            <Border Grid.Column="3" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" /></Border>
+                                            <TextBlock Grid.Column="3" Margin="12,0,0,0" Style="{StaticResource RowMuted}" Text="{Binding EvaluatorText}" ToolTip="{loc:Loc Profile_Evaluator}" />
+                                            <Border Grid.Column="4" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" /></Border>
+                                            <Button Grid.Column="5" Margin="8,0,0,0" Style="{StaticResource Link}" Content="{loc:Loc Profile_PrintSheet}" Command="{Binding PrintCommand}" />
+                                            <Button Grid.Column="6" Margin="8,0,0,0" Style="{StaticResource Link}" Content="{loc:Loc Profile_CreatePrime}" Command="{Binding PrimeCommand}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

@@ -285,7 +285,11 @@ namespace OptiPaie.Desktop.ViewModels
             // Three places it can show: the applied total vs its two lines, and each side of the
             // official branch split vs its total.
             decimal residueApplied = Round2(d.CotisationTotale) - (Round2(d.CotisationSalariale) + Round2(d.CotisationPatronale));
-            decimal residuePat = Round2(d.OfficialCotisationPatronale) - d.OfficialBranches.Sum(b => Round2(b.PatronaleAmount));
+            // 1.53.0: the reference split only counts as a rounding check when it adds up to the ONE
+            // configured employer rate (it totals 25,5 % while the default rate is 26 %).
+            bool splitMatchesRate = d.OfficialBranches.Sum(b => b.PatronaleRate) == d.OfficialRatePatronale;
+            decimal residuePat = splitMatchesRate
+                ? Round2(d.OfficialCotisationPatronale) - d.OfficialBranches.Sum(b => Round2(b.PatronaleAmount)) : 0m;
             decimal residueSal = Round2(d.OfficialCotisationSalariale) - d.OfficialBranches.Sum(b => Round2(b.SalarialeAmount));
             decimal maxResidue = Math.Max(Math.Abs(residueApplied), Math.Max(Math.Abs(residuePat), Math.Abs(residueSal)));
             HasRoundingWarning = maxResidue != 0m;

@@ -36,6 +36,17 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Records a participant's outcome (result, score, certificate).</summary>
         Result SetResult(long participantId, Core.Enums.TrainingResult result, string score, string certificateRef);
 
+        /// <summary>Records the expiry date the user typed for this employee's training (null = none).</summary>
+        Result SetExpiry(long participantId, System.DateTime? expiryDate);
+
+        /// <summary>Every training of the company that has an expiry date, soonest first, with the days left
+        /// (negative = already expired). Only typed dates: no legal period is ever assumed.</summary>
+        IReadOnlyList<TrainingExpiryItem> GetExpiries(long companyId);
+
+        /// <summary>The training cost of one calendar year, per employee and session (a session's cost shared
+        /// equally among its participants; a cancelled session costs nothing).</summary>
+        IReadOnlyList<TrainingCostItem> GetCosts(long companyId, int year);
+
         /// <summary>Removes a participant from a session.</summary>
         Result RemoveParticipant(long participantId);
 

@@ -41,6 +41,9 @@ namespace OptiPaie.Services.ImportExport
         public const string Payment = "PaymentMode";
         public const string Rib = "Rib";
         public const string Active = "IsActive";
+        public const string ContractEnd = "ContractEndDate";
+        public const string OpeningLeave = "OpeningLeaveDays";
+        public const string OpeningLeaveAsOf = "OpeningLeaveAsOf";
 
         public static readonly IReadOnlyList<ImportColumn> All = new List<ImportColumn>
         {
@@ -66,9 +69,73 @@ namespace OptiPaie.Services.ImportExport
             new ImportColumn(Payment,     "Mode de paiement",       "طريقة الدفع",               false, "Virement"),
             new ImportColumn(Rib,         "RIB",                    "الحساب البنكي (RIB)",       false, ""),
             new ImportColumn(Active,      "Actif (Oui/Non)",        "نشط (نعم/لا)",              false, "Oui"),
+            new ImportColumn(ContractEnd, "Fin de contrat (CDD)",   "تاريخ نهاية العقد (CDD)",   false, ""),
+            new ImportColumn(OpeningLeave, "Solde de congé (jours)", "رصيد العطلة (أيام)",       false, "12"),
+            new ImportColumn(OpeningLeaveAsOf, "Solde arrêté au",   "تاريخ الرصيد",              false, ""),
         };
 
         public static ImportColumn ByKey(string key) => All.FirstOrDefault(c => c.Key == key);
+
+        /// <summary>
+        /// 1.53.0 - the names companies really give these columns in their own Excel files, so a customer's
+        /// file matches without choosing columns one by one. Compared without accents, spaces or punctuation
+        /// (« N° SS » = « nss »). One name belongs to ONE field only. Always shown and changeable on screen.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> Synonyms = new Dictionary<string, string[]>
+        {
+            { LastNameFr, new[] { "nomdefamille", "nomfr", "nomemploye", "noms" } },
+            { FirstNameFr, new[] { "leprenom", "prenoms", "prenomfr", "prenomemploye" } },
+            { LastNameAr, new[] { "nomar", "nomenarabe" } },
+            { FirstNameAr, new[] { "prenomar", "prenomenarabe" } },
+            { Gender, new[] { "genre" } },
+            { BirthDate, new[] { "datenaissance", "neele", "nele", "naissance", "ddn", "datedenaiss" } },
+            { BirthPlace, new[] { "lieunaissance", "neea", "lieudenaiss" } },
+            { NationalId, new[] { "cni", "nin", "carteidentite", "ncni", "pieceidentite" } },
+            { Nss, new[] { "nss", "ss", "securitesociale", "numerosecuritesociale", "nsecusociale", "noss", "numss", "ncnas", "matriculecnas", "numerocnas", "immatriculationcnas", "رقمالضمان" } },
+            { Address, new[] { "domicile", "adressepersonnelle" } },
+            { HireDate, new[] { "embauche", "dateembauche", "datedembauche", "recrutement", "daterecrutement", "dateentree", "datedentree", "entree" } },
+            { ExitDate, new[] { "sortie", "datesortie", "depart", "datedepart", "datededepart" } },
+            { Category, new[] { "qualification", "categorieprofessionnelle" } },
+            { Department, new[] { "service", "direction", "structure" } },
+            { Poste, new[] { "fonction", "posteoccupe", "postedetravail", "emploi", "الوظيفة" } },
+            { Contract, new[] { "contrat", "typecontrat", "naturecontrat", "naturedecontrat", "natureducontrat" } },
+            { Marital, new[] { "situationfam", "etatcivil" } },
+            { Dependents, new[] { "acharge" } },
+            { BaseSalary, new[] { "salaire", "salairebase", "remuneration", "salairemensuel", "الأجر", "الراتب" } },
+            { Payment, new[] { "paiement", "modepaiement", "modereglement", "modedereglement" } },
+            { Rib, new[] { "comptebancaire", "ncompte", "numerodecompte" } },
+            { Active, new[] { "actif" } },
+            { ContractEnd, new[] { "fincdd", "fincontrat", "findecontrat", "datefincontrat", "datedefindecontrat", "datefincdd", "echeancecontrat" } },
+            { OpeningLeave, new[] { "reliquat", "reliquatconge", "reliquatconges", "reliquatdeconge", "soldeconge", "soldeconges", "soldedeconge", "soldedeconges", "congesrestants" } },
+            { OpeningLeaveAsOf, new[] { "soldeau", "reliquatau" } },
+        };
+
+        /// <summary>The position of the file's column that is this field (our own names first, then the usual
+        /// ones); -1 when none.</summary>
+        public static int FindHeader(ImportColumn column, IReadOnlyList<string> headers)
+        {
+            var names = new List<string> { column.Header, column.HeaderFr, column.HeaderAr, column.Key };
+            if (Synonyms.TryGetValue(column.Key, out string[] usual)) names.AddRange(usual);
+            foreach (string name in names.Select(Loose))
+            {
+                for (int i = 0; i < headers.Count; i++)
+                {
+                    if (name.Length > 0 && Loose(headers[i]) == name) return i;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>Letters and digits only, lower case, no accents (and no Arabic vowel signs).</summary>
+        private static string Loose(string s)
+        {
+            var b = new System.Text.StringBuilder();
+            foreach (char ch in (s ?? string.Empty).Normalize(System.Text.NormalizationForm.FormD))
+            {
+                if (char.IsLetterOrDigit(ch) && ch != 'º') b.Append(char.ToLowerInvariant(ch));
+            }
+            return b.ToString();
+        }
 
         // -- enum round-trip maps: member -> (fr, ar) --
         private static readonly Dictionary<Gender, (string fr, string ar)> Genders = new Dictionary<Gender, (string, string)>
@@ -216,14 +283,15 @@ namespace OptiPaie.Services.ImportExport
                     else issues.Add(Bad(rowNumber, columnHeader, s, "nombre entier / عدد صحيح"));
                     break;
                 case BaseSalary:
-                    if (FlexibleNumber.TryParse(s, out decimal sal)) e.BaseSalary = sal;
+                    if (s.Length == 0) issues.Add(Missing(rowNumber, columnHeader, key));
+                    else if (FlexibleNumber.TryParse(s, out decimal sal)) e.BaseSalary = sal;
                     else issues.Add(Bad(rowNumber, columnHeader, s, "montant / مبلغ"));
                     break;
 
-                case BirthDate: e.BirthDate = ParseDate(s, rowNumber, columnHeader, issues); break;
-                case ExitDate: e.ExitDate = ParseDate(s, rowNumber, columnHeader, issues); break;
+                case BirthDate: e.BirthDate = ParseDate(s, rowNumber, columnHeader, key, issues); break;
+                case ExitDate: e.ExitDate = ParseDate(s, rowNumber, columnHeader, key, issues); break;
                 case HireDate:
-                    DateTime? h = ParseDate(s, rowNumber, columnHeader, issues);
+                    DateTime? h = ParseDate(s, rowNumber, columnHeader, key, issues);
                     if (h.HasValue) e.HireDate = h.Value; // required-ness is checked by the validator
                     break;
 
@@ -233,17 +301,57 @@ namespace OptiPaie.Services.ImportExport
             }
         }
 
-        private static DateTime? ParseDate(string s, int rowNumber, string columnHeader, List<ImportIssue> issues)
+        /// <summary>The three columns that do not live on the employee row: the CDD end date (it goes on
+        /// the contract) and the opening leave balance with its date (it goes to the leave opening balance).</summary>
+        public static void ApplyExtra(ImportExtras x, string key, string raw, int rowNumber, string columnHeader, List<ImportIssue> issues)
+        {
+            string s = (raw ?? string.Empty).Trim();
+            switch (key)
+            {
+                case ContractEnd: x.ContractEnd = ParseDate(s, rowNumber, columnHeader, key, issues); break;
+                case OpeningLeaveAsOf: x.OpeningAsOf = ParseDate(s, rowNumber, columnHeader, key, issues); break;
+                case OpeningLeave:
+                    if (s.Length == 0) { x.OpeningDays = null; break; }
+                    if (FlexibleNumber.TryParse(s, out decimal d) && d >= 0m && d <= 365m) x.OpeningDays = d;
+                    else issues.Add(new ImportIssue(rowNumber, columnHeader,
+                        "Solde de congé « " + s + " » non reconnu : un nombre de jours entre 0 et 365 / رصيد العطلة غير مفهوم: عدد أيام بين 0 و 365"));
+                    break;
+            }
+        }
+
+        public static bool IsExtra(string key) => key == ContractEnd || key == OpeningLeave || key == OpeningLeaveAsOf;
+
+        private static DateTime? ParseDate(string s, int rowNumber, string columnHeader, string key, List<ImportIssue> issues)
         {
             if (string.IsNullOrWhiteSpace(s)) return null;
-            string[] formats = { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "yyyy/MM/dd", "dd-MM-yyyy" };
-            if (DateTime.TryParseExact(s, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime d) ||
-                DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
+            string[] formats = { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "yyyy/MM/dd", "dd-MM-yyyy", "d-M-yyyy",
+                                 "dd.MM.yyyy", "d.M.yyyy", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm:ss" };
+            if (DateTime.TryParseExact(s, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime d))
             {
                 return d.Date;
             }
-            issues.Add(Bad(rowNumber, columnHeader, s, "AAAA-MM-JJ"));
+            // An Excel date that reached us as its serial number (a CSV saved from Excel, a text cell).
+            if (s.Length == 5 && s.All(char.IsDigit) && int.TryParse(s, out int serial) && serial > 10000 && serial < 80000)
+            {
+                return DateTime.FromOADate(serial).Date;
+            }
+            if (DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out d) && d.Year >= 1900)
+            {
+                return d.Date;
+            }
+            ImportColumn c = ByKey(key);
+            string fr = c != null ? c.HeaderFr : columnHeader;
+            string ar = c != null ? c.HeaderAr : string.Empty;
+            issues.Add(new ImportIssue(rowNumber, columnHeader,
+                fr + " illisible : « " + s + " » (écrire JJ/MM/AAAA, ex. 31/12/1990) / " + ar + " غير مقروء (اكتب يوم/شهر/سنة)"));
             return null;
+        }
+
+        private static ImportIssue Missing(int rowNumber, string columnHeader, string key)
+        {
+            ImportColumn c = ByKey(key);
+            return new ImportIssue(rowNumber, columnHeader,
+                (c != null ? c.HeaderFr : columnHeader) + " manquant(e) / " + (c != null ? c.HeaderAr : string.Empty) + " ناقص");
         }
 
         private static bool ParseBool(string s)
@@ -261,6 +369,14 @@ namespace OptiPaie.Services.ImportExport
 
         private static ImportIssue Bad(int rowNumber, string columnHeader, string value, string expected) =>
             new ImportIssue(rowNumber, columnHeader,
-                "Valeur « " + value + " » invalide — attendu : " + expected + " / قيمة غير صالحة");
+                "« " + value + " » n'est pas reconnu — écrire : " + expected + " / قيمة غير مفهومة");
+    }
+
+    /// <summary>What an import row carries besides the employee itself.</summary>
+    public sealed class ImportExtras
+    {
+        public DateTime? ContractEnd { get; set; }
+        public decimal? OpeningDays { get; set; }
+        public DateTime? OpeningAsOf { get; set; }
     }
 }

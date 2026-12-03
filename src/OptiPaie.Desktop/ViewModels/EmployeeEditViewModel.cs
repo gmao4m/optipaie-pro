@@ -42,6 +42,26 @@ namespace OptiPaie.Desktop.ViewModels
 
         public Employee Employee { get; }
 
+        public bool IsNew => _isNew;
+
+        private DateTime? _contractEndDate;
+        private bool _contractAsDraft;
+
+        /// <summary>The contract type, through the VM so the CDD end-date field shows/hides as it changes.</summary>
+        public OptiPaie.Core.Enums.ContractType ContractType
+        {
+            get => Employee.ContractType;
+            set { Employee.ContractType = value; Raise(nameof(ContractType)); Raise(nameof(IsCdd)); }
+        }
+
+        public bool IsCdd => Employee.ContractType == OptiPaie.Core.Enums.ContractType.Cdd;
+
+        /// <summary>New hire, CDD: the end date typed by the user (empty by default, required).</summary>
+        public DateTime? ContractEndDate { get => _contractEndDate; set => Set(ref _contractEndDate, value); }
+
+        /// <summary>Unticked by default: the contract is created ACTIVE. Ticked: a draft, finished later in Contrats.</summary>
+        public bool ContractAsDraft { get => _contractAsDraft; set => Set(ref _contractAsDraft, value); }
+
         public string Title => _isNew ? "Nouvel employé" : "Modifier l'employé";
 
         /// <summary>The active company's departments — the dropdown offered for the employee's Department.</summary>
@@ -79,6 +99,18 @@ namespace OptiPaie.Desktop.ViewModels
 
             if (_isNew)
             {
+                // A CDD's end date is typed, never invented — checked BEFORE anything is written.
+                if (IsCdd && !_contractAsDraft && !_contractEndDate.HasValue)
+                {
+                    Dialogs.Error(L("Employee_ContractEndMissing"));
+                    return;
+                }
+                if (_contractEndDate.HasValue && _contractEndDate.Value.Date < Employee.HireDate.Date)
+                {
+                    Dialogs.Error(L("Employee_ContractEndBeforeHire"));
+                    return;
+                }
+
                 Result<long> result = _services.Employees.Create(Employee);
                 if (!result.IsSuccess)
                 {
@@ -86,16 +118,24 @@ namespace OptiPaie.Desktop.ViewModels
                     return;
                 }
 
-                // Cross-module link: a new hire automatically gets a matching DRAFT contract
-                // (pre-filled from what we already know) so the user finalises it in Contrats
-                // instead of re-entering everything. Never blocks saving the employee.
-                Result<long> draft = _services.Contracts.CreateDraftFromEmployee(result.Value);
-                if (draft.IsSuccess)
+                // One step: the hire's contract is created with the employee — ACTIVE (paid from this
+                // month, nothing to finish elsewhere) unless the user chose a draft.
+                Result<long> contract;
+                try
                 {
-                    Dialogs.Info(
-                        "Un contrat provisoire a été créé automatiquement pour cet employé.\r\n" +
-                        "Ouvrez le module « Contrats » pour compléter et activer ses termes (type, salaire, dates).",
-                        "Contrat créé");
+                    contract = _services.Contracts.CreateFromEmployee(result.Value, IsCdd ? _contractEndDate : null, _contractAsDraft);
+                }
+                catch (Exception ex)
+                {
+                    contract = Result.Fail<long>(ex.Message, "Contract_Failed");
+                }
+                if (contract.IsFailure)
+                {
+                    Dialogs.Error(L("Employee_ContractNotCreated") + Environment.NewLine + contract.Error);
+                }
+                else if (_contractAsDraft)
+                {
+                    Dialogs.Info(L("Employee_ContractDraftCreated"), L("Employee_ContractCreatedTitle"));
                 }
             }
             else
@@ -110,5 +150,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             RequestClose?.Invoke(true);
         }
+
+        private string L(string key) => _services.Localization.GetString(key);
     }
 }

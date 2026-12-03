@@ -208,7 +208,7 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public void BuildDac_exposes_the_official_split_and_the_gap()
+        public void BuildDac_reads_ONE_employer_rate_the_configured_one()
         {
             long companyId = AddCompany("SARL DAC", "1234567890");
             long empId = AddEmployee(companyId, "BENALI", "012345678901", new DateTime(1985, 1, 1), 60000m);
@@ -216,14 +216,17 @@ namespace OptiPaie.Tests
 
             CnasDacReport dac = _service.BuildDac(companyId, Year, new[] { Month });
 
-            // Official split (décret 94-187): patronale 25,5 %, salariale 9 % — display only.
+            // The décret split is kept as a documentary reference (25,5 % / 9 %), display only.
             Assert.That(dac.OfficialBranches.Sum(b => b.PatronaleRate), Is.EqualTo(0.255m));
             Assert.That(dac.OfficialBranches.Sum(b => b.SalarialeRate), Is.EqualTo(0.09m));
-            Assert.That(dac.OfficialCotisationPatronale, Is.EqualTo(15300m)); // 60000 * 0,255
-            // The gap to arbitrate: 26 % (applied) vs 25,5 % (official) = 0,5 point = 300 DA.
-            Assert.That(dac.EcartPatronaleDa, Is.EqualTo(300m));
-            Assert.That(dac.EcartPatronalePoints, Is.EqualTo(0.5m));
-            Assert.That(dac.HasRateGap, Is.True);
+            // 1.53.0: no second employer figure any more - the compared rate IS the configured one
+            // (default 26 %, unchanged), the same source the payslip engine reads.
+            Assert.That(dac.RatePatronale, Is.EqualTo(0.26m));
+            Assert.That(dac.OfficialRatePatronale, Is.EqualTo(dac.RatePatronale));
+            Assert.That(dac.OfficialCotisationPatronale, Is.EqualTo(15600m)); // 60000 * 0,26
+            Assert.That(dac.EcartPatronaleDa, Is.EqualTo(0m));
+            Assert.That(dac.HasRateGap, Is.False);
+            Assert.That(dac.FrozenCnasEmployer, Is.EqualTo(15600m), "the payslip froze the same 26 %");
         }
 
         [Test]
@@ -283,7 +286,10 @@ namespace OptiPaie.Tests
 
             // (1) + (2) — FULL PRECISION: the 6 patronal / 4 salarial branch amounts reconcile
             // EXACTLY to the official totals. The split introduces NO systematic error.
-            Assert.That(dac.OfficialBranches.Sum(b => b.PatronaleAmount), Is.EqualTo(dac.OfficialCotisationPatronale));
+            // 1.53.0: the décret split reconciles to ITS OWN total (assiette x 25,5 %); the compared
+            // employer figure now reads the one configured rate.
+            decimal splitPatronale = dac.Assiette * dac.OfficialBranches.Sum(b => b.PatronaleRate);
+            Assert.That(dac.OfficialBranches.Sum(b => b.PatronaleAmount), Is.EqualTo(splitPatronale));
             Assert.That(dac.OfficialBranches.Sum(b => b.SalarialeAmount), Is.EqualTo(dac.OfficialCotisationSalariale));
 
             // The ONLY discrepancy is at the 2-decimal DISPLAY: the sum of the rounded branch
@@ -291,7 +297,7 @@ namespace OptiPaie.Tests
             // prove it is present for these salaries, and bound it — never absorb it silently.
             decimal sumPat = dac.OfficialBranches.Sum(b => Math.Round(b.PatronaleAmount, 2, MidpointRounding.AwayFromZero));
             decimal sumSal = dac.OfficialBranches.Sum(b => Math.Round(b.SalarialeAmount, 2, MidpointRounding.AwayFromZero));
-            decimal residuePat = Math.Round(dac.OfficialCotisationPatronale, 2, MidpointRounding.AwayFromZero) - sumPat;
+            decimal residuePat = Math.Round(splitPatronale, 2, MidpointRounding.AwayFromZero) - sumPat;
             decimal residueSal = Math.Round(dac.OfficialCotisationSalariale, 2, MidpointRounding.AwayFromZero) - sumSal;
             TestContext.WriteLine($"assiette={dac.Assiette}  résidu patronal={residuePat}  résidu salarial={residueSal}");
 

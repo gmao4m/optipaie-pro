@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Desktop.Common;
@@ -29,8 +33,72 @@ namespace OptiPaie.Desktop.Documents
             return last != null ? services.Contracts.Get(last.ContractId)?.NoticeDays : null;
         }
 
+        /// <summary>
+        /// 1.53.0 - the items the leaver has not returned, each with its value and a tick « déduire sa
+        /// valeur » that is OFF by default: deducting is the user's choice, item by item, never automatic.
+        /// Returns an empty list when he holds nothing, null when the user cancels.
+        /// </summary>
+        public static IReadOnlyList<ExitEquipmentLine> AskEquipment(AppServices services, long employeeId)
+        {
+            IReadOnlyList<AssetAssignmentSummary> held = services.Assets.GetHeldByEmployee(employeeId);
+            var lines = (held ?? new List<AssetAssignmentSummary>())
+                .Select(a => new ExitEquipmentLine { Name = a.AssetName, Since = a.AssignedDate, Value = a.PurchaseValue, Deduct = false })
+                .ToList();
+            if (lines.Count == 0) return lines;
+
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            Func<string, string> L = k => services.Localization.GetString(k);
+            var win = new Window
+            {
+                Title = L("Exit_Equipment_Title"),
+                Width = 540,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = Application.Current?.MainWindow
+            };
+            win.SetResourceReference(Control.BackgroundProperty, "Canvas");
+            var panel = new StackPanel { Margin = new Thickness(22) };
+            var title = new TextBlock { Text = L("Exit_Equipment_Title"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
+            title.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            var hint = new TextBlock { Text = L("Exit_Equipment_Hint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "TextMuted");
+            panel.Children.Add(title);
+            panel.Children.Add(hint);
+            foreach (ExitEquipmentLine line in lines)
+            {
+                ExitEquipmentLine item = line;
+                var cb = new CheckBox
+                {
+                    IsChecked = false,
+                    Margin = new Thickness(0, 4, 0, 4),
+                    Content = string.Format(fr, L("Exit_Equipment_Item"), item.Name, item.Since.ToString("dd/MM/yyyy", fr), item.Value.ToString("N2", fr))
+                };
+                cb.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+                cb.Checked += (s, e) => item.Deduct = true;
+                cb.Unchecked += (s, e) => item.Deduct = false;
+                panel.Children.Add(cb);
+            }
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+            var cancel = new Button { Content = L("Common_Cancel"), IsCancel = true, MinWidth = 100, Height = 36, Margin = new Thickness(0, 0, 8, 0) };
+            var ok = new Button { Content = L("Exit_Equipment_Continue"), IsDefault = true, MinWidth = 140, Height = 36 };
+            try { cancel.Style = (Style)Application.Current.FindResource("SecondaryButton"); ok.Style = (Style)Application.Current.FindResource("PrimaryButton"); } catch { /* cosmetic */ }
+            ok.Click += (s, e) => win.DialogResult = true;
+            buttons.Children.Add(cancel);
+            buttons.Children.Add(ok);
+            panel.Children.Add(buttons);
+            win.Content = panel;
+            App.ApplyFlowDirection(win);
+            return win.ShowDialog() == true ? lines : null;
+        }
+
         public static void Print(AppServices services, long employeeId, string companyName)
         {
+            // 1.53.0: unreturned items first - listed, and deducted only where the user ticks.
+            IReadOnlyList<ExitEquipmentLine> equipment = AskEquipment(services, employeeId);
+            if (equipment == null) return;
+
             Employee emp = services.Employees.Get(employeeId);
             DateTime exit = emp != null && emp.ExitDate.HasValue ? emp.ExitDate.Value : DateTime.Today;
             FinalSettlement s = services.Leave.ComputeFinalSettlement(employeeId, exit);
@@ -57,7 +125,18 @@ namespace OptiPaie.Desktop.Documents
                     if (c != null && !string.IsNullOrWhiteSpace(c.NameAr)) company = c.NameAr;
                 }
 
-                Document.Create(new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)).Compose).GeneratePdf(dialog.FileName);
+                var paper = new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)) { Equipment = equipment };
+                Document.Create(paper.Compose).GeneratePdf(dialog.FileName);
+                List<ExitEquipmentLine> ticked = equipment.Where(x => x.Deduct).ToList();
+                if (ticked.Count > 0)
+                {
+                    LeaveSettlementDocument.EquipmentSplit(s.Amount, loans != null ? loans.Withheld : 0m, equipment,
+                        out decimal tickedValue, out decimal taken, out decimal stillOwed);
+                    services.Audit?.Record("ExitEquipment", employeeId, OptiPaie.Core.Auditing.AuditAction.Updated,
+                        "Matériel non rendu retenu sur le solde (choix de l'utilisateur) : " + string.Join(", ", ticked.Select(x => x.Name))
+                        + " · valeur " + tickedValue.ToString("0.00", CultureInfo.InvariantCulture) + " DA, retenu " + taken.ToString("0.00", CultureInfo.InvariantCulture)
+                        + " DA, reste dû " + stillOwed.ToString("0.00", CultureInfo.InvariantCulture) + " DA");
+                }
                 // 1.52.0: remember that this leaver's paper exists - the month close and the main screen
                 // stop asking for it.
                 services.Audit?.Record(OptiPaie.Services.MonthCloseService.ExitPaperEntity, employeeId,

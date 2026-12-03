@@ -323,6 +323,18 @@ namespace OptiPaie.Services
                 if (leavers > 0) items.Add(new PulseItem { Kind = PulseItem.LeaverNoPaper, Count = leavers, ModuleKey = ModuleKeys.Leave, Rank = 1 });
             }
 
+            // 1b. (1.53.0) someone who left still holding equipment: how many people, how many items, what value
+            try
+            {
+                List<AssetAssignmentSummary> overdue = _assets.GetHeldByCompany(companyId).Where(a => a.HolderLeft).ToList();
+                if (overdue.Count > 0)
+                {
+                    items.Add(new PulseItem { Kind = PulseItem.EquipmentNotReturned, Count = overdue.Select(a => a.EmployeeId).Distinct().Count(),
+                        Month = overdue.Count, Amount = overdue.Sum(a => a.PurchaseValue), ModuleKey = ModuleKeys.Assets, Rank = 1 });
+                }
+            }
+            catch (OptiPaie.Core.Security.AccessDeniedException) { /* a role that may not see Matériel gets no line */ }
+
             // 2. last month's payroll not calculated yet (only once the company has started using payroll)
             DateTime previous = thisMonth.AddMonths(-1);
             if (latest != null && new DateTime(latest.Year, latest.Month, 1) < previous)
@@ -334,6 +346,15 @@ namespace OptiPaie.Services
             int ending = _contracts.GetByCompany(companyId).Count(c => c.Status == ContractStatus.Active && c.EndDate.HasValue
                 && c.EndDate.Value.Year == today.Year && c.EndDate.Value.Month == today.Month);
             if (ending > 0) items.Add(new PulseItem { Kind = PulseItem.ContractsEnding, Count = ending, ModuleKey = ModuleKeys.Contracts, Rank = 3 });
+
+            // 3b. (1.53.0) a training or authorisation that expires within 30 days (or already expired):
+            //     only dates the user typed - no legal deadline is ever assumed
+            try
+            {
+                int expiring = _training.GetExpiries(companyId).Count(t => t.DaysLeft <= 30);
+                if (expiring > 0) items.Add(new PulseItem { Kind = PulseItem.TrainingExpiring, Count = expiring, ModuleKey = ModuleKeys.Training, Rank = 3 });
+            }
+            catch (OptiPaie.Core.Security.AccessDeniedException) { }
 
             // 4. leave requests waiting for a decision
             if (o.PendingLeave > 0) items.Add(new PulseItem { Kind = PulseItem.PendingLeave, Count = o.PendingLeave, ModuleKey = ModuleKeys.Leave, Rank = 4 });

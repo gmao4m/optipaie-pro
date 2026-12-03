@@ -1,0 +1,56 @@
+===== 13. EQUIPMENT
+ok laptop to ALI
+ok phone to ALI
+PROFILE (what he holds): 
+  Telephone | since 15/01/2025 | value 30000
+  Ordinateur portable | since 01/03/2024 | value 85000
+EXIT DIALOG (listed before confirmation): 2 items, 115000 DA
+ok ALI leaves without returning them
+END-OF-SERVICE PAPER: settlement 40000.00 | user ticked the phone only -> ticked 30000 | deducted 30000 | still owed 0
+  nothing ticked -> deducted 0  (never automatic)
+  REPORT Matériel détenu | SARL Audit 153 · 2 article(s) détenu(s), valeur 115 000,00 DA · en retard : 2 article(s), 115 000,00 DA
+    ALI Test | Ordinateur portable | SN-153 | 01/03/2024 | 85 000,00 | EN RETARD — parti le 01/12/2026, non rendu
+    ALI Test | Telephone | — | 15/01/2025 | 30 000,00 | EN RETARD — parti le 01/12/2026, non rendu
+    TOTAL | 2 article(s) |  |  | 115 000,00 | 2 en retard (115 000,00 DA)
+MAIN SCREEN: people 1 | items/month 2 | amount 115000 | opens assets
+===== 14b. TRAINING
+ok AMINE enrolled
+ok BILAL enrolled
+ok AMINE's habilitation expires in 20 days
+ok result = completed
+PROFILE: 
+  Habilitation electrique | 10/03/2026 | by INPED | cost 100000 | expiry 23/12/2026
+MAIN SCREEN: people 1 | items/month 0 | amount 0 | opens training
+  REPORT Formations et habilitations : expirations | SARL Audit 153 · 1 expire(nt) dans les 30 jours · 0 déjà expirée(s) · dates saisies par l'utilisateur
+    AMINE Test | Habilitation electrique | INPED | 23/12/2026 | expire dans 20 j
+  REPORT Coût de la formation 2026 | SARL Audit 153 · total 100 000,00 DA · coût d'une session partagé à parts égales entre ses participants
+    AMINE Test | Habilitation electrique | 10/03/2026 | 100 000,00 | 2 | 50 000,00
+    Total AMINE Test |  |  |  |  | 50 000,00
+    BILAL Test | Habilitation electrique | 10/03/2026 | 100 000,00 | 2 | 50 000,00
+    Total BILAL Test |  |  |  |  | 50 000,00
+    TOTAL ENTREPRISE 2026 |  |  |  |  | 100 000,00
+ATTESTATION FR+AR: 326574 bytes, Arabic font embedded: True
+===== 14a. EVALUATION
+ok evaluation scored
+ok evaluation completed
+PROFILE HISTORY: 
+  03/12/2026 | score 80.0 | by Mme Responsable
+  rubrique: Prime de Rendement / منحة المردودية
+PRIME (typed by the user, never automatic):
+  amount 0 -> refused: Tapez un montant supérieur à zéro. / اكتبوا مبلغًا أكبر من الصفر.
+  7 500 for October -> ok
+  October payslip SAMIR: brut 47500 | net 39255.60 | Salaire de base 40000; Prime de Rendement 7500
+  November (one month only): brut 40000
+SHEET FR+AR: 325887 bytes, Arabic font embedded: True
+  REPORT Évaluations 2026 : faites et non faites | SARL Audit 153 · 1 faite(s) · 3 non faite(s)
+    Annee 2026 | AMINE Test | — | NON FAITE |  |  | 
+    Annee 2026 | BILAL Test | — | NON FAITE |  |  | 
+    Annee 2026 | PASFAIT Test | — | NON FAITE |  |  | 
+    Annee 2026 | SAMIR Test | — | Faite | 03/12/2026 | 80 / 100 | Mme Responsable
+===== REGISTRE DU PERSONNEL
+  REPORT Registre du personnel | SARL Audit 153 · 5 inscrit(s), par ordre d'embauche
+    1 | ALI Test |  | — | Agent | 01/01/2020 | CDI | 01/12/2026 | Demission
+    2 | AMINE Test |  | — | Agent | 01/01/2020 | CDI |  | 
+    3 | BILAL Test |  | — | Agent | 01/01/2020 | CDI |  | 
+    4 | SAMIR Test |  | — | Agent | 01/01/2020 | CDI |  | 
+    5 | PASFAIT Test |  | — | Agent | 01/01/2020 | CDI |  | 

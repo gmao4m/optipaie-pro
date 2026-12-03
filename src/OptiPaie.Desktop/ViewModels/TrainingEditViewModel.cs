@@ -120,6 +120,7 @@ namespace OptiPaie.Desktop.ViewModels
         private TrainingResultOption _result;
         private string _score;
         private string _certificateRef;
+        private DateTime? _expiryDate;
 
         public TrainingParticipantRowViewModel(AppServices services, TrainingParticipantSummary summary, IEnumerable<TrainingResultOption> options)
         {
@@ -129,6 +130,20 @@ namespace OptiPaie.Desktop.ViewModels
             _result = Results.FirstOrDefault(o => o.Value == summary.Result);
             _score = summary.Score;
             _certificateRef = summary.CertificateRef;
+            _expiryDate = summary.ExpiryDate;
+        }
+
+        /// <summary>1.53.0: when this training/authorisation expires - typed by the user, empty = none.</summary>
+        public DateTime? ExpiryDate
+        {
+            get => _expiryDate;
+            set
+            {
+                if (!Set(ref _expiryDate, value)) return;
+                Result r = _services.Training.SetExpiry(Summary.ParticipantId, value);
+                if (r.IsFailure)
+                    Dialogs.Error(OptiPaie.Desktop.Localization.ResultText.Localize(_services.Localization, r.Error, r.ErrorCode));
+            }
         }
 
         public TrainingParticipantSummary Summary { get; }
@@ -189,6 +204,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             EnrollCommand = new RelayCommand(Enroll);
             RemoveCommand = new RelayCommand(Remove, () => _selectedParticipant != null);
+            AttestationCommand = new RelayCommand(PrintAttestation, () => _selectedParticipant != null);
             CloseCommand = new RelayCommand(() => RequestClose?.Invoke());
 
             Load();
@@ -213,6 +229,18 @@ namespace OptiPaie.Desktop.ViewModels
 
         public ICommand EnrollCommand { get; }
         public ICommand RemoveCommand { get; }
+
+        /// <summary>1.53.0: the attestation de formation of the selected participant (FR + AR).</summary>
+        public ICommand AttestationCommand { get; }
+
+        private void PrintAttestation()
+        {
+            if (_selectedParticipant == null) return;
+            long employeeId = _selectedParticipant.Summary.EmployeeId;
+            TrainingHistoryItem item = _services.Training.GetEmployeeHistory(employeeId)
+                .FirstOrDefault(h => h.ParticipantId == _selectedParticipant.Id);
+            if (item != null) OptiPaie.Desktop.Documents.HrPrinters.PrintTrainingAttestation(_services, employeeId, item);
+        }
         public ICommand CloseCommand { get; }
 
         private void Load()

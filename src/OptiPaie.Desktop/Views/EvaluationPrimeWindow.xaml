@@ -1,0 +1,29 @@
+<Window x:Class="OptiPaie.Desktop.Views.EvaluationPrimeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+        Title="{loc:Loc EvalPrime_Title}" Width="460" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}">
+    <StackPanel Margin="24,20">
+        <TextBlock Style="{StaticResource H2}" Text="{loc:Loc EvalPrime_Title}" />
+        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Heading}" />
+        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{loc:Loc EvalPrime_Hint}" />
+
+        <TextBlock Style="{StaticResource Caption}" Margin="0,16,0,0" Text="{loc:Loc EvalPrime_Rubrique}" />
+        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Primes}" SelectedItem="{Binding SelectedPrime}" DisplayMemberPath="NameFr" />
+        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource StatusDangerText}" Text="{loc:Loc EvalPrime_NoPrime}"
+                   Visibility="{Binding HasPrimes, Converter={StaticResource InverseBoolToVis}}" />
+
+        <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{loc:Loc EvalPrime_Amount}" />
+        <TextBox Style="{StaticResource AppTextBox}" Width="180" HorizontalAlignment="Left" Text="{Binding AmountText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="{loc:Loc EvalPrime_Month}" />
+        <ComboBox Style="{StaticResource AppComboBox}" Width="220" HorizontalAlignment="Left" ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}" DisplayMemberPath="Label" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Common_Cancel}" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Content="{loc:Loc EvalPrime_Create}" Command="{Binding ConfirmCommand}" IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

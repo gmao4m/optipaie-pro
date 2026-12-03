@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using OptiPaie.Core.Dtos;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -232,6 +234,20 @@ namespace OptiPaie.Services.Documents
         private readonly bool _arabic;
         private readonly int? _noticeDays;
 
+        /// <summary>1.53.0: the items the leaver has not returned, each with its value and the user's tick
+        /// (« déduire » / not). Null or empty = no equipment section. Never deducted automatically.</summary>
+        public IReadOnlyList<ExitEquipmentLine> Equipment { get; set; }
+
+        /// <summary>What the ticked items take from the amount left after the loans, and what stays owed.</summary>
+        public static void EquipmentSplit(decimal amount, decimal loansWithheld, IReadOnlyList<ExitEquipmentLine> equipment,
+            out decimal ticked, out decimal taken, out decimal owed)
+        {
+            ticked = equipment == null ? 0m : equipment.Where(e => e.Deduct).Sum(e => e.Value);
+            decimal left = Math.Max(0m, amount - loansWithheld);
+            taken = Math.Min(ticked, left);
+            owed = ticked - taken;
+        }
+
         public LeaveSettlementDocument(FinalSettlement settlement, string companyName) : this(settlement, companyName, null, false) { }
 
         public LeaveSettlementDocument(FinalSettlement settlement, string companyName, ExitLoanSettlement loans) : this(settlement, companyName, loans, false) { }
@@ -293,6 +309,8 @@ namespace OptiPaie.Services.Documents
                     L(col, "Salaire mensuel", "الأجر الشهري", Pay(_s.MonthlySalary));
                     L(col, "Taux journalier", "الأجر اليومي", Pay(_s.DailyRate));
                     L(col, "Indemnité de congé due", "تعويض العطلة المستحقّ", Pay(_s.Amount), 13f);
+                    decimal loansTaken = _loans != null && _loans.Lines.Count > 0 ? _loans.Withheld : 0m;
+                    EquipmentSplit(_s.Amount, loansTaken, Equipment, out decimal eqTicked, out decimal eqTaken, out decimal eqOwed);
                     if (_loans != null && _loans.Lines.Count > 0)
                     {
                         // 0048: the leaver's loans and advances are closed HERE - taken from the
@@ -312,14 +330,42 @@ namespace OptiPaie.Services.Documents
                         L(col, "Prêts et avances", "القروض والتسبيقات",
                             ar ? (_loans.NotCovered > 0m ? "مغلقة، الباقي يُسترجع خارج الأجر" : "مسدّدة")
                                : (_loans.NotCovered > 0m ? "Clôturés, reste à recouvrer" : "Soldés"));
-                        col.Item().PaddingTop(6);
-                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Money(Math.Max(0m, _s.Amount - _loans.Withheld)), 14f);
                     }
-                    else
+                    if (Equipment != null && Equipment.Count > 0)
                     {
-                        col.Item().PaddingTop(6);
-                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Pay(_s.Amount), 14f);
+                        // 1.53.0: every item not returned, with its value; deducted ONLY where the user ticked it.
+                        col.Item().PaddingTop(8);
+                        Heading(col, "Matériel non rendu", "العتاد غير المُرجَع", 12);
+                        foreach (ExitEquipmentLine e in Equipment)
+                        {
+                            if (ar)
+                            {
+                                // Three elements, each in ONE script: amount | item name | status (right to left).
+                                ExitEquipmentLine item = e;
+                                col.Item().Row(row =>
+                                {
+                                    row.RelativeItem().PaddingRight(8).AlignRight().Text(Money(item.Value));
+                                    row.AutoItem().PaddingRight(8).AlignRight().Text(item.Deduct ? "مقتطع" : "غير مقتطع");
+                                    row.AutoItem().AlignRight().Text(LeaveDoc.Value(item.Name) + " :").SemiBold();
+                                });
+                            }
+                            else LeaveDoc.LineFr(col, e.Name + " (depuis le " + D(e.Since) + ")", Money(e.Value) + (e.Deduct ? "  (retenu)" : "  (non retenu)"));
+                        }
+                        L(col, "Valeur du matériel non rendu", "قيمة العتاد غير المُرجَع", Money(Equipment.Sum(e => e.Value)));
+                        if (eqTicked > 0m)
+                        {
+                            L(col, "Matériel retenu sur le solde", "العتاد المقتطع من التصفية", Money(eqTaken));
+                            if (eqOwed > 0m)
+                                L(col, "Reste dû pour le matériel, hors paie", "الباقي عن العتاد خارج الأجر", Money(eqOwed));
+                        }
                     }
+                    col.Item().PaddingTop(6);
+                    if (loansTaken > 0m || eqTaken > 0m)
+                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Money(Math.Max(0m, _s.Amount - loansTaken - eqTaken)), 14f);
+                    else if (_loans != null && _loans.Lines.Count > 0)
+                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Money(Math.Max(0m, _s.Amount - _loans.Withheld)), 14f);
+                    else
+                        L(col, "Net à payer au titre du solde", "الصافي الواجب دفعه", Pay(_s.Amount), 14f);
 
                     col.Item().PaddingTop(36).Row(row =>
                     {

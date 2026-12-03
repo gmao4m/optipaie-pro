@@ -142,13 +142,33 @@ namespace OptiPaie.Desktop.ViewModels
         public bool IsOpen => A.ReturnedDate == null;
         public string StatusLabel => IsOpen ? "Détenu" : "Rendu";
         public string StatusKind => IsOpen ? "accent" : "neutral";
+
+        /// <summary>1.53.0: the item's value, « 85 000 DA ».</summary>
+        public string ValueText => A.PurchaseValue > 0m ? A.PurchaseValue.ToString("N0", Fr) + " DA" : "—";
     }
 
     public sealed class ProfileTrainingRow
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        public ProfileTrainingRow(TrainingHistoryItem t) { T = t; }
+        public ProfileTrainingRow(TrainingHistoryItem t) : this(t, null) { }
+
+        public ProfileTrainingRow(TrainingHistoryItem t, Action<ProfileTrainingRow> print)
+        {
+            T = t;
+            PrintCommand = new RelayCommand(() => print?.Invoke(this));
+        }
+
         public TrainingHistoryItem T { get; }
+
+        /// <summary>1.53.0: prints the attestation de formation (FR + AR).</summary>
+        public System.Windows.Input.ICommand PrintCommand { get; }
+
+        /// <summary>« 12 000 DA » (the session's cost), « — » when none.</summary>
+        public string CostText => T.Cost > 0m ? T.Cost.ToString("N0", Fr) + " DA" : "—";
+
+        /// <summary>« expire le 30/06/2027 » - only a date the user typed; empty when none.</summary>
+        public string ExpiryText => T.ExpiryDate.HasValue ? T.ExpiryDate.Value.ToString("dd/MM/yyyy", Fr) : "—";
+        public bool IsExpired => T.ExpiryDate.HasValue && T.ExpiryDate.Value.Date < DateTime.Today;
         public string Title => T.Title;
         public string Provider => T.Provider;
         public string DateText => T.StartDate.ToString("dd/MM/yyyy", Fr);
@@ -162,8 +182,25 @@ namespace OptiPaie.Desktop.ViewModels
     public sealed class ProfileEvalRow
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        public ProfileEvalRow(EvaluationSummary e) { E = e; }
+        public ProfileEvalRow(EvaluationSummary e) : this(e, null, null) { }
+
+        public ProfileEvalRow(EvaluationSummary e, Action<ProfileEvalRow> print, Action<ProfileEvalRow> prime)
+        {
+            E = e;
+            PrintCommand = new RelayCommand(() => print?.Invoke(this));
+            PrimeCommand = new RelayCommand(() => prime?.Invoke(this));
+        }
+
         public EvaluationSummary E { get; }
+
+        /// <summary>1.53.0: the evaluation sheet (FR + AR, signed by the employee and the manager).</summary>
+        public System.Windows.Input.ICommand PrintCommand { get; }
+
+        /// <summary>1.53.0: « Créer une prime » - the user types the amount; never automatic.</summary>
+        public System.Windows.Input.ICommand PrimeCommand { get; }
+
+        public string DateText => E.EvaluatedDate.HasValue ? E.EvaluatedDate.Value.ToString("dd/MM/yyyy", Fr) : "—";
+        public string EvaluatorText => string.IsNullOrWhiteSpace(E.Evaluator) ? "—" : E.Evaluator;
         public string Title => string.IsNullOrEmpty(E.PeriodName) ? "—" : E.PeriodName;
         public double ProgressValue => (double)E.TotalScore;
         public string ProgressText => E.TotalScore.ToString("0.#", Fr) + " / 100";
@@ -403,13 +440,20 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 Assets.Add(new ProfileAssetRow(a));
             }
+            List<ProfileAssetRow> held = Assets.Where(r => r.IsOpen).ToList();
+            HeldSummary = held.Count == 0 ? string.Empty
+                : string.Format(Fr, _services.Localization.GetString("Profile_HeldSummary"), held.Count, held.Sum(r => r.A.PurchaseValue).ToString("N0", Fr));
         }
+
+        /// <summary>1.53.0: « Détient 2 article(s), valeur 85 000 DA ».</summary>
+        public string HeldSummary { get; private set; } = string.Empty;
+        public bool HasHeldSummary => !string.IsNullOrEmpty(HeldSummary);
 
         private void LoadTraining()
         {
             foreach (TrainingHistoryItem t in _services.Training.GetEmployeeHistory(_employeeId))
             {
-                Training.Add(new ProfileTrainingRow(t));
+                Training.Add(new ProfileTrainingRow(t, r => OptiPaie.Desktop.Documents.HrPrinters.PrintTrainingAttestation(_services, _employeeId, r.T)));
             }
         }
 
@@ -427,13 +471,29 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             foreach (EvaluationSummary e in history.Take(6))
-                Evaluations.Add(new ProfileEvalRow(e));
+                Evaluations.Add(new ProfileEvalRow(e,
+                    r => OptiPaie.Desktop.Documents.HrPrinters.PrintEvaluationSheet(_services, r.E.EvaluationId),
+                    CreatePrimeFrom));
 
             foreach (BehaviorEntry b in _services.Performance.GetBehaviors(_employeeId).Take(6))
                 Behaviors.Add(new ProfileBehaviorRow(b));
         }
 
         // ------------------------------------------------------------ actions
+
+        /// <summary>1.53.0: from one completed evaluation, a prime for this employee with the amount the
+        /// user types, for the month he picks - through the existing primes (rubrique) mechanism.</summary>
+        private void CreatePrimeFrom(ProfileEvalRow row)
+        {
+            if (_services.StandingPay == null) return;
+            Employee emp = _services.Employees.Get(_employeeId);
+            if (emp == null) return;
+            var vm = new EvaluationPrimeViewModel(_services, emp.CompanyId, row.E);
+            var window = new Views.EvaluationPrimeWindow { DataContext = vm, Owner = System.Windows.Application.Current?.MainWindow };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = ok => window.DialogResult = ok;
+            window.ShowDialog();
+        }
         private void Edit()
         {
             Employee full = _services.Employees.Get(_employeeId);
@@ -539,7 +599,7 @@ namespace OptiPaie.Desktop.ViewModels
                 nameof(LeaveEntitlementText), nameof(LeaveTakenText), nameof(LeaveRemainingText), nameof(LeavePendingText),
                 nameof(LatestScoreText), nameof(LatestRatingText), nameof(LatestReviewPeriod), nameof(HasReview),
                 nameof(HasContracts), nameof(HasPayslips), nameof(HasLeave), nameof(HasLoans),
-                nameof(HasAssets), nameof(HasTraining), nameof(HasEvaluations), nameof(HasBehaviors), nameof(HasPerformance)
+                nameof(HasAssets), nameof(HeldSummary), nameof(HasHeldSummary), nameof(HasTraining), nameof(HasEvaluations), nameof(HasBehaviors), nameof(HasPerformance)
             }) Raise(p);
         }
 

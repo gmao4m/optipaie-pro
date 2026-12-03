@@ -119,8 +119,8 @@ namespace OptiPaie.Data.Repositories
             participant.CreatedAtUtc = DateTime.UtcNow;
 
             const string sql =
-                "INSERT INTO TrainingParticipants (SessionId, EmployeeId, Result, Score, CertificateRef, Notes, CreatedAtUtc, IsDeleted) " +
-                "VALUES (@SessionId, @EmployeeId, @Result, @Score, @CertificateRef, @Notes, @CreatedAtUtc, @IsDeleted); " +
+                "INSERT INTO TrainingParticipants (SessionId, EmployeeId, Result, Score, CertificateRef, Notes, CreatedAtUtc, IsDeleted, ExpiryDate) " +
+                "VALUES (@SessionId, @EmployeeId, @Result, @Score, @CertificateRef, @Notes, @CreatedAtUtc, @IsDeleted, @ExpiryDate); " +
                 "SELECT last_insert_rowid();";
 
             long id = Connection.ExecuteScalar<long>(sql, participant, Transaction);
@@ -133,7 +133,7 @@ namespace OptiPaie.Data.Repositories
             const string sql =
                 "UPDATE TrainingParticipants SET " +
                 "SessionId = @SessionId, EmployeeId = @EmployeeId, Result = @Result, Score = @Score, " +
-                "CertificateRef = @CertificateRef, Notes = @Notes, IsDeleted = @IsDeleted " +
+                "CertificateRef = @CertificateRef, Notes = @Notes, IsDeleted = @IsDeleted, ExpiryDate = @ExpiryDate " +
                 "WHERE Id = @Id;";
 
             Connection.Execute(sql, participant, Transaction);

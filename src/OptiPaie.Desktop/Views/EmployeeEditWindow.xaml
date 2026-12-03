@@ -68,7 +68,7 @@
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,8,14">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Loc Employee_ContractType}" />
-                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Contracts}" SelectedValue="{Binding Employee.ContractType}" SelectedValuePath="Value" DisplayMemberPath="Label" />
+                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Contracts}" SelectedValue="{Binding ContractType}" SelectedValuePath="Value" DisplayMemberPath="Label" />
                             </StackPanel>
                             <StackPanel Margin="8,0,0,14">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Loc Employee_HireDate}" />
@@ -82,6 +82,17 @@
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Loc Employee_ExitDate}" />
                                 <DatePicker Height="38" SelectedDate="{Binding Employee.ExitDate}" />
                             </StackPanel>
+                        </UniformGrid>
+                        <!-- New hire only: the contract is created ACTIVE with the employee (1.53.0). A CDD needs its end date. -->
+                        <UniformGrid Columns="2" Margin="0,14,0,14" Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Margin="0,0,8,0" Visibility="{Binding IsCdd, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Loc Employee_ContractEndRequired}" />
+                                <DatePicker Height="38" SelectedDate="{Binding ContractEndDate}" />
+                            </StackPanel>
+                            <CheckBox Margin="8,22,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"
+                                      IsChecked="{Binding ContractAsDraft}">
+                                <TextBlock Text="{loc:Loc Employee_ContractAsDraft}" TextWrapping="Wrap" />
+                            </CheckBox>
                         </UniformGrid>
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,8,0">

@@ -269,7 +269,9 @@ namespace OptiPaie.Desktop.ViewModels
         private void Terminate()
         {
             EmploymentContract full = _services.Contracts.Get(_selectedContract.Id);
-            var vm = new ContractTerminateViewModel(full?.NoticeDays);
+            // 1.53.0: what he still holds is listed in the dialog, with its value, BEFORE the exit is confirmed.
+            var heldBefore = _services.Assets.GetHeldByEmployee(_selectedContract.Summary.EmployeeId);
+            var vm = new ContractTerminateViewModel(full?.NoticeDays, heldBefore);
             var window = new ContractTerminateWindow { DataContext = vm, Owner = Application.Current.MainWindow };
             App.ApplyFlowDirection(window);
             vm.RequestClose = ok => window.DialogResult = ok;
@@ -284,38 +286,20 @@ namespace OptiPaie.Desktop.ViewModels
                 L("Contract_Msg_Terminated"));
             if (!terminated) return; // a failed termination must NOT pop the exit-clearance box
 
-            // Cross-module exit clearance (Contrats → Matériel): list the assets this employee
-            // still holds so they are recovered on departure. Reads the real Assets data.
-            ShowExitClearance(employeeId, employeeName);
-
             // 0048: a leaver with loans or advances still owed - offer the end-of-service paper now,
             // which closes them (taken from the end-of-service amount, any rest named as owed).
+            // 1.53.0: also when he still holds equipment (already listed in the exit dialog): the paper
+            // lists it, and deducting it is ticked there, item by item.
             decimal owed = _services.Loans.GetOutstanding(employeeId);
-            if (owed > 0m && Dialogs.Confirm(string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitLoansConfirm"),
-                    employeeName, owed.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")))))
+            bool holds = vm.HasHeld;
+            string ask = owed > 0m
+                ? string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitLoansConfirm"), employeeName, owed.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")))
+                : string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitEquipmentConfirm"), employeeName, vm.HeldItems.Count, vm.HeldTotal.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")));
+            if ((owed > 0m || holds) && Dialogs.Confirm(ask))
             {
                 OptiPaie.Desktop.Documents.ExitSettlementPrinter.Print(_services, employeeId,
                     _services.CompanyContext.Active != null ? _services.CompanyContext.Active.NameFr : string.Empty);
             }
-        }
-
-        private void ShowExitClearance(long employeeId, string employeeName)
-        {
-            IReadOnlyList<OptiPaie.Core.Dtos.AssetAssignmentSummary> held = _services.Assets.GetHeldByEmployee(employeeId);
-            if (held == null || held.Count == 0)
-            {
-                return;
-            }
-
-            var fr = CultureInfo.GetCultureInfo("fr-FR");
-            var lines = held.Select(a => string.Format(L("Contract_Clearance_Item"), a.AssetName, a.AssignedDate.ToString("dd/MM/yyyy", fr)));
-            string message =
-                string.Format(L("Contract_Clearance_Header"), employeeName) + "\r\n\r\n" +
-                string.Format(L("Contract_Clearance_Body"), held.Count) + "\r\n\r\n" +
-                string.Join("\r\n", lines) + "\r\n\r\n" +
-                L("Contract_Clearance_Footer");
-
-            Dialogs.Info(message, L("Contract_Clearance_Title"));
         }
 
         private void Renew()

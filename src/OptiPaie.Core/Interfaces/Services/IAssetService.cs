@@ -53,5 +53,9 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>Every asset this employee has ever held (open + returned), most recent first.</summary>
         IReadOnlyList<AssetAssignmentSummary> GetAssignmentHistoryByEmployee(long employeeId);
+
+        /// <summary>Every item held right now in the company (open assignments), with its value and whether
+        /// the holder has left (= overdue). Sorted by holder, then date.</summary>
+        IReadOnlyList<AssetAssignmentSummary> GetHeldByCompany(long companyId);
     }
 }

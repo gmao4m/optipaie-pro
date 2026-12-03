@@ -134,6 +134,8 @@ namespace OptiPaie.Desktop.Composition
             var reportService = new ReportService(
                 companyService, employeeService, attendanceService, leaveService, loanService,
                 atsService, assetService, trainingService, access);
+            reportService.Performance = performanceService;
+            reportService.Contracts = contractService;
             var notificationService = new NotificationService(
                 companyService, employeeService, contractService, leaveService, trainingService, performanceService);
 

@@ -489,6 +489,11 @@ namespace OptiPaie.Desktop.ViewModels
                     return p.Amount > 0m
                         ? string.Format(Fr, L(one ? "Pulse_Advances_1" : "Pulse_Advances_N"), p.Count, FormatDa(p.Amount), month)
                         : string.Format(Fr, L(one ? "Pulse_AdvancesNoAmount_1" : "Pulse_AdvancesNoAmount_N"), p.Count, month);
+                case PulseItem.EquipmentNotReturned:
+                    // Month carries the item count; Amount the value (not a salary figure).
+                    return string.Format(Fr, L(one ? "Pulse_EquipmentLeft_1" : "Pulse_EquipmentLeft_N"), p.Count, p.Month, FormatDa(p.Amount));
+                case PulseItem.TrainingExpiring:
+                    return string.Format(Fr, L(one ? "Pulse_TrainingExpiring_1" : "Pulse_TrainingExpiring_N"), p.Count);
                 case PulseItem.PayrollDone:
                     return string.Format(Fr, L(one ? "Pulse_PayrollDone_1" : "Pulse_PayrollDone_N"), monthOf, p.Count);
                 default:

@@ -153,6 +153,14 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void ExportPdf()
         {
+            // 1.53.0: the personnel register prints through the Arabic-capable engine, in the program's
+            // language (French or Arabic), not through the generic French report sheet.
+            if (_selectedReport != null && _selectedReport.Key == OptiPaie.Services.ReportService.PersonnelRegister && _selectedCompany != null)
+            {
+                OptiPaie.Desktop.Documents.HrPrinters.PrintPersonnelRegister(_services, _selectedCompany.Id);
+                return;
+            }
+
             string path = AskPath("Document PDF (*.pdf)|*.pdf", ".pdf");
             if (path == null) return;
 

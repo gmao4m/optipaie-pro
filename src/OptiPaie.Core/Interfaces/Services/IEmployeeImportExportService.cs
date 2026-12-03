@@ -34,12 +34,13 @@ namespace OptiPaie.Core.Interfaces.Services
         ImportPreview BuildPreview(long companyId, ImportTable table, IReadOnlyDictionary<string, string> mapping);
 
         /// <summary>
-        /// Re-validates the SAME table/mapping shown in the preview and writes the import in ONE
-        /// transaction: creates every new employee (and its draft contract, exactly as manual entry
-        /// does), applying <paramref name="resolution"/> to duplicates. Refuses — writing nothing — if
-        /// any row has a validation error, a required column is unmapped, or duplicates exist and the
-        /// resolution is <see cref="DuplicateResolution.Stop"/>. Records one audit entry. Re-parsing
-        /// (rather than trusting a display object) guarantees what was previewed is exactly what is written.
+        /// Re-validates the SAME table/mapping shown in the preview and writes, in ONE transaction, only
+        /// the rows the preview called new: each employee with an ACTIVE contract (a draft when the row
+        /// says the person already left) and, when given, the opening leave balance. Rows in error and
+        /// duplicates (same NSS, then same name + hire date) are not written and stay listed. Refuses,
+        /// writing nothing, when a required column is unmapped or no row is importable. Records one
+        /// audit entry. Re-parsing (rather than trusting a display object) guarantees what was previewed
+        /// is exactly what is written. <paramref name="resolution"/> is kept for compatibility.
         /// </summary>
         Result<ImportSummary> Commit(long companyId, ImportTable table, IReadOnlyDictionary<string, string> mapping,
             DuplicateResolution resolution, string fileName);

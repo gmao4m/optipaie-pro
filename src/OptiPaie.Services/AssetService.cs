@@ -356,6 +356,20 @@ namespace OptiPaie.Services
             }
         }
 
+        public IReadOnlyList<AssetAssignmentSummary> GetHeldByCompany(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var list = new List<AssetAssignmentSummary>();
+                foreach (Asset asset in uow.Assets.GetByCompany(companyId))
+                {
+                    AssetAssignment open = uow.Assets.GetOpenAssignment(asset.Id);
+                    if (open != null) list.Add(ToSummary(uow, open, asset.Name));
+                }
+                return list.OrderBy(a => a.EmployeeName).ThenBy(a => a.AssignedDate).ToList();
+            }
+        }
+
         // -- internals ---------------------------------------------------------
 
         private static AssetSummary Summarise(IUnitOfWork uow, Asset asset)
@@ -385,13 +399,20 @@ namespace OptiPaie.Services
 
         private static AssetAssignmentSummary ToSummary(IUnitOfWork uow, AssetAssignment assignment, string assetName)
         {
+            Asset asset = uow.Assets.GetById(assignment.AssetId);
+            Employee holder = uow.Employees.GetById(assignment.EmployeeId);
+            DateTime? exit = holder?.ExitDate;
             return new AssetAssignmentSummary
             {
+                PurchaseValue = asset != null ? asset.PurchaseValue : 0m,
+                SerialNumber = asset?.SerialNumber,
+                HolderExitDate = exit,
+                HolderLeft = holder != null && ((exit.HasValue && exit.Value.Date <= DateTime.Today) || !holder.IsActive),
                 AssignmentId = assignment.Id,
                 AssetId = assignment.AssetId,
                 AssetName = assetName,
                 EmployeeId = assignment.EmployeeId,
-                EmployeeName = EmployeeName(uow, assignment.EmployeeId),
+                EmployeeName = holder == null ? null : (holder.LastNameFr + " " + holder.FirstNameFr).Trim(),
                 AssignedDate = assignment.AssignedDate,
                 ReturnedDate = assignment.ReturnedDate,
                 ConditionOut = assignment.ConditionOut,

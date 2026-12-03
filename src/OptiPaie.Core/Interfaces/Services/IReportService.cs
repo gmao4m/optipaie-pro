@@ -20,5 +20,8 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>Builds one report for a company and period into a uniform table.</summary>
         ReportTable Build(string reportKey, long companyId, int year, int month);
+
+        /// <summary>The personnel register in hiring order (1.53.0), for its FR/AR printed version.</summary>
+        IReadOnlyList<PersonnelRegisterRow> GetPersonnelRegister(long companyId);
     }
 }

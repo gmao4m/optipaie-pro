@@ -1,3 +1,4 @@
+using System;
 using OptiPaie.Core.Enums;
 
 namespace OptiPaie.Core.Entities
@@ -24,5 +25,9 @@ namespace OptiPaie.Core.Entities
         public string Notes { get; set; }
 
         public bool IsDeleted { get; set; }
+
+        /// <summary>When this employee's training/authorisation expires — only a date the user typed
+        /// (migration 0051); null = no expiry. The program invents no legal validity period.</summary>
+        public DateTime? ExpiryDate { get; set; }
     }
 }

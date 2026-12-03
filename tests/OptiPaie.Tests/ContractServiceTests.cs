@@ -331,7 +331,7 @@ namespace OptiPaie.Tests
             Assert.That(c.Position, Is.EqualTo("Ancien poste"), "copied the employee's position");
             Assert.That(c.BaseSalary, Is.EqualTo(30000m), "copied the employee's salary");
             Assert.That(c.StartDate.Date, Is.EqualTo(new DateTime(2020, 1, 1)), "copied the hire date");
-            Assert.That(c.EndDate.HasValue, Is.True, "a fixed-term draft gets a default end date");
+            Assert.That(c.EndDate.HasValue, Is.False, "1.53.0: a CDD end date is typed by the user, never defaulted to one year");
         }
 
         [Test]

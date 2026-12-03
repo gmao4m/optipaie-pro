@@ -368,7 +368,8 @@ namespace OptiPaie.Services
                         TotalScore = ev?.TotalScore ?? 0m,
                         Band = Classify(ev?.TotalScore ?? 0m),
                         Status = ev?.Status ?? EvaluationStatus.Pending,
-                        EvaluatedDate = ev?.EvaluatedDate
+                        EvaluatedDate = ev?.EvaluatedDate,
+                        Evaluator = ev?.Evaluator
                     });
                 }
                 return rows.OrderBy(r => r.EmployeeName, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -944,9 +945,11 @@ namespace OptiPaie.Services
                             TotalScore = e.TotalScore,
                             Band = Classify(e.TotalScore),
                             Status = e.Status,
-                            EvaluatedDate = e.EvaluatedDate
+                            EvaluatedDate = e.EvaluatedDate,
+                            Evaluator = e.Evaluator
                         };
                     })
+                    .OrderByDescending(x => x.EvaluatedDate ?? x.PeriodEnd)
                     .ToList();
             }
         }

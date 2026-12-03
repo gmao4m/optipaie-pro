@@ -30,6 +30,14 @@ namespace OptiPaie.Services
         public const string Assets = "assets";
         public const string Recruitment = "recruitment";
 
+        // 1.53.0 - the islands made real: who holds what, what expires, what training cost, which
+        // evaluations are done, and the personnel register. Built from existing data only.
+        public const string AssetHolders = "asset_holders";
+        public const string TrainingExpiry = "training_expiry";
+        public const string TrainingCost = "training_cost";
+        public const string Evaluations = "evaluations";
+        public const string PersonnelRegister = "personnel_register";
+
         // Optional CACOBATPH declarations — only offered when the active company is a
         // BTPH-sector employer with CACOBATPH enabled. Deliberately a section of their
         // own, never merged with the general HR reports.
@@ -45,6 +53,12 @@ namespace OptiPaie.Services
         private readonly IAssetService _assets;
         private readonly ITrainingService _training;
         private readonly OptiPaie.Core.Security.IAccessContext _access;
+
+        /// <summary>Evaluations (1.53.0); wired by composition. Null = the evaluations report is empty.</summary>
+        public IPerformanceService Performance { get; set; }
+
+        /// <summary>Contracts (1.53.0), for the exit reason in the personnel register; wired by composition.</summary>
+        public IContractService Contracts { get; set; }
 
         public ReportService(
             ICompanyService companies,
@@ -78,7 +92,12 @@ namespace OptiPaie.Services
             switch (reportKey)
             {
                 case Headcount:
-                case Turnover: return "employees";
+                case Turnover:
+                case PersonnelRegister: return "employees";
+                case AssetHolders: return "assets";
+                case TrainingExpiry:
+                case TrainingCost: return "training";
+                case Evaluations: return "performance";
                 case Attendance: return "attendance";
                 case LeaveLiability: return "leave";
                 case Loans: return "loans";
@@ -108,11 +127,16 @@ namespace OptiPaie.Services
             {
                 new ReportDescriptor(Headcount, "Effectif (roster)", "Effectif", false),
                 new ReportDescriptor(Turnover, "Mouvements du personnel (turnover)", "Effectif", false),
+                new ReportDescriptor(PersonnelRegister, "Registre du personnel", "Effectif", false),
                 new ReportDescriptor(Attendance, "Synthèse de présence", "Présence", true),
                 new ReportDescriptor(LeaveLiability, "Passif de congés", "Congés", false),
                 new ReportDescriptor(Loans, "Encours des prêts", "Prêts", false),
                 new ReportDescriptor(Training, "Conformité formation", "Formation", false),
+                new ReportDescriptor(TrainingExpiry, "Formations et habilitations qui expirent", "Formation", false),
+                new ReportDescriptor(TrainingCost, "Coût de la formation de l'année", "Formation", false),
                 new ReportDescriptor(Assets, "Inventaire du matériel", "Matériel", false),
+                new ReportDescriptor(AssetHolders, "Matériel détenu : qui, depuis quand, valeur, en retard", "Matériel", false),
+                new ReportDescriptor(Evaluations, "Évaluations faites et non faites de l'année", "Évaluation", false),
                 new ReportDescriptor(Recruitment, "Entonnoir de recrutement", "Recrutement", false)
             };
 
@@ -162,6 +186,11 @@ namespace OptiPaie.Services
                 case Training: return TrainingReport(companyId, companyName);
                 case Assets: return AssetsReport(companyId, companyName);
                 case Recruitment: return RecruitmentReport(companyId, companyName);
+                case AssetHolders: return AssetHoldersReport(companyId, companyName);
+                case TrainingExpiry: return TrainingExpiryReport(companyId, companyName);
+                case TrainingCost: return TrainingCostReport(companyId, companyName, year);
+                case Evaluations: return EvaluationsReport(companyId, companyName, year);
+                case PersonnelRegister: return PersonnelRegisterReport(companyId, companyName);
                 case DasCacobatph: return DasCacobatphReport(companyId, companyName, year);
                 case DacCacobatph: return DacCacobatphReport(companyId, companyName, year);
                 default: return new ReportTable { Title = "Rapport inconnu", Subtitle = companyName };
@@ -365,6 +394,211 @@ namespace OptiPaie.Services
                 Subtitle = companyName + " · valeur totale " + totalValue.ToString("N2", Fr) + " DA",
                 Columns = new[] { "Matériel", "Catégorie", "N° série", "Valeur", "Détenteur", "Statut" },
                 NumericColumns = new[] { 3 },
+                Rows = rows
+            };
+        }
+
+        private ReportTable AssetHoldersReport(long companyId, string companyName)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            decimal total = 0m, overdueValue = 0m;
+            int overdue = 0;
+            IReadOnlyList<AssetAssignmentSummary> held = _assets.GetHeldByCompany(companyId);
+            // Overdue first (a leaver still holding an item), then by holder.
+            foreach (AssetAssignmentSummary a in held.OrderByDescending(x => x.HolderLeft).ThenBy(x => x.EmployeeName).ThenBy(x => x.AssignedDate))
+            {
+                total += a.PurchaseValue;
+                if (a.HolderLeft) { overdue++; overdueValue += a.PurchaseValue; }
+                rows.Add(new[]
+                {
+                    Blank(a.EmployeeName),
+                    Blank(a.AssetName),
+                    Blank(a.SerialNumber),
+                    a.AssignedDate.ToString("dd/MM/yyyy", Fr),
+                    a.PurchaseValue.ToString("N2", Fr),
+                    a.HolderLeft
+                        ? "EN RETARD — parti" + (a.HolderExitDate.HasValue ? " le " + a.HolderExitDate.Value.ToString("dd/MM/yyyy", Fr) : "") + ", non rendu"
+                        : "En poste"
+                });
+            }
+            if (rows.Count > 0)
+                rows.Add(new[] { "TOTAL", rows.Count + " article(s)", "", "", total.ToString("N2", Fr), overdue + " en retard (" + overdueValue.ToString("N2", Fr) + " DA)" });
+
+            return new ReportTable
+            {
+                Title = "Matériel détenu",
+                Subtitle = companyName + " · " + held.Count + " article(s) détenu(s), valeur " + total.ToString("N2", Fr) + " DA · en retard : "
+                    + overdue + " article(s), " + overdueValue.ToString("N2", Fr) + " DA",
+                Columns = new[] { "Détenteur", "Matériel", "N° série", "Depuis", "Valeur (DA)", "Situation" },
+                NumericColumns = new[] { 4 },
+                Rows = rows
+            };
+        }
+
+        private ReportTable TrainingExpiryReport(long companyId, string companyName)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            int soon = 0, expired = 0;
+            foreach (TrainingExpiryItem t in _training.GetExpiries(companyId))
+            {
+                if (t.DaysLeft < 0) expired++;
+                else if (t.DaysLeft <= 30) soon++;
+                rows.Add(new[]
+                {
+                    Blank(t.EmployeeName),
+                    Blank(t.Title),
+                    Blank(t.Provider),
+                    t.ExpiryDate.ToString("dd/MM/yyyy", Fr),
+                    t.DaysLeft < 0 ? "EXPIRÉE depuis " + (-t.DaysLeft) + " j"
+                        : t.DaysLeft == 0 ? "EXPIRE AUJOURD'HUI"
+                        : t.DaysLeft <= 30 ? "expire dans " + t.DaysLeft + " j"
+                        : "valide (" + t.DaysLeft + " j)"
+                });
+            }
+
+            return new ReportTable
+            {
+                Title = "Formations et habilitations : expirations",
+                // Only dates the user typed: no legal validity period is assumed.
+                Subtitle = companyName + " · " + soon + " expire(nt) dans les 30 jours · " + expired + " déjà expirée(s) · dates saisies par l'utilisateur",
+                Columns = new[] { "Employé", "Formation / habilitation", "Organisme", "Expire le", "Situation" },
+                NumericColumns = new int[0],
+                Rows = rows
+            };
+        }
+
+        private ReportTable TrainingCostReport(long companyId, string companyName, int year)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            IReadOnlyList<TrainingCostItem> items = _training.GetCosts(companyId, year);
+            decimal company = 0m;
+            foreach (IGrouping<long, TrainingCostItem> g in items.GroupBy(i => i.EmployeeId))
+            {
+                decimal mine = 0m;
+                foreach (TrainingCostItem i in g)
+                {
+                    mine += i.Share;
+                    rows.Add(new[]
+                    {
+                        Blank(i.EmployeeName), Blank(i.Title), i.StartDate.ToString("dd/MM/yyyy", Fr),
+                        i.SessionCost.ToString("N2", Fr), i.Participants.ToString(Fr), i.Share.ToString("N2", Fr)
+                    });
+                }
+                company += mine;
+                rows.Add(new[] { "Total " + g.First().EmployeeName, "", "", "", "", mine.ToString("N2", Fr) });
+            }
+            if (rows.Count > 0) rows.Add(new[] { "TOTAL ENTREPRISE " + year, "", "", "", "", company.ToString("N2", Fr) });
+
+            return new ReportTable
+            {
+                Title = "Coût de la formation " + year,
+                Subtitle = companyName + " · total " + company.ToString("N2", Fr) + " DA · coût d'une session partagé à parts égales entre ses participants",
+                Columns = new[] { "Employé", "Formation", "Date", "Coût de la session", "Participants", "Part de l'employé (DA)" },
+                NumericColumns = new[] { 3, 5 },
+                Rows = rows
+            };
+        }
+
+        private ReportTable EvaluationsReport(long companyId, string companyName, int year)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            int done = 0, notDone = 0;
+            if (Performance != null)
+            {
+                foreach (PeriodSummary p in Performance.GetPeriods(companyId)
+                    .Where(x => x.StartDate.Year <= year && x.EndDate.Year >= year).OrderBy(x => x.StartDate))
+                {
+                    foreach (EvaluationSummary e in Performance.GetEvaluationBoard(p.PeriodId))
+                    {
+                        bool isDone = e.Status == EvaluationStatus.Done;
+                        if (isDone) done++; else notDone++;
+                        rows.Add(new[]
+                        {
+                            Blank(p.Name), Blank(e.EmployeeName), Blank(e.Department),
+                            isDone ? "Faite" : "NON FAITE",
+                            isDone && e.EvaluatedDate.HasValue ? e.EvaluatedDate.Value.ToString("dd/MM/yyyy", Fr) : "",
+                            isDone ? e.TotalScore.ToString("0.#", Fr) + " / 100" : "",
+                            isDone ? Blank(e.Evaluator) : ""
+                        });
+                    }
+                }
+            }
+
+            return new ReportTable
+            {
+                Title = "Évaluations " + year + " : faites et non faites",
+                Subtitle = companyName + " · " + done + " faite(s) · " + notDone + " non faite(s)",
+                Columns = new[] { "Période", "Employé", "Département", "Situation", "Date", "Note", "Évaluateur" },
+                NumericColumns = new int[0],
+                Rows = rows
+            };
+        }
+
+        /// <summary>
+        /// Registre du personnel, in hiring order, built ONLY from data the program already holds:
+        /// name, birth (date and place), qualification (= the employee's « Catégorie »), post, hire
+        /// date, contract type, exit date and exit reason (= the reason typed when the contract was
+        /// terminated, the last line of its notes). No column is invented.
+        /// </summary>
+        public IReadOnlyList<PersonnelRegisterRow> GetPersonnelRegister(long companyId)
+        {
+            var rows = new List<PersonnelRegisterRow>();
+            int n = 0;
+            foreach (Employee e in _employees.GetByCompany(companyId, true).OrderBy(x => x.HireDate).ThenBy(x => x.Id))
+            {
+                string reason = null;
+                if (e.ExitDate.HasValue && Contracts != null)
+                {
+                    ContractSummary last = Contracts.GetByEmployee(e.Id)
+                        .Where(c => c.Status == ContractStatus.Terminated)
+                        .OrderByDescending(c => c.EndDate ?? DateTime.MinValue).FirstOrDefault();
+                    if (last != null)
+                    {
+                        string notes = Contracts.Get(last.ContractId)?.Notes;
+                        if (!string.IsNullOrWhiteSpace(notes))
+                            reason = notes.Replace("\r", "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0);
+                    }
+                }
+                rows.Add(new PersonnelRegisterRow
+                {
+                    Order = ++n,
+                    EmployeeId = e.Id,
+                    NameFr = (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                    NameAr = (e.LastNameAr + " " + e.FirstNameAr).Trim(),
+                    BirthDate = e.BirthDate,
+                    BirthPlace = e.BirthPlace,
+                    Qualification = e.Category,
+                    Post = e.Poste,
+                    HireDate = e.HireDate,
+                    ContractType = e.ContractType,
+                    ExitDate = e.ExitDate,
+                    ExitReason = reason
+                });
+            }
+            return rows;
+        }
+
+        private ReportTable PersonnelRegisterReport(long companyId, string companyName)
+        {
+            var rows = new List<IReadOnlyList<string>>();
+            IReadOnlyList<PersonnelRegisterRow> reg = GetPersonnelRegister(companyId);
+            foreach (PersonnelRegisterRow r in reg)
+            {
+                rows.Add(new[]
+                {
+                    r.Order.ToString(Fr), Blank(r.NameFr),
+                    (r.BirthDate.HasValue ? r.BirthDate.Value.ToString("dd/MM/yyyy", Fr) : "") + (string.IsNullOrWhiteSpace(r.BirthPlace) ? "" : " à " + r.BirthPlace.Trim()),
+                    Blank(r.Qualification), Blank(r.Post), r.HireDate.ToString("dd/MM/yyyy", Fr), ContractLabel(r.ContractType),
+                    r.ExitDate.HasValue ? r.ExitDate.Value.ToString("dd/MM/yyyy", Fr) : "", r.ExitDate.HasValue ? Blank(r.ExitReason) : ""
+                });
+            }
+
+            return new ReportTable
+            {
+                Title = "Registre du personnel",
+                Subtitle = companyName + " · " + reg.Count + " inscrit(s), par ordre d'embauche",
+                Columns = new[] { "N° d'ordre", "Nom et prénom", "Naissance (date et lieu)", "Qualification", "Poste", "Entrée", "Contrat", "Sortie", "Motif de sortie" },
+                NumericColumns = new int[0],
                 Rows = rows
             };
         }

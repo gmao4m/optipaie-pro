@@ -575,16 +575,16 @@
   <data name="Employees_ImportSummary" xml:space="preserve"><value>{0} employé(s) à créer · {1} doublon(s) détecté(s). / {0} موظف للإنشاء · {1} تكرار.</value></data>
   <data name="Employees_ImportConfirm" xml:space="preserve"><value>Importer maintenant ? / هل تريد الاستيراد الآن؟</value></data>
   <data name="Employees_ImportDuplicates" xml:space="preserve"><value>Oui : importer les nouveaux et ignorer les doublons. Non : arrêter et corriger le fichier. / نعم: استيراد الجدد وتجاهل التكرارات. لا: التوقّف لتصحيح الملف.</value></data>
-  <data name="Employees_ImportDone" xml:space="preserve"><value>Import terminé : {0} employé(s) créé(s), {1} doublon(s) ignoré(s). / اكتمل الاستيراد: {0} أُنشئوا، {1} تكرارات مُتجاهَلة.</value></data>
+  <data name="Employees_ImportDone" xml:space="preserve"><value>Import terminé : {0} employé(s) créé(s), dont {3} avec un contrat en vigueur ; {4} solde(s) de congé repris ; {1} déjà présent(s) ignoré(s) ; {2} ligne(s) à corriger non importée(s).</value></data>
   <data name="Import_Title" xml:space="preserve"><value>Importer des employés</value></data>
-  <data name="Import_Subtitle" xml:space="preserve"><value>Associez vos colonnes à nos champs, vérifiez l'aperçu, puis confirmez. Rien n'est enregistré avant votre confirmation.</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>Associez vos colonnes aux nôtres, regardez l'aperçu, puis appuyez sur Importer. Rien n'est enregistré avant. Les lignes à corriger sont laissées de côté : corrigez le fichier et importez-le de nouveau, sans doublon.</value></data>
   <data name="Import_OurField" xml:space="preserve"><value>Notre champ</value></data>
   <data name="Import_YourColumn" xml:space="preserve"><value>Votre colonne</value></data>
   <data name="Import_Recheck" xml:space="preserve"><value>Vérifier</value></data>
-  <data name="Import_Summary" xml:space="preserve"><value>{0} à créer · {1} doublon(s) · {2} erreur(s)</value></data>
+  <data name="Import_Summary" xml:space="preserve"><value>{0} employé(s) à créer · {1} déjà présent(s), ignoré(s) · {2} ligne(s) à corriger, non importée(s)</value></data>
   <data name="Import_RequiredMissing" xml:space="preserve"><value>Champ(s) obligatoire(s) non associé(s) : {0}. Choisissez la colonne correspondante pour continuer.</value></data>
   <data name="Import_RowWord" xml:space="preserve"><value>Ligne</value></data>
-  <data name="Import_DupTitle" xml:space="preserve"><value>Doublons détectés</value></data>
+  <data name="Import_DupTitle" xml:space="preserve"><value>Déjà présents (ignorés, jamais créés deux fois)</value></data>
   <data name="Import_DupSkip" xml:space="preserve"><value>Ignorer les doublons et importer les nouveaux</value></data>
   <data name="Import_DupStop" xml:space="preserve"><value>Arrêter et corriger le fichier</value></data>
   <data name="Import_DoImport" xml:space="preserve"><value>Importer</value></data>
@@ -2333,4 +2333,46 @@ Continuer ?</value></data>
   <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>{0} employés ont une avance ou un prêt à retenir en {1}</value></data>
   <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>Paie {0} calculée — 1 bulletin</value></data>
   <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>Paie {0} calculée — {1} bulletins</value></data>
+  <data name="Import_ProblemsTitle" xml:space="preserve"><value>Lignes à corriger (non importées)</value></data>
+  <data name="Import_IgnoredColumns" xml:space="preserve"><value>Colonnes de votre fichier ignorées (aucun champ correspondant) : {0}</value></data>
+  <data name="Employee_ContractEndRequired" xml:space="preserve"><value>Fin de contrat (CDD) *</value></data>
+  <data name="Employee_ContractAsDraft" xml:space="preserve"><value>Garder en brouillon</value></data>
+  <data name="Employee_ContractEndMissing" xml:space="preserve"><value>La date de fin de contrat est obligatoire pour un CDD.</value></data>
+  <data name="Employee_ContractEndBeforeHire" xml:space="preserve"><value>La fin de contrat ne peut pas précéder la date de recrutement.</value></data>
+  <data name="Employee_ContractNotCreated" xml:space="preserve"><value>L'employé est enregistré, mais son contrat n'a pas été créé :</value></data>
+  <data name="Employee_ContractDraftCreated" xml:space="preserve"><value>Le contrat a été créé en brouillon. Ouvrez « Contrats » pour le compléter et l'activer.</value></data>
+  <data name="Employee_ContractCreatedTitle" xml:space="preserve"><value>Contrat</value></data>
+  <data name="Pulse_EquipmentLeft_1" xml:space="preserve"><value>1 employé parti n'a pas rendu son matériel — {1} article(s), {2}</value></data>
+  <data name="Pulse_EquipmentLeft_N" xml:space="preserve"><value>{0} employés partis n'ont pas rendu leur matériel — {1} articles, {2}</value></data>
+  <data name="Pulse_TrainingExpiring_1" xml:space="preserve"><value>1 formation ou habilitation expire dans les 30 jours (ou est déjà expirée)</value></data>
+  <data name="Pulse_TrainingExpiring_N" xml:space="preserve"><value>{0} formations ou habilitations expirent dans les 30 jours (ou sont déjà expirées)</value></data>
+  <data name="ContractTerm_HeldTitle" xml:space="preserve"><value>Matériel non rendu par cet employé</value></data>
+  <data name="ContractTerm_HeldTotal" xml:space="preserve"><value>{0} article(s) — valeur totale {1} DA</value></data>
+  <data name="ContractTerm_HeldHint" xml:space="preserve"><value>La sortie peut être confirmée. Le solde de tout compte listera ce matériel ; sa retenue se choisit là, article par article.</value></data>
+  <data name="Contract_ExitEquipmentConfirm" xml:space="preserve"><value>{0} n'a pas rendu {1} article(s) (valeur {2} DA). Préparer maintenant le solde de tout compte ?</value></data>
+  <data name="Exit_Equipment_Title" xml:space="preserve"><value>Matériel non rendu</value></data>
+  <data name="Exit_Equipment_Hint" xml:space="preserve"><value>Ce matériel sera listé sur le solde de tout compte. Cochez seulement ce dont la valeur doit être retenue : rien n'est retenu sans votre coche.</value></data>
+  <data name="Exit_Equipment_Item" xml:space="preserve"><value>Retenir la valeur de : {0} (depuis le {1}) — {2} DA</value></data>
+  <data name="Exit_Equipment_Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Doc_SavedOpenNow" xml:space="preserve"><value>Document enregistré. L'ouvrir maintenant ?</value></data>
+  <data name="Profile_HeldSummary" xml:space="preserve"><value>Détient {0} article(s) — valeur {1} DA</value></data>
+  <data name="Profile_TrainingCost" xml:space="preserve"><value>Coût de la formation</value></data>
+  <data name="Profile_TrainingExpiry" xml:space="preserve"><value>Date d'expiration (saisie par vous)</value></data>
+  <data name="Profile_PrintAttestation" xml:space="preserve"><value>Attestation</value></data>
+  <data name="Profile_Evaluator" xml:space="preserve"><value>Évaluateur</value></data>
+  <data name="Profile_PrintSheet" xml:space="preserve"><value>Fiche</value></data>
+  <data name="Profile_CreatePrime" xml:space="preserve"><value>Créer une prime</value></data>
+  <data name="EvalPrime_Title" xml:space="preserve"><value>Créer une prime depuis l'évaluation</value></data>
+  <data name="EvalPrime_Hint" xml:space="preserve"><value>Choisissez la rubrique, tapez le montant et le mois. Rien n'est calculé à partir de la note : le montant est le vôtre. La prime passe dans la paie de ce mois comme toute prime.</value></data>
+  <data name="EvalPrime_Rubrique" xml:space="preserve"><value>Rubrique de prime</value></data>
+  <data name="EvalPrime_NoPrime" xml:space="preserve"><value>Aucune rubrique de prime n'existe encore : créez-en une dans Paramètres de paie.</value></data>
+  <data name="EvalPrime_Amount" xml:space="preserve"><value>Montant (DA)</value></data>
+  <data name="EvalPrime_Month" xml:space="preserve"><value>Mois de paie</value></data>
+  <data name="EvalPrime_Create" xml:space="preserve"><value>Créer la prime</value></data>
+  <data name="EvalPrime_AmountInvalid" xml:space="preserve"><value>Tapez un montant supérieur à zéro.</value></data>
+  <data name="EvalPrime_Confirm" xml:space="preserve"><value>Créer la prime « {0} » de {1} DA pour {2}, paie de {3} ?</value></data>
+  <data name="EvalPrime_Done" xml:space="preserve"><value>Prime créée. Elle apparaîtra sur le bulletin de {0}.</value></data>
+  <data name="TrainPart_Expiry" xml:space="preserve"><value>Expire le</value></data>
+  <data name="EvalPrime_Choose" xml:space="preserve"><value>Choisissez la rubrique de prime.</value></data>
+  <data name="Training_AttestationNotDone" xml:space="preserve"><value>Cette personne n'a pas (encore) terminé la formation : l'attestation n'est possible que si le résultat est « Réussi ». Changez le résultat dans les participants de la session.</value></data>
 </root>

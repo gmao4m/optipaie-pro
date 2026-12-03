@@ -103,6 +103,8 @@ namespace OptiPaie.Core.Dtos
         public const string PendingLeave = "pendingLeave";
         public const string Advances = "advances";
         public const string PayrollDone = "payrollDone";
+        public const string EquipmentNotReturned = "equipmentNotReturned";
+        public const string TrainingExpiring = "trainingExpiring";
 
         public string Kind { get; set; }
         public int Count { get; set; }

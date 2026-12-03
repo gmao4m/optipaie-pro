@@ -42,11 +42,21 @@ namespace OptiPaie.Services
         }
 
         /// <summary>
-        /// Idempotently creates the draft contract for a fresh hire on the SAME unit of work.
-        /// Mirrors <see cref="ContractService.CreateDraftFromEmployee"/>; returns the existing
-        /// contract id if one is already present.
+        /// Idempotently creates the draft contract for a fresh hire on the SAME unit of work
+        /// (recruitment's hire). No end date is invented: a fixed-term end is typed by the user.
         /// </summary>
         public static Result<long> InsertDraftContract(IUnitOfWork uow, long employeeId, Employee employee)
+        {
+            return InsertContract(uow, employeeId, employee, null, active: false, audit: null);
+        }
+
+        /// <summary>
+        /// Creates the contract of a fresh hire on the SAME unit of work: ACTIVE (paid from the first month,
+        /// nothing to finish on a second screen) or a draft when asked. A CDD needs its end date to be
+        /// active; it is never defaulted. Returns the existing contract id if one is already present.
+        /// </summary>
+        public static Result<long> InsertContract(IUnitOfWork uow, long employeeId, Employee employee,
+            DateTime? endDate, bool active, IAuditSink audit)
         {
             EmploymentContract existing = uow.Contracts.GetByEmployee(employeeId).FirstOrDefault();
             if (existing != null)
@@ -54,20 +64,39 @@ namespace OptiPaie.Services
                 return Result.Ok(existing.Id);
             }
 
+            if (active && employee.ContractType == ContractType.Cdd && !endDate.HasValue)
+            {
+                return Result.Fail<long>(ContractRules.CddEndRequiredMessage, ContractRules.CddEndRequiredCode);
+            }
+
             DateTime start = employee.HireDate == default(DateTime) ? DateTime.Today : employee.HireDate;
-            var draft = new EmploymentContract
+            var contract = new EmploymentContract
             {
                 EmployeeId = employeeId,
                 Type = employee.ContractType,
-                Status = ContractStatus.Draft,
+                Status = active ? ContractStatus.Active : ContractStatus.Draft,
                 Position = employee.Poste,
                 BaseSalary = employee.BaseSalary,
                 StartDate = start,
-                EndDate = employee.ContractType == ContractType.Cdi ? (DateTime?)null : start.AddYears(1),
+                EndDate = employee.ContractType == ContractType.Cdi ? (DateTime?)null : endDate,
                 TrialPeriodDays = 0
             };
 
-            return Result.Ok(uow.Contracts.Insert(draft));
+            long id = uow.Contracts.Insert(contract);
+            if (active)
+            {
+                (audit ?? NullAuditSink.Instance).Record("Contract", id, AuditAction.Created,
+                    "Contrat en vigueur créé avec l'employé : " + (employee.LastNameFr + " " + employee.FirstNameFr).Trim());
+            }
+            return Result.Ok(id);
         }
+    }
+
+    /// <summary>The one CDD rule shared by the form, the import and activation.</summary>
+    public static class ContractRules
+    {
+        public const string CddEndRequiredCode = "Contract_CddEndRequired";
+        public const string CddEndRequiredMessage =
+            "La date de fin est obligatoire pour un CDD. / تاريخ نهاية العقد إجباري لعقد محدد المدة.";
     }
 }

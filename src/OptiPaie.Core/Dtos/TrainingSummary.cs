@@ -30,6 +30,7 @@ namespace OptiPaie.Core.Dtos
         public TrainingResult Result { get; set; }
         public string Score { get; set; }
         public string CertificateRef { get; set; }
+        public DateTime? ExpiryDate { get; set; }
     }
 
     /// <summary>One line of an employee's training history (for the employee-centric view).</summary>
@@ -41,5 +42,34 @@ namespace OptiPaie.Core.Dtos
         public DateTime StartDate { get; set; }
         public TrainingResult Result { get; set; }
         public string CertificateRef { get; set; }
+
+        public long ParticipantId { get; set; }
+        public DateTime? EndDate { get; set; }
+        public decimal Cost { get; set; }
+        public DateTime? ExpiryDate { get; set; }
+    }
+
+    /// <summary>A training or authorisation that has an expiry date (typed by the user).</summary>
+    public sealed class TrainingExpiryItem
+    {
+        public long ParticipantId { get; set; }
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string Title { get; set; }
+        public string Provider { get; set; }
+        public DateTime ExpiryDate { get; set; }
+        public int DaysLeft { get; set; }
+    }
+
+    /// <summary>What one training cost for one employee: the session cost shared equally among its participants.</summary>
+    public sealed class TrainingCostItem
+    {
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string Title { get; set; }
+        public DateTime StartDate { get; set; }
+        public decimal SessionCost { get; set; }
+        public int Participants { get; set; }
+        public decimal Share { get; set; }
     }
 }

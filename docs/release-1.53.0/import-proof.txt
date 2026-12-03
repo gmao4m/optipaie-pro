@@ -1,0 +1,67 @@
+new company #4 (empty: 0 employees)
+== the blank template (FR/AR)
+  25 columns, 1 example row
+  | Nom / اللقب
+  | Prénom / الاسم
+  | Nom (arabe) / اللقب بالعربية
+  | Prénom (arabe) / الاسم بالعربية
+  | Sexe / الجنس
+  | Date de naissance / تاريخ الميلاد
+  | Lieu de naissance / مكان الميلاد
+  | N° pièce d'identité / رقم بطاقة التعريف
+  | N° sécurité sociale / رقم الضمان الاجتماعي
+  | Adresse / العنوان
+  | Date de recrutement / تاريخ التوظيف
+  | Date de sortie / تاريخ المغادرة
+  | Catégorie / الفئة
+  | Département / القسم
+  | Poste / المنصب
+  | Type de contrat / نوع العقد
+  | Situation familiale / الحالة العائلية
+  | Personnes à charge / عدد المكفولين
+  | Salaire de base / الأجر القاعدي
+  | Mode de paiement / طريقة الدفع
+  | RIB / الحساب البنكي (RIB)
+  | Actif (Oui/Non) / نشط (نعم/لا)
+  | Fin de contrat (CDD) / تاريخ نهاية العقد (CDD)
+  | Solde de congé (jours) / رصيد العطلة (أيام)
+  | Solde arrêté au / تاريخ الرصيد
+== 1. PREVIEW (nothing written yet)
+  file rows 52 | new 44 | already present / repeated 2 | to fix 6 | can import True
+  columns ignored: Matricule, Couleur préférée
+  employees in the company after the preview: 0  (nothing written)
+  -- rows to fix (NOT imported):
+   ligne 8 | Prenom7 | Le nom est obligatoire / اللقب إجباري
+   ligne 15 | NOM14 Prenom14 | Date de naissance illisible : « 31/02/1990 » (écrire JJ/MM/AAAA, ex. 31/12/1990) / تاريخ الميلاد غير مقروء (اكتب يوم/شهر/سنة)
+   ligne 22 | NOM21 Prenom21 | Salaire de base manquant(e) / الأجر القاعدي ناقص
+   ligne 31 | NOM30 Prenom30 | Fin de contrat manquante : elle est obligatoire pour un CDD / تاريخ نهاية العقد ناقص: إجباري لعقد محدد المدة
+   ligne 35 | NOM34 Prenom34 | La date de recrutement est obligatoire / تاريخ التوظيف إجباري
+   ligne 42 | NOM41 Prenom41 | Date de recrutement illisible : « hier » (écrire JJ/MM/AAAA, ex. 31/12/1990) / تاريخ التوظيف غير مقروء (اكتب يوم/شهر/سنة)
+  -- already present / repeated (skipped):
+   ligne 52 | NOM01 Prenom1 | même N° de sécurité sociale que la ligne 2 / نفس رقم الضمان الاجتماعي للسطر 2
+   ligne 53 | nom03 PRENOM3 | même nom et même date de recrutement que la ligne 4 / نفس الاسم ونفس تاريخ التوظيف للسطر 4
+== 2. IMPORT (the one button)
+  created 44 | skipped duplicates 2 | not imported (to fix) 6 | active contracts 44 | opening leave balances 9
+  employees now: 44
+  active contracts: 44 | CDD: 4 (with their end date: 4)
+  TIME (read + preview + import of the 52-row file): 751 ms  (preview 128 ms, import 623 ms)
+== 3. RE-IMPORT the very same file
+  new 0 | already present / repeated 46 | to fix 6 | import button enabled: False
+  pressing it anyway: created 0, skipped as already present 46
+  employees now: 44  (no duplicate)
+  sample reasons on re-import:
+   ligne 2 | déjà présent : NOM01 Prenom1 (même N° de sécurité sociale) / موجود مسبقًا (نفس رقم الضمان الاجتماعي)
+   ligne 3 | déjà présent : NOM02 Prenom2 (même N° de sécurité sociale) / موجود مسبقًا (نفس رقم الضمان الاجتماعي)
+   ligne 4 | déjà présent : NOM03 Prenom3 (même nom, même date de recrutement) / موجود مسبقًا (نفس الاسم ونفس تاريخ التوظيف)
+== 4. PART 2: a new employee typed in the form (one step, CDI)
+  saved: employee #66, contract #66 status Active
+  a CDD typed without its end date:
+   -> refused: La date de fin est obligatoire pour un CDD. / تاريخ نهاية العقد إجباري لعقد محدد المدة.
+   with end date 30/04/2027 -> contract #67 Active end 30/04/2027
+== 5. RUN NOVEMBER 2026 for the new company
+  plan: 46 people, blocking 0
+  RUN: succeeded 46 | skipped 0 | failed 0
+  PAID NOM05 Prenom5 | brut 35500.00 | net 31235.94
+  PAID NOM10 Prenom10 | brut 36000.00 | net 31520.42
+  PAID NOUVEAU Karim | brut 45000.00 | net 37593.50
+  PAID SANSFIN Test | brut 40000.00 | net 34128.00

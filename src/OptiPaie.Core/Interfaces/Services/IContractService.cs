@@ -24,6 +24,10 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         Result<long> CreateDraftFromEmployee(long employeeId);
 
+        /// <summary>The new-employee form's one step: the hire's contract, ACTIVE unless <paramref name="asDraft"/>;
+        /// a CDD needs <paramref name="endDate"/> (never defaulted).</summary>
+        Result<long> CreateFromEmployee(long employeeId, DateTime? endDate, bool asDraft);
+
         /// <summary>
         /// Puts a contract in force: supersedes the employee's current active contract
         /// and copies this contract's terms onto the shared employee record.

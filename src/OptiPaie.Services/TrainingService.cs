@@ -204,6 +204,88 @@ namespace OptiPaie.Services
             }
         }
 
+        public Result SetExpiry(long participantId, DateTime? expiryDate)
+        {
+            Require();
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                TrainingParticipant participant = uow.Training.GetParticipantById(participantId);
+                if (participant == null)
+                {
+                    return Result.Fail("Participant introuvable.", "Training_ParticipantNotFound");
+                }
+
+                participant.ExpiryDate = expiryDate.HasValue ? expiryDate.Value.Date : (DateTime?)null;
+                uow.Training.UpdateParticipant(participant);
+                return Result.Ok();
+            }
+        }
+
+        public IReadOnlyList<TrainingExpiryItem> GetExpiries(long companyId)
+        {
+            DateTime today = DateTime.Today;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var items = new List<TrainingExpiryItem>();
+                foreach (TrainingSession session in uow.Training.GetByCompany(companyId))
+                {
+                    if (session.Status == TrainingStatus.Cancelled) continue;
+                    foreach (TrainingParticipant p in uow.Training.GetParticipants(session.Id))
+                    {
+                        if (!p.ExpiryDate.HasValue) continue;
+                        Employee e = uow.Employees.GetById(p.EmployeeId);
+                        if (e == null || !e.IsActive) continue; // a leaver's authorisation is no longer watched
+                        items.Add(new TrainingExpiryItem
+                        {
+                            ParticipantId = p.Id,
+                            EmployeeId = p.EmployeeId,
+                            EmployeeName = (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                            Title = session.Title,
+                            Provider = session.Provider,
+                            ExpiryDate = p.ExpiryDate.Value.Date,
+                            DaysLeft = (int)(p.ExpiryDate.Value.Date - today).TotalDays
+                        });
+                    }
+                }
+                return items.OrderBy(i => i.ExpiryDate).ThenBy(i => i.EmployeeName).ToList();
+            }
+        }
+
+        public IReadOnlyList<TrainingCostItem> GetCosts(long companyId, int year)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var items = new List<TrainingCostItem>();
+                foreach (TrainingSession session in uow.Training.GetByCompany(companyId))
+                {
+                    if (session.Status == TrainingStatus.Cancelled || session.StartDate.Year != year) continue;
+                    List<TrainingParticipant> people = uow.Training.GetParticipants(session.Id).ToList();
+                    if (people.Count == 0) continue;
+                    // Shared equally, rounded to the centime; the last person takes the rounding rest so
+                    // the shares always add up to the session cost exactly.
+                    decimal share = Math.Round(session.Cost / people.Count, 2, MidpointRounding.AwayFromZero);
+                    decimal given = 0m;
+                    for (int i = 0; i < people.Count; i++)
+                    {
+                        decimal mine = i == people.Count - 1 ? session.Cost - given : share;
+                        given += mine;
+                        Employee e = uow.Employees.GetById(people[i].EmployeeId);
+                        items.Add(new TrainingCostItem
+                        {
+                            EmployeeId = people[i].EmployeeId,
+                            EmployeeName = e == null ? "—" : (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                            Title = session.Title,
+                            StartDate = session.StartDate,
+                            SessionCost = session.Cost,
+                            Participants = people.Count,
+                            Share = mine
+                        });
+                    }
+                }
+                return items.OrderBy(i => i.EmployeeName).ThenBy(i => i.StartDate).ToList();
+            }
+        }
+
         public Result RemoveParticipant(long participantId)
         {
             Require();
@@ -237,7 +319,8 @@ namespace OptiPaie.Services
                         EmployeeName = EmployeeName(uow, p.EmployeeId),
                         Result = p.Result,
                         Score = p.Score,
-                        CertificateRef = p.CertificateRef
+                        CertificateRef = p.CertificateRef,
+                        ExpiryDate = p.ExpiryDate
                     })
                     .ToList();
             }
@@ -260,7 +343,11 @@ namespace OptiPaie.Services
                         Provider = session.Provider,
                         StartDate = session.StartDate,
                         Result = p.Result,
-                        CertificateRef = p.CertificateRef
+                        CertificateRef = p.CertificateRef,
+                        ParticipantId = p.Id,
+                        EndDate = session.EndDate,
+                        Cost = session.Cost,
+                        ExpiryDate = p.ExpiryDate
                     });
                 }
 

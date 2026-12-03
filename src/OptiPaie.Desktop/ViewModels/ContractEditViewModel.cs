@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -209,9 +210,20 @@ namespace OptiPaie.Desktop.ViewModels
 
         public ContractTerminateViewModel() : this(null) { }
 
+        public ContractTerminateViewModel(int? contractNoticeDays) : this(contractNoticeDays, null) { }
+
         /// <param name="contractNoticeDays">The contract's notice, pre-filled and editable for this exit.</param>
-        public ContractTerminateViewModel(int? contractNoticeDays)
+        /// <param name="held">1.53.0: what the employee still holds - listed with its value BEFORE the exit is confirmed.</param>
+        public ContractTerminateViewModel(int? contractNoticeDays, IReadOnlyList<OptiPaie.Core.Dtos.AssetAssignmentSummary> held)
         {
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            if (held != null)
+            {
+                foreach (OptiPaie.Core.Dtos.AssetAssignmentSummary a in held)
+                    HeldItems.Add(a.AssetName + "  ·  " + a.AssignedDate.ToString("dd/MM/yyyy", fr) + "  ·  " + a.PurchaseValue.ToString("N2", fr) + " DA");
+                HeldTotal = held.Sum(a => a.PurchaseValue);
+            }
+            HeldTotalText = string.Format(fr, TranslationSource.Instance["ContractTerm_HeldTotal"], HeldItems.Count, HeldTotal.ToString("N2", fr));
             _noticeDays = contractNoticeDays.HasValue ? contractNoticeDays.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
             ConfirmCommand = new RelayCommand(() =>
             {
@@ -223,6 +235,12 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public string NoticeDays { get => _noticeDays; set => Set(ref _noticeDays, value); }
+
+        /// <summary>Items not returned: « Ordinateur · 01/03/2024 · 85 000,00 DA ».</summary>
+        public System.Collections.ObjectModel.ObservableCollection<string> HeldItems { get; } = new System.Collections.ObjectModel.ObservableCollection<string>();
+        public bool HasHeld => HeldItems.Count > 0;
+        public decimal HeldTotal { get; }
+        public string HeldTotalText { get; }
 
         /// <summary>The notice confirmed for this exit (null = not filled).</summary>
         public int? NoticeDaysValue { get; private set; }

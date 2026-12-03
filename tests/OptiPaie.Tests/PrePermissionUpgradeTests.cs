@@ -143,7 +143,7 @@ namespace OptiPaie.Tests
             using (SQLiteConnection connection = new SqliteConnectionFactory(_dbPath).CreateOpenConnection())
             {
                 int applied = new MigrationRunner(connection).Run();
-                Assert.That(applied, Is.EqualTo(14), "exactly 0037..0050 must apply on a v36 database");
+                Assert.That(applied, Is.EqualTo(15), "exactly 0037..0051 must apply on a v36 database");
             }
             // After the real migration the new RowVersion columns exist: the schema is current.
             Assert.That(ColumnExists("Employees", "RowVersion"), Is.True);

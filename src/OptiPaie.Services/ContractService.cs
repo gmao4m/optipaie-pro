@@ -133,8 +133,9 @@ namespace OptiPaie.Services
                     Position = employee.Poste,
                     BaseSalary = employee.BaseSalary,
                     StartDate = start,
-                    // A fixed-term draft gets a sensible one-year default the user can adjust.
-                    EndDate = employee.ContractType == ContractType.Cdi ? (DateTime?)null : start.AddYears(1),
+                    // No end date is invented (1.53.0): a fixed-term end is typed by the user, and a
+                    // CDD cannot be activated without it.
+                    EndDate = null,
                     TrialPeriodDays = 0
                 };
 
@@ -142,6 +143,28 @@ namespace OptiPaie.Services
                 // completed by the user before activation, which re-validates in full).
                 long id = uow.Contracts.Insert(draft);
                 return Result.Ok(id);
+            }
+        }
+
+        /// <summary>
+        /// The new-employee form's one step: creates the hire's contract ACTIVE (or a draft when asked),
+        /// with the end date the user typed. A CDD without an end date is refused, never defaulted.
+        /// </summary>
+        public Result<long> CreateFromEmployee(long employeeId, DateTime? endDate, bool asDraft)
+        {
+            RequireContract();
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Employee employee = uow.Employees.GetById(employeeId);
+                if (employee == null)
+                {
+                    return Result.Fail<long>("Employé introuvable.", "Contract_EmployeeNotFound");
+                }
+                if (endDate.HasValue && endDate.Value.Date < (employee.HireDate == default(DateTime) ? DateTime.Today : employee.HireDate).Date)
+                {
+                    return Result.Fail<long>("La date de fin précède la date de recrutement. / تاريخ نهاية العقد قبل تاريخ التوظيف.", "Contract_EndBeforeStart");
+                }
+                return EmployeeCreation.InsertContract(uow, employeeId, employee, endDate, active: !asDraft, audit: Audit);
             }
         }
 
@@ -164,6 +187,11 @@ namespace OptiPaie.Services
                 if (contract.Status != ContractStatus.Draft)
                 {
                     return Result.Fail("Seul un contrat en préparation peut être activé.", "Contract_NotActivatable");
+                }
+
+                if (contract.Type == ContractType.Cdd && !contract.EndDate.HasValue)
+                {
+                    return Result.Fail(ContractRules.CddEndRequiredMessage, ContractRules.CddEndRequiredCode);
                 }
 
                 uow.BeginTransaction();

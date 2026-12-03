@@ -575,16 +575,16 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Employees_ImportSummary" xml:space="preserve"><value>{0} موظف للإنشاء · {1} تكرار. / {0} à créer · {1} doublon(s).</value></data>
   <data name="Employees_ImportConfirm" xml:space="preserve"><value>هل تريد الاستيراد الآن؟ / Importer maintenant ?</value></data>
   <data name="Employees_ImportDuplicates" xml:space="preserve"><value>نعم: استيراد الجدد وتجاهل التكرارات. لا: التوقّف لتصحيح الملف. / Oui : ignorer les doublons. Non : corriger le fichier.</value></data>
-  <data name="Employees_ImportDone" xml:space="preserve"><value>اكتمل الاستيراد: {0} أُنشئوا، {1} تكرارات مُتجاهَلة. / Import terminé : {0} créé(s), {1} ignoré(s).</value></data>
+  <data name="Employees_ImportDone" xml:space="preserve"><value>اكتمل الاستيراد: أُنشئ {0} موظف، منهم {3} بعقد ساري المفعول؛ أُخذ {4} رصيد عطلة؛ تُجوهل {1} موجود مسبقًا؛ لم يُستورد {2} سطر يحتاج تصحيحًا.</value></data>
   <data name="Import_Title" xml:space="preserve"><value>استيراد الموظفين</value></data>
-  <data name="Import_Subtitle" xml:space="preserve"><value>اربط أعمدة ملفك بحقولنا، راجع المعاينة، ثمّ أكّد. لا يُحفظ شيء قبل التأكيد.</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>اربطوا أعمدتكم بأعمدتنا، راجعوا المعاينة، ثم اضغطوا على استيراد. لا يُحفظ شيء قبل ذلك. الأسطر التي تحتاج تصحيحًا تُترك جانبًا: صحّحوا الملف واستوردوه من جديد دون تكرار.</value></data>
   <data name="Import_OurField" xml:space="preserve"><value>حقلنا</value></data>
   <data name="Import_YourColumn" xml:space="preserve"><value>عمودك</value></data>
   <data name="Import_Recheck" xml:space="preserve"><value>تحقّق</value></data>
-  <data name="Import_Summary" xml:space="preserve"><value>{0} للإنشاء · {1} تكرار · {2} خطأ</value></data>
+  <data name="Import_Summary" xml:space="preserve"><value>{0} موظف سيُنشأ · {1} موجود مسبقًا (يُتجاهل) · {2} سطر يحتاج تصحيحًا (لن يُستورد)</value></data>
   <data name="Import_RequiredMissing" xml:space="preserve"><value>حقول إلزامية غير مربوطة: {0}. اختر العمود المقابل للمتابعة.</value></data>
   <data name="Import_RowWord" xml:space="preserve"><value>السطر</value></data>
-  <data name="Import_DupTitle" xml:space="preserve"><value>تمّ اكتشاف تكرارات</value></data>
+  <data name="Import_DupTitle" xml:space="preserve"><value>موجودون مسبقًا (يُتجاهلون ولا يُنشؤون مرتين)</value></data>
   <data name="Import_DupSkip" xml:space="preserve"><value>تجاهل التكرارات واستيراد الجدد</value></data>
   <data name="Import_DupStop" xml:space="preserve"><value>التوقّف وتصحيح الملف</value></data>
   <data name="Import_DoImport" xml:space="preserve"><value>استيراد</value></data>
@@ -2333,4 +2333,46 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>تسبيقات أو قروض تُقتطع في {1} — عدد العمال: {0}</value></data>
   <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
   <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
+  <data name="Import_ProblemsTitle" xml:space="preserve"><value>أسطر تحتاج تصحيحًا (لن تُستورد)</value></data>
+  <data name="Import_IgnoredColumns" xml:space="preserve"><value>أعمدة من ملفكم تم تجاهلها (لا يوجد حقل مقابل): {0}</value></data>
+  <data name="Employee_ContractEndRequired" xml:space="preserve"><value>تاريخ نهاية العقد (CDD) *</value></data>
+  <data name="Employee_ContractAsDraft" xml:space="preserve"><value>إبقاء العقد مسودة</value></data>
+  <data name="Employee_ContractEndMissing" xml:space="preserve"><value>تاريخ نهاية العقد إجباري لعقد محدد المدة.</value></data>
+  <data name="Employee_ContractEndBeforeHire" xml:space="preserve"><value>لا يمكن أن تسبق نهاية العقد تاريخ التوظيف.</value></data>
+  <data name="Employee_ContractNotCreated" xml:space="preserve"><value>تم حفظ الموظف، لكن عقده لم يُنشأ:</value></data>
+  <data name="Employee_ContractDraftCreated" xml:space="preserve"><value>أُنشئ العقد كمسودة. افتحوا « العقود » لإكماله وتفعيله.</value></data>
+  <data name="Employee_ContractCreatedTitle" xml:space="preserve"><value>العقد</value></data>
+  <data name="Pulse_EquipmentLeft_1" xml:space="preserve"><value>عامل غادر ولم يُرجع العتاد — عدد القطع: {1} — القيمة: {2}</value></data>
+  <data name="Pulse_EquipmentLeft_N" xml:space="preserve"><value>عمال غادروا ولم يُرجعوا العتاد: {0} — عدد القطع: {1} — القيمة: {2}</value></data>
+  <data name="Pulse_TrainingExpiring_1" xml:space="preserve"><value>تكوين أو تأهيل ينتهي خلال 30 يومًا (أو انتهى)</value></data>
+  <data name="Pulse_TrainingExpiring_N" xml:space="preserve"><value>تكوينات أو تأهيلات تنتهي خلال 30 يومًا (أو انتهت): {0}</value></data>
+  <data name="ContractTerm_HeldTitle" xml:space="preserve"><value>عتاد لم يُرجعه هذا العامل</value></data>
+  <data name="ContractTerm_HeldTotal" xml:space="preserve"><value>عدد القطع: {0} — القيمة الإجمالية: {1} دج</value></data>
+  <data name="ContractTerm_HeldHint" xml:space="preserve"><value>يمكن تأكيد الخروج. ستذكر تصفية الحساب هذا العتاد، واقتطاع قيمته يُختار هناك قطعةً بقطعة.</value></data>
+  <data name="Contract_ExitEquipmentConfirm" xml:space="preserve"><value>{0} لم يُرجع العتاد — عدد القطع: {1} — القيمة: {2} دج. هل تريدون إعداد تصفية الحساب الآن؟</value></data>
+  <data name="Exit_Equipment_Title" xml:space="preserve"><value>العتاد غير المُرجَع</value></data>
+  <data name="Exit_Equipment_Hint" xml:space="preserve"><value>سيُذكر هذا العتاد في تصفية الحساب. ضعوا علامة فقط على ما يجب اقتطاع قيمته: لا يُقتطع شيء دون علامتكم.</value></data>
+  <data name="Exit_Equipment_Item" xml:space="preserve"><value>اقتطاع قيمة: {0} (منذ {1}) — {2} دج</value></data>
+  <data name="Exit_Equipment_Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Doc_SavedOpenNow" xml:space="preserve"><value>تم حفظ الوثيقة. هل تريدون فتحها الآن؟</value></data>
+  <data name="Profile_HeldSummary" xml:space="preserve"><value>يحوز {0} قطعة — القيمة {1} دج</value></data>
+  <data name="Profile_TrainingCost" xml:space="preserve"><value>تكلفة التكوين</value></data>
+  <data name="Profile_TrainingExpiry" xml:space="preserve"><value>تاريخ الانتهاء (من إدخالكم)</value></data>
+  <data name="Profile_PrintAttestation" xml:space="preserve"><value>شهادة</value></data>
+  <data name="Profile_Evaluator" xml:space="preserve"><value>المقيِّم</value></data>
+  <data name="Profile_PrintSheet" xml:space="preserve"><value>البطاقة</value></data>
+  <data name="Profile_CreatePrime" xml:space="preserve"><value>إنشاء منحة</value></data>
+  <data name="EvalPrime_Title" xml:space="preserve"><value>إنشاء منحة من التقييم</value></data>
+  <data name="EvalPrime_Hint" xml:space="preserve"><value>اختاروا البند واكتبوا المبلغ والشهر. لا يُحسب شيء من النقطة: المبلغ من اختياركم. تدخل المنحة في أجر ذلك الشهر مثل أيّ منحة.</value></data>
+  <data name="EvalPrime_Rubrique" xml:space="preserve"><value>بند المنحة</value></data>
+  <data name="EvalPrime_NoPrime" xml:space="preserve"><value>لا يوجد بند منحة بعد: أنشئوا واحدًا في إعدادات الأجر.</value></data>
+  <data name="EvalPrime_Amount" xml:space="preserve"><value>المبلغ (دج)</value></data>
+  <data name="EvalPrime_Month" xml:space="preserve"><value>شهر الأجر</value></data>
+  <data name="EvalPrime_Create" xml:space="preserve"><value>إنشاء المنحة</value></data>
+  <data name="EvalPrime_AmountInvalid" xml:space="preserve"><value>اكتبوا مبلغًا أكبر من الصفر.</value></data>
+  <data name="EvalPrime_Confirm" xml:space="preserve"><value>إنشاء المنحة « {0} » بمبلغ {1} دج لـ {2}، أجر {3}؟</value></data>
+  <data name="EvalPrime_Done" xml:space="preserve"><value>أُنشئت المنحة. ستظهر في كشف أجر {0}.</value></data>
+  <data name="TrainPart_Expiry" xml:space="preserve"><value>تاريخ الانتهاء</value></data>
+  <data name="EvalPrime_Choose" xml:space="preserve"><value>اختاروا بند المنحة.</value></data>
+  <data name="Training_AttestationNotDone" xml:space="preserve"><value>هذا العامل لم يُكمل التكوين بعد: الشهادة ممكنة فقط عندما تكون النتيجة « ناجح ». غيّروا النتيجة في قائمة المشاركين.</value></data>
 </root>
