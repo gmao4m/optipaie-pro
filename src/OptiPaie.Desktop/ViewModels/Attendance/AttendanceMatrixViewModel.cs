@@ -231,7 +231,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     return;
                 }
 
-                IReadOnlyList<Employee> employees = _services.Employees.GetByCompany(_selectedCompany.Id, false);
+                // 1.52.0: the people employed at some point in THIS month - a person who left on the 28th still
+                // shows his 27 days; nobody hired after the month or gone before it.
+                DateTime monthFirst = new DateTime(_selectedYear, _selectedMonth, 1);
+                DateTime monthLast = monthFirst.AddMonths(1).AddDays(-1);
+                IReadOnlyList<Employee> employees = _services.Employees.GetByCompany(_selectedCompany.Id, true)
+                    .Where(e => OptiPaie.Core.Payroll.EmploymentWindow.IsEmployedDuring(e, monthFirst, monthLast)).ToList();
                 var records = _services.Attendance.GetCompanyMonth(_selectedCompany.Id, _selectedYear, _selectedMonth);
                 var byKey = records.ToDictionary(r => (r.EmployeeId, r.WorkDate.Day));
                 DateTime today = DateTime.Today;

@@ -56,6 +56,61 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Upcoming, dated items (contract expiries within the window), soonest first.</summary>
         public IReadOnlyList<DeadlineItem> Deadlines { get; set; } = new List<DeadlineItem>();
+
+        // ── 1.52.0: the payroll figures come from the SAVED PAYSLIPS of one month, never from today's
+        //    base salaries. MasseSalariale = their gross, SalaireMoyen = gross ÷ payslips, MasseTrend =
+        //    the six months up to that month (each from its own payslips). ──
+
+        /// <summary>The month the payroll figures describe.</summary>
+        public int PayrollYear { get; set; }
+        public int PayrollMonth { get; set; }
+
+        /// <summary>The saved payslips of that month (0 = the month is not calculated yet).</summary>
+        public int PayslipCount { get; set; }
+
+        /// <summary>Their total net (money: only when <see cref="ShowSalaryFigures"/>).</summary>
+        public decimal PayrollNet { get; set; }
+
+        /// <summary>Every month that has saved payslips, most recent first (the month selector).</summary>
+        public IReadOnlyList<MonthKey> PayrollMonths { get; set; } = new List<MonthKey>();
+
+        /// <summary>1.52.0: what is going on right now, most urgent first, at most six; only lines that
+        /// have something to say (never a zero). Language-neutral: the view-model words them.</summary>
+        public IReadOnlyList<PulseItem> Pulse { get; set; } = new List<PulseItem>();
+
+        /// <summary>1.52.0: nobody is expected at work today (a rest day or a public holiday).</summary>
+        public bool NobodyExpectedToday { get; set; }
+    }
+
+    /// <summary>A calendar month.</summary>
+    public sealed class MonthKey
+    {
+        public MonthKey(int year, int month) { Year = year; Month = month; }
+        public int Year { get; }
+        public int Month { get; }
+    }
+
+    /// <summary>
+    /// 1.52.0: one line of « what is going on » on the main screen: a kind, its count (and amount / month
+    /// when it has one) and the screen that deals with it. Kinds, most urgent first:
+    /// leaverNoPaper, payrollMissing, contractsEnding, pendingLeave, advances, payrollDone.
+    /// </summary>
+    public sealed class PulseItem
+    {
+        public const string LeaverNoPaper = "leaverNoPaper";
+        public const string PayrollMissing = "payrollMissing";
+        public const string ContractsEnding = "contractsEnding";
+        public const string PendingLeave = "pendingLeave";
+        public const string Advances = "advances";
+        public const string PayrollDone = "payrollDone";
+
+        public string Kind { get; set; }
+        public int Count { get; set; }
+        public decimal Amount { get; set; }
+        public int Year { get; set; }
+        public int Month { get; set; }
+        public string ModuleKey { get; set; }
+        public int Rank { get; set; }
     }
 
     /// <summary>Base-salary mass reconstructed for one calendar month.</summary>

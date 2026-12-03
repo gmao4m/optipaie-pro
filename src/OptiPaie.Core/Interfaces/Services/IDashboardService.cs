@@ -26,6 +26,13 @@ namespace OptiPaie.Core.Interfaces.Services
         DashboardOverview BuildOverview(long companyId, DateTime periodStart, DateTime periodEnd, int expiryWindowDays = 30, RetirementPolicy retirement = null);
 
         /// <summary>
+        /// 1.52.0: the same board for ONE MONTH: the payroll figures come from that month's saved payslips
+        /// (null = the latest month that has any), the flow figures cover that month, and the « what is going
+        /// on » lines are filled.
+        /// </summary>
+        DashboardOverview BuildMonth(long companyId, int? year, int? month, int expiryWindowDays = 30, RetirementPolicy retirement = null);
+
+        /// <summary>
         /// Workforce (effectif) analytics for ONE company (<paramref name="companyId"/> MANDATORY, throws
         /// for &lt;= 0). State figures are at today; entries/exits/turnover span
         /// [<paramref name="periodStart"/>, <paramref name="periodEnd"/>]. Read-only; never touches payroll.

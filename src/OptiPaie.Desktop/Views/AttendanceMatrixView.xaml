@@ -93,7 +93,8 @@
                 </Border>
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&gt;" FontWeight="Bold" FontSize="14"
                         ToolTip="{loc:Loc Att_Today_NextDay}" Command="{Binding Daily.NextDayCommand}" />
-                <DatePicker SelectedDate="{Binding Daily.Date, Mode=TwoWay}" Height="34" Width="46" Margin="6,0,0,0" VerticalContentAlignment="Center" />
+                <DatePicker SelectedDate="{Binding Daily.Date, Mode=TwoWay}" SelectedDateFormat="Short" Height="34" Width="150" Margin="6,0,0,0"
+                            VerticalContentAlignment="Center" ToolTip="{loc:Loc Att_Today_PickDate}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,0"
                         Content="{loc:Loc Att_CurrentMonth}" Command="{Binding Daily.TodayCommand}" />
                 <Button Style="{StaticResource PrimaryButton}" Height="34" Margin="10,0,0,0"

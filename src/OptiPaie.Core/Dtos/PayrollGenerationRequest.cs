@@ -27,6 +27,12 @@ namespace OptiPaie.Core.Dtos
         /// <summary>Workable days (0 = derive from the calendar month).</summary>
         public decimal WorkableDays { get; set; }
 
+        /// <summary>1.52.0: unpaid absence days among the days not worked (see PayrollContext.UnpaidAbsenceDays).</summary>
+        public decimal UnpaidAbsenceDays { get; set; }
+
+        /// <summary>1.52.0: a known absence amount (correction of a saved payslip; see PayrollContext.UnpaidAbsenceAmount).</summary>
+        public decimal UnpaidAbsenceAmount { get; set; }
+
         /// <summary>Worked hours (for hour-based elements).</summary>
         public decimal WorkedHours { get; set; }
 

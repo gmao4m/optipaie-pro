@@ -100,7 +100,7 @@ namespace OptiPaie.Tests
             _attendance.SetDayStatus(_employeeId, new DateTime(Year, 3, 3), AttendanceStatus.Present);
             _attendance.SetDayStatus(_employeeId, new DateTime(Year, 3, 4), AttendanceStatus.Absent);
             AttendanceSummary att = _attendance.GetMonthlySummary(_employeeId, Year, 3);
-            Assert.That(att.PresentDays, Is.EqualTo(1));
+            Assert.That(att.PresentDays - att.UntouchedPresentDays, Is.EqualTo(1), "1 present typed (untouched working days are counted apart)");
             Assert.That(_attendance.GetCompanyMonthlySummary(_companyId, Year, 3).Any(s => s.EmployeeId == _employeeId),
                 Is.True, "the employee shows up in the company attendance matrix");
 

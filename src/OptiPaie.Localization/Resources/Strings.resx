@@ -612,7 +612,7 @@
   <data name="Dashboard_Kpi_Headcount" xml:space="preserve"><value>Effectif</value></data>
   <data name="Dashboard_Kpi_Masse" xml:space="preserve"><value>Masse salariale (base)</value></data>
   <data name="Dashboard_Kpi_AvgSalary" xml:space="preserve"><value>Salaire moyen</value></data>
-  <data name="Dashboard_MasseTrend" xml:space="preserve"><value>Évolution de la masse salariale (base)</value></data>
+  <data name="Dashboard_MasseTrend" xml:space="preserve"><value>Évolution de la masse salariale</value></data>
   <data name="Dashboard_Last6Months" xml:space="preserve"><value>6 derniers mois</value></data>
   <data name="Dashboard_DeptDistribution" xml:space="preserve"><value>Répartition par département</value></data>
   <data name="Dashboard_Kpi_PresentToday" xml:space="preserve"><value>Présents aujourd'hui</value></data>
@@ -2304,4 +2304,33 @@ Non : garder ces bulletins et ne traiter que les {2} employé(s) sans bulletin.<
   <data name="Settings_PreUpdateItem" xml:space="preserve"><value>Avant la mise à jour du {0}</value></data>
   <data name="Settings_PreUpdateRestore" xml:space="preserve"><value>Restaurer</value></data>
   <data name="Settings_PreUpdateConfirm" xml:space="preserve"><value>Revenir aux données telles qu'elles étaient avant la mise à jour du {0} ? Tout ce qui a été saisi depuis sera perdu.</value></data>
+  <data name="Batch_ContractEndsConfirm" xml:space="preserve"><value>{0} contrat(s) se terminent ce mois :
+{1}
+
+Chacun est payé jusqu'à sa date de fin, et sa sortie sera enregistrée à cette date après la paie.
+Un contrat renouvelé ? Renouvelez-le d'abord dans Contrats.
+
+Continuer ?</value></data>
+  <data name="Batch_ContractEndsCancelled" xml:space="preserve"><value>Paie non lancée : rien n'a changé.</value></data>
+  <data name="Att_Today_PickDate" xml:space="preserve"><value>Choisir une date (ou la taper)</value></data>
+  <data name="Dashboard_Month" xml:space="preserve"><value>Mois</value></data>
+  <data name="Dashboard_MonthScope" xml:space="preserve"><value>Les montants viennent des bulletins enregistrés de ce mois.</value></data>
+  <data name="Dashboard_Kpi_MasseMonth" xml:space="preserve"><value>Masse salariale</value></data>
+  <data name="Dashboard_PayslipsCount" xml:space="preserve"><value>{0} bulletins</value></data>
+  <data name="Dashboard_PayrollNotComputed" xml:space="preserve"><value>Paie pas encore calculée</value></data>
+  <data name="Dashboard_SixMonthsTo" xml:space="preserve"><value>6 mois jusqu'à {0}</value></data>
+  <data name="Dashboard_RestDayToday" xml:space="preserve"><value>Jour de repos ou férié</value></data>
+  <data name="Pulse_LeaverNoPaper_1" xml:space="preserve"><value>1 employé est parti sans solde de tout compte</value></data>
+  <data name="Pulse_LeaverNoPaper_N" xml:space="preserve"><value>{0} employés sont partis sans solde de tout compte</value></data>
+  <data name="Pulse_PayrollMissing" xml:space="preserve"><value>La paie {0} n'est pas encore calculée</value></data>
+  <data name="Pulse_ContractsEnding_1" xml:space="preserve"><value>1 contrat se termine ce mois</value></data>
+  <data name="Pulse_ContractsEnding_N" xml:space="preserve"><value>{0} contrats se terminent ce mois</value></data>
+  <data name="Pulse_PendingLeave_1" xml:space="preserve"><value>1 demande de congé attend votre accord</value></data>
+  <data name="Pulse_PendingLeave_N" xml:space="preserve"><value>{0} demandes de congé attendent votre accord</value></data>
+  <data name="Pulse_Advances_1" xml:space="preserve"><value>1 employé a une avance ou un prêt en cours — {1} à retenir en {2}</value></data>
+  <data name="Pulse_Advances_N" xml:space="preserve"><value>{0} employés ont une avance ou un prêt en cours — {1} à retenir en {2}</value></data>
+  <data name="Pulse_AdvancesNoAmount_1" xml:space="preserve"><value>1 employé a une avance ou un prêt à retenir en {1}</value></data>
+  <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>{0} employés ont une avance ou un prêt à retenir en {1}</value></data>
+  <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>Paie {0} calculée — 1 bulletin</value></data>
+  <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>Paie {0} calculée — {1} bulletins</value></data>
 </root>

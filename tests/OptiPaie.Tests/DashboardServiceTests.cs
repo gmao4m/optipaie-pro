@@ -280,7 +280,10 @@ namespace OptiPaie.Tests
             Assert.That(b.PendingLeave, Is.EqualTo(0), "company B has no leave; company A's must not appear");
             Assert.That(b.AssetsAssigned, Is.EqualTo(0));
             Assert.That(b.TrainingUpcoming, Is.EqualTo(0));
-            Assert.That(b.PresentToday, Is.EqualTo(0));
+            // 1.52.0: an untouched working day counts as present, so B shows at most ITS two employees -
+            // company A's typed attendance never shows up in B.
+            Assert.That(b.PresentToday, Is.LessThanOrEqualTo(2));
+            Assert.That(a.PresentToday, Is.LessThanOrEqualTo(1));
         }
     }
 }

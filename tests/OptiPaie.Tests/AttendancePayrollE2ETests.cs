@@ -175,24 +175,32 @@ namespace OptiPaie.Tests
             AddEmployee("TROIS", 55000m);
 
             IReadOnlyList<PayrollReviewRow> review = _batch.BuildReview(_companyId, Year, Month);
-            Assert.That(review.All(r => r.NoAttendance), Is.True, "no attendance recorded anywhere");
+            Assert.That(review.All(r => !r.NoAttendance), Is.True, "1.52.0: an untouched month is a present month, never a « missing » one");
             Assert.That(PayrollReviewPolicy.NeedsReview(review), Is.False,
                 "a company that does not use attendance is never stopped — full month is its model, not an error");
         }
 
         [Test]
-        public void AttendanceInUseButMissingForSomeone_IsReviewed()
+        public void AttendanceInUse_UntouchedEmployee_IsPresent_NotStopped()
         {
+            // 1.52.0: an untouched working day counts as present. The employee nobody typed anything for
+            // is a full present month - the run no longer stops on people whose days needed no entry.
             long present = AddEmployee("POINTE", 50000m);
-            AddEmployee("OUBLIE", 48000m); // no attendance → the one you forgot
+            long untouched = AddEmployee("NONSAISI", 48000m);
 
             _attendance.SetDayStatus(present, new DateTime(Year, Month, 2), AttendanceStatus.Present);
 
             IReadOnlyList<PayrollReviewRow> review = _batch.BuildReview(_companyId, Year, Month);
-            Assert.That(review.Any(r => r.NoAttendance), Is.True);
-            Assert.That(review.Any(r => !r.NoAttendance), Is.True);
-            Assert.That(PayrollReviewPolicy.NeedsReview(review), Is.True,
-                "attendance is in use, so the employee with none is surfaced, not silently paid full");
+            Assert.That(review.Any(r => r.NoAttendance), Is.False, "nobody is « sans pointage »");
+            Assert.That(PayrollReviewPolicy.NeedsReview(review), Is.False, "nothing to review: no absence, no leave");
+            PayrollRequestCheck(untouched);
+        }
+
+        private void PayrollRequestCheck(long employeeId)
+        {
+            var req = _batch.BuildRequest(_companyId, employeeId, Year, Month);
+            Assert.That(req.WorkedDays, Is.EqualTo(req.WorkableDays), "the untouched employee is paid the full month");
+            Assert.That(req.UnpaidAbsenceDays, Is.EqualTo(0m));
         }
 
         // ---------------------------------------------------------------- reproducibility

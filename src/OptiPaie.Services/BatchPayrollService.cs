@@ -96,14 +96,18 @@ namespace OptiPaie.Services
                     check.Severity = BatchCheckSeverity.Blocking;
                     check.Reason = "Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.";
                 }
-                else if (_isModuleEnabled(ModuleKeys.Attendance) && !HasAttendance(emp.Id, year, month))
-                {
-                    check.Severity = BatchCheckSeverity.Warning;
-                    check.Reason = "Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا";
-                }
                 else
                 {
+                    // 1.52.0: no « Aucune présence saisie » warning any more - a working day nobody touched
+                    // IS a day present (« Présent » is saved by removing the exception), so nothing is missing.
                     check.Severity = BatchCheckSeverity.Ok;
+                }
+
+                // 1.52.0: a contract that ends inside the month - paid up to that day (the same partial-month
+                // rule as an exit), listed here so the user confirms it before the run records the exit.
+                if (check.Severity != BatchCheckSeverity.Blocking)
+                {
+                    DescribeContractEnd(companyId, emp, check, year, month, firstOfMonth, endOfMonth);
                 }
 
                 if (issued.TryGetValue(emp.Id, out long issuedId))
@@ -135,6 +139,51 @@ namespace OptiPaie.Services
         }
 
         public const string AlreadyIssuedCode = "Batch_AlreadyIssued";
+
+        private static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+
+        private void DescribeContractEnd(long companyId, Employee emp, BatchEmployeeCheck check, int year, int month,
+            DateTime firstOfMonth, DateTime endOfMonth)
+        {
+            IReadOnlyList<OptiPaie.Core.Dtos.ContractSummary> contracts = _contracts.GetByEmployee(emp.Id);
+            DateTime? end = OptiPaie.Core.Payroll.EmploymentWindow.ContractEndInMonth(
+                contracts.Select(c => (c.Status, c.StartDate, c.EndDate)), firstOfMonth, endOfMonth);
+            if (!end.HasValue) return;
+
+            OptiPaie.Core.Dtos.ContractSummary ending = contracts
+                .Where(c => c.Status != ContractStatus.Draft && c.EndDate.HasValue && c.EndDate.Value.Date == end.Value.Date)
+                .OrderByDescending(c => c.StartDate).FirstOrDefault();
+            check.ContractEndDate = end.Value.Date;
+            check.EndingContractId = ending?.ContractId;
+            check.ContractEndToConfirm = ending != null && ending.Status == ContractStatus.Active
+                && (!emp.ExitDate.HasValue || emp.ExitDate.Value.Date > end.Value.Date);
+
+            string days = string.Empty;
+            if (_workCalendar != null)
+            {
+                ProrationResult p = _workCalendar.ResolveForPayroll(companyId, emp.Id, year, month, null, false);
+                days = p.WorkedDays.ToString("0.##", Fr) + " / " + p.WorkableDays.ToString("0.##", Fr);
+            }
+            check.ContractEndDaysText = days;
+
+            string date = end.Value.ToString("dd/MM/yyyy", Fr);
+            string line = string.IsNullOrEmpty(days)
+                ? "Fin de contrat le " + date + " · ينتهي العقد يوم " + date
+                : "Fin de contrat le " + date + " : payé " + days + " jours · ينتهي العقد يوم " + date + ": يُدفع " + days + " يومًا";
+            if (check.Severity == BatchCheckSeverity.Ok) check.Severity = BatchCheckSeverity.Warning;
+            check.Reason = string.IsNullOrEmpty(check.Reason) ? line : check.Reason + "  |  " + line;
+        }
+
+        /// <summary>
+        /// 1.52.0: records the exit of a contract that ended this month, at its end date, once the user has
+        /// confirmed it - the same termination as the Contrats screen (exit date written, so leave stops
+        /// accruing and the employee leaves the next month's run).
+        /// </summary>
+        public Result ConfirmContractEnd(long contractId, DateTime endDate)
+        {
+            OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.RunPayroll);
+            return _contracts.Terminate(contractId, endDate.Date, "Fin de contrat · انتهاء العقد");
+        }
 
         private const string AlreadyIssuedReason =
             "Bulletin déjà émis pour ce mois · كشف الراتب صادر مسبقًا لهذا الشهر";
@@ -447,6 +496,7 @@ namespace OptiPaie.Services
                 Month = month,
                 WorkedDays = workedDays,
                 WorkableDays = workableDays,
+                UnpaidAbsenceDays = proration?.DeductibleDays ?? 0m,
                 WorkedHours = workedHours,
                 BaseSalaryOverride = employee.BaseSalary,
                 Elements = elements,
@@ -555,7 +605,9 @@ namespace OptiPaie.Services
 
             decimal baseSalary = e?.BaseSalary ?? 0m;
             decimal deduction = divisor > 0m ? Math.Round(baseSalary * deductDays / divisor, 2, MidpointRounding.AwayFromZero) : 0m;
-            bool noAtt = !(attEnabled && summary != null && summary.RecordedDays > 0m);
+            // 1.52.0: never « sans pointage » - an untouched working day is a day present.
+            bool noAtt = false;
+            bool recorded = attEnabled && summary != null && summary.RecordedDays > 0m;
 
             return new PayrollReviewRow
             {
@@ -570,17 +622,11 @@ namespace OptiPaie.Services
                 Basis = basis,
                 Divisor = divisor,
                 NoAttendance = noAtt,
-                HoursOnly = !noAtt && summary != null && summary.RecordedDays > 0m && summary.HoursOnlyDays >= summary.RecordedDays
+                HoursOnly = recorded && summary.HoursOnlyDays >= summary.RecordedDays
             };
         }
 
         // ------------------------------------------------------------------ helpers
-
-        private bool HasAttendance(long employeeId, int year, int month)
-        {
-            AttendanceSummary s = _attendance.GetMonthlySummary(employeeId, year, month);
-            return s != null && s.RecordedDays > 0;
-        }
 
         private bool IsPeriodArchived(long companyId, int year, int month)
         {

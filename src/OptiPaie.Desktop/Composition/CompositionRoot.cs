@@ -295,6 +295,9 @@ namespace OptiPaie.Desktop.Composition
             appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
             // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
             appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService);
+            // 1.52.0: the dashboard reads the saved payslips (never today's base salaries) and the calendar.
+            dashboardService.MonthClose = appServices.MonthClose;
+            dashboardService.WorkCalendar = workCalendarService;
             var batchService = new BatchPayrollService(
                 employeeService, elementService, loanService, attendanceService, payrollService,
                 contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService,

@@ -98,6 +98,12 @@ namespace OptiPaie.Tests
             var dash = new DashboardService(_companies, _employees, new ContractService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted), new LeaveService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted),
                 new LoanService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted), new AttendanceService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted), new AtsService(_uow, new EmployeeValidator(), OptiPaie.Core.Security.AccessContext.Unrestricted),
                 new AssetService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted), new TrainingService(_uow, OptiPaie.Core.Security.AccessContext.Unrestricted));
+            dash.MonthClose = new MonthCloseService(_uow);
+            // 1.52.0: the payroll figures come from the saved payslips of the month - one per active employee,
+            // gross = base + 1 234 so the base-salary sum can never pass for it.
+            var slips = _employees.GetByCompany(_companyId).Where(e => e.IsActive)
+                .Select(e => (e.Id, e.BaseSalary + 1234m, e.BaseSalary)).ToArray();
+            DashboardOverviewTests.SavePayslips(_uow, _companyId, y, 1, slips);
 
             DashboardOverview ov = dash.BuildOverview(_companyId, periodStart, periodEnd);
             WorkforceAnalytics wf = ov.Workforce;
@@ -105,7 +111,9 @@ namespace OptiPaie.Tests
             long sqlActive = SqlLong(string.Format(CultureInfo.InvariantCulture,
                 "SELECT COUNT(*) FROM Employees WHERE CompanyId={0} AND IsDeleted=0 AND IsActive=1", _companyId));
             decimal sqlMasse = SqlDec(string.Format(CultureInfo.InvariantCulture,
-                "SELECT COALESCE(SUM(CAST(BaseSalary AS REAL)),0) FROM Employees WHERE CompanyId={0} AND IsDeleted=0 AND IsActive=1", _companyId));
+                "SELECT COALESCE(SUM(CAST(p.SalaireBrut AS REAL)),0) FROM Payslips p JOIN PayrollRuns r ON r.Id = p.RunId WHERE r.CompanyId={0} AND r.PeriodYear={1} AND r.PeriodMonth=1 AND p.Status=1", _companyId, y));
+            long sqlSlips = SqlLong(string.Format(CultureInfo.InvariantCulture,
+                "SELECT COUNT(*) FROM Payslips p JOIN PayrollRuns r ON r.Id = p.RunId WHERE r.CompanyId={0} AND r.PeriodYear={1} AND r.PeriodMonth=1 AND p.Status=1", _companyId, y));
             long sqlIT = SqlLong(string.Format(CultureInfo.InvariantCulture,
                 "SELECT COUNT(*) FROM Employees WHERE CompanyId={0} AND IsDeleted=0 AND IsActive=1 AND Department='IT'", _companyId));
             long sqlRH = SqlLong(string.Format(CultureInfo.InvariantCulture,
@@ -130,7 +138,8 @@ namespace OptiPaie.Tests
                 Assert.That(wf.Headcount, Is.EqualTo(sqlActive), "Effectif");
                 Assert.That(ov.MasseSalariale, Is.EqualTo(sqlMasse), "Masse salariale");
                 // SalaireMoyen is presented rounded to the dinar; it must equal masse/effectif within that rounding.
-                Assert.That(Math.Abs(ov.SalaireMoyen - sqlMasse / sqlActive), Is.LessThan(1m), "Salaire moyen (à l'arrondi dinar près)");
+                Assert.That(Math.Abs(ov.SalaireMoyen - sqlMasse / sqlSlips), Is.LessThan(1m), "Salaire moyen (à l'arrondi dinar près)");
+                Assert.That(ov.PayslipCount, Is.EqualTo(sqlSlips), "Bulletins du mois");
                 Assert.That(BucketCount(wf.ByDepartment, "IT"), Is.EqualTo(sqlIT), "IT");
                 Assert.That(BucketCount(wf.ByDepartment, "RH"), Is.EqualTo(sqlRH), "RH");
                 // Every distribution must partition the whole active headcount — no one dropped or double-counted.

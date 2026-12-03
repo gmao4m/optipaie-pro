@@ -89,9 +89,46 @@ namespace OptiPaie.Services
 
         // ------------------------------------------------------------------ consolidated overview
 
+        /// <summary>1.52.0: the saved payslips (month totals) and the leavers without their paper. Optional:
+        /// without it the payroll figures stay empty - they are never rebuilt from base salaries.</summary>
+        public IMonthCloseService MonthClose { get; set; }
+
+        /// <summary>1.52.0: the work calendar, so « présents aujourd'hui » counts the people expected today
+        /// (employed, on their schedule, not a holiday) whom nobody marked absent or on leave.</summary>
+        public IWorkCalendarService WorkCalendar { get; set; }
+
+        public DashboardOverview BuildMonth(long companyId, int? year, int? month, int expiryWindowDays = 30, RetirementPolicy retirement = null)
+        {
+            RequireCompany(companyId);
+            MonthKey sel = PickMonth(companyId, year, month, out IReadOnlyList<MonthKey> months);
+            DateTime start = new DateTime(sel.Year, sel.Month, 1);
+            DateTime end = start.AddMonths(1).AddDays(-1);
+            if (end > DateTime.Today && start <= DateTime.Today) end = DateTime.Today;
+            DashboardOverview o = Build(companyId, start, end, expiryWindowDays, retirement, sel, months);
+            o.Pulse = BuildPulse(companyId, o, months);
+            return o;
+        }
+
         public DashboardOverview BuildOverview(long companyId, DateTime periodStart, DateTime periodEnd, int expiryWindowDays = 30, RetirementPolicy retirement = null)
         {
             RequireCompany(companyId);
+            MonthKey sel = PickMonth(companyId, null, null, out IReadOnlyList<MonthKey> months);
+            return Build(companyId, periodStart, periodEnd, expiryWindowDays, retirement, sel, months);
+        }
+
+        /// <summary>The month asked for when valid, else the latest month with saved payslips, else this month.</summary>
+        private MonthKey PickMonth(long companyId, int? year, int? month, out IReadOnlyList<MonthKey> months)
+        {
+            months = MonthClose == null ? new List<MonthKey>()
+                : MonthClose.GetClosedMonths(companyId).Select(m => new MonthKey(m.Year, m.Month)).ToList();
+            if (year.HasValue && month.HasValue && month.Value >= 1 && month.Value <= 12 && year.Value > 1900)
+                return new MonthKey(year.Value, month.Value);
+            return months.FirstOrDefault() ?? new MonthKey(DateTime.Today.Year, DateTime.Today.Month);
+        }
+
+        private DashboardOverview Build(long companyId, DateTime periodStart, DateTime periodEnd, int expiryWindowDays,
+            RetirementPolicy retirement, MonthKey payrollMonth, IReadOnlyList<MonthKey> payrollMonths)
+        {
 
             DateTime today = DateTime.Today;
             DateTime start = periodStart.Date;
@@ -110,13 +147,28 @@ namespace OptiPaie.Services
             bool showMoney = OptiPaie.Core.Security.SalaryVisibility.CanSee(_access);
             o.ShowSalaryFigures = showMoney;
 
-            // ── payroll (base salary only — never the engine) ──
-            if (showMoney)
+            // ── payroll: 1.52.0 - from the SAVED PAYSLIPS of one month, never from today's base salaries ──
+            o.PayrollYear = payrollMonth.Year;
+            o.PayrollMonth = payrollMonth.Month;
+            o.PayrollMonths = payrollMonths;
+            if (MonthClose != null)
             {
-                decimal masse = active.Sum(e => e.BaseSalary);
-                o.MasseSalariale = masse;
-                o.SalaireMoyen = active.Count > 0 ? Math.Round(masse / active.Count) : 0m;
-                o.MasseTrend = BuildMasseTrend(roster, today);
+                JournalMonthTotal t = MonthClose.BuildJournal(companyId, payrollMonth.Year, payrollMonth.Month).Totals;
+                o.PayslipCount = t.Payslips;
+                if (showMoney)
+                {
+                    o.MasseSalariale = t.Brut;
+                    o.PayrollNet = t.Net;
+                    o.SalaireMoyen = t.Payslips > 0 ? Math.Round(t.Brut / t.Payslips) : 0m;
+                    o.MasseTrend = BuildPayslipTrend(companyId, payrollMonth);
+                }
+            }
+            else if (showMoney)
+            {
+                // No payslip source wired: six honest zero months, never base salaries.
+                DateTime first = new DateTime(payrollMonth.Year, payrollMonth.Month, 1);
+                o.MasseTrend = Enumerable.Range(0, 6).Select(i => first.AddMonths(i - 5))
+                    .Select(d => new MonthlyMass { Year = d.Year, Month = d.Month, Amount = 0m }).ToList();
             }
 
             // ── workforce analytics (from the already-loaded lists) ──
@@ -135,17 +187,18 @@ namespace OptiPaie.Services
             o.TrainingUpcoming = _training.CountUpcoming(companyId);
 
             // ── attendance today (one query, counted in memory — bounded by headcount) ──
+            // 1.52.0: a working day nobody touched is a day present. Everyone EXPECTED today (employed today,
+            // on his schedule, not a holiday) counts present unless marked absent, on leave, half day…
+            CompanyWorkCalendar calendar = WorkCalendar?.GetSettings(companyId);
+            ISet<DateTime> holidays = WorkCalendar != null ? WorkCalendar.GetHolidayDates(companyId, today.Year, today.Month) : new HashSet<DateTime>();
+            var todays = new Dictionary<long, AttendanceRecord>();
             foreach (AttendanceRecord a in _attendance.GetCompanyDay(companyId, today))
             {
                 o.AttendanceRecordedToday = true;
+                todays[a.EmployeeId] = a;
                 switch (a.Status)
                 {
-                    case AttendanceStatus.Present:
-                    case AttendanceStatus.Late:
-                        o.PresentToday++;
-                        break;
                     case AttendanceStatus.Mission:
-                        o.PresentToday++;
                         o.OnMissionToday++;
                         break;
                     case AttendanceStatus.Leave:
@@ -153,6 +206,24 @@ namespace OptiPaie.Services
                         break;
                 }
             }
+            int expectedToday = 0;
+            foreach (Employee e in roster)
+            {
+                if (!OptiPaie.Core.Payroll.EmploymentWindow.IsEmployedOn(e, today)) continue;
+                bool expected = !holidays.Contains(today) && (calendar == null || e.WorksOn(today.DayOfWeek, calendar));
+                if (!todays.TryGetValue(e.Id, out AttendanceRecord day))
+                {
+                    if (expected) { expectedToday++; o.PresentToday++; }
+                    continue;
+                }
+                if (expected) expectedToday++;
+                if (day.Status == AttendanceStatus.Present || day.Status == AttendanceStatus.Late
+                    || day.Status == AttendanceStatus.Mission || day.Status == AttendanceStatus.RestWorked)
+                {
+                    o.PresentToday++;
+                }
+            }
+            o.NobodyExpectedToday = expectedToday == 0;
 
             // ── contracts: active count + upcoming expiries (fixed window, never overdue) ──
             var deadlines = new List<DeadlineItem>();
@@ -213,22 +284,87 @@ namespace OptiPaie.Services
             return o;
         }
 
-        /// <summary>Base-salary mass over the last 6 months (oldest first), reconstructed from the
-        /// roster (incl. leavers) so each month reflects who was actually employed then.</summary>
-        private static IReadOnlyList<MonthlyMass> BuildMasseTrend(IReadOnlyList<Employee> roster, DateTime today)
+        /// <summary>1.52.0: the gross of the saved payslips for the six months up to <paramref name="last"/>
+        /// (oldest first), one year's journal per year touched - never rebuilt from base salaries.</summary>
+        private IReadOnlyList<MonthlyMass> BuildPayslipTrend(long companyId, MonthKey last)
         {
-            DateTime firstThisMonth = new DateTime(today.Year, today.Month, 1);
+            DateTime lastFirst = new DateTime(last.Year, last.Month, 1);
+            var byYear = new Dictionary<int, List<JournalMonthTotal>>();
             var trend = new List<MonthlyMass>();
             for (int i = 5; i >= 0; i--)
             {
-                DateTime start = firstThisMonth.AddMonths(-i);
-                DateTime end = start.AddMonths(1).AddDays(-1);
-                decimal amt = roster
-                    .Where(e => e.HireDate.Date <= end && (e.ExitDate == null || e.ExitDate.Value.Date >= start))
-                    .Sum(e => e.BaseSalary);
-                trend.Add(new MonthlyMass { Year = start.Year, Month = start.Month, Amount = amt });
+                DateTime m = lastFirst.AddMonths(-i);
+                if (!byYear.TryGetValue(m.Year, out List<JournalMonthTotal> totals))
+                {
+                    totals = MonthClose.BuildJournal(companyId, m.Year, null).MonthTotals;
+                    byYear[m.Year] = totals;
+                }
+                decimal amount = totals.Where(t => t.Month == m.Month).Sum(t => t.Brut);
+                trend.Add(new MonthlyMass { Year = m.Year, Month = m.Month, Amount = amount });
             }
             return trend;
+        }
+
+        /// <summary>
+        /// 1.52.0: « what is going on », most urgent first, six at most, never a zero. Each line names the
+        /// screen that deals with it.
+        /// </summary>
+        private IReadOnlyList<PulseItem> BuildPulse(long companyId, DashboardOverview o, IReadOnlyList<MonthKey> months)
+        {
+            var items = new List<PulseItem>();
+            DateTime today = DateTime.Today;
+            DateTime thisMonth = new DateTime(today.Year, today.Month, 1);
+            MonthKey latest = months.FirstOrDefault();
+
+            // 1. a person who left without his end-of-service paper (the last twelve months)
+            if (MonthClose != null)
+            {
+                int leavers = MonthClose.GetLeaversWithoutPaper(companyId, today.AddYears(-1), today).Count;
+                if (leavers > 0) items.Add(new PulseItem { Kind = PulseItem.LeaverNoPaper, Count = leavers, ModuleKey = ModuleKeys.Leave, Rank = 1 });
+            }
+
+            // 2. last month's payroll not calculated yet (only once the company has started using payroll)
+            DateTime previous = thisMonth.AddMonths(-1);
+            if (latest != null && new DateTime(latest.Year, latest.Month, 1) < previous)
+            {
+                items.Add(new PulseItem { Kind = PulseItem.PayrollMissing, Year = previous.Year, Month = previous.Month, ModuleKey = ModuleKeys.Payroll, Rank = 2 });
+            }
+
+            // 3. contracts that end this month
+            int ending = _contracts.GetByCompany(companyId).Count(c => c.Status == ContractStatus.Active && c.EndDate.HasValue
+                && c.EndDate.Value.Year == today.Year && c.EndDate.Value.Month == today.Month);
+            if (ending > 0) items.Add(new PulseItem { Kind = PulseItem.ContractsEnding, Count = ending, ModuleKey = ModuleKeys.Contracts, Rank = 3 });
+
+            // 4. leave requests waiting for a decision
+            if (o.PendingLeave > 0) items.Add(new PulseItem { Kind = PulseItem.PendingLeave, Count = o.PendingLeave, ModuleKey = ModuleKeys.Leave, Rank = 4 });
+
+            // 5. advances and loans to withhold in the next month to pay (the same dues the payslip takes)
+            DateTime payMonth = latest == null ? thisMonth : new DateTime(latest.Year, latest.Month, 1).AddMonths(1);
+            if (payMonth > thisMonth) payMonth = thisMonth;
+            var owing = _loans.GetByCompany(companyId).Where(l => l.Status == LoanStatus.Active && l.Outstanding > 0m)
+                .Select(l => l.EmployeeId).Distinct().ToList();
+            int people = 0;
+            decimal amount = 0m;
+            foreach (long employeeId in owing)
+            {
+                decimal due = _loans.GetMonthlyDue(employeeId, payMonth.Year, payMonth.Month).Where(d => !d.Deferred).Sum(d => d.Due);
+                if (due > 0m) { people++; amount += due; }
+            }
+            if (people > 0)
+            {
+                items.Add(new PulseItem { Kind = PulseItem.Advances, Count = people, Amount = o.ShowSalaryFigures ? amount : 0m,
+                    Year = payMonth.Year, Month = payMonth.Month, ModuleKey = ModuleKeys.Loans, Rank = 5 });
+            }
+
+            // 6. the latest month calculated
+            if (latest != null)
+            {
+                int slips = latest.Year == o.PayrollYear && latest.Month == o.PayrollMonth ? o.PayslipCount
+                    : MonthClose.BuildJournal(companyId, latest.Year, latest.Month).Totals.Payslips;
+                if (slips > 0) items.Add(new PulseItem { Kind = PulseItem.PayrollDone, Count = slips, Year = latest.Year, Month = latest.Month, ModuleKey = "archive", Rank = 6 });
+            }
+
+            return items.OrderBy(i => i.Rank).Take(6).ToList();
         }
 
         // ---------------------------------------------------------------- workforce analytics

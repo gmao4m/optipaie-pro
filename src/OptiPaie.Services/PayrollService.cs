@@ -202,6 +202,9 @@ namespace OptiPaie.Services
                     WorkedDays = workedDays,
                     WorkableDays = workableDays,
                     WorkedHours = request.WorkedHours,
+                    // 1.52.0: the unpaid absence gets its own line (display split only; same net).
+                    UnpaidAbsenceDays = request.UnpaidAbsenceDays,
+                    UnpaidAbsenceAmount = request.UnpaidAbsenceAmount,
                     Legal = snapshot,
                     Elements = elements,
                     // The IRG/CNAS setting decides only the NEXT calculation (read fail-safe: anything
@@ -620,6 +623,8 @@ namespace OptiPaie.Services
                 Month = r.Month,
                 WorkedDays = r.WorkedDays,
                 WorkableDays = r.WorkableDays,
+                UnpaidAbsenceDays = r.UnpaidAbsenceDays,
+                UnpaidAbsenceAmount = r.UnpaidAbsenceAmount,
                 WorkedHours = r.WorkedHours,
                 BaseSalaryOverride = r.BaseSalaryOverride,
                 Elements = elements.ToList(),

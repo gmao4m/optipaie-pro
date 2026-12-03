@@ -45,10 +45,7 @@ namespace OptiPaie.Desktop.ViewModels
             _navigate = navigate;
             Workforce = new WorkforceViewModel(services);
 
-            Periods.Add(new PeriodOption("month", L("Workforce_Period_Month")));
-            Periods.Add(new PeriodOption("quarter", L("Workforce_Period_Quarter")));
-            Periods.Add(new PeriodOption("year", L("Workforce_Period_Year")));
-            _period = Periods[0];
+            // 1.52.0: ONE selector - the month. Filled with the months that have saved payslips.
 
             RefreshCommand = new RelayCommand(() => Reload(useCache: false));
             OpenCommand = new RelayCommand(p => Open(p as string));
@@ -67,13 +64,27 @@ namespace OptiPaie.Desktop.ViewModels
         public bool NoCompany { get => _noCompany; private set { if (Set(ref _noCompany, value)) Raise(nameof(IsContentVisible)); } }
         public bool IsContentVisible => !_isLoading && !_noCompany;
 
-        // ── period ──
-        public ObservableCollection<PeriodOption> Periods { get; } = new ObservableCollection<PeriodOption>();
-        public PeriodOption SelectedPeriod
+        // ── 1.52.0: the month (every payroll figure comes from that month's saved payslips) ──
+        private bool _fillingMonths;
+        public ObservableCollection<PeriodOption> Months { get; } = new ObservableCollection<PeriodOption>();
+        public PeriodOption SelectedMonth
         {
             get => _period;
-            set { if (Set(ref _period, value) && value != null && _hasData) Reload(useCache: true); }
+            set { if (Set(ref _period, value) && value != null && _hasData && !_fillingMonths) Reload(useCache: true); }
         }
+        public bool HasMonths => Months.Count > 0;
+
+        private string _masseCaption = string.Empty, _masseSubtext = string.Empty, _avgCaption = string.Empty, _trendScope = string.Empty;
+        /// <summary>« Masse salariale · octobre 2026 » - every money figure names its month.</summary>
+        public string MasseCaption { get => _masseCaption; private set => Set(ref _masseCaption, value); }
+        /// <summary>« 29 bulletins » or « Paie pas encore calculée ».</summary>
+        public string MasseSubtext { get => _masseSubtext; private set => Set(ref _masseSubtext, value); }
+        public string AvgCaption { get => _avgCaption; private set => Set(ref _avgCaption, value); }
+        public string TrendScope { get => _trendScope; private set => Set(ref _trendScope, value); }
+
+        // ── 1.52.0: « what is going on » - clickable lines, most urgent first, none when nothing to say ──
+        public ObservableCollection<PulseLine> Pulse { get; } = new ObservableCollection<PulseLine>();
+        public bool HasPulse => Pulse.Count > 0;
 
         // ── hero KPIs ──
         public string MasseSalariale { get => _masse; private set => Set(ref _masse, value); }
@@ -148,8 +159,8 @@ namespace OptiPaie.Desktop.ViewModels
             if (companyId <= 0) { NoCompany = true; IsLoading = false; return; }
             NoCompany = false;
 
-            DateTime today = DateTime.Today;
-            DashboardOverview ov = _services.Dashboard.BuildOverview(companyId, PeriodStart(_period?.Key, today), today, 30, RetirementPolicyFromSettings());
+            ParseMonth(_period?.Key, out int? y, out int? m);
+            DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, y, m, 30, RetirementPolicyFromSettings());
             var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
             ApplyOverview(ov, activity);
             IsLoading = false;
@@ -171,9 +182,8 @@ namespace OptiPaie.Desktop.ViewModels
             }
             NoCompany = false;
 
-            DateTime today = DateTime.Today;
-            DateTime start = PeriodStart(_period?.Key, today);
-            string key = companyId + "|" + (_period?.Key ?? "month");
+            ParseMonth(_period?.Key, out int? year, out int? month);
+            string key = companyId + "|" + (_period?.Key ?? "latest");
 
             // Show a cached snapshot instantly (no freeze, no skeleton) then refresh in the background;
             // otherwise show the skeleton while the first build runs.
@@ -192,7 +202,7 @@ namespace OptiPaie.Desktop.ViewModels
                 RetirementPolicy policy = RetirementPolicyFromSettings();
                 CacheEntry fresh = await Task.Run(() =>
                 {
-                    DashboardOverview ov = _services.Dashboard.BuildOverview(companyId, start, today, 30, policy);
+                    DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, year, month, 30, policy);
                     var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
                     return new CacheEntry { Overview = ov, Activity = activity };
                 }).ConfigureAwait(true);
@@ -217,18 +227,30 @@ namespace OptiPaie.Desktop.ViewModels
             // Money cards follow ViewSalary: hidden (not zeroed) for a role that may not see pay.
             CanSeeMoney = o.ShowSalaryFigures;
 
+            // 1.52.0: the month selector (months with saved payslips) + every money figure labelled with its month.
+            FillMonths(o);
+            string monthName = MonthName(o.PayrollYear, o.PayrollMonth);
+            MasseCaption = L("Dashboard_Kpi_MasseMonth") + " · " + monthName;
+            AvgCaption = L("Dashboard_Kpi_AvgSalary") + " · " + monthName;
+            TrendScope = string.Format(L("Dashboard_SixMonthsTo"), monthName);
+            MasseSubtext = o.PayslipCount > 0 ? string.Format(Fr, L("Dashboard_PayslipsCount"), o.PayslipCount) : L("Dashboard_PayrollNotComputed");
+
             // Hero.
-            MasseSalariale = FormatDa(o.MasseSalariale);
+            MasseSalariale = o.PayslipCount > 0 ? FormatDa(o.MasseSalariale) : "—";
             Employees = o.Workforce.Headcount.ToString(Fr);
             PresentToday = o.PresentToday.ToString(Fr);
-            // A bare "0 présents" next to a full roster reads as a bug — explain it when nothing was entered.
-            PresentSubtext = (o.PresentToday == 0 && !o.AttendanceRecordedToday && o.Workforce.Headcount > 0)
-                ? L("Dashboard_NoAttendanceToday") : string.Empty;
+            // 1.52.0: an untouched working day is a day present, so 0 only means nobody is expected today.
+            PresentSubtext = o.PresentToday == 0 && o.NobodyExpectedToday && o.Workforce.Headcount > 0
+                ? L("Dashboard_RestDayToday") : string.Empty;
+
+            Pulse.Clear();
+            foreach (PulseItem p in o.Pulse) Pulse.Add(new PulseLine { Text = PulseText(p), ModuleKey = p.ModuleKey, IsUrgent = p.Rank <= 3 });
+            Raise(nameof(HasPulse));
             PendingCount = o.Approvals.Count.ToString(Fr);
             DeadlineCount = o.Deadlines.Count.ToString(Fr);
 
             // Secondary indicators.
-            SalaireMoyen = FormatDa(o.SalaireMoyen);
+            SalaireMoyen = o.PayslipCount > 0 ? FormatDa(o.SalaireMoyen) : "—";
             ActiveContracts = o.ActiveContracts.ToString(Fr);
             OnLeave = o.OnLeaveToday.ToString(Fr);
             OnMission = o.OnMissionToday.ToString(Fr);
@@ -347,7 +369,15 @@ namespace OptiPaie.Desktop.ViewModels
             }
             MasseTrendPoints = pts;
 
-            if (flat)
+            // 1.52.0: months without payslips are zeros - the change is measured from the first PAID month,
+            // and with a single paid month there is no change to state at all (never « 0 % »).
+            List<decimal> paid = vals.Where(v => v > 0m).ToList();
+            if (paid.Count > 0) { first = paid.First(); min = paid.Min(); }
+            if (paid.Count < 2)
+            {
+                MasseTrendCaption = string.Empty;
+            }
+            else if (flat)
             {
                 MasseTrendCaption = L("Dashboard_MasseStable");
             }
@@ -357,7 +387,7 @@ namespace OptiPaie.Desktop.ViewModels
                 string arrow = change > 0 ? "▲" : change < 0 ? "▼" : "";
                 MasseTrendCaption = (arrow + " " + Math.Abs(change).ToString("0.#", Fr) + " % " + L("Dashboard_MasseOver6Months")).Trim();
             }
-            MasseRangeText = string.Format(L("Dashboard_MasseRange"), FormatDa(min), FormatDa(max));
+            MasseRangeText = paid.Count < 2 ? string.Empty : string.Format(L("Dashboard_MasseRange"), FormatDa(min), FormatDa(max));
         }
 
         private void Open(string moduleKey)
@@ -380,15 +410,89 @@ namespace OptiPaie.Desktop.ViewModels
         private static int ParseAge(string s, int fallback)
             => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v) && v > 0 && v < 120 ? v : fallback;
 
-        private static DateTime PeriodStart(string key, DateTime today)
+        /// <summary>"yyyy-MM" → year and month; anything else = « the latest month with payslips ».</summary>
+        private static void ParseMonth(string key, out int? year, out int? month)
         {
-            switch (key)
+            year = null; month = null;
+            if (string.IsNullOrEmpty(key) || key.Length != 7) return;
+            if (int.TryParse(key.Substring(0, 4), NumberStyles.Integer, CultureInfo.InvariantCulture, out int y)
+                && int.TryParse(key.Substring(5, 2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int m))
             {
-                case "year": return new DateTime(today.Year, 1, 1);
-                case "quarter":
-                    int q = (today.Month - 1) / 3;
-                    return new DateTime(today.Year, q * 3 + 1, 1);
-                default: return new DateTime(today.Year, today.Month, 1);
+                year = y; month = m;
+            }
+        }
+
+        private static string MonthKey(int year, int month) => year.ToString("0000", CultureInfo.InvariantCulture) + "-" + month.ToString("00", CultureInfo.InvariantCulture);
+
+        private string MonthName(int year, int month)
+        {
+            if (year < 1900 || month < 1 || month > 12) return string.Empty;
+            return Capitalize(new DateTime(year, month, 1).ToString("MMMM yyyy", _services.Localization.CurrentCulture));
+        }
+
+        /// <summary>« novembre 2026 » - the month as it reads inside a sentence (no capital in French).</summary>
+        private string MonthInSentence(int year, int month)
+        {
+            if (year < 1900 || month < 1 || month > 12) return string.Empty;
+            return new DateTime(year, month, 1).ToString("MMMM yyyy", _services.Localization.CurrentCulture);
+        }
+
+        /// <summary>French « de novembre 2026 » / « d'octobre 2026 »; other languages: the month alone
+        /// (their sentences carry their own preposition).</summary>
+        private string MonthOf(string month)
+        {
+            if (_services.Localization.IsRightToLeft || string.IsNullOrEmpty(month)) return month;
+            return "aeiouyhâéèêîôû".IndexOf(char.ToLowerInvariant(month[0])) >= 0 ? "d'" + month : "de " + month;
+        }
+
+        /// <summary>The months with saved payslips (most recent first), the shown month selected - without reloading.</summary>
+        private void FillMonths(DashboardOverview o)
+        {
+            string selected = MonthKey(o.PayrollYear, o.PayrollMonth);
+            var wanted = o.PayrollMonths.Select(m => MonthKey(m.Year, m.Month)).ToList();
+            if (!wanted.Contains(selected)) wanted.Insert(0, selected);
+            _fillingMonths = true;
+            try
+            {
+                if (!Months.Select(x => x.Key).SequenceEqual(wanted))
+                {
+                    Months.Clear();
+                    foreach (string k in wanted)
+                    {
+                        ParseMonth(k, out int? y, out int? m);
+                        Months.Add(new PeriodOption(k, MonthName(y.Value, m.Value)));
+                    }
+                }
+                SelectedMonth = Months.FirstOrDefault(x => x.Key == selected);
+            }
+            finally { _fillingMonths = false; }
+            Raise(nameof(HasMonths));
+        }
+
+        /// <summary>One « what is going on » line, in the interface language, without a single technical word.</summary>
+        private string PulseText(PulseItem p)
+        {
+            string month = MonthInSentence(p.Year, p.Month);
+            string monthOf = MonthOf(month);
+            bool one = p.Count == 1;
+            switch (p.Kind)
+            {
+                case PulseItem.LeaverNoPaper:
+                    return string.Format(Fr, L(one ? "Pulse_LeaverNoPaper_1" : "Pulse_LeaverNoPaper_N"), p.Count);
+                case PulseItem.PayrollMissing:
+                    return string.Format(Fr, L("Pulse_PayrollMissing"), monthOf);
+                case PulseItem.ContractsEnding:
+                    return string.Format(Fr, L(one ? "Pulse_ContractsEnding_1" : "Pulse_ContractsEnding_N"), p.Count);
+                case PulseItem.PendingLeave:
+                    return string.Format(Fr, L(one ? "Pulse_PendingLeave_1" : "Pulse_PendingLeave_N"), p.Count);
+                case PulseItem.Advances:
+                    return p.Amount > 0m
+                        ? string.Format(Fr, L(one ? "Pulse_Advances_1" : "Pulse_Advances_N"), p.Count, FormatDa(p.Amount), month)
+                        : string.Format(Fr, L(one ? "Pulse_AdvancesNoAmount_1" : "Pulse_AdvancesNoAmount_N"), p.Count, month);
+                case PulseItem.PayrollDone:
+                    return string.Format(Fr, L(one ? "Pulse_PayrollDone_1" : "Pulse_PayrollDone_N"), monthOf, p.Count);
+                default:
+                    return string.Empty;
             }
         }
 
@@ -399,6 +503,15 @@ namespace OptiPaie.Desktop.ViewModels
             public DashboardOverview Overview { get; set; }
             public IReadOnlyList<Core.Entities.AuditEntry> Activity { get; set; }
         }
+    }
+
+    /// <summary>1.52.0: one clickable « what is going on » line on the main screen.</summary>
+    public sealed class PulseLine
+    {
+        public string Text { get; set; }
+        public string ModuleKey { get; set; }
+        /// <summary>The first three kinds (a leaver without paper, a month not paid, contracts ending).</summary>
+        public bool IsUrgent { get; set; }
     }
 
     /// <summary>One localized, clickable row in the approvals or deadlines queue.</summary>

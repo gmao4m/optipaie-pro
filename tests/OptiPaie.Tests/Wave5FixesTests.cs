@@ -69,7 +69,7 @@ namespace OptiPaie.Tests
             Assert.That(_attendance.SetDayStatus(_employeeId, new DateTime(2026, 3, 6), AttendanceStatus.Late).IsSuccess, Is.True);
             var s = _attendance.GetMonthlySummary(_employeeId, 2026, 3);
             Assert.That(s.LateCount, Is.EqualTo(1), "a painted 'R' day (Status=Late, LateMinutes=0) must count as a retard");
-            Assert.That(s.PresentDays, Is.EqualTo(1), "and still counts as a present/worked day");
+            Assert.That(s.PresentDays - s.UntouchedPresentDays, Is.EqualTo(1), "and still counts as a present/worked day");
         }
 
         // ── #29 : PaidDays mirrors the payroll gate (monthDays − AbsentDays when recorded, else full month) ──

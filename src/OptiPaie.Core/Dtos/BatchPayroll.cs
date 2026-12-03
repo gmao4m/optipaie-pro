@@ -61,6 +61,20 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Every loan/advance this month concerns, postponed ones included — 1.50.0 panel.</summary>
         public IReadOnlyList<LoanDue> LoanDues { get; set; } = new List<LoanDue>();
+
+        // -- 1.52.0: a contract that ends this month ------------------------------------------------
+
+        /// <summary>The day the employee's contract ends inside this month (null when it does not).</summary>
+        public System.DateTime? ContractEndDate { get; set; }
+
+        /// <summary>The contract that ends (its exit is recorded at that date once the user confirms).</summary>
+        public long? EndingContractId { get; set; }
+
+        /// <summary>True when the exit date is not written yet: the run asks the user to confirm it.</summary>
+        public bool ContractEndToConfirm { get; set; }
+
+        /// <summary>The days paid for that month under the company's rule (« 24 / 31 »).</summary>
+        public string ContractEndDaysText { get; set; } = string.Empty;
     }
 
     /// <summary>
@@ -84,6 +98,9 @@ namespace OptiPaie.Core.Dtos
         public int AlreadyIssuedCount => Employees.Count(e => e.AlreadyIssued);
         public int Blocked => Employees.Count(e => e.Severity == BatchCheckSeverity.Blocking);
         public int Warnings => Employees.Count(e => e.Severity == BatchCheckSeverity.Warning);
+
+        /// <summary>1.52.0: the contracts that end this month and whose exit is not recorded yet.</summary>
+        public IReadOnlyList<BatchEmployeeCheck> ContractEndsToConfirm => Employees.Where(e => e.ContractEndToConfirm).ToList();
 
         /// <summary>The floor used for the « net below » flag (the SNMG), 0 when unknown.</summary>
         public decimal NetFloor { get; set; }

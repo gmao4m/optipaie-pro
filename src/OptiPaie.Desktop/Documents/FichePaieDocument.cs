@@ -62,11 +62,13 @@ namespace OptiPaie.Desktop.Documents
             .Select((l, i) => new { l, i })
             .OrderBy(x => x.l.IsBase ? 0 : (x.l.IsCnas ? 1 : 2)).ThenBy(x => x.i)
             .Select(x => x.l).ToList();
-        private List<FicheLineModel> RetenueLines => _m.Lines.Where(l => l.Retenue.HasValue).ToList();
+        private List<FicheLineModel> RetenueLines => _m.Lines.Where(l => l.Retenue.HasValue && !l.IsAbsence).ToList();
+        // 1.52.0: the unpaid absence, printed under the base salary (it comes out of the gross).
+        private List<FicheLineModel> AbsenceLines => _m.Lines.Where(l => l.Retenue.HasValue && l.IsAbsence).ToList();
 
         private decimal TotalGains => GainLines.Sum(l => l.Gain ?? 0m);
         private decimal TotalRetenues =>
-            _m.CnasEmployee + _m.Irg + CacobatphEmployee + RetenueLines.Sum(l => l.Retenue ?? 0m);
+            _m.CnasEmployee + _m.Irg + CacobatphEmployee + RetenueLines.Sum(l => l.Retenue ?? 0m) + AbsenceLines.Sum(l => l.Retenue ?? 0m);
         private decimal NetToPay => TotalGains - TotalRetenues;
 
         public void Compose(IDocumentContainer container)
@@ -217,7 +219,12 @@ namespace OptiPaie.Desktop.Documents
 
                 // 1) Earnings
                 foreach (FicheLineModel l in GainLines)
+                {
                     RowAt(table, r++, l.Code, l.Label, l.BaseText, l.TauxText, l.Gain, null);
+                    if (l.IsBase)
+                        foreach (FicheLineModel a in AbsenceLines)
+                            RowAt(table, r++, a.Code, a.Label, a.BaseText, a.TauxText, null, a.Retenue);
+                }
 
                 // 2) SALAIRE BRUT + salaire soumis à cotisation.
                 // SALAIRE BRUT is the ENGINE's gross, taken straight from the result — NOT recomposed

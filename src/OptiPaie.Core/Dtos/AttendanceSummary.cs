@@ -20,6 +20,10 @@ namespace OptiPaie.Core.Dtos
         // of them to int would silently over/under-pay, which every Commit-3 test is aimed at.
         public decimal PresentDays { get; set; }
 
+        /// <summary>1.52.0: of <see cref="PresentDays"/>, the expected working days (up to today) that nobody
+        /// touched - counted present, because « Présent » is saved by removing the exception.</summary>
+        public decimal UntouchedPresentDays { get; set; }
+
         /// <summary>Unjustified absence days — the ONLY status that reduces pay (plus half of <see cref="HalfDays"/>).</summary>
         public decimal AbsentDays { get; set; }
 

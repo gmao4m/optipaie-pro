@@ -241,7 +241,7 @@ namespace OptiPaie.Tests
             Assert.That(summary.LateMinutes, Is.EqualTo(10));
             Assert.That(summary.OvertimeHours, Is.EqualTo(2m));
             Assert.That(summary.WorkedHours, Is.EqualTo(25.67m).Within(0.02m));
-            Assert.That(summary.PresentDays, Is.EqualTo(3), "worked days, late ones included");
+            Assert.That(summary.PresentDays - summary.UntouchedPresentDays, Is.EqualTo(3), "worked days, late ones included");
         }
 
         [Test]

@@ -101,6 +101,9 @@ namespace OptiPaie.Core.Dtos
 
         public List<PayrollNotice> Problems { get; } = new List<PayrollNotice>();
         public bool Reconciled => Problems.Count == 0;
+
+        /// <summary>1.52.0: things to do that do NOT stop the book (a leaver without his end-of-service paper).</summary>
+        public List<PayrollNotice> Warnings { get; } = new List<PayrollNotice>();
         public bool IsEmpty => Rows.Count == 0;
     }
 

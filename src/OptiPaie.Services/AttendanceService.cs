@@ -6,6 +6,7 @@ using OptiPaie.Common.Validation;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
 using OptiPaie.Core.Primitives;
@@ -419,6 +420,12 @@ namespace OptiPaie.Services
                     uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)).ToList();
                 AttendanceSummary summary = Summarise(records, year, month);
                 summary.EmployeeId = employeeId;
+                Employee employee = uow.Employees.GetById(employeeId);
+                if (employee != null)
+                {
+                    AddUntouchedPresence(uow, summary, employee, records, year, month,
+                        CalendarOf(uow, employee.CompanyId), HolidaysOf(uow, employee.CompanyId, year, month));
+                }
                 return summary;
             }
         }
@@ -433,8 +440,14 @@ namespace OptiPaie.Services
 
                 var byEmployee = records.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.ToList());
                 var result = new List<AttendanceSummary>();
+                CompanyWorkCalendar calendar = CalendarOf(uow, companyId);
+                ISet<DateTime> holidays = HolidaysOf(uow, companyId, year, month);
 
-                foreach (Employee employee in uow.Employees.GetByCompany(companyId))
+                // 1.52.0: everyone employed at some point in the month - a person who left on the 28th
+                // still has 27 days to show; nobody hired after the month or gone before it.
+                DateTime monthEnd = LastDay(from);
+                foreach (Employee employee in uow.Employees.GetByCompany(companyId, true)
+                             .Where(e => EmploymentWindow.IsEmployedDuring(e, from, monthEnd)))
                 {
                     List<AttendanceRecord> forEmployee = byEmployee.TryGetValue(employee.Id, out var rows)
                         ? rows
@@ -443,6 +456,7 @@ namespace OptiPaie.Services
                     AttendanceSummary summary = Summarise(forEmployee, year, month);
                     summary.EmployeeId = employee.Id;
                     summary.EmployeeName = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
+                    AddUntouchedPresence(uow, summary, employee, forEmployee, year, month, calendar, holidays);
                     result.Add(summary);
                 }
 
@@ -623,6 +637,48 @@ namespace OptiPaie.Services
 
             // A worked day with lateness is reported as "Retard" — one consistent rule.
             record.Status = late > 0 ? AttendanceStatus.Late : AttendanceStatus.Present;
+        }
+
+        /// <summary>
+        /// 1.52.0: a working day nobody touched is a day PRESENT - the daily screen saves « Présent » by
+        /// removing the exception, so an employee marked present every day has no rows at all. Counts the
+        /// employee's expected days of the month (employed that day, on his schedule, not a holiday) up to
+        /// today that carry no record, and adds them to <see cref="AttendanceSummary.PresentDays"/>. Never a
+        /// day before the hire date or after the exit (or the contract end). Pay is not read from here:
+        /// <see cref="AttendanceSummary.RecordedDays"/> and the absence counters are unchanged.
+        /// </summary>
+        private static void AddUntouchedPresence(IUnitOfWork uow, AttendanceSummary summary, Employee employee,
+            IEnumerable<AttendanceRecord> records, int year, int month, CompanyWorkCalendar calendar, ISet<DateTime> holidays)
+        {
+            DateTime from = FirstDay(year, month);
+            DateTime monthEnd = LastDay(from);
+            DateTime to = DateTime.Today < monthEnd ? DateTime.Today : monthEnd;
+            if (to < from || employee.HireDate.Date > to) return;
+
+            DateTime? contractEnd = EmploymentWindow.ContractEndInMonth(uow.Contracts.GetByEmployee(employee.Id), from, monthEnd);
+            var touched = new HashSet<DateTime>(records.Select(r => r.WorkDate.Date));
+            int untouched = EmploymentWindow.ExpectedDays(employee, calendar, holidays, from, to, contractEnd)
+                .Count(d => !touched.Contains(d));
+            summary.UntouchedPresentDays = untouched;
+            summary.PresentDays += untouched;
+        }
+
+        private static CompanyWorkCalendar CalendarOf(IUnitOfWork uow, long companyId)
+        {
+            return uow.WorkCalendar.GetByCompany(companyId) ?? new CompanyWorkCalendar { CompanyId = companyId };
+        }
+
+        /// <summary>The month's public holidays: the ones entered for the company plus the fixed civil ones.</summary>
+        internal static ISet<DateTime> HolidaysOf(IUnitOfWork uow, long companyId, int year, int month)
+        {
+            DateTime from = FirstDay(year, month);
+            DateTime to = LastDay(from);
+            var set = new HashSet<DateTime>(uow.Holidays.GetForCompanyRange(companyId, from, to).Select(h => h.HolidayDate.Date));
+            foreach (DateTime d in EmploymentWindow.FixedHolidays(year))
+            {
+                if (d.Month == month) set.Add(d);
+            }
+            return set;
         }
 
         private static AttendanceSummary Summarise(IEnumerable<AttendanceRecord> records, int year, int month)

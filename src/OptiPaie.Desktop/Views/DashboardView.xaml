@@ -105,17 +105,52 @@
                 <!-- ============ Content ============ -->
                 <StackPanel Visibility="{Binding IsContentVisible, Converter={StaticResource BoolToVis}}">
 
-                    <!-- Period control (top-level: it governs the flow figures for the whole screen) -->
-                    <Border Background="{DynamicResource SurfaceMuted}" CornerRadius="10" Padding="14,9" Margin="0,0,0,16">
+                    <!-- 1.52.0: the month. Every payroll figure below comes from that month's saved payslips. -->
+                    <Border Background="{DynamicResource SurfaceMuted}" CornerRadius="10" Padding="14,9" Margin="0,0,0,12"
+                            Visibility="{Binding CanSeeMoney, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                <TextBlock Text="{loc:Loc Dashboard_Period}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="30"
-                                          ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" DisplayMemberPath="Label" />
+                                <TextBlock Text="{loc:Loc Dashboard_Month}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Width="170" Height="30"
+                                          ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}" DisplayMemberPath="Label" />
                             </StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard_PeriodScope}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            <TextBlock Text="{loc:Loc Dashboard_MonthScope}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                        FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxWidth="620" TextAlignment="Right" />
                         </Grid>
+                    </Border>
+
+                    <!-- 1.52.0: what needs a look - only lines that have something to say, most urgent first, each opens its screen -->
+                    <Border Style="{StaticResource Card}" Padding="8,6" Margin="0,0,0,16"
+                            Visibility="{Binding HasPulse, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl ItemsSource="{Binding Pulse}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="PulseRow" Background="Transparent" CornerRadius="8" Padding="10,7" Cursor="Hand">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftClick"
+                                                          Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          CommandParameter="{Binding ModuleKey}" />
+                                        </Border.InputBindings>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <Ellipse x:Name="PulseDot" Grid.Column="0" Width="8" Height="8" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                     Fill="{DynamicResource Brand}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                            <TextBlock Grid.Column="2" Text="›" FontSize="16" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondary}" />
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsUrgent}" Value="True">
+                                            <Setter TargetName="PulseDot" Property="Fill" Value="{DynamicResource StatusPendingText}" />
+                                        </DataTrigger>
+                                        <Trigger SourceName="PulseRow" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="PulseRow" Property="Background" Value="{DynamicResource SurfaceMuted}" />
+                                        </Trigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Border>
 
                     <!-- Hero: the five figures a manager checks first (each drills through) -->
@@ -129,8 +164,9 @@
                                 <Border Grid.Column="0" Style="{StaticResource HeroIcon}" Background="{DynamicResource BrandSoft}">
                                     <Path Width="17" Height="17" Stretch="Uniform" Fill="{DynamicResource BrandText}" Data="{StaticResource IconWallet}" /></Border>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{loc:Loc Dashboard_Kpi_Masse}" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{Binding MasseCaption}" />
                                     <TextBlock Style="{StaticResource HeroValue}" FontSize="22" Text="{Binding MasseSalariale}" />
+                                    <TextBlock Style="{StaticResource Caption}" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding MasseSubtext}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -278,7 +314,7 @@
                                 Visibility="{Binding CanSeeMoney, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource H2}" FontSize="15" Text="{loc:Loc Dashboard_MasseTrend}" />
-                                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{loc:Loc Dashboard_Last6Months}" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{Binding TrendScope}" />
                                 <Polyline Points="{Binding MasseTrendPoints}" Stretch="Fill" Height="52" Margin="0,16,0,4"
                                           FlowDirection="LeftToRight"
                                           Stroke="{DynamicResource Brand}" StrokeThickness="1.6"
@@ -298,7 +334,7 @@
                                            Visibility="{Binding CanSeeMoney, Converter={StaticResource BoolToVis}}" />
                                 <UniformGrid Columns="3"
                                              Visibility="{Binding CanSeeMoney, Converter={StaticResource BoolToVis}}">
-                                    <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="payroll" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_AvgSalary}" /><TextBlock Style="{StaticResource StatChipValue}" Foreground="{DynamicResource Salary}" Text="{Binding SalaireMoyen}" /></StackPanel></Border>
+                                    <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="payroll" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{Binding AvgCaption}" /><TextBlock Style="{StaticResource StatChipValue}" Foreground="{DynamicResource Salary}" Text="{Binding SalaireMoyen}" /></StackPanel></Border>
                                     <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="loans" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_LoanOutstanding}" /><TextBlock Style="{StaticResource StatChipValue}" Foreground="{DynamicResource Deduction}" Text="{Binding LoanOutstanding}" /></StackPanel></Border>
                                     <Border Background="Transparent" />
                                 </UniformGrid>
@@ -321,35 +357,6 @@
                         </Border>
                     </Grid>
 
-                    <!-- Activity journal (hidden entirely when there is nothing to show) -->
-                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0"
-                            Visibility="{Binding HasActivity, Converter={StaticResource BoolToVis}}">
-                        <StackPanel>
-                            <TextBlock Style="{StaticResource H2}" FontSize="15" Text="{loc:Loc Dashboard_ActivityLog}" Margin="16,14,16,8" />
-                            <ItemsControl ItemsSource="{Binding RecentActivity}" Margin="16,0,16,12">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Height="26">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Text}" FontSize="12.5" VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0"
-                                                    Background="{DynamicResource SurfaceMuted}" CornerRadius="8" Padding="6,1"
-                                                    Visibility="{Binding CountText, Converter={StaticResource NonEmptyToVis}}">
-                                                <TextBlock Text="{Binding CountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
-                                            </Border>
-                                            <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
-                                                       VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
             </Grid>
         </Grid>

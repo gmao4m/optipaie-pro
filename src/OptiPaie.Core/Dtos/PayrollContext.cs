@@ -25,6 +25,20 @@ namespace OptiPaie.Core.Dtos
         /// <summary>Hours worked (for hour-based elements).</summary>
         public decimal WorkedHours { get; set; }
 
+        /// <summary>
+        /// 1.52.0: of the days NOT worked (<see cref="WorkableDays"/> − <see cref="WorkedDays"/>), how many
+        /// are unpaid absence. The engine then prints the base salary for the days employed and the absence
+        /// as its own line, instead of one prorated base line. The net is the same to the centime. 0 = the
+        /// old single prorated line (a hire or exit inside the month is not an absence).
+        /// </summary>
+        public decimal UnpaidAbsenceDays { get; set; }
+
+        /// <summary>
+        /// 1.52.0: an absence amount already known (a saved payslip being corrected feeds its frozen
+        /// absence line back). When &gt; 0 it is taken as is, from a base given for the full days.
+        /// </summary>
+        public decimal UnpaidAbsenceAmount { get; set; }
+
         /// <summary>The legal/configurable values and rounding policy for this calculation.</summary>
         public LegalSnapshot Legal { get; set; }
 

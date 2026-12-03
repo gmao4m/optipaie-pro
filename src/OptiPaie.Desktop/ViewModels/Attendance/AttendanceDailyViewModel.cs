@@ -307,7 +307,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 .ToDictionary(g => g.Key, g => g.First());
             var byEmployee = records.ToDictionary(kv => kv.Key, kv => kv.Value.Status);
 
-            List<Employee> employees = _services.Employees.GetByCompany(company.Id)
+            // 1.52.0: only the people employed ON THIS DATE - nobody before his hire date, nobody after his
+            // exit date (a person who left is not « present by default » any more).
+            List<Employee> employees = _services.Employees.GetByCompany(company.Id, true)
+                .Where(e => OptiPaie.Core.Payroll.EmploymentWindow.IsEmployedOn(e, Date))
                 .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
             HasEmployees = employees.Count > 0;

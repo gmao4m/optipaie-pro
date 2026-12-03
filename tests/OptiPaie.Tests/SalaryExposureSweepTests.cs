@@ -173,6 +173,8 @@ namespace OptiPaie.Tests
         {
             // Money-valued cards (payroll mass, average salary, evolution, loan outstanding) follow
             // ViewSalary: for read-only they are NOT computed (flag off → UI hides them, not zeroes).
+            // 1.52.0: the mass comes from the saved payslips - one payslip whose gross is the sentinel salary.
+            DashboardOverviewTests.SavePayslips(_uow, _companyId, 2024, 6, (_employeeId, Sentinel, 700000m));
             DashboardOverview ro = Dashboard(ReadOnly).BuildOverview(_companyId, DateTime.Today, DateTime.Today, 30, null);
             Assert.That(ro.ShowSalaryFigures, Is.False, "read-only: money cards hidden");
             Assert.That(ContainsSalary(ro.MasseSalariale.ToString(System.Globalization.CultureInfo.InvariantCulture)), Is.False);
@@ -198,7 +200,10 @@ namespace OptiPaie.Tests
             var ats = new AtsService(_uow, new EmployeeValidator(), AccessContext.Unrestricted);
             var assets = new AssetService(_uow, AccessContext.Unrestricted);
             var training = new TrainingService(_uow, AccessContext.Unrestricted);
-            return new DashboardService(companies, employees, contracts, leave, loans, attendance, ats, assets, training, ctx);
+            return new DashboardService(companies, employees, contracts, leave, loans, attendance, ats, assets, training, ctx)
+            {
+                MonthClose = new MonthCloseService(_uow)
+            };
         }
 
         [Test]

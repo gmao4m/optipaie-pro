@@ -253,7 +253,7 @@ namespace OptiPaie.Desktop.ViewModels
             List<PayrollNotice> problems;
             switch (_tab)
             {
-                case 0: problems = _journal?.Problems; break;
+                case 0: problems = _journal == null ? null : _journal.Problems.Concat(_journal.Warnings).ToList(); break;
                 case 1: problems = _tax?.Problems; break;
                 default: problems = _payments?.Problems; break;
             }

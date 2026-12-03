@@ -154,6 +154,10 @@ namespace OptiPaie.Desktop.ViewModels
                     {
                         engine = result.Lines.FirstOrDefault(l => l.ElementId == line.ElementId)?.Amount;
                     }
+                    else if (IsAbsence(line))
+                    {
+                        engine = result.Lines.FirstOrDefault(l => OptiPaie.Core.Payroll.AbsenceLine.Is(l.ElementId, l.LabelFr, l.ElementType))?.Amount;
+                    }
                     line.SetEngineAmount(engine);
                 }
 
@@ -172,6 +176,7 @@ namespace OptiPaie.Desktop.ViewModels
             // Mirrors PayrollViewModel.BuildRequest. Worked days are the full month: the frozen line
             // amounts are fed back as fixed inputs, so proration must not be applied a second time.
             decimal? baseOverride = null;
+            decimal absence = 0m;
             var elements = new System.Collections.Generic.List<PayrollElementEntry>();
 
             foreach (PayrollLineVM line in Lines)
@@ -179,6 +184,14 @@ namespace OptiPaie.Desktop.ViewModels
                 if (line.IsBaseSalary)
                 {
                     baseOverride = line.Amount;
+                    continue;
+                }
+
+                // 1.52.0: the frozen « Absence non rémunérée » goes back as the absence itself (inside the
+                // gross, both bases), never as a free deduction taken after the net.
+                if (IsAbsence(line))
+                {
+                    absence += line.Amount;
                     continue;
                 }
 
@@ -203,9 +216,13 @@ namespace OptiPaie.Desktop.ViewModels
                 WorkableDays = monthDays,
                 WorkedHours = 0m,
                 BaseSalaryOverride = baseOverride,
+                UnpaidAbsenceAmount = absence,
                 Elements = elements
             };
         }
+
+        private static bool IsAbsence(PayrollLineVM line)
+            => line.IsManual && !line.IsGain && line.Rubrique == OptiPaie.Core.Payroll.AbsenceLine.LabelFr;
 
         private void Save()
         {

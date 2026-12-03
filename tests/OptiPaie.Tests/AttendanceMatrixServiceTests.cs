@@ -125,7 +125,7 @@ namespace OptiPaie.Tests
             Assert.That(record.WorkedHours, Is.EqualTo(8m));
 
             AttendanceSummary summary = _service.GetMonthlySummary(_employeeId, Year, 3);
-            Assert.That(summary.PresentDays, Is.EqualTo(1), "mission counts as a present/worked day");
+            Assert.That(summary.PresentDays - summary.UntouchedPresentDays, Is.EqualTo(1), "mission counts as a present/worked day");
             Assert.That(summary.AbsentDays, Is.EqualTo(0), "mission is never an absence");
         }
 
@@ -175,7 +175,8 @@ namespace OptiPaie.Tests
 
             Assert.That(result.IsSuccess, Is.True, result.Error);
             Assert.That(_service.GetCompanyMonth(_companyId, Year, 4).Count, Is.EqualTo(10), "5 days × 2 employees");
-            Assert.That(_service.GetMonthlySummary(_employeeId, Year, 4).PresentDays, Is.EqualTo(5));
+            AttendanceSummary april = _service.GetMonthlySummary(_employeeId, Year, 4);
+            Assert.That(april.PresentDays - april.UntouchedPresentDays, Is.EqualTo(5));
         }
 
         [Test]

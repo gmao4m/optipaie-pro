@@ -73,16 +73,18 @@ namespace OptiPaie.Desktop.Documents
             {
                 bool gain = line.ElementType == ElementType.Gain;
                 bool isBase = line.ElementId == null && line.DisplayOrder == 0 && gain;
+                bool isAbsence = AbsenceLine.Is(line.ElementId, line.LabelFr, line.ElementType);
                 model.Lines.Add(new FicheLineModel
                 {
                     Code = PayslipCodes.For(line.ElementId, line.LabelFr, gain, isBase),
                     Label = LineLabel(line.LabelFr, line.LabelAr, isArabic),
-                    BaseText = BaseText(line.Base, line.Quantity, line.Amount),
+                    BaseText = isAbsence ? AbsenceDaysText(line.Quantity, isArabic) : BaseText(line.Base, line.Quantity, line.Amount),
                     TauxText = TauxText(line.Rate, line.UnitPrice),
                     Gain = gain ? line.Amount : (decimal?)null,
                     Retenue = gain ? (decimal?)null : line.Amount,
                     IsCnas = line.IsCnasApplicable,
-                    IsBase = isBase
+                    IsBase = isBase,
+                    IsAbsence = isAbsence
                 });
             }
 
@@ -203,16 +205,18 @@ namespace OptiPaie.Desktop.Documents
             {
                 bool gain = line.ElementType == ElementType.Gain;
                 bool isBase = line.ElementId == null && line.DisplayOrder == 0 && gain;
+                bool isAbsence = AbsenceLine.Is(line.ElementId, line.LabelFr, line.ElementType);
                 model.Lines.Add(new FicheLineModel
                 {
                     Code = PayslipCodes.For(line.ElementId, line.LabelFr, gain, isBase),
                     Label = LineLabel(line.LabelFr, line.LabelAr, isArabic),
-                    BaseText = BaseText(line.Base, line.Quantity, line.Amount),
+                    BaseText = isAbsence ? AbsenceDaysText(line.Quantity, isArabic) : BaseText(line.Base, line.Quantity, line.Amount),
                     TauxText = TauxText(line.Rate, line.UnitPrice),
                     Gain = gain ? line.Amount : (decimal?)null,
                     Retenue = gain ? (decimal?)null : line.Amount,
                     IsCnas = line.IsCnasApplicable,
-                    IsBase = isBase
+                    IsBase = isBase,
+                    IsAbsence = isAbsence
                 });
             }
 
@@ -306,6 +310,13 @@ namespace OptiPaie.Desktop.Documents
                 case "Salaire de base": return "الأجر القاعدي";
                 default: return labelFr;
             }
+        }
+
+        /// <summary>1.52.0: the days of the absence line (« 1 j » / « 1 يوم »).</summary>
+        private static string AbsenceDaysText(decimal? days, bool isArabic)
+        {
+            if (!days.HasValue) return string.Empty;
+            return days.Value.ToString("0.##", Fr) + (isArabic ? " يوم" : " j");
         }
 
         private static string BaseText(decimal? @base, decimal? quantity, decimal amount)

@@ -612,7 +612,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Dashboard_Kpi_Headcount" xml:space="preserve"><value>التعداد</value></data>
   <data name="Dashboard_Kpi_Masse" xml:space="preserve"><value>كتلة الأجور (الأساسية)</value></data>
   <data name="Dashboard_Kpi_AvgSalary" xml:space="preserve"><value>متوسط الأجر</value></data>
-  <data name="Dashboard_MasseTrend" xml:space="preserve"><value>تطوّر كتلة الأجور (الأساسية)</value></data>
+  <data name="Dashboard_MasseTrend" xml:space="preserve"><value>تطوّر كتلة الأجور</value></data>
   <data name="Dashboard_Last6Months" xml:space="preserve"><value>آخر 6 أشهر</value></data>
   <data name="Dashboard_DeptDistribution" xml:space="preserve"><value>التوزيع حسب القسم</value></data>
   <data name="Dashboard_Kpi_PresentToday" xml:space="preserve"><value>الحاضرون اليوم</value></data>
@@ -2304,4 +2304,33 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Settings_PreUpdateItem" xml:space="preserve"><value>قبل تحديث {0}</value></data>
   <data name="Settings_PreUpdateRestore" xml:space="preserve"><value>استرجاع</value></data>
   <data name="Settings_PreUpdateConfirm" xml:space="preserve"><value>الرجوع إلى البيانات كما كانت قبل تحديث {0}؟ كلّ ما أُدخل منذ ذلك الحين سيضيع.</value></data>
+  <data name="Batch_ContractEndsConfirm" xml:space="preserve"><value>{0} عقد ينتهي هذا الشهر:
+{1}
+
+يُدفع لكلّ واحد حتى تاريخ نهاية عقده، ويُسجَّل خروجه في هذا التاريخ بعد الأجور.
+عقد تجدّد؟ جدّده أولًا في العقود.
+
+مواصلة؟</value></data>
+  <data name="Batch_ContractEndsCancelled" xml:space="preserve"><value>لم تُطلق الأجور: لم يتغيّر شيء.</value></data>
+  <data name="Att_Today_PickDate" xml:space="preserve"><value>اختر تاريخًا (أو اكتبه)</value></data>
+  <data name="Dashboard_Month" xml:space="preserve"><value>الشهر</value></data>
+  <data name="Dashboard_MonthScope" xml:space="preserve"><value>المبالغ مأخوذة من كشوف الأجور المحفوظة لهذا الشهر.</value></data>
+  <data name="Dashboard_Kpi_MasseMonth" xml:space="preserve"><value>كتلة الأجور</value></data>
+  <data name="Dashboard_PayslipsCount" xml:space="preserve"><value>عدد الكشوف: {0}</value></data>
+  <data name="Dashboard_PayrollNotComputed" xml:space="preserve"><value>الأجور لم تُحسب بعد</value></data>
+  <data name="Dashboard_SixMonthsTo" xml:space="preserve"><value>6 أشهر حتى {0}</value></data>
+  <data name="Dashboard_RestDayToday" xml:space="preserve"><value>يوم راحة أو عطلة</value></data>
+  <data name="Pulse_LeaverNoPaper_1" xml:space="preserve"><value>عامل غادر دون تصفية الحساب النهائية: {0}</value></data>
+  <data name="Pulse_LeaverNoPaper_N" xml:space="preserve"><value>عمال غادروا دون تصفية الحساب النهائية: {0}</value></data>
+  <data name="Pulse_PayrollMissing" xml:space="preserve"><value>أجور {0} لم تُحسب بعد</value></data>
+  <data name="Pulse_ContractsEnding_1" xml:space="preserve"><value>عقد ينتهي هذا الشهر: {0}</value></data>
+  <data name="Pulse_ContractsEnding_N" xml:space="preserve"><value>عقود تنتهي هذا الشهر: {0}</value></data>
+  <data name="Pulse_PendingLeave_1" xml:space="preserve"><value>طلب عطلة ينتظر موافقتك: {0}</value></data>
+  <data name="Pulse_PendingLeave_N" xml:space="preserve"><value>طلبات عطلة تنتظر موافقتك: {0}</value></data>
+  <data name="Pulse_Advances_1" xml:space="preserve"><value>تسبيق أو قرض جارٍ — عدد العمال: {0} — يُقتطع في {2}: {1}</value></data>
+  <data name="Pulse_Advances_N" xml:space="preserve"><value>تسبيقات أو قروض جارية — عدد العمال: {0} — يُقتطع في {2}: {1}</value></data>
+  <data name="Pulse_AdvancesNoAmount_1" xml:space="preserve"><value>تسبيق أو قرض يُقتطع في {1} — عدد العمال: {0}</value></data>
+  <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>تسبيقات أو قروض تُقتطع في {1} — عدد العمال: {0}</value></data>
+  <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
+  <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
 </root>

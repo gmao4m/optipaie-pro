@@ -9,6 +9,13 @@ namespace OptiPaie.Core.Interfaces.Services
     /// </summary>
     public interface IMonthCloseService
     {
+        /// <summary>
+        /// 1.52.0: the people who LEFT between <paramref name="from"/> and <paramref name="to"/> (exit date in
+        /// that window) and whose end-of-service paper (« solde de tout compte ») was never produced - the
+        /// month close warns about them, and so does the main screen. Name and exit date, by exit date.
+        /// </summary>
+        IReadOnlyList<(long EmployeeId, string Name, System.DateTime ExitDate)> GetLeaversWithoutPaper(long companyId, System.DateTime from, System.DateTime to);
+
         /// <summary>The months of a company that have saved payslips, most recent first, as (year, month).</summary>
         IReadOnlyList<(int Year, int Month)> GetClosedMonths(long companyId);
 

@@ -430,6 +430,21 @@ namespace OptiPaie.Desktop.ViewModels
                 }
             }
 
+            // 1.52.0: a contract that ends this month is paid up to its end date; the user confirms the
+            // list ONCE, and the exit is recorded at that date after the run (leave stops accruing there).
+            System.Collections.Generic.IReadOnlyList<BatchEmployeeCheck> ends = _plan.ContractEndsToConfirm;
+            if (ends.Count > 0)
+            {
+                string list = string.Join(Environment.NewLine, ends.Select(e => "• " + e.EmployeeName + " — "
+                    + e.ContractEndDate.Value.ToString("dd/MM/yyyy", Fr)
+                    + (string.IsNullOrEmpty(e.ContractEndDaysText) ? string.Empty : "  (" + e.ContractEndDaysText + ")")));
+                if (!Dialogs.Confirm(string.Format(Fr, L("Batch_ContractEndsConfirm").Replace("\n", Environment.NewLine), ends.Count, list)))
+                {
+                    StatusMessage = L("Batch_ContractEndsCancelled");
+                    return;
+                }
+            }
+
             // 1.50.0: the boxes unticked in the panel are postponed now - one write per change, no dialog.
             if (!ApplyLoanPanel()) { Check(); return; }
 
@@ -463,6 +478,16 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             _result = result;
+
+            // 1.52.0: the confirmed contract ends - the exit is written once the month is paid.
+            foreach (BatchEmployeeCheck e in ends)
+            {
+                bool paid = result.Results.Any(r => r.EmployeeId == e.EmployeeId && r.Outcome == BatchOutcome.Succeeded);
+                if (!paid || !e.EndingContractId.HasValue) continue;
+                OptiPaie.Core.Primitives.Result done = _batch.ConfirmContractEnd(e.EndingContractId.Value, e.ContractEndDate.Value);
+                if (done.IsFailure) _services.Logger?.Error("Fin de contrat " + e.EmployeeName + " : " + done.Error);
+            }
+
             ResultRows.Clear();
             foreach (BatchEmployeeResult r in result.Results)
             {

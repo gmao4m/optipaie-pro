@@ -568,6 +568,7 @@ namespace OptiPaie.Desktop.ViewModels
                 Month = SelectedMonth,
                 WorkedDays = workedDays,
                 WorkableDays = workableDays,
+                UnpaidAbsenceDays = days?.DeductibleDays ?? 0m,
                 WorkedHours = workedHours,
                 BaseSalaryOverride = baseOverride,
                 Elements = elements,

@@ -58,6 +58,10 @@ namespace OptiPaie.Desktop.Documents
                 }
 
                 Document.Create(new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)).Compose).GeneratePdf(dialog.FileName);
+                // 1.52.0: remember that this leaver's paper exists - the month close and the main screen
+                // stop asking for it.
+                services.Audit?.Record(OptiPaie.Services.MonthCloseService.ExitPaperEntity, employeeId,
+                    OptiPaie.Core.Auditing.AuditAction.Created, "Solde de tout compte établi · أُعدّت تصفية الحساب النهائية");
                 // A paper a person signs: say where it is and ASK before opening it.
                 if (Dialogs.Confirm("Solde de tout compte enregistré :\n" + dialog.FileName + "\n\nL'ouvrir maintenant ? · فتح الوثيقة الآن؟"))
                 {

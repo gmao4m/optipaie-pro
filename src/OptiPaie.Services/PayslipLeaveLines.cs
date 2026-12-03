@@ -39,7 +39,11 @@ namespace OptiPaie.Services
         public static decimal BaseLineAmount(PayrollResult result)
         {
             PayrollLineResult line = result?.Lines?.FirstOrDefault(l => l.ElementId == null && l.DisplayOrder == 0 && l.ElementType == ElementType.Gain);
-            return line?.Amount ?? 0m;
+            // 1.52.0: the base line keeps the days employed and the unpaid absence has its own line;
+            // what was really paid for the base is the one minus the other (= the old prorated line).
+            decimal absence = result?.Lines?.Where(l => OptiPaie.Core.Payroll.AbsenceLine.Is(l.ElementId, l.LabelFr, l.ElementType))
+                .Sum(l => l.Amount) ?? 0m;
+            return (line?.Amount ?? 0m) - absence;
         }
 
         /// <summary>

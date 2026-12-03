@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OptiPaie.Core.Dtos;
+using OptiPaie.Core.Primitives;
 
 namespace OptiPaie.Core.Interfaces.Services
 {
@@ -56,5 +57,9 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>The single-employee review row (same computation as <see cref="BuildReview"/>).</summary>
         PayrollReviewRow BuildReviewRow(long companyId, long employeeId, int year, int month,
             AttendanceSummary summary = null);
+
+        /// <summary>1.52.0: records, at its end date, the exit of a contract that ended this month - once
+        /// the user confirmed the line the run listed (see BatchEmployeeCheck.ContractEndToConfirm).</summary>
+        Result ConfirmContractEnd(long contractId, System.DateTime endDate);
     }
 }

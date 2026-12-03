@@ -57,3 +57,6 @@ rescue/
 
 # .NET 4.8 offline redistributable — downloaded at build time, never committed
 installer/redist/
+
+# graphify code-graph output (local, regenerated)
+graphify-out/

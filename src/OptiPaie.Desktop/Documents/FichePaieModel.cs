@@ -18,6 +18,10 @@ namespace OptiPaie.Desktop.Documents
 
         /// <summary>The engine's base-salary line (always printed first).</summary>
         public bool IsBase { get; set; }
+
+        /// <summary>1.52.0: the « Absence non rémunérée » line - printed right under the base salary, in the
+        /// Retenue column, above SALAIRE BRUT (it comes out of the gross).</summary>
+        public bool IsAbsence { get; set; }
     }
 
     /// <summary>One line of the « Congés et absences du mois » block (1.48). Display only.</summary>

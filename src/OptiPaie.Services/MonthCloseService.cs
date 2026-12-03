@@ -40,6 +40,37 @@ namespace OptiPaie.Services
             _cnas = cnas;
         }
 
+        // ============================================================== leavers (1.52.0)
+
+        /// <summary>The audit kind written when an end-of-service paper is produced.</summary>
+        public const string ExitPaperEntity = "ExitPaper";
+
+        public IReadOnlyList<(long EmployeeId, string Name, DateTime ExitDate)> GetLeaversWithoutPaper(long companyId, DateTime from, DateTime to)
+        {
+            var list = new List<(long, string, DateTime)>();
+            if (companyId <= 0) return list;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                foreach (Employee e in uow.Employees.GetByCompany(companyId, true))
+                {
+                    if (e.IsDeleted || !e.ExitDate.HasValue) continue;
+                    DateTime exit = e.ExitDate.Value.Date;
+                    if (exit < from.Date || exit > to.Date) continue;
+
+                    // Produced = the paper was printed (1.52.0 records it), or - before that - its loans were
+                    // closed by it (the end-of-service settlement movement only that paper writes).
+                    bool printed = uow.Audit.GetForEntity(ExitPaperEntity, e.Id).Any();
+                    if (!printed)
+                    {
+                        printed = uow.Loans.GetByEmployee(e.Id)
+                            .Any(l => uow.Loans.GetMovements(l.Id).Any(m => m.Kind == LoanMovementKind.ExitSettlement));
+                    }
+                    if (!printed) list.Add((e.Id, (e.LastNameFr + " " + e.FirstNameFr).Trim(), exit));
+                }
+            }
+            return list.OrderBy(x => x.Item3).ThenBy(x => x.Item2).ToList();
+        }
+
         // ============================================================== periods
 
         public IReadOnlyList<(int Year, int Month)> GetClosedMonths(long companyId)
@@ -264,6 +295,17 @@ namespace OptiPaie.Services
                         "Les totaux du livre de paie ne correspondent pas aux bulletins enregistrés : le livre n'est pas imprimé.",
                         "مجاميع دفتر الأجور لا تطابق الكشوف المسجّلة: لم يُطبع الدفتر."));
                 }
+            }
+
+            // 1.52.0: a person who left in this period and never got his end-of-service paper.
+            DateTime from = new DateTime(year, month ?? 1, 1);
+            DateTime to = month.HasValue ? from.AddMonths(1).AddDays(-1) : new DateTime(year, 12, 31);
+            foreach ((long _, string name, DateTime exit) in GetLeaversWithoutPaper(companyId, from, to))
+            {
+                string d = exit.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR"));
+                journal.Warnings.Add(new PayrollNotice(
+                    name + " est parti le " + d + " : son solde de tout compte n'a pas été établi (Congés → Solde de tout compte).",
+                    name + " غادر يوم " + d + ": لم تُعدّ تصفية حسابه النهائية (العطل ← تصفية الحساب)."));
             }
 
             return journal;

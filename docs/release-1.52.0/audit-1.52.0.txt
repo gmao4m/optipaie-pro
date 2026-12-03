@@ -1,0 +1,169 @@
+== ENTRIES
+ok 01 absence 06/10
+ok 02 presence 07/10
+ok 03 leave Annual approved
+ok 04 leave Sick approved
+ok 05 Advance 10000 / 10000
+ok 06 Loan 60000 / 10000
+ok 07 overtime 4h 07/10
+ok 08 rest day worked 09/10 (Friday) 8h
+ok 09 standing prime '' 5000
+10 CDD signed 01/01/2026 -> 24/10/2026 (end date set before activation, as in the contract screen): stored end = 24/10/2026 status Active
+ok 11 exit 28/10
+ok 12 hire date 08/10
+ok 13 asset created
+ok 13 asset assigned
+ok 13 exit 31/10 without returning the asset
+ok 14 evaluation period
+ok 14 evaluation created
+ok 14 training
+ok 14 enrolled
+ok 14 posting
+ok 14 candidate
+OK 14 candidate hired -> employee 15 (draft contract 15)
+== PAYSLIP BEFORE -> AFTER (preview of October, the same calculation as the month run)
+[01] Pointage : 1 jour d absence
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 30.0/31 | brut 38709.68 | net 33125.45 | Salaire de base=40000; Absence non rémunérée=1290.32
+[02] Pointage : 1 jour de presence saisi
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31.0/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+[03] Conges : 1 conge approuve
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31.0/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+[04] Maladie : 3 jours
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31.0/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+[05] Avance
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31/31 | brut 40000.00 | net 24128.00 | Salaire de base=40000; Retenue sur avance=10000
+[06] Pret : 1 echeance
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31/31 | brut 40000.00 | net 24128.00 | Salaire de base=40000; Remboursement prêt=10000
+[07] Heures supp : 4 h
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31.0/31 | brut 41384.64 | net 35098.22 | Salaire de base=40000; Heures supplémentaires +50 %=1384.64
+[08] Jour de repos travaille
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31.0/31 | brut 43692.32 | net 36715.21 | Salaire de base=40000; Jour de repos travaillé +100 %=3692.32
+[09] Prime permanente
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31/31 | brut 45000.00 | net 37593.50 | Salaire de base=40000; Indemnité d'Expérience Professionnelle=5000
+[10] CDD finissant le 24
+   avant : jours 24/31 | brut 24774.19 | net 22544.51 | Salaire de base=24774.19
+   apres : jours 24/31 | brut 24774.19 | net 22544.51 | Salaire de base=24774.19
+[11] Sortie le 28
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 28/31 | brut 36129.03 | net 31597.06 | Salaire de base=36129.03
+[12] Embauche le 8
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 24/31 | brut 30967.74 | net 28180.64 | Salaire de base=30967.74
+[13] Materiel non rendu
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+[14] Evaluation/formation/recrutement
+   avant : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+   apres : jours 31/31 | brut 40000.00 | net 34128.00 | Salaire de base=40000
+== MONTH RUN PLAN
+PLAN|S01 Test|Ok||recovery 
+PLAN|S02 Test|Ok||recovery 
+PLAN|S03 Test|Ok||recovery 
+PLAN|S04 Test|Ok||recovery 
+PLAN|S05 Test|Ok||recovery Avance 1/1 10 000
+PLAN|S06 Test|Ok||recovery Prêt 1/6 10 000
+PLAN|S07 Test|Ok||recovery 
+PLAN|S08 Test|Ok||recovery 
+PLAN|S09 Test|Ok||recovery 
+PLAN|S10 Test|Warning|Fin de contrat le 24/10/2026 : payé 24 / 31 jours · ينتهي العقد يوم 24/10/2026: يُدفع 24 / 31 يومًا|recovery 
+PLAN|S11 Test|Warning|Fin de contrat le 28/10/2026 : payé 28 / 31 jours · ينتهي العقد يوم 28/10/2026: يُدفع 28 / 31 يومًا|recovery 
+PLAN|S12 Test|Ok||recovery 
+PLAN|S13 Test|Ok||recovery 
+PLAN|S14 Test|Ok||recovery 
+PLAN-CONTRACT-END-TO-CONFIRM|S10 Test|24/10/2026|24 / 31
+== MONTH RUN
+RUN|S01 Test|Succeeded|
+RUN|S02 Test|Succeeded|
+RUN|S03 Test|Succeeded|
+RUN|S04 Test|Succeeded|
+RUN|S05 Test|Succeeded|
+RUN|S06 Test|Succeeded|
+RUN|S07 Test|Succeeded|
+RUN|S08 Test|Succeeded|
+RUN|S09 Test|Succeeded|
+RUN|S10 Test|Succeeded|Fin de contrat le 24/10/2026 : payé 24 / 31 jours · ينتهي العقد يوم 24/10/2026: يُدفع 24 / 31 يومًا
+RUN|S11 Test|Succeeded|Fin de contrat le 28/10/2026 : payé 28 / 31 jours · ينتهي العقد يوم 28/10/2026: يُدفع 28 / 31 يومًا
+RUN|S12 Test|Succeeded|
+RUN|S13 Test|Succeeded|
+RUN|S14 Test|Succeeded|
+ok 10 contract end confirmed (as the screen does after the run)
+S10 after run: exit date = 10/24/2026 00:00:00 | active = False
+S10 leave balance at 31/10 : Available=25.0 ; EarnedToDate=25.0 ; Entitlement=25.0 ; RecoveryAvailable=0 ; RecoveryEarned=0
+S10 leave balance at 31/12 : Available=25.0 ; EarnedToDate=25.0 ; Entitlement=25.0 ; RecoveryAvailable=0 ; RecoveryEarned=0
+== REPORTS
+JOURNAL|S01 Test|jours 30.0/31|brut 38709.68|net 33125.45|Salaire de base=40000.0; Absence non rémunérée=1290.32
+JOURNAL|S02 Test|jours 31.0/31|brut 40000|net 34128.00|Salaire de base=40000
+JOURNAL|S03 Test|jours 31.0/31|brut 40000|net 34128.00|Salaire de base=40000
+JOURNAL|S04 Test|jours 31.0/31|brut 40000|net 34128.00|Salaire de base=40000
+JOURNAL|S05 Test|jours 31/31|brut 40000|net 24128.00|Salaire de base=40000; Retenue sur avance=10000
+JOURNAL|S06 Test|jours 31/31|brut 40000|net 24128.00|Salaire de base=40000; Remboursement prêt=10000
+JOURNAL|S07 Test|jours 31.0/31|brut 41384.64|net 35098.22|Salaire de base=40000; Heures supplémentaires +50 %=1384.64
+JOURNAL|S08 Test|jours 31.0/31|brut 43692.32|net 36715.21|Salaire de base=40000; Jour de repos travaillé +100 %=3692.32
+JOURNAL|S09 Test|jours 31/31|brut 45000|net 37593.50|Salaire de base=40000; Indemnité d'Expérience Professionnelle=5000
+JOURNAL|S10 Test|jours 24/31|brut 24774.19|net 22544.51|Salaire de base=24774.19
+JOURNAL|S11 Test|jours 28/31|brut 36129.03|net 31597.06|Salaire de base=36129.03
+JOURNAL|S12 Test|jours 24/31|brut 30967.74|net 28180.64|Salaire de base=30967.74
+JOURNAL|S13 Test|jours 31/31|brut 40000|net 34128.00|Salaire de base=40000
+JOURNAL|S14 Test|jours 31/31|brut 40000|net 34128.00|Salaire de base=40000
+REVIEW|S01 Test|dus 31|travailles 30.0|absent 1|conge 0|retenue 1290.32|sans pointage False
+REVIEW|S02 Test|dus 31|travailles 31.0|absent 0|conge 0|retenue 0.0|sans pointage False
+REVIEW|S03 Test|dus 31|travailles 31.0|absent 0|conge 5|retenue 0.0|sans pointage False
+REVIEW|S04 Test|dus 31|travailles 31.0|absent 0|conge 3|retenue 0.0|sans pointage False
+REVIEW|S05 Test|dus 31|travailles 31|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S06 Test|dus 31|travailles 31|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S07 Test|dus 31|travailles 31.0|absent 0|conge 0|retenue 0.0|sans pointage False
+REVIEW|S08 Test|dus 31|travailles 31.0|absent 0|conge 0|retenue 0.0|sans pointage False
+REVIEW|S09 Test|dus 31|travailles 31|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S10 Test|dus 31|travailles 24|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S11 Test|dus 31|travailles 28|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S12 Test|dus 31|travailles 24|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S13 Test|dus 31|travailles 31|absent 0|conge 0|retenue 0|sans pointage False
+REVIEW|S14 Test|dus 31|travailles 31|absent 0|conge 0|retenue 0|sans pointage False
+CLOSE-WARNING|S10 Test est parti le 24/10/2026 : son solde de tout compte n'a pas été établi (Congés → Solde de tout compte).
+CLOSE-WARNING|S11 Test est parti le 28/10/2026 : son solde de tout compte n'a pas été établi (Congés → Solde de tout compte).
+CLOSE-WARNING|S13 Test est parti le 31/10/2026 : son solde de tout compte n'a pas été établi (Congés → Solde de tout compte).
+ATTREPORT|S01 Test|presents 20|absents 1|conges 0|HS 0|dont non touches 20
+ATTREPORT|S02 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 20
+ATTREPORT|S03 Test|presents 16|absents 0|conges 5|HS 0|dont non touches 16
+ATTREPORT|S04 Test|presents 18|absents 0|conges 3|HS 0|dont non touches 18
+ATTREPORT|S05 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+ATTREPORT|S06 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+ATTREPORT|S07 Test|presents 21|absents 0|conges 0|HS 4|dont non touches 20
+ATTREPORT|S08 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+ATTREPORT|S09 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+ATTREPORT|S10 Test|presents 16|absents 0|conges 0|HS 0|dont non touches 16
+ATTREPORT|S11 Test|presents 20|absents 0|conges 0|HS 0|dont non touches 20
+ATTREPORT|S12 Test|presents 16|absents 0|conges 0|HS 0|dont non touches 16
+ATTREPORT|S13 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+ATTREPORT|S14 Test|presents 21|absents 0|conges 0|HS 0|dont non touches 21
+LOANREPORT|AsOf=12/03/2026 00:00:00
+LOANREPORT|CompanyId=1
+LOANREPORT|CompanyName=SARL Audit Branchements
+LOANREPORT|CompanyNameAr=
+LOANREPORT|GrantedThisMonth=0
+LOANREPORT|Month=10
+LOANREPORT|OwedToday=50000
+LOANREPORT|RepaidAtExit=0
+LOANREPORT|RepaidByHand=0
+LOANREPORT|RepaidOnPayslips=20000
+LOANREPORT|RepaidThisMonth=20000
+LOANREPORT|Rows|EmployeeId=5 ; EmployeeName=S05 Test ; Granted=0 ; IsOpen=False ; NextAmount=0 ; NextMonth= ; NextYear= ; Owed=0 ; Repaid=10000
+LOANREPORT|Rows|EmployeeId=6 ; EmployeeName=S06 Test ; Granted=0 ; IsOpen=True ; NextAmount=10000 ; NextMonth=11 ; NextYear=2026 ; Owed=50000 ; Repaid=10000
+LOANREPORT|Year=2026
+ASSETHELD|S13 (parti le 31/10)|Ordinateur portable
+== DASHBOARD (month October 2026)
+DASHMONTH|mois 10/2026|bulletins 14|masse (brut des bulletins) 540657.60|net 443750.59|salaire moyen 38618|presents aujourd hui 12|mois disponibles 10/2026
+PULSE|1|leaverNoPaper|n=3|montant=0|0/0|ouvre leave
+PULSE|2|payrollMissing|n=0|montant=0|11/2026|ouvre payroll
+PULSE|5|advances|n=1|montant=10000|11/2026|ouvre loans
+PULSE|6|payrollDone|n=14|montant=0|10/2026|ouvre archive
+DASH|masse 540657.60|presents aujourd hui 12|prets actifs 1|encours 50000|contrats a echeance 0|conges en attente 0|materiel attribue 1|formations a venir 1|postes ouverts 0|effectif 12

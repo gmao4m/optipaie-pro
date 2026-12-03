@@ -119,7 +119,9 @@ namespace OptiPaie.Tests
 
             Assert.That(t.Rows.Count, Is.EqualTo(1));
             Assert.That(t.Rows[0][0], Is.EqualTo("BENALI Karim"));
-            Assert.That(t.Rows[0][1], Is.EqualTo("1"), "1 present");
+            // 1.52.0: 1 present typed + every untouched working day of March (an untouched day counts as present).
+            decimal untouched = _attendance.GetMonthlySummary(_employeeId, Year, 3).UntouchedPresentDays;
+            Assert.That(t.Rows[0][1], Is.EqualTo((1m + untouched).ToString()), "1 present typed + the untouched working days");
             Assert.That(t.Rows[0][2], Is.EqualTo("1"), "1 absent");
         }
 

@@ -8,6 +8,7 @@ using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
 using OptiPaie.Core.Primitives;
+using OptiPaie.Core.Payroll;
 using OptiPaie.Core.Security;
 
 namespace OptiPaie.Services
@@ -73,7 +74,8 @@ namespace OptiPaie.Services
                 var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
 
                 DateTime start = e.HireDate.Date > monthStart ? e.HireDate.Date : monthStart;
-                DateTime end = e.ExitDate.HasValue && e.ExitDate.Value.Date < monthEnd ? e.ExitDate.Value.Date : monthEnd;
+                DateTime end = EmploymentWindow.LastDay(e,
+                    EmploymentWindow.ContractEndInMonth(uow.Contracts.GetByEmployee(employeeId), monthStart, monthEnd), monthEnd);
 
                 HashSet<DateTime> holidays = HolidaysForMonth(e.CompanyId, year, month);
 
@@ -165,15 +167,23 @@ namespace OptiPaie.Services
             // company's own basis, never a second rule. A full month takes the historical path below,
             // byte-for-byte unchanged.
             Employee employee = null;
+            DateTime? contractEnd = null;
             if (ValidPeriod(year, month))
             {
                 using (IUnitOfWork uow = _unitOfWorkFactory.Create())
                 {
                     employee = uow.Employees.GetById(employeeId);
+                    // 1.52.0: a contract that ends inside the month ends the pay there, under the same
+                    // partial-month rule as an exit (a CDD ending on the 24th of a 31-day month = 24/31).
+                    if (employee != null)
+                    {
+                        contractEnd = EmploymentWindow.ContractEndInMonth(uow.Contracts.GetByEmployee(employeeId),
+                            new DateTime(year, month, 1), new DateTime(year, month, DateTime.DaysInMonth(year, month)));
+                    }
                 }
             }
 
-            if (employee != null && TryEmploymentWindow(employee, year, month, out DateTime from, out DateTime to))
+            if (employee != null && TryEmploymentWindow(employee, year, month, contractEnd, out DateTime from, out DateTime to))
             {
                 return PartialMonth(employee, settings, basis, year, month, from, to, deduct, hasAttendance);
             }
@@ -209,10 +219,16 @@ namespace OptiPaie.Services
         /// </summary>
         internal static bool TryEmploymentWindow(Employee e, int year, int month, out DateTime from, out DateTime to)
         {
+            return TryEmploymentWindow(e, year, month, null, out from, out to);
+        }
+
+        /// <summary>The same, also ending the window on the day the contract cover runs out (1.52.0).</summary>
+        internal static bool TryEmploymentWindow(Employee e, int year, int month, DateTime? contractEnd, out DateTime from, out DateTime to)
+        {
             var monthStart = new DateTime(year, month, 1);
             var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
             from = e.HireDate.Date > monthStart ? e.HireDate.Date : monthStart;
-            to = e.ExitDate.HasValue && e.ExitDate.Value.Date < monthEnd ? e.ExitDate.Value.Date : monthEnd;
+            to = EmploymentWindow.LastDay(e, contractEnd, monthEnd);
             return from > monthStart || to < monthEnd;
         }
 

@@ -1,0 +1,62 @@
+PLAN|AMRANI Salima|Ok|
+PLAN|BELKACEM Sabrina|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|BENALI Karim|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|BOUDIAF Rachid|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|BOUZID Walid|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|CHERIF Mourad|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|FERHAT Yasmine|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|GHERBI Karima|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|HADDAD Bilal|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|HAMADI Sofiane|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|KADDOUR Amine|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|LOUNICI Djamel|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|MEDJANI Imene|Blocking|Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.
+PLAN|MEZIANE Yacine|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|OULD ALI Nassim|Blocking|Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.
+PLAN|REBAI Hafida|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|SAADI Farid|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|SLIMANI Ryad|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|TOUATI Lila|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+PLAN|ZEROUAL Nadia|Warning|Aucune présence saisie — mois complet supposé · لا يوجد حضور مسجّل — يُحتسب الشهر كاملًا
+RUN|succeeded 18|skipped 2|failed 0
+SLIP|AMRANI Salima|jours 29.0|brut 58000.00|cnas 5220.00|irg 6550.60|net 36229.40|Salaire de base=58000.00; Remboursement prêt=10000.00
+SLIP|BELKACEM Sabrina|jours 30|brut 52000.00|cnas 4680.00|irg 5076.40|net 42243.60|Salaire de base=52000.00
+SLIP|BENALI Karim|jours 30|brut 95000.00|cnas 8550.00|irg 15835.00|net 70615.00|Salaire de base=95000.00
+SLIP|BOUDIAF Rachid|jours 30|brut 42000.00|cnas 3780.00|irg 2690.60|net 35529.40|Salaire de base=42000.00
+SLIP|BOUZID Walid|jours 30|brut 72000.00|cnas 6480.00|irg 9990.40|net 55529.60|Salaire de base=72000.00
+SLIP|CHERIF Mourad|jours 30|brut 43000.00|cnas 3870.00|irg 2899.90|net 36230.10|Salaire de base=43000.00
+SLIP|FERHAT Yasmine|jours 30|brut 47000.00|cnas 4230.00|irg 3847.90|net 38922.10|Salaire de base=47000.00
+SLIP|GHERBI Karima|jours 30|brut 48000.00|cnas 4320.00|irg 4093.60|net 39586.40|Salaire de base=48000.00
+SLIP|HADDAD Bilal|jours 30|brut 39000.00|cnas 3510.00|irg 2137.62|net 33352.38|Salaire de base=39000.00
+SLIP|HAMADI Sofiane|jours 30|brut 98000.00|cnas 8820.00|irg 16654.00|net 72526.00|Salaire de base=98000.00
+SLIP|KADDOUR Amine|jours 30|brut 40000.00|cnas 3600.00|irg 2272.00|net 19128.00|Salaire de base=40000.00; Retenue sur avance=15000.00
+SLIP|LOUNICI Djamel|jours 30|brut 41000.00|cnas 3690.00|irg 2481.30|net 34828.70|Salaire de base=41000.00
+OTHER|MEDJANI Imene|Skipped|Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.
+SLIP|MEZIANE Yacine|jours 30|brut 92000.00|cnas 8280.00|irg 15016.00|net 68704.00|Salaire de base=92000.00
+OTHER|OULD ALI Nassim|Skipped|Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.
+SLIP|REBAI Hafida|jours 30|brut 38000.00|cnas 3420.00|irg 1914.27|net 32665.73|Salaire de base=38000.00
+SLIP|SAADI Farid|jours 30|brut 48000.00|cnas 4320.00|irg 4093.60|net 39586.40|Salaire de base=48000.00
+SLIP|SLIMANI Ryad|jours 30|brut 68000.00|cnas 6120.00|irg 9007.60|net 52872.40|Salaire de base=68000.00
+SLIP|TOUATI Lila|jours 30|brut 55000.00|cnas 4950.00|irg 5813.50|net 44236.50|Salaire de base=55000.00
+SLIP|ZEROUAL Nadia|jours 30|brut 90000.00|cnas 8100.00|irg 14470.00|net 67430.00|Salaire de base=90000.00
+TOTAL|brut 1066000.00|net 820215.71
+ATT|AMRANI Salima|presents 0|absents 1|conges 0
+ATT|BELKACEM Sabrina|presents 0|absents 0|conges 0
+ATT|BENALI Karim|presents 0|absents 0|conges 0
+ATT|BOUDIAF Rachid|presents 0|absents 0|conges 0
+ATT|BOUZID Walid|presents 0|absents 0|conges 0
+ATT|CHERIF Mourad|presents 0|absents 0|conges 0
+ATT|FERHAT Yasmine|presents 0|absents 0|conges 0
+ATT|GHERBI Karima|presents 0|absents 0|conges 0
+ATT|HADDAD Bilal|presents 0|absents 0|conges 0
+ATT|HAMADI Sofiane|presents 0|absents 0|conges 0
+ATT|KADDOUR Amine|presents 0|absents 0|conges 0
+ATT|LOUNICI Djamel|presents 0|absents 0|conges 0
+ATT|MEDJANI Imene|presents 0|absents 0|conges 0
+ATT|MEZIANE Yacine|presents 0|absents 0|conges 0
+ATT|OULD ALI Nassim|presents 0|absents 0|conges 0
+ATT|REBAI Hafida|presents 0|absents 0|conges 0
+ATT|SAADI Farid|presents 0|absents 0|conges 0
+ATT|SLIMANI Ryad|presents 0|absents 0|conges 0
+ATT|TOUATI Lila|presents 0|absents 0|conges 0
+ATT|ZEROUAL Nadia|presents 0|absents 0|conges 0

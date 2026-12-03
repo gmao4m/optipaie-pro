@@ -154,7 +154,7 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public void Review_Flags_No_Attendance_Plainly_Not_A_Silent_Full_Month()
+        public void Review_UntouchedMonth_IsAFullPresentMonth_NotAWarning()
         {
             long noData = _employees.Create(new Employee
             {
@@ -164,7 +164,8 @@ namespace OptiPaie.Tests
             }).Value;
 
             PayrollReviewRow row = Batch(true).BuildReviewRow(_companyId, noData, 2026, 7);
-            Assert.That(row.NoAttendance, Is.True, "missing attendance must be flagged, not silent");
+            // 1.52.0: an untouched working day counts as present - nobody is warned about days nobody had to type.
+            Assert.That(row.NoAttendance, Is.False, "an untouched month is a present month, not a missing one");
             Assert.That(row.Deduction, Is.EqualTo(0m));
             Assert.That(row.Worked, Is.EqualTo(31m), "full month when no data");
         }

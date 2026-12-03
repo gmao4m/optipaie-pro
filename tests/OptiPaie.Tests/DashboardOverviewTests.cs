@@ -61,6 +61,7 @@ namespace OptiPaie.Tests
             _assets = new AssetService(_uowf, OptiPaie.Core.Security.AccessContext.Unrestricted);
             _training = new TrainingService(_uowf, OptiPaie.Core.Security.AccessContext.Unrestricted);
             _dashboard = new DashboardService(_companies, _employees, _contracts, _leave, _loans, _attendance, _ats, _assets, _training);
+            _dashboard.MonthClose = new MonthCloseService(_uowf);
         }
 
         [TearDown]
@@ -149,14 +150,55 @@ namespace OptiPaie.Tests
         // ──────────────────────────────────────── headline figures
 
         [Test]
-        public void Payroll_MasseAndAverage_AreTheActiveBaseSalaries()
+        public void Payroll_MasseAndAverage_AreTheSavedPayslipsOfTheMonth_NeverTheBaseSalaries()
         {
             SeedRich();
+            DateTime last = new DateTime(_today.Year, _today.Month, 1).AddMonths(-1);
+            DateTime before = last.AddMonths(-1);
+            SavePayslips(_uowf, _companyId, before.Year, before.Month, (_e1, 61000m, 52000m));
+            SavePayslips(_uowf, _companyId, last.Year, last.Month, (_e1, 62000m, 53000m), (_e3, 48000m, 41000m));
+
+            // The base salaries (60 000 + 40 000 + 50 000 = 150 000) must NOT be what the screen shows.
             DashboardOverview o = Build();
-            Assert.That(o.MasseSalariale, Is.EqualTo(150000m), "60000 + 40000 + 50000 (leaver excluded)");
-            Assert.That(o.SalaireMoyen, Is.EqualTo(50000m), "150000 / 3");
+            Assert.That(o.PayrollYear * 100 + o.PayrollMonth, Is.EqualTo(last.Year * 100 + last.Month), "the latest month with payslips");
+            Assert.That(o.PayslipCount, Is.EqualTo(2));
+            Assert.That(o.MasseSalariale, Is.EqualTo(110000m), "62 000 + 48 000: the gross of that month's payslips");
+            Assert.That(o.PayrollNet, Is.EqualTo(94000m));
+            Assert.That(o.SalaireMoyen, Is.EqualTo(55000m), "110 000 / 2 payslips");
             Assert.That(o.MasseTrend.Count, Is.EqualTo(6), "six months of trend");
+            Assert.That(o.MasseTrend.Last().Amount, Is.EqualTo(110000m));
+            Assert.That(o.MasseTrend[4].Amount, Is.EqualTo(61000m), "the month before, from its own payslips");
+            Assert.That(o.PayrollMonths.Count, Is.EqualTo(2));
+
+            // The month selector: the earlier month shows ITS payslips.
+            DashboardOverview earlier = _dashboard.BuildMonth(_companyId, before.Year, before.Month);
+            Assert.That(earlier.MasseSalariale, Is.EqualTo(61000m));
+            Assert.That(earlier.PayslipCount, Is.EqualTo(1));
+
+            // Changing a base salary today does not rewrite a past month.
+            Employee e1 = _employees.Get(_e1); e1.BaseSalary = 99999m; Assert.That(_employees.Update(e1).IsSuccess);
+            Assert.That(Build().MasseSalariale, Is.EqualTo(110000m));
         }
+
+        /// <summary>1.52.0: one saved payslip per given (employee, gross, net) for a month - the source of
+        /// every dashboard payroll figure.</summary>
+        internal static void SavePayslips(OptiPaie.Core.Interfaces.Repositories.IUnitOfWorkFactory uowf, long companyId, int year, int month,
+            params (long EmployeeId, decimal Brut, decimal Net)[] slips)
+        {
+            using (OptiPaie.Core.Interfaces.Repositories.IUnitOfWork uow = uowf.Create())
+            {
+                uow.BeginTransaction();
+                long runId = uow.PayrollRuns.Insert(new PayrollRun
+                {
+                    CompanyId = companyId, PeriodYear = year, PeriodMonth = month,
+                    RunStatus = RunStatus.Generated, GeneratedAtUtc = new DateTime(year, month, 28)
+                });
+                foreach (var s in slips)
+                    uow.Payslips.Insert(new Payslip { RunId = runId, EmployeeId = s.EmployeeId, SalaireBrut = s.Brut, NetSalaire = s.Net, WorkedDays = 30m });
+                uow.Commit();
+            }
+        }
+
 
         [Test]
         public void Headcount_AverageAge_Turnover_MatchTheRoster()
@@ -303,8 +345,9 @@ namespace OptiPaie.Tests
 
             DashboardOverview o = Build();
             Assert.That(o.Workforce.Headcount, Is.EqualTo(1));
-            Assert.That(o.MasseSalariale, Is.EqualTo(55000m));
-            Assert.That(o.SalaireMoyen, Is.EqualTo(55000m));
+            Assert.That(o.MasseSalariale, Is.EqualTo(0m), "1.52.0: no payslip saved yet - never the base salary");
+            Assert.That(o.PayslipCount, Is.EqualTo(0));
+            Assert.That(o.SalaireMoyen, Is.EqualTo(0m));
             Assert.That(o.Workforce.AverageAge, Is.Null, "no birth date → no average, never a crash");
             Assert.That(o.Workforce.ByDepartment.Buckets.Any(b => b.IsUnknown), Is.True, "the blank department goes to « non renseigné »");
             Assert.That(o.Workforce.ByDepartment.Buckets.Sum(b => b.Count), Is.EqualTo(1));

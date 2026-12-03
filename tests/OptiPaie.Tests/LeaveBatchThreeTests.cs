@@ -288,12 +288,17 @@ namespace OptiPaie.Tests
 
             Payslip p = Run(id, 2026, 10);
             Assert.That(p.WorkedDays, Is.EqualTo(27m));
-            Assert.That(BaseLine(p), Is.EqualTo(43548.39m), "50 000 × 27 / 31");
+            // 1.52.0: the base line keeps the full base; the unpaid days are their own line (days + amount).
+            Assert.That(BaseLine(p), Is.EqualTo(50000m), "the base line shows the full base");
+            PayrollDetail absence = p.Details.Single(d => AbsenceLine.Is(d.ElementId, d.LabelFr, d.ElementType));
+            Assert.That(absence.Quantity, Is.EqualTo(4m));
+            Assert.That(absence.Amount, Is.EqualTo(6451.61m), "50 000 × 4 / 31");
+            Assert.That(BaseLine(p) - absence.Amount, Is.EqualTo(43548.39m), "50 000 × 27 / 31 - the same pay as before");
             PayslipLeaveDay line = p.LeaveDays.Single();
             Assert.That(line.Days, Is.EqualTo(4m));
             Assert.That(line.Category, Is.EqualTo((int)PaymentCategory.Unpaid));
             Assert.That(line.WithheldAmount, Is.EqualTo(6451.61m), "50 000 × 4 / 31");
-            Assert.That(BaseLine(p) + line.WithheldAmount.Value, Is.EqualTo(50000m));
+            Assert.That(BaseLine(p) - absence.Amount + line.WithheldAmount.Value, Is.EqualTo(50000m));
         }
 
         [Test]
