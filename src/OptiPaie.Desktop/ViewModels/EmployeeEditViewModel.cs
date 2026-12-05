@@ -111,6 +111,8 @@ namespace OptiPaie.Desktop.ViewModels
                     return;
                 }
 
+                // The contract is written right after: both, or neither.
+                OptiPaie.Core.Online.SectionGuard.Check(OptiPaie.Core.Security.Permission.ManageContracts);
                 Result<long> result = _services.Employees.Create(Employee);
                 if (!result.IsSuccess)
                 {

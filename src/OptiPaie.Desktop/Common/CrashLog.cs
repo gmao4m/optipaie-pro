@@ -64,6 +64,12 @@ namespace OptiPaie.Desktop.Common
                         e.Handled = true;
                         return;
                     }
+                    if (e.Exception is OptiPaie.Core.Online.SectionBusyException busy)
+                    {
+                        Dialogs.Busy(busy);
+                        e.Handled = true;
+                        return;
+                    }
                     if (e.Exception is OptiPaie.Core.Primitives.ConcurrencyException)
                     {
                         Breadcrumb("Concurrency conflict surfaced to user");

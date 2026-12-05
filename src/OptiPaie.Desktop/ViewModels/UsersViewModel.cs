@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
@@ -22,8 +23,14 @@ namespace OptiPaie.Desktop.ViewModels
     /// <summary>One user row in the management list.</summary>
     public sealed class UserRowViewModel
     {
-        public UserRowViewModel(User user, string roleLabel, string activeLabel)
+        public UserRowViewModel(User user, string roleLabel, string activeLabel, UsersViewModel owner, OptiPaie.Services.Online.OnlineUser online)
         {
+            _owner = owner;
+            _online = online;
+            CopyCommand = new RelayCommand(() => System.Windows.Clipboard.SetText(_online.Code));
+            ResetCommand = new RelayCommand(() => _owner.ResetDevice(this));
+            RevokeCommand = new RelayCommand(() => IsOnline = false);
+            DeleteCommand = new RelayCommand(() => { _owner.Selected = this; _owner.DeleteCommand.Execute(null); });
             User = user;
             RoleLabel = roleLabel;
             ActiveLabel = activeLabel;
@@ -36,6 +43,21 @@ namespace OptiPaie.Desktop.ViewModels
         public string RoleLabel { get; }
         public string Department => User.Department;
         public string ActiveLabel { get; }
+
+        // 1.54.0 - the online option: one switch, and on the same row his code, his PC and the three controls.
+        private readonly UsersViewModel _owner;
+        private readonly OptiPaie.Services.Online.OnlineUser _online;
+
+        public bool IsOnline { get => _online != null; set => _owner.SetOnline(this, value); }
+        public string Code => _online?.Code;
+        public string Pc => _online == null ? null : _online.Pc == null || _online.Asking != null ? _owner.Text("Online_NotJoined")
+            : _online.Pc + " · " + (_online.LastSeenUtc.HasValue
+                ? string.Format(_owner.Text("Online_LastSeen"), _online.LastSeenUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture))
+                : _owner.Text("Online_NotJoined"));
+        public ICommand CopyCommand { get; }
+        public ICommand ResetCommand { get; }
+        public ICommand RevokeCommand { get; }
+        public ICommand DeleteCommand { get; }
     }
 
     /// <summary>
@@ -127,7 +149,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 string role = L(RoleLabelKey(u.Role));
                 string active = L(u.IsActive ? "State_Active" : "State_Inactive");
-                Users.Add(new UserRowViewModel(u, role, active));
+                Users.Add(new UserRowViewModel(u, role, active, this, _services.OnlineHost?.Users.FirstOrDefault(x => x.UserId == u.Id)));
             }
             StatusMessage = Users.Count + " " + L("Users_CountSuffix");
 
@@ -135,6 +157,38 @@ namespace OptiPaie.Desktop.ViewModels
             Raise(nameof(CanEnableLogin));
             Raise(nameof(LoginGateHint));
             Raise(nameof(LoginEnabled));
+            Raise(nameof(SubscriptionEnded));
+        }
+
+        // ------------------------------------------------------------------ 1.54.0, online users
+
+        /// <summary>The switch exists on the administrator's PC only.</summary>
+        public bool CanBeOnline => _services.OnlineHost != null;
+
+        /// <summary>The subscription ended: the online users only read until it is renewed. This PC is not concerned.</summary>
+        public bool SubscriptionEnded => _services.OnlineHost?.Problem == "subscription_ended" || _services.OnlineHost?.Problem == "module_inactive";
+
+        public ICommand RenewCommand => new RelayCommand(async () =>
+        {
+            await OnlineUi.Try(_services, async () => { if (await OnlineUi.Subscribe(_services)) _services.OnlineHost.Retry(); });
+            Refresh();
+        });
+
+        public string Text(string key) => L(key);
+
+        public async void SetOnline(UserRowViewModel row, bool on)
+        {
+            if (on) await OnlineUi.TurnOn(_services, row.Id);
+            else if (Dialogs.Confirm(string.Format(L("Online_RevokeAsk"), row.Username)))
+                await OnlineUi.Try(_services, () => _services.OnlineHost.Remove(row.Id));
+            Refresh();
+        }
+
+        public async void ResetDevice(UserRowViewModel row)
+        {
+            if (!Dialogs.Confirm(string.Format(L("Online_ResetAsk"), row.Username))) return;
+            await OnlineUi.Try(_services, () => _services.OnlineHost.ResetDevice(row.Id));
+            Refresh();
         }
 
         private string L(string key) => _services.Localization.GetString(key);
@@ -168,7 +222,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (!Dialogs.Confirm("Supprimer cet utilisateur ?")) return;
             Result r = _services.Users.Delete(_selected.Id);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
-            Refresh();
+            Refresh(); // an online user's access ends with his account, at the next connection at the latest
         }
 
         private void ToggleActive()

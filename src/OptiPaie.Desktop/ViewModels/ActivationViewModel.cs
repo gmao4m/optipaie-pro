@@ -67,6 +67,7 @@ namespace OptiPaie.Desktop.ViewModels
             TrialCommand = new RelayCommand(StartTrial, () => !_isBusy && CanStartTrial);
             UseLicenseCommand = new RelayCommand(() => Mode = ActivationMode.Activate, () => !_isBusy);
             CheckUpdatesCommand = new RelayCommand(CheckUpdates, () => !_isBusy);
+            JoinCommand = new RelayCommand(Join, () => !_isBusy);
         }
 
         /// <summary>Raised to close the window; true = the user may now use the app.</summary>
@@ -207,6 +208,41 @@ namespace OptiPaie.Desktop.ViewModels
 
         /// <summary>« التحقق من التحديثات » — compares the running build to the published version.json.</summary>
         public ICommand CheckUpdatesCommand { get; }
+
+        /// <summary>1.54.0: this PC joins a company already on OptiPaie PRO: one code, and the administrator allows it.</summary>
+        public ICommand JoinCommand { get; }
+
+        /// <summary>Closing the window stops the waiting.</summary>
+        public CancellationTokenSource Joining { get; } = new CancellationTokenSource();
+
+        private async void Join()
+        {
+            string code = OptiPaie.Desktop.Common.Dialogs.Prompt("Rejoindre une entreprise · الانضمام إلى شركة", "Code · الرمز");
+            if (code == null) return;
+            IsBusy = true;
+            SetStatus("Connexion… · جارٍ الاتصال…", false);
+            try
+            {
+                LicensingOptions o = LicensingConfig.Build();
+                var ui = System.Windows.Application.Current.Dispatcher;
+                await OptiPaie.Services.Online.OnlineMember.Join(
+                    new OptiPaie.Services.Online.OnlineServer(o.ActivateUrl, o.AnonKey), code, _services.DeviceIdentity.GetDeviceId(),
+                    Environment.MachineName, _services.HomeDirectory, new DpapiLocalCipher(_services.Logger),
+                    step => ui.BeginInvoke(new Action(() => SetStatus(step == "waiting"
+                        ? "En attente de l'accord de l'administrateur… · في انتظار موافقة المسؤول…"
+                        : "Réception des données… · جارٍ استلام البيانات…", false))),
+                    Joining.Token);
+                ((OptiPaie.Desktop.App)System.Windows.Application.Current).Restart();
+            }
+            catch (OperationCanceledException) when (Joining.IsCancellationRequested) { }
+            catch (OptiPaie.Services.Online.OnlineRefusedException ex) { SetStatus(OnlineUi.Reason(ex.Code), true); }
+            catch (Exception ex)
+            {
+                _services.Logger.Warn("Join: " + ex.Message);
+                SetStatus("Pas de connexion Internet. Réessayez. · لا يوجد اتصال بالإنترنت. أعد المحاولة.", true);
+            }
+            finally { IsBusy = false; }
+        }
 
         private string _updateMessage = string.Empty;
 

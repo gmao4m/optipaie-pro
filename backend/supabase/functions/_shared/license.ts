@@ -82,7 +82,10 @@ export async function resolveModules(
   const all = await db
     .from("modules")
     .select("key")
-    .eq("product_id", productId);
+    .eq("product_id", productId)
+    // « online » is a paid subscription of its own, checked live by the online function
+    // (license_modules): it is never part of the whole-product grant or of the signed token.
+    .neq("key", "online");
 
   return (all.data ?? []).map((m) => m.key as string);
 }

@@ -92,13 +92,17 @@ namespace OptiPaie.Data.Backup
 
         public void RestoreFrom(string backupFilePath)
         {
-            SQLiteConnection.ClearAllPools();
+            lock (_connectionFactory.FileLock)
+            {
+                _connectionFactory.ReleaseFile?.Invoke();
+                SQLiteConnection.ClearAllPools();
 
-            string databasePath = _configuration.DatabaseFilePath;
-            DeleteIfExists(databasePath + "-wal");
-            DeleteIfExists(databasePath + "-shm");
+                string databasePath = _configuration.DatabaseFilePath;
+                DeleteIfExists(databasePath + "-wal");
+                DeleteIfExists(databasePath + "-shm");
 
-            File.Copy(backupFilePath, databasePath, true);
+                File.Copy(backupFilePath, databasePath, true);
+            }
         }
 
         private static void DeleteIfExists(string path)

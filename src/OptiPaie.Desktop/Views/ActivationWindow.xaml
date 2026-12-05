@@ -39,6 +39,11 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,22,28,24">
 
+                <!-- 1.54.0: an online user's PC; first, so that it shows on every screen size -->
+                <Button Content="Rejoindre une entreprise" Command="{Binding JoinCommand}" IsEnabled="{Binding IsNotBusy}"
+                        Style="{StaticResource SecondaryButton}" Height="42" Margin="0,0,0,16"
+                        Visibility="{Binding ShowLicenseSection, Converter={StaticResource BoolToVis}}" />
+
                 <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,16" />
 
                 <!-- Email -->

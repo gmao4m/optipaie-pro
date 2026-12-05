@@ -18,7 +18,7 @@ namespace OptiPaie.Data.Repositories
         }
 
         /// <summary>The shared open connection.</summary>
-        protected IDbConnection Connection => _unitOfWork.Connection;
+        protected IDbConnection Connection => _unitOfWork.DbConnection;
 
         /// <summary>The active transaction, or null when none is in progress.</summary>
         protected IDbTransaction Transaction => _unitOfWork.Transaction;

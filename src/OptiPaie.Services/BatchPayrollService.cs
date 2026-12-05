@@ -295,6 +295,17 @@ namespace OptiPaie.Services
             // so it is guarded in its own right — not merely "transitively" via the services it calls.
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.RunPayroll);
 
+            // 1.54.0: a few seconds alone on attendance, leave and advances (nothing at all when the online option is off).
+            using (OptiPaie.Core.Online.IMonthRunHold hold = OptiPaie.Core.Online.SectionGuard.BeginMonthRun?.Invoke())
+            {
+                BatchPayrollResult result = RunMonth(companyId, year, month, progress, regenerateIssued);
+                hold?.Complete();
+                return result;
+            }
+        }
+
+        private BatchPayrollResult RunMonth(long companyId, int year, int month, IProgress<BatchProgress> progress, bool regenerateIssued)
+        {
             // 1.51.0: no month is run on a loan ledger an older program left behind - it is put back in
             // line first, from the repayment rows of the payslips that are actually there.
             if (_isModuleEnabled(ModuleKeys.Loans)) _loans.EnsureLedgerInLine();

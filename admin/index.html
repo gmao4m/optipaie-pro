@@ -228,8 +228,8 @@
 const SUPABASE_URL = "https://bajiomgtkpdqyvgpigsc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_AAbnVY311vyP8hfD5WcEUg_0RDiYqxb";
 const PAGE_SIZE = 20;
-const MODULES = ["payroll","ats","attendance","leave","loans","performance","contracts","training","assets","work_certificate"];
-const MODULE_NAMES = {payroll:"Paie (core)",ats:"ATS / DRT",attendance:"Pointage",leave:"Congés",loans:"Prêts & avances",performance:"Évaluation",contracts:"Contrats",training:"Formation",assets:"Biens & équipements",work_certificate:"Attestation de travail"};
+const MODULES = ["payroll","ats","attendance","leave","loans","performance","contracts","training","assets","work_certificate","online"];
+const MODULE_NAMES = {online:"Utilisateurs en ligne (date de fin = fin de l'abonnement)",payroll:"Paie (core)",ats:"ATS / DRT",attendance:"Pointage",leave:"Congés",loans:"Prêts & avances",performance:"Évaluation",contracts:"Contrats",training:"Formation",assets:"Biens & équipements",work_certificate:"Attestation de travail"};
 
 let sb, session=null, PRODUCT_ID=null;
 let state={page:0,sort:"created_at",dir:false,count:0};

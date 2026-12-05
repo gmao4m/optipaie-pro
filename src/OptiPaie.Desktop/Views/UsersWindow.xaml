@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
         xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
-        Title="OptiPaie PRO — Utilisateurs &amp; accès" Height="620" Width="820"
+        Title="OptiPaie PRO — Utilisateurs &amp; accès" Height="620" Width="930"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Canvas}">
     <Window.Resources>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
@@ -103,20 +103,53 @@
                   RowBackground="{DynamicResource Surface}" AlternatingRowBackground="{DynamicResource SurfaceMuted}"
                   BorderBrush="{DynamicResource Border}" BorderThickness="1"
                   HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}"
-                  ColumnHeaderStyle="{StaticResource GridHeader}">
+                  ColumnHeaderStyle="{StaticResource GridHeader}" RowDetailsVisibilityMode="Visible">
+            <!-- 1.54.0: an online user's code, PC and controls, on his own row -->
+            <DataGrid.RowDetailsTemplate>
+                <DataTemplate>
+                    <StackPanel Margin="10,6,10,8" Visibility="{Binding IsOnline, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="15" FontWeight="SemiBold" FlowDirection="LeftToRight"
+                                     Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5" Margin="8,0,16,0"
+                                    Content="{loc:Loc Online_Copy}" Command="{Binding CopyCommand}" />
+                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding Pc}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5"
+                                    Content="{loc:Loc Online_Reset}" Command="{Binding ResetCommand}" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5" Margin="8,0,0,0"
+                                    Content="{loc:Loc Online_Revoke}" Command="{Binding RevokeCommand}" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5" Margin="8,0,0,0"
+                                    Foreground="{DynamicResource Deduction}" Content="{loc:Loc Online_Delete}" Command="{Binding DeleteCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </DataGrid.RowDetailsTemplate>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{loc:Loc Login_Username}" Binding="{Binding Username}" Width="180" />
                 <DataGridTextColumn Header="{loc:Loc Users_FullName}" Binding="{Binding FullName}" Width="*" MinWidth="220" />
                 <DataGridTextColumn Header="{loc:Loc Users_Role}" Binding="{Binding RoleLabel}" Width="150" />
                 <DataGridTextColumn Header="{loc:Loc Users_ColDepartment}" Binding="{Binding Department}" Width="150" />
                 <DataGridTextColumn Header="{loc:Loc Users_ColState}" Binding="{Binding ActiveLabel}" Width="90" />
+                <DataGridTemplateColumn x:Name="OnlineColumn" Header="{loc:Loc Online_Title}" Width="172">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsOnline, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 
         <!-- Actions -->
         <Grid Grid.Row="4" Margin="0,14,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left"
-                       Text="{Binding StatusMessage}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding StatusMessage}" />
+                <Button Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Content="{loc:Loc Online_Renew}" Command="{Binding RenewCommand}"
+                        Visibility="{Binding SubscriptionEnded, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Users_ResetPassword}"
                         Command="{Binding ResetPasswordCommand}" />

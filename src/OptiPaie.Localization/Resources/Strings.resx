@@ -2375,4 +2375,36 @@ Continuer ?</value></data>
   <data name="TrainPart_Expiry" xml:space="preserve"><value>Expire le</value></data>
   <data name="EvalPrime_Choose" xml:space="preserve"><value>Choisissez la rubrique de prime.</value></data>
   <data name="Training_AttestationNotDone" xml:space="preserve"><value>Cette personne n'a pas (encore) terminé la formation : l'attestation n'est possible que si le résultat est « Réussi ». Changez le résultat dans les participants de la session.</value></data>
+  <data name="Online_Title" xml:space="preserve"><value>Utilisateur en ligne</value></data>
+  <data name="Online_Copy" xml:space="preserve"><value>Copier</value></data>
+  <data name="Online_Reset" xml:space="preserve"><value>Réinitialiser le PC</value></data>
+  <data name="Online_Revoke" xml:space="preserve"><value>Retirer l'accès</value></data>
+  <data name="Online_Delete" xml:space="preserve"><value>Supprimer l'utilisateur</value></data>
+  <data name="Online_Renew" xml:space="preserve"><value>Renouveler l'abonnement en ligne</value></data>
+  <data name="Online_NotJoined" xml:space="preserve"><value>Pas encore connecté</value></data>
+  <data name="Online_LastSeen" xml:space="preserve"><value>vu le {0}</value></data>
+  <data name="Online_AskKey" xml:space="preserve"><value>Clé d'activation de l'abonnement « Utilisateurs en ligne »</value></data>
+  <data name="Online_JoinAsk" xml:space="preserve"><value>{0} veut rejoindre depuis un nouveau PC ({1}). Autoriser ?</value></data>
+  <data name="Online_RevokeAsk" xml:space="preserve"><value>Retirer l'accès en ligne de « {0} » ? Sa copie des données sera supprimée. Vos données restent ici.</value></data>
+  <data name="Online_ResetAsk" xml:space="preserve"><value>« {0} » change de PC ? L'ancien PC perd les données, le même code ouvrira le nouveau.</value></data>
+  <data name="Online_AsOf" xml:space="preserve"><value>Données du {0}</value></data>
+  <data name="Online_NoInternet" xml:space="preserve"><value>Pas de connexion Internet. Rien n'a changé.</value></data>
+  <data name="Online_Closed" xml:space="preserve"><value>L'administrateur a fermé l'accès de ce PC. Les données de l'entreprise ont été supprimées d'ici.</value></data>
+  <data name="Online_Busy_OtherUser" xml:space="preserve"><value>{0} utilise cette section en ce moment. Vous pouvez consulter et imprimer. L'enregistrement est bloqué jusqu'à son départ de la section.</value></data>
+  <data name="Online_Busy_PayrollRunning" xml:space="preserve"><value>Calcul de la paie en cours : quelques secondes.</value></data>
+  <data name="Online_Busy_NoConnection" xml:space="preserve"><value>Pas de connexion avec le PC de l'administrateur. Vous pouvez consulter et imprimer. Rien n'a été enregistré.</value></data>
+  <data name="Online_Busy_DataRefreshed" xml:space="preserve"><value>Les données viennent d'être mises à jour. Rien n'a été enregistré : vérifiez, puis enregistrez de nouveau.</value></data>
+  <data name="Online_Busy_Refused" xml:space="preserve"><value>L'administrateur ne vous a pas donné cette permission. Rien n'a été enregistré.</value></data>
+  <data name="Online_Busy_Unknown" xml:space="preserve"><value>La connexion a été coupée pendant l'enregistrement. Regardez si la ligne est bien là avant de recommencer.</value></data>
+  <data name="Online_Busy_OtherVersion" xml:space="preserve"><value>Les deux PC n'ont pas la même version du programme. Mettez à jour les deux. Rien n'a été enregistré.</value></data>
+  <data name="Online_Err_bad_code" xml:space="preserve"><value>Code incorrect. Vérifiez-le et recommencez.</value></data>
+  <data name="Online_Err_refused" xml:space="preserve"><value>L'administrateur a refusé.</value></data>
+  <data name="Online_Err_revoked" xml:space="preserve"><value>Ce code n'est plus valable. Demandez-en un à l'administrateur.</value></data>
+  <data name="Online_Err_other_device" xml:space="preserve"><value>Ce code est déjà utilisé sur un autre PC. L'administrateur peut le libérer.</value></data>
+  <data name="Online_Err_subscription_ended" xml:space="preserve"><value>L'abonnement en ligne est terminé.</value></data>
+  <data name="Online_Err_module_inactive" xml:space="preserve"><value>L'abonnement en ligne n'est pas activé. Vérifiez la clé.</value></data>
+  <data name="Online_Err_license_inactive" xml:space="preserve"><value>Activez d'abord votre licence OptiPaie PRO.</value></data>
+  <data name="Online_Err_too_many_users" xml:space="preserve"><value>Trois utilisateurs en ligne au maximum.</value></data>
+  <data name="Online_Err_backup_failed" xml:space="preserve"><value>La sauvegarde complète a échoué : rien n'a été envoyé.</value></data>
+  <data name="Online_Err_other" xml:space="preserve"><value>Le serveur a refusé. Rien n'a changé. Réessayez, ou contactez le support.</value></data>
 </root>

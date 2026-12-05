@@ -246,6 +246,15 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>The month-end papers from the saved payslips: livre de paie, IRG/CNAS totals, payment lists.</summary>
         public IMonthCloseService MonthClose { get; set; }
 
+        /// <summary>1.54.0, the online option: the administrator's side (idle while the option is off)...</summary>
+        public OptiPaie.Services.Online.OnlineHost OnlineHost { get; set; }
+
+        /// <summary>...or this PC is an online user's PC. Null everywhere else.</summary>
+        public OptiPaie.Services.Online.OnlineMember OnlineMember { get; set; }
+
+        /// <summary>The folder of the program's own data on this PC.</summary>
+        public string HomeDirectory { get; set; }
+
         /// <summary>ATS/DRT official attestations — fills the CNAS .docx templates from employee files.</summary>
         public IAtsDrtDocumentService AtsDrtDocuments { get; }
     }

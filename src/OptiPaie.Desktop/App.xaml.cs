@@ -148,6 +148,14 @@ namespace OptiPaie.Desktop
                 return;
             }
 
+            // 1.54.0: this PC joined a company. No licence, no account, no password of its own: the
+            // administrator allowed this PC, and his permissions for this user are the only rule.
+            if (Services.OnlineMember != null)
+            {
+                OpenOnline();
+                return;
+            }
+
             // Migration / backfill: a machine already activated under an OLDER version has a
             // stored license but no "activated" marker yet. Recognise it as activated so this
             // update never asks such a paying customer to re-enter their license.
@@ -221,6 +229,63 @@ namespace OptiPaie.Desktop
             }
         }
 
+        private void OpenOnline()
+        {
+            try
+            {
+                if (Services.Session.Current == null || !Services.Session.Current.IsActive)
+                {
+                    OnlineClosed();
+                    return;
+                }
+
+                OnlineUi.StartMember(Services, OnlineClosed);
+                if (!EnsureCompanySelected())
+                {
+                    Shutdown();
+                    return;
+                }
+
+                HookCompanyChange();
+                ShowMainShell();
+            }
+            catch (Exception ex)
+            {
+                CrashLog.Fatal("Online start", ex);
+                MessageBox.Show(StartupErrorText(), "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(-1);
+            }
+        }
+
+        /// <summary>The administrator ended the access: the copy is deleted from this PC.</summary>
+        private void OnlineClosed()
+        {
+            if (_shell != null)
+            {
+                _shell.Closed -= Shell_Closed;
+                _shell.Close();
+                _shell = null;
+            }
+
+            OptiPaie.Services.Online.OnlineMember.Forget(Services.HomeDirectory);
+            MessageBox.Show(OptiPaie.Desktop.Localization.TranslationSource.Instance["Online_Closed"], "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+        }
+
+        /// <summary>Opens the program again (a PC that just joined, or whose permissions changed).</summary>
+        public void Restart()
+        {
+            System.Diagnostics.Process.Start(System.Reflection.Assembly.GetExecutingAssembly().Location);
+            Shutdown();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            Services?.OnlineMember?.Dispose();
+            Services?.OnlineHost?.Dispose();
+            base.OnExit(e);
+        }
+
         /// <summary>
         /// Builds and shows a FRESH main window — the single place the app is opened, used by
         /// both cold start and post-signout so the two paths cannot diverge. The main window's
@@ -239,6 +304,14 @@ namespace OptiPaie.Desktop
             if (!_timersStarted)
             {
                 _timersStarted = true;
+                if (Services.OnlineMember != null)
+                {
+                    StartUpdateChecks();
+                    WarmAttendanceScreen();
+                    return;
+                }
+
+                OnlineUi.StartHost(Services);
                 StartBackgroundLicenseSync();
                 StartUpdateChecks();
                 StartTrialWatchdog();

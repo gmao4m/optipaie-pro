@@ -209,6 +209,11 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
+                        <!-- 1.54.0: online users only - the time of the data shown -->
+                        <TextBlock Text="{Binding OnlineLine}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}" />
+
                         <!-- Signed-in user (only when login is enforced) -->
                         <Border Background="{DynamicResource BrandSoft}" CornerRadius="7" Padding="10,4" Margin="0,0,12,0"
                                 VerticalAlignment="Center"

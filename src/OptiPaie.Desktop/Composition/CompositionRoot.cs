@@ -15,6 +15,7 @@ using OptiPaie.Localization;
 using OptiPaie.PayrollEngine;
 using OptiPaie.Services;
 using OptiPaie.Services.Licensing;
+using OptiPaie.Services.Online;
 using OptiPaie.Services.Updates;
 using OptiPaie.Services.Validation;
 
@@ -94,6 +95,11 @@ namespace OptiPaie.Desktop.Composition
             DataPathGuard.Validate(configuration.DataDirectory);
 
             ILogger logger = new FileLogger(Path.Combine(configuration.DataDirectory, "Logs", AppConstants.LogFileName));
+
+            // 1.54.0: a PC that joined a company works on its own copy, apart from anything already here.
+            string home = configuration.DataDirectory;
+            MemberFile joined = OnlineFile.Read<MemberFile>(OnlineFile.Member(home), new DpapiLocalCipher(logger));
+            if (joined != null) configuration = new AppConfiguration(OnlineFile.MemberData(home), configuration.DefaultLanguage);
 
             var bootstrapper = new DatabaseBootstrapper(configuration);
             SqliteConnectionFactory connectionFactory = bootstrapper.Initialize();
@@ -199,8 +205,8 @@ namespace OptiPaie.Desktop.Composition
             ITrialService trialService = new TrialService(trialStore, cipher, logger);
             ILicensingService licensingService = new LicensingService(
                 licenseBackend, verifier, deviceIdentity, licenseStore, cipher, licensingOptions, logger);
-            ILicenseGate licenseGate = new LicenseGate(licensingService, trialService);
-            IAccessController accessController = new AccessGate(licensingService, trialService);
+            ILicenseGate licenseGate = joined != null ? (ILicenseGate)new OnlineLicence(joined) : new LicenseGate(licensingService, trialService);
+            IAccessController accessController = joined != null ? (IAccessController)new OnlineLicence(joined) : new AccessGate(licensingService, trialService);
 
             // The single local customer account (login/logout after first activation).
             // Stored in the settings key/value table and DPAPI-wrapped — no migration,
@@ -358,6 +364,23 @@ namespace OptiPaie.Desktop.Composition
                 long id = appServices.CompanyContext.ActiveId;
                 return id > 0 ? id : (long?)null;
             };
+
+            // 1.54.0, the online option. Off (no file of its own) = both stay idle and nothing is sent or written.
+            appServices.HomeDirectory = home;
+            var onlineServer = new OnlineServer(licensingOptions.ActivateUrl, licensingOptions.AnonKey);
+            if (joined != null)
+            {
+                appServices.OnlineMember = new OnlineMember(onlineServer, joined, home, deviceIdentity.GetDeviceId(), connectionFactory, cipher, logger);
+                connectionFactory.ReplicaGate = appServices.OnlineMember;
+                appServices.Session.Current = userService.Get(joined.UserId);
+                access.Always = true;
+                loanService.LedgerCheckedElsewhere = true;
+            }
+            else
+            {
+                appServices.OnlineHost = new OnlineHost(onlineServer, connectionFactory, unitOfWorkFactory, home, cipher, logger,
+                    () => new { productKey = licensingOptions.ProductKey, licenseKey = licensingService.Current.LicenseKey, deviceId = licensingService.DeviceId });
+            }
 
             return appServices;
         }

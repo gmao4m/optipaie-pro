@@ -5,4 +5,10 @@ namespace OptiPaie.Desktop.Mvvm
     {
         void OnActivated();
     }
+
+    /// <summary>1.54.0: a screen that can read its data again without moving (same day, same tab).</summary>
+    public interface IReloadable
+    {
+        void ReloadInPlace();
+    }
 }

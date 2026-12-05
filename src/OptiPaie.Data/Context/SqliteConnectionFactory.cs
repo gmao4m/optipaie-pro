@@ -26,6 +26,15 @@ namespace OptiPaie.Data.Context
         public static long StatementsExecuted;
         public static bool Profile;
 
+        /// <summary>Set only on an ONLINE user's PC (1.54.0): every save goes through it. Null everywhere else.</summary>
+        public OptiPaie.Data.Online.IReplicaGate ReplicaGate { get; set; }
+
+        /// <summary>Held while the file itself is replaced (restore) or copied for the online users (1.54.0).</summary>
+        public object FileLock { get; } = new object();
+
+        /// <summary>Closes the connection the online option keeps open, before the file is replaced. Null = option off.</summary>
+        public Action ReleaseFile { get; set; }
+
         /// <summary>Zeroes the profiling counters (call before a measured operation).</summary>
         public static void ResetProfile()
         {

@@ -80,15 +80,13 @@ namespace OptiPaie.Core.Security
                 throw new AccessDeniedException(permission);
             }
 
-            if (!context.IsEnforced)
-            {
-                return;
-            }
-
-            if (!IsAllowed(context.CurrentRole, permission))
+            if (context.IsEnforced && !IsAllowed(context.CurrentRole, permission))
             {
                 throw new AccessDeniedException(permission);
             }
+
+            // 1.54.0: another online user in the same section locks the save (inert when the option is off).
+            OptiPaie.Core.Online.SectionGuard.Check(permission);
         }
 
         /// <summary>

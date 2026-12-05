@@ -23,7 +23,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
     /// selected employees) and it auto-saves. KPIs update live; payroll consumes the
     /// same records. Built for hundreds of employees (the grid virtualises).
     /// </summary>
-    public sealed class AttendanceMatrixViewModel : ObservableObject, IActivable
+    public sealed class AttendanceMatrixViewModel : ObservableObject, IActivable, IReloadable
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         private const string AllDepartments = "Tous les départements";
@@ -177,6 +177,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Raise(nameof(SelectedCompany));
             Daily.Date = DateTime.Today; // opens on today; also triggers Daily.Load()
             Daily.Load();                // ensure load even if the date was already today
+            Load();
+        }
+
+        public void ReloadInPlace()
+        {
+            Daily.Load();
             Load();
         }
 

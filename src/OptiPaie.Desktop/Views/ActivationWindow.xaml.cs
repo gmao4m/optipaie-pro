@@ -10,6 +10,7 @@ namespace OptiPaie.Desktop.Views
         public ActivationWindow()
         {
             InitializeComponent();
+            Closed += (s, e) => (DataContext as ViewModels.ActivationViewModel)?.Joining.Cancel();
         }
 
         // Keep the caret at the end while the key auto-formats (dashes inserted by the VM).

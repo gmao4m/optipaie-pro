@@ -19,7 +19,7 @@ namespace OptiPaie.Data.Context
 
         public IUnitOfWork Create()
         {
-            return new UnitOfWork(_connectionFactory.CreateOpenConnection());
+            return new UnitOfWork(_connectionFactory.CreateOpenConnection(), _connectionFactory.ReplicaGate);
         }
     }
 }

@@ -6,6 +6,9 @@ namespace OptiPaie.Desktop.Views
         public UsersWindow()
         {
             InitializeComponent();
+            DataContextChanged += (s, e) =>
+                OnlineColumn.Visibility = (DataContext as ViewModels.UsersViewModel)?.CanBeOnline == true
+                    ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         }
     }
 }

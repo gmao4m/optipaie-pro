@@ -113,8 +113,10 @@ serve(async (req) => {
 
   // 5. Already active? Do NOT consume the key.
   const { data: existing } = await db
-    .from("license_modules").select("enabled").eq("license_id", lic.id).eq("module_key", key.module_key).maybeSingle();
-  if (existing && existing.enabled) {
+    .from("license_modules").select("enabled, expires_at").eq("license_id", lic.id).eq("module_key", key.module_key).maybeSingle();
+  // An ended subscription is renewed with a new key: only a module still running is "already active".
+  const ended = !!existing?.expires_at && new Date(existing.expires_at).getTime() < Date.now();
+  if (existing && existing.enabled && !ended) {
     return await fail(403, "module_already_active", "Ce module est déjà activé.", lic.id);
   }
 

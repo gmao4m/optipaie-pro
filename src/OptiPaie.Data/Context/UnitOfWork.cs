@@ -1,6 +1,8 @@
 using System;
+using System.Data;
 using System.Data.SQLite;
 using OptiPaie.Core.Interfaces.Repositories;
+using OptiPaie.Data.Online;
 using OptiPaie.Data.Repositories;
 
 namespace OptiPaie.Data.Context
@@ -47,10 +49,20 @@ namespace OptiPaie.Data.Context
         private IUserRepository _users;
         private IDemoDataRepository _demoData;
 
-        public UnitOfWork(SQLiteConnection connection)
+        // 1.54.0, online user's PC only: null on every other install, and then nothing below differs.
+        private readonly IReplicaGate _gate;
+        private readonly IDbConnection _replica;
+        private ISQLiteSession _changes;
+
+        public UnitOfWork(SQLiteConnection connection, IReplicaGate gate = null)
         {
             _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+            _gate = gate;
+            if (gate != null) _replica = new ReplicaConnection(this);
         }
+
+        /// <summary>What the repositories execute on.</summary>
+        internal IDbConnection DbConnection => _replica ?? _connection;
 
         /// <summary>The shared open connection (used by the repositories).</summary>
         internal SQLiteConnection Connection => _connection;
@@ -106,6 +118,7 @@ namespace OptiPaie.Data.Context
             }
 
             _transaction = _connection.BeginTransaction();
+            if (_gate != null) _changes = ReplicaChanges.Record(_connection);
         }
 
         public void Commit()
@@ -113,6 +126,14 @@ namespace OptiPaie.Data.Context
             if (_transaction == null)
             {
                 throw new InvalidOperationException("There is no transaction to commit.");
+            }
+
+            if (_gate != null)
+            {
+                byte[] changes = null;
+                _changes?.CreateChangeSet(ref changes);
+                StopRecording();
+                if (changes != null && changes.Length > 0) _gate.Submit(changes); // throws = not accepted = not committed
             }
 
             try
@@ -126,8 +147,15 @@ namespace OptiPaie.Data.Context
             }
         }
 
+        private void StopRecording()
+        {
+            _changes?.Dispose();
+            _changes = null;
+        }
+
         public void Rollback()
         {
+            StopRecording();
             if (_transaction == null)
             {
                 return;
@@ -151,6 +179,7 @@ namespace OptiPaie.Data.Context
                 return;
             }
 
+            StopRecording();
             if (_transaction != null)
             {
                 try

@@ -26,7 +26,10 @@ namespace OptiPaie.Desktop.Composition
             _owner = owner;
         }
 
-        public bool IsEnforced => _users != null && _users.IsLoginRequired();
+        /// <summary>1.54.0: on an online user's PC the permissions always apply (there is no login switch there).</summary>
+        public bool Always { get; set; }
+
+        public bool IsEnforced => Always || _users != null && _users.IsLoginRequired();
 
         public UserRole CurrentRole =>
             _session != null && _session.Current != null ? _session.Current.Role : UserRole.Admin;

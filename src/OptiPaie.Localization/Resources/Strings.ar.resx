@@ -2375,4 +2375,36 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="TrainPart_Expiry" xml:space="preserve"><value>تاريخ الانتهاء</value></data>
   <data name="EvalPrime_Choose" xml:space="preserve"><value>اختاروا بند المنحة.</value></data>
   <data name="Training_AttestationNotDone" xml:space="preserve"><value>هذا العامل لم يُكمل التكوين بعد: الشهادة ممكنة فقط عندما تكون النتيجة « ناجح ». غيّروا النتيجة في قائمة المشاركين.</value></data>
+  <data name="Online_Title" xml:space="preserve"><value>مستخدم أونلاين</value></data>
+  <data name="Online_Copy" xml:space="preserve"><value>نسخ</value></data>
+  <data name="Online_Reset" xml:space="preserve"><value>تغيير الجهاز</value></data>
+  <data name="Online_Revoke" xml:space="preserve"><value>سحب الوصول</value></data>
+  <data name="Online_Delete" xml:space="preserve"><value>حذف المستخدم</value></data>
+  <data name="Online_Renew" xml:space="preserve"><value>تجديد اشتراك الأونلاين</value></data>
+  <data name="Online_NotJoined" xml:space="preserve"><value>لم يتصل بعد</value></data>
+  <data name="Online_LastSeen" xml:space="preserve"><value>آخر ظهور {0}</value></data>
+  <data name="Online_AskKey" xml:space="preserve"><value>مفتاح تفعيل اشتراك « المستخدمون أونلاين »</value></data>
+  <data name="Online_JoinAsk" xml:space="preserve"><value>{0} يريد الانضمام من جهاز جديد ({1}). هل تسمح؟</value></data>
+  <data name="Online_RevokeAsk" xml:space="preserve"><value>سحب الوصول أونلاين من « {0} »؟ ستُحذف نسخته من البيانات. بياناتك تبقى هنا.</value></data>
+  <data name="Online_ResetAsk" xml:space="preserve"><value>هل غيّر « {0} » جهازه؟ الجهاز القديم يفقد البيانات، ونفس الرمز يفتح الجهاز الجديد.</value></data>
+  <data name="Online_AsOf" xml:space="preserve"><value>بيانات يوم {0}</value></data>
+  <data name="Online_NoInternet" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. لم يتغيّر شيء.</value></data>
+  <data name="Online_Closed" xml:space="preserve"><value>أغلق المسؤول الوصول من هذا الجهاز. حُذفت بيانات الشركة من هنا.</value></data>
+  <data name="Online_Busy_OtherUser" xml:space="preserve"><value>{0} يستعمل هذا القسم الآن. يمكنك الاطّلاع والطباعة. الحفظ مقفل إلى حين خروجه من القسم.</value></data>
+  <data name="Online_Busy_PayrollRunning" xml:space="preserve"><value>يجري حساب الأجور: بضع ثوانٍ.</value></data>
+  <data name="Online_Busy_NoConnection" xml:space="preserve"><value>لا يوجد اتصال بجهاز المسؤول. يمكنك الاطّلاع والطباعة. لم يُحفظ شيء.</value></data>
+  <data name="Online_Busy_DataRefreshed" xml:space="preserve"><value>تمّ تحديث البيانات للتوّ. لم يُحفظ شيء: راجع ثمّ احفظ من جديد.</value></data>
+  <data name="Online_Busy_Refused" xml:space="preserve"><value>لم يمنحك المسؤول هذه الصلاحية. لم يُحفظ شيء.</value></data>
+  <data name="Online_Busy_Unknown" xml:space="preserve"><value>انقطع الاتصال أثناء الحفظ. تحقّق هل السطر موجود قبل أن تعيد.</value></data>
+  <data name="Online_Busy_OtherVersion" xml:space="preserve"><value>الجهازان ليس لهما نفس إصدار البرنامج. حدّثهما معًا. لم يُحفظ شيء.</value></data>
+  <data name="Online_Err_bad_code" xml:space="preserve"><value>الرمز غير صحيح. تحقّق منه وأعد المحاولة.</value></data>
+  <data name="Online_Err_refused" xml:space="preserve"><value>رفض المسؤول.</value></data>
+  <data name="Online_Err_revoked" xml:space="preserve"><value>هذا الرمز لم يعد صالحًا. اطلب رمزًا من المسؤول.</value></data>
+  <data name="Online_Err_other_device" xml:space="preserve"><value>هذا الرمز مستعمل على جهاز آخر. يمكن للمسؤول تحريره.</value></data>
+  <data name="Online_Err_subscription_ended" xml:space="preserve"><value>انتهى اشتراك الأونلاين.</value></data>
+  <data name="Online_Err_module_inactive" xml:space="preserve"><value>اشتراك الأونلاين غير مفعّل. تحقّق من المفتاح.</value></data>
+  <data name="Online_Err_license_inactive" xml:space="preserve"><value>فعّل أوّلًا ترخيص OptiPaie PRO.</value></data>
+  <data name="Online_Err_too_many_users" xml:space="preserve"><value>ثلاثة مستخدمين أونلاين كحدّ أقصى.</value></data>
+  <data name="Online_Err_backup_failed" xml:space="preserve"><value>فشلت النسخة الاحتياطية الكاملة: لم يُرسل شيء.</value></data>
+  <data name="Online_Err_other" xml:space="preserve"><value>رفض الخادم. لم يتغيّر شيء. أعد المحاولة أو اتصل بالدعم.</value></data>
 </root>

@@ -187,7 +187,7 @@ namespace OptiPaie.Desktop.ViewModels
     /// with the annual-leave position of the selected employee. Only the transitions valid in
     /// the current state are offered, and approving writes the days straight into Attendance.
     /// </summary>
-    public sealed class LeaveViewModel : ObservableObject, IActivable
+    public sealed class LeaveViewModel : ObservableObject, IActivable, IReloadable
     {
         private readonly AppServices _services;
 
@@ -522,6 +522,8 @@ namespace OptiPaie.Desktop.ViewModels
             if (_selectedTab != 0) { _selectedTab = 0; Raise(nameof(SelectedTab)); }
             Load();
         }
+
+        public void ReloadInPlace() => Load();
 
         private void Load()
         {

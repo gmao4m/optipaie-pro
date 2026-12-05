@@ -205,6 +205,7 @@ namespace OptiPaie.Services
 
         public Result Approve(long id, string note)
         {
+            OptiPaie.Core.Online.SectionGuard.Check(OptiPaie.Core.Security.Permission.ManageAttendance); // it writes the days there
             RequireLeave();
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
@@ -267,6 +268,7 @@ namespace OptiPaie.Services
 
         public Result Cancel(long id, string note)
         {
+            OptiPaie.Core.Online.SectionGuard.Check(OptiPaie.Core.Security.Permission.ManageAttendance); // it removes the days there
             RequireLeave();
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {

@@ -56,7 +56,8 @@ namespace OptiPaie.Services
                     return existing;
                 }
 
-                SeedDefaults(uow, companyId);
+                if (OptiPaie.Core.Online.SectionGuard.OnlineCopy) return Defaults(uow, companyId);
+                foreach (Department d in Defaults(uow, companyId)) uow.Departments.Insert(d);
                 return uow.Departments.GetByCompany(companyId).ToList();
             }
         }
@@ -146,10 +147,10 @@ namespace OptiPaie.Services
         }
 
         /// <summary>
-        /// Seeds the default set plus any distinct department names already recorded on the
+        /// The default set plus any distinct department names already recorded on the
         /// company's employees, so migrating an existing database surfaces real departments.
         /// </summary>
-        private static void SeedDefaults(IUnitOfWork uow, long companyId)
+        private static List<Department> Defaults(IUnitOfWork uow, long companyId)
         {
             var names = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -171,16 +172,7 @@ namespace OptiPaie.Services
                 }
             }
 
-            int order = 1;
-            foreach (string name in names)
-            {
-                uow.Departments.Insert(new Department
-                {
-                    CompanyId = companyId,
-                    Name = name,
-                    DisplayOrder = order++
-                });
-            }
+            return names.Select((name, i) => new Department { CompanyId = companyId, Name = name, DisplayOrder = i + 1 }).ToList();
         }
     }
 }

@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+using OptiPaie.Core.Enums;
+using OptiPaie.Core.Licensing;
+using OptiPaie.Core.Security;
+
+namespace OptiPaie.Services.Online
+{
+    /// <summary>One online user, as the administrator's PC knows him.</summary>
+    public sealed class OnlineUser
+    {
+        public long UserId { get; set; }
+        public string MemberId { get; set; }
+        public string Code { get; set; }
+        public string Pc { get; set; }
+        /// <summary>The PC that asked to join and was not answered yet.</summary>
+        public string Asking { get; set; }
+        public DateTime? LastSeenUtc { get; set; }
+        public long LastMessage { get; set; }
+
+        // Only while the program runs.
+        internal OnlineCode Key;
+        internal DateTime Alive;        // last sign of life: no sign = his lock is free again
+        internal long Rev;              // the version of the data he has
+        internal long Sent;             // the version last sent to him
+        internal DateTime SentAt;
+        internal long MustHave;         // the version he needs before his first save in a section (-1 = not known yet)
+        internal bool NeedsCopy;
+        internal DateTime CopySent;
+        internal long Uploaded;         // the version of the last whole copy
+        internal UserRole Role;
+        internal string Asked;          // the request the administrator has on his screen
+    }
+
+    /// <summary>The administrator's PC: which workspace, and its online users. Encrypted for this Windows account.</summary>
+    public sealed class HostFile
+    {
+        public string WorkspaceId { get; set; }
+        public string Secret { get; set; }
+        public List<OnlineUser> Users { get; set; } = new List<OnlineUser>();
+    }
+
+    /// <summary>The online user's PC. Encrypted for this Windows account.</summary>
+    public sealed class MemberFile
+    {
+        public string Code { get; set; }
+        public long UserId { get; set; }
+        public long Rev { get; set; }
+        public long AuditTop { get; set; }
+        public DateTime AsOfUtc { get; set; }
+        public int? MaxCompanies { get; set; }
+        public long LastMessage { get; set; }
+    }
+
+    /// <summary>The two small files of the option. They are never in the database: the database is copied to the users.</summary>
+    public static class OnlineFile
+    {
+        public static string Folder(string dataDirectory) => Path.Combine(dataDirectory, "online");
+        public static string Host(string dataDirectory) => Path.Combine(Folder(dataDirectory), "host.dat");
+        public static string Member(string dataDirectory) => Path.Combine(Folder(dataDirectory), "member.dat");
+
+        /// <summary>The online user's copy lives apart from anything already on his PC.</summary>
+        public static string MemberData(string dataDirectory) => Path.Combine(Folder(dataDirectory), "data");
+
+        public static T Read<T>(string path, ILocalCipher cipher) where T : class
+        {
+            try
+            {
+                if (!File.Exists(path)) return null;
+                string json = cipher.Unprotect(File.ReadAllText(path));
+                return json == null ? null : JsonConvert.DeserializeObject<T>(json);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        public static void Write(string path, object value, ILocalCipher cipher)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string text = cipher.Protect(JsonConvert.SerializeObject(value));
+            if (text == null) throw new IOException("This PC could not protect the online file.");
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, text);
+            if (File.Exists(path)) File.Replace(tmp, path, null);
+            else File.Move(tmp, path);
+        }
+    }
+
+    /// <summary>Who may write which table: the existing permissions, checked by the administrator's PC before it accepts a save.</summary>
+    internal static class TableRights
+    {
+        private static readonly Dictionary<string, Permission[]> Map = new Dictionary<string, Permission[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Companies"] = new[] { Permission.ManageCompanies },
+            ["LegalParameters"] = new[] { Permission.ManageSettings },
+            ["Users"] = new[] { Permission.ManageUsers },
+            ["AppSettings"] = new[] { Permission.ManageSettings, Permission.ManageLeave, Permission.ManageLoans, Permission.ManageAttendance, Permission.RunPayroll },
+            ["Departments"] = new[] { Permission.EditEmployees },
+            ["Employees"] = new[] { Permission.EditEmployees, Permission.ManageRecruitment, Permission.ManageContracts, Permission.RunPayroll },
+            ["EmploymentContracts"] = new[] { Permission.ManageContracts, Permission.EditEmployees, Permission.ManageRecruitment, Permission.RunPayroll },
+            ["EmployeeElements"] = new[] { Permission.ManagePayrollElements, Permission.EditEmployees, Permission.ManagePerformance },
+            ["PayrollElements"] = new[] { Permission.ManagePayrollElements },
+            ["PayrollRuns"] = new[] { Permission.RunPayroll },
+            ["Payslips"] = new[] { Permission.RunPayroll },
+            ["PayrollDetails"] = new[] { Permission.RunPayroll },
+            ["PayslipLeaveDays"] = new[] { Permission.RunPayroll },
+            ["ArchiveDocuments"] = new[] { Permission.RunPayroll },
+            ["Loans"] = new[] { Permission.ManageLoans, Permission.RunPayroll },
+            ["LoanRepayments"] = new[] { Permission.ManageLoans, Permission.RunPayroll },
+            ["LoanMovements"] = new[] { Permission.ManageLoans, Permission.RunPayroll },
+            ["AttendanceRecords"] = new[] { Permission.ManageAttendance, Permission.ManageLeave },
+            ["CompanyWorkCalendar"] = new[] { Permission.ManageAttendance },
+            ["Holidays"] = new[] { Permission.ManageLeave },
+            ["LeaveTypes"] = new[] { Permission.ManageLeave },
+            ["LeaveRequests"] = new[] { Permission.ManageLeave },
+            ["LeaveOpeningBalances"] = new[] { Permission.ManageLeave, Permission.EditEmployees },
+            ["WorkCertificates"] = new[] { Permission.ManageCertificates },
+            ["Assets"] = new[] { Permission.ManageAssets },
+            ["AssetAssignments"] = new[] { Permission.ManageAssets },
+            ["TrainingSessions"] = new[] { Permission.ManageTraining },
+            ["TrainingParticipants"] = new[] { Permission.ManageTraining },
+            ["Candidates"] = new[] { Permission.ManageRecruitment },
+            ["CandidateAttachments"] = new[] { Permission.ManageRecruitment },
+            ["Interviews"] = new[] { Permission.ManageRecruitment },
+            ["JobPostings"] = new[] { Permission.ManageRecruitment }
+        };
+
+        public static bool Allows(UserRole role, string table)
+        {
+            if (role == UserRole.Admin) return true;
+            if (table.StartsWith("Performance") || table.StartsWith("Eval") || table == "BehaviorLogs")
+                return AccessPolicy.IsAllowed(role, Permission.ManagePerformance);
+            return Map.TryGetValue(table, out Permission[] any) && Array.Exists(any, p => AccessPolicy.IsAllowed(role, p));
+        }
+    }
+}

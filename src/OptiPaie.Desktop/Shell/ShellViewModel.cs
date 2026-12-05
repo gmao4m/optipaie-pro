@@ -68,6 +68,7 @@ namespace OptiPaie.Desktop.Shell
             // Rebuild the (code-built) navigation and refresh chrome text when the UI
             // language switches, so Arabic/French applies live without a restart.
             _services.Localization.LanguageChanged += OnLanguageChanged;
+            OnlineUi.Changed += OnOnlineChanged;
 
             OpenNotificationCommand = new RelayCommand(p => OpenNotification(p as OptiPaie.Core.Dtos.Notification));
             SignOutCommand = new RelayCommand(() => (Application.Current as OptiPaie.Desktop.App)?.SignOut());
@@ -93,7 +94,32 @@ namespace OptiPaie.Desktop.Shell
         {
             _services.Licensing.Changed -= OnLicenseChanged;
             _services.Localization.LanguageChanged -= OnLanguageChanged;
+            OnlineUi.Changed -= OnOnlineChanged;
         }
+
+        /// <summary>1.54.0: one line for an online user (the time of his data), or during somebody else's month run. Empty = hidden.</summary>
+        public string OnlineLine => OnlineUi.Line(_services, _activeKey);
+
+        private bool _wasLocked;
+
+        private void OnOnlineChanged(bool data)
+        {
+            Raise(nameof(OnlineLine));
+            // The screen follows the other person's changes while he holds the section, and once more when he leaves.
+            // It never reloads under the hands of the one who is working, nor behind an open window.
+            bool locked = OnlineUi.IsLocked(_services, _activeKey);
+            bool free = _wasLocked && !locked && (_services.OnlineMember == null || _services.OnlineMember.UpToDate);
+            if (locked) _wasLocked = true;
+            bool summary = _activeKey == "dashboard" || _activeKey == "reports" || _activeKey == "loansreport"; // nobody types there
+            if ((data && (locked || summary) || free) && Application.Current.Windows.Count <= 1)
+            {
+                if (free) _wasLocked = false;
+                ShowCurrentData();
+            }
+        }
+
+        /// <summary>Reads the open screen's data again, without moving it (same day, same tab).</summary>
+        public void ShowCurrentData() => SafeActivate(_current, true);
 
         /// <summary>The single active-company selection bound to the header selector.</summary>
         public CompanyContext CompanyContext => _services.CompanyContext;
@@ -456,6 +482,10 @@ namespace OptiPaie.Desktop.Shell
             }
 
             _activeKey = key;
+            _wasLocked = false;
+            _services.OnlineMember?.Enter(key);
+            _services.OnlineHost?.Enter(key);
+            Raise(nameof(OnlineLine));
             Current = target;
             UpdateSelection(key);
 
@@ -470,7 +500,7 @@ namespace OptiPaie.Desktop.Shell
         /// application: a module that fails to load simply shows empty instead of taking
         /// the app down. Errors are surfaced non-fatally so they can still be reported.
         /// </summary>
-        private void SafeActivate(object target)
+        private void SafeActivate(object target, bool inPlace = false)
         {
             if (!(target is IActivable activable))
             {
@@ -479,7 +509,8 @@ namespace OptiPaie.Desktop.Shell
 
             try
             {
-                activable.OnActivated();
+                if (inPlace && target is IReloadable same) same.ReloadInPlace();
+                else activable.OnActivated();
             }
             catch (Exception ex)
             {

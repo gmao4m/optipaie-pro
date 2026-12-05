@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Data.SQLite;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using OptiPaie.Core.Enums;
+using OptiPaie.Core.Security;
+using OptiPaie.Data.Context;
+
+namespace OptiPaie.Data.Online
+{
+    /// <summary>
+    /// The copy of the data an online user works on (1.54.0). Made from the administrator's database by SQLite's
+    /// own online copy (which never blocks his work), then cut down to what the user's ROLE may open: the
+    /// existing permissions are the only rule, so what he may not open never leaves the administrator's PC.
+    /// </summary>
+    public static class ReplicaCopy
+    {
+        /// <summary>Writes the copy for a role to <paramref name="path"/> (a new file).</summary>
+        public static void Create(SqliteConnectionFactory source, string path, UserRole role, bool compact)
+        {
+            using (SQLiteConnection from = source.CreateOpenConnection())
+            using (var to = new SQLiteConnection("Data Source=" + path + ";Version=3;Pooling=False;"))
+            {
+                to.Open();
+                from.BackupDatabase(to, "main", "main", -1, null, 0);
+                Run(to, "PRAGMA journal_mode=DELETE; PRAGMA foreign_keys=OFF;");
+                var tables = new HashSet<string>(ReplicaChanges.SharedTables(to).Concat(ReplicaChanges.LocalTables), StringComparer.OrdinalIgnoreCase);
+                using (SQLiteTransaction tx = to.BeginTransaction())
+                {
+                    void Empty(params string[] names) { foreach (string t in names) if (tables.Contains(t)) Run(to, "DELETE FROM " + t); }
+
+                    // This PC's licence, account and backups are nobody else's; passwords never travel.
+                    Empty("LicenseState", "LicenseModules", "TrialState", "BackupRecords");
+                    foreach (string key in Strings(to, "SELECT SettingKey FROM AppSettings").Where(ReplicaChanges.IsLocalSetting))
+                        Run(to, "DELETE FROM AppSettings WHERE SettingKey=@k", key);
+                    Run(to, "UPDATE Users SET PasswordHash='', Salt=''");
+
+                    if (!AccessPolicy.CanSeeSalary(role))
+                    {
+                        Empty("Payslips", "PayrollDetails", "PayrollRuns", "ArchiveDocuments", "PayslipLeaveDays", "EmployeeElements", "AuditLog");
+                        Run(to, "UPDATE Employees SET BaseSalary=0");
+                        Run(to, "UPDATE EmploymentContracts SET BaseSalary=0");
+                    }
+                    if (!AccessPolicy.CanOpen(role, "performance"))
+                        Empty(tables.Where(t => t.StartsWith("Performance") || t.StartsWith("Eval") || t == "BehaviorLogs").ToArray());
+                    if (!AccessPolicy.CanOpen(role, "ats"))
+                        Empty("CandidateAttachments", "Interviews", "Candidates", "JobPostings");
+                    if (!AccessPolicy.CanOpen(role, "training")) Empty("TrainingParticipants", "TrainingSessions");
+                    if (!AccessPolicy.CanOpen(role, "assets")) Empty("AssetAssignments", "Assets");
+                    tx.Commit();
+                }
+                if (compact) Run(to, "VACUUM"); // what was removed is really gone from the file that travels
+            }
+        }
+
+        /// <summary>Only the rows that changed between two copies, or null when they are the same.</summary>
+        public static byte[] Difference(string oldPath, string newPath)
+        {
+            using (var c = new SQLiteConnection("Data Source=" + newPath + ";Version=3;Pooling=False;"))
+            {
+                c.Open();
+                Run(c, "ATTACH DATABASE @k AS old", oldPath);
+                byte[] changes = null;
+                using (ISQLiteSession s = c.CreateSession("main"))
+                {
+                    foreach (string t in ReplicaChanges.SharedTables(c)) { s.AttachTable(t); s.LoadDifferencesFromTable("old", t); }
+                    s.CreateChangeSet(ref changes);
+                }
+                Run(c, "DETACH DATABASE old");
+                return changes != null && changes.Length > 0 ? changes : null;
+            }
+        }
+
+        /// <summary>Brings the online user's copy up to date. The administrator's version of a row always wins.</summary>
+        /// <param name="auditTop">The last journal line received from the administrator's PC: the user's own later lines are
+        /// replaced by the numbered ones coming back.</param>
+        public static void ApplyDifference(SqliteConnectionFactory replica, byte[] changes, long auditTop = long.MaxValue)
+        {
+            using (SQLiteConnection c = replica.CreateOpenConnection())
+            {
+                Run(c, "PRAGMA foreign_keys=OFF");
+                try
+                {
+                    using (SQLiteTransaction tx = c.BeginTransaction())
+                    {
+                        if (auditTop != long.MaxValue) Run(c, "DELETE FROM AuditLog WHERE Id > @k", auditTop.ToString());
+                        using (ISQLiteChangeSet cs = c.CreateChangeSet(changes))
+                            cs.Apply((data, type, item) =>
+                                type == SQLiteChangeSetConflictType.Data || type == SQLiteChangeSetConflictType.Conflict
+                                    ? SQLiteChangeSetConflictResult.Replace
+                                    : SQLiteChangeSetConflictResult.Omit, null);
+                        tx.Commit();
+                    }
+                }
+                finally { Run(c, "PRAGMA foreign_keys=ON"); }
+            }
+        }
+
+        /// <summary>Replaces the online user's copy, keeping this PC's own settings (language, colours).</summary>
+        public static void Install(string newCopy, SqliteConnectionFactory replica)
+        {
+            using (SQLiteConnection to = replica.CreateOpenConnection())
+            using (var from = new SQLiteConnection("Data Source=" + newCopy + ";Version=3;Pooling=False;"))
+            {
+                from.Open();
+                foreach (string key in Strings(to, "SELECT SettingKey FROM AppSettings").Where(ReplicaChanges.IsLocalSetting))
+                    using (SQLiteCommand q = from.CreateCommand())
+                    {
+                        q.CommandText = "INSERT OR REPLACE INTO AppSettings(SettingKey,SettingValue,CreatedAtUtc,UpdatedAtUtc) VALUES(@k,@v,datetime('now'),datetime('now'))";
+                        q.Parameters.AddWithValue("@k", key);
+                        q.Parameters.AddWithValue("@v", Strings(to, "SELECT SettingValue FROM AppSettings WHERE SettingKey=@k", key).FirstOrDefault());
+                        q.ExecuteNonQuery();
+                    }
+                from.BackupDatabase(to, "main", "main", -1, null, 0);
+            }
+        }
+
+        public static long AuditTop(SqliteConnectionFactory f)
+        {
+            using (SQLiteConnection c = f.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT IFNULL(MAX(Id),0) FROM AuditLog";
+                return Convert.ToInt64(q.ExecuteScalar());
+            }
+        }
+
+        public static int SchemaVersion(SqliteConnectionFactory f)
+        {
+            using (SQLiteConnection c = f.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT MAX(Version) FROM SchemaMigrations";
+                return Convert.ToInt32(q.ExecuteScalar());
+            }
+        }
+
+        public static byte[] Pack(byte[] data)
+        {
+            using (var m = new MemoryStream())
+            {
+                using (var z = new GZipStream(m, CompressionLevel.Optimal, true)) z.Write(data, 0, data.Length);
+                return m.ToArray();
+            }
+        }
+
+        public static byte[] Unpack(byte[] data)
+        {
+            using (var m = new MemoryStream())
+            using (var z = new GZipStream(new MemoryStream(data), CompressionMode.Decompress)) { z.CopyTo(m); return m.ToArray(); }
+        }
+
+        private static void Run(SQLiteConnection c, string sql, string k = null)
+        {
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = sql;
+                if (k != null) q.Parameters.AddWithValue("@k", k);
+                q.ExecuteNonQuery();
+            }
+        }
+
+        private static List<string> Strings(SQLiteConnection c, string sql, string k = null)
+        {
+            var list = new List<string>();
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = sql;
+                if (k != null) q.Parameters.AddWithValue("@k", k);
+                using (SQLiteDataReader r = q.ExecuteReader()) while (r.Read()) list.Add(r.IsDBNull(0) ? null : r.GetString(0));
+            }
+            return list;
+        }
+    }
+}

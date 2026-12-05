@@ -628,8 +628,12 @@ namespace OptiPaie.Services
         }
 
         /// <summary>Checks, and repairs only when something is missing (1.51.0).</summary>
+        /// <summary>1.54.0: an online user's copy is checked on the administrator's PC, never on his own.</summary>
+        public bool LedgerCheckedElsewhere { get; set; }
+
         public LedgerRepairResult EnsureLedgerInLine(long? employeeId = null)
         {
+            if (LedgerCheckedElsewhere) return new LedgerRepairResult();
             LedgerRepairResult check = RepairLedger(false, employeeId);
             return check.Fixes > 0 ? RepairLedger(true, employeeId) : check;
         }

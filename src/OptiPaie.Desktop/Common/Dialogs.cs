@@ -23,8 +23,22 @@ namespace OptiPaie.Desktop.Common
         /// customer and support nothing: the exact cause is on screen and one click from the clipboard.
         /// Reuses the crash dialog built for unhandled UI exceptions.
         /// </summary>
+        /// <summary>1.54.0: a save that did not happen, in one sentence; then the screen shows the real data again.</summary>
+        public static void Busy(OptiPaie.Core.Online.SectionBusyException busy)
+        {
+            CrashLog.Breadcrumb("Save not made: " + busy.Reason);
+            MessageBox.Show(busy.Message, "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Information);
+            ((Application.Current?.MainWindow)?.DataContext as OptiPaie.Desktop.Shell.ShellViewModel)?.ShowCurrentData();
+        }
+
         public static void ErrorWithLog(string businessMessage, System.Exception ex)
         {
+            if (ex is OptiPaie.Core.Online.SectionBusyException busy)
+            {
+                Busy(busy);
+                return;
+            }
+
             // A payslip that could not be produced: log the FULL original exception for support, but show the
             // accountant only a plain bilingual message naming the employee — never a raw stack trace.
             if (ex is OptiPaie.Desktop.Documents.PayslipRenderException payslip)
