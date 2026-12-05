@@ -1,0 +1,48 @@
+# The office, on the owner's PC (its own internet connection), same run
+04:16:14.922Z O machine (this PC) (the office, this PC). Server: the real Supabase project. calls 0, line messages sent 0 / received 0
+04:16:20.325Z O 1 switched on for Nadia (Paie) in 2262 ms; server rows {"b":1,"bytes":22244,"kept":0,"m":1,"msg":0,"w":1}
+04:16:22.712Z O 1 the other machine is asked to start (GitHub private workflow)
+04:16:56.402Z O allow asked for Nadia on PC-GITHUB: yes
+04:16:56.411Z    ok: O: the other machine typed the code and asks to join (33698 ms)
+04:17:05.550Z    ok: O: his attendance day arrived and he holds attendance (9138 ms)
+04:17:05.552Z O 3 the office saving in attendance: refused = True
+04:17:06.109Z    ok: O: he left attendance (546 ms)
+04:17:06.124Z O 4 office day saved, holding attendance
+04:17:07.380Z    ok: O: his advance of 1000 arrived (he was refused attendance) (1256 ms)
+04:17:07.514Z O 5 month run started, held 40 s
+04:17:47.525Z O 5 month run over
+04:18:02.551Z O 6 the office's program is CLOSED. calls 7, line messages sent 29 / received 16
+04:18:06.168Z    ok: O (closed): his entries are waiting on the server (3617 ms)
+04:18:32.882Z O 6 server rows while closed: {"b":1,"bytes":22244,"kept":1,"m":1,"msg":2,"w":1}
+04:18:39.300Z O 6 readable « SAIDI » in the rows the server keeps: 0
+04:18:44.729Z O 6 readable « KACI » in the rows the server keeps: 0
+04:18:50.013Z O 6 readable « 5000 » in the rows the server keeps: 0
+04:18:54.315Z O 6 readable « SECRETNAME » in the rows the server keeps: 0
+04:18:58.400Z O 6 readable « Absent » in the rows the server keeps: 0
+04:18:59.470Z    ok: O morning 1: everything is in (995 ms)
+04:19:04.480Z O 6 morning 1 (6062 ms): attendance 5 (SAIDI 3), duplicates 0, loans 2 = 6000 DA, ledger 6000 DA, audit lines as nadia 1
+04:19:14.524Z    ok: O morning 2: everything is in (1 ms)
+04:19:34.580Z O 6 morning 2 (20070 ms): attendance 5 (SAIDI 3), duplicates 0, loans 2 = 6000 DA, ledger 6000 DA, audit lines as nadia 1
+04:19:44.727Z    ok: O morning 3: everything is in (1 ms)
+04:20:04.757Z O 6 morning 3 (20034 ms): attendance 5 (SAIDI 3), duplicates 0, loans 2 = 6000 DA, ledger 6000 DA, audit lines as nadia 1
+04:20:06.355Z    ok: O: he is in attendance (1562 ms)
+04:20:26.210Z   warn: Online option: Nadia did not answer; his section is free.
+04:20:26.212Z    ok: O: his lost connection frees the section (the office pressed Save) (19855 ms)
+04:20:26.215Z O 7 the office saved in attendance while he was offline
+04:21:26.481Z    ok: O: he is back (60264 ms)
+04:21:42.994Z   warn: Online option: subscription_ended
+04:21:43.025Z    ok: O: the office is told the subscription ended (872 ms)
+04:21:43.028Z O 8 the office works as always: a day saved
+04:22:34.885Z    ok: O: subscription back, he is here again (1562 ms)
+04:22:45.510Z O 9 his PC reset
+04:22:48.642Z O allow asked for Nadia on PC-GITHUB-2: yes
+04:22:48.756Z    ok: O: his new PC asks to join (3243 ms)
+04:22:53.561Z    ok: O: the new PC is in (4802 ms)
+04:23:09.121Z O 10 Nadia revoked; option on = False; server rows {"b":0,"bytes":0,"kept":0,"m":0,"msg":0,"w":0}
+04:23:25.066Z O 11 readable « SECRETNAME » in what the office sent: False
+04:23:25.067Z O 11 readable « BENALI » in what the office sent: False
+04:23:25.067Z O 11 readable « SAIDI » in what the office sent: False
+04:23:25.067Z O 11 readable « KACI » in what the office sent: False
+04:23:25.067Z O 11 readable « 50000 » in what the office sent: False
+04:23:25.068Z O done. calls 22, line messages sent 86 / received 53
+04:23:26.225Z O the other machine's run: 47477744967 success

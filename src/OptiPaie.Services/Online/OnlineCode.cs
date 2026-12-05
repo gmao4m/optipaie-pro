@@ -79,6 +79,9 @@ namespace OptiPaie.Services.Online
             return result;
         }
 
+        /// <summary>The channel of the open connection he and the administrator meet on: one per allowed PC, nobody can guess it.</summary>
+        public string Topic(string deviceHash) => "online-" + Hex(Sha(Encoding.UTF8.GetBytes(Token + "|line|" + deviceHash))).Substring(0, 40);
+
         private static byte[] Derive(byte[] secret, string use)
         {
             var h = new HkdfBytesGenerator(new Sha256Digest());

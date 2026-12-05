@@ -1,8 +1,11 @@
 // LOCAL TEST SERVER for the online feature. Runs the real server logic (core.ts) on memory tables.
 //   node backend/scripts/online-dev-server.ts 8791
 // It also plays activate-module for one test key, so the whole path can be exercised offline.
-// Never deployed. Control (tests only): POST /control {"subscription":"on|off|ended","down":true|false}
+// Never deployed. Control (tests only): POST /control {"subscription":"on|off|ended","down":true|false,"silent":true|false}
+// "silent": a connection that closes is NOT announced as gone, as the real server sometimes does (sleep, cable, Wi-Fi).
 import http from "node:http";
+import crypto from "node:crypto";
+import type { Duplex } from "node:stream";
 import { handle, type Row, type Store } from "../supabase/functions/online/core.ts";
 
 const port = Number(process.argv[2] ?? 8791);
@@ -13,7 +16,8 @@ const t: Record<string, Row[]> = {
   online_workspaces: [], online_members: [], online_messages: [], online_blobs: [],
 };
 const defaults: Record<string, Row> = { online_members: { device_hash: null, snapshot_rev: 0, snapshot_parts: 0, last_seen_at: null } };
-let nextId = 1, calls = 0, down = false, bytesIn = 0;
+const ops: Record<string, number> = {};
+let nextId = 1, calls = 0, down = false, bytesIn = 0, silent = false;
 const seen: string[] = []; // every body received, to prove no readable customer data arrives
 
 const hit = (r: Row, m: Row) => Object.keys(m).every((k) => r[k] === m[k]);
@@ -40,6 +44,62 @@ const subscribe = (how: string) => {
   t.license_modules = how === "off" ? [] : [{ license_id: "l1", module_key: "online", enabled: true, expires_at: how === "ended" ? "2020-01-01T00:00:00Z" : null }];
 };
 
+// ---- Supabase's open connection (Realtime, protocol 1.0.0), as far as the program uses it: channels, presence, broadcast.
+let messages = 0;
+const peers = new Set<{ sock: Duplex; topics: Map<string, { key: string; ref: string | null }>; send: (topic: string, event: string, payload: unknown, ref?: string | null) => void }>();
+function upgrade(req: http.IncomingMessage, sock: Duplex) {
+  if (down) return sock.destroy();
+  const accept = crypto.createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+  sock.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+  const me = {
+    sock, topics: new Map<string, { key: string; ref: string | null }>(),
+    send(topic: string, event: string, payload: unknown, ref: string | null = null) {
+      const d = Buffer.from(JSON.stringify({ ref, event, payload, topic }));
+      const h = d.length < 126 ? Buffer.from([0x81, d.length]) : d.length < 65536 ? Buffer.from([0x81, 126, d.length >> 8, d.length & 255]) : Buffer.alloc(10);
+      if (d.length >= 65536) { h[0] = 0x81; h[1] = 127; h.writeBigUInt64BE(BigInt(d.length), 2); }
+      sock.write(Buffer.concat([h, d]));
+    },
+  };
+  peers.add(me);
+  const on = (topic: string) => [...peers].filter((p) => p.topics.has(topic));
+  const diff = (topic: string, kind: "joins" | "leaves", key: string, ref: string) => {
+    for (const p of on(topic)) p.send(topic, "presence_diff", { joins: {}, leaves: {}, [kind]: { [key]: { metas: [{ phx_ref: ref }] } } });
+  };
+  const leave = (topic: string) => { const t = me.topics.get(topic); me.topics.delete(topic); if (t?.ref) diff(topic, "leaves", t.key, t.ref); };
+  let buf = Buffer.alloc(0), part = Buffer.alloc(0);
+  sock.on("error", () => {});
+  sock.on("close", () => { if (!silent) for (const t of [...me.topics.keys()]) leave(t); peers.delete(me); });
+  sock.on("data", (d: Buffer) => {
+    buf = Buffer.concat([buf, d]);
+    for (;;) {
+      if (buf.length < 2) return;
+      let n = buf[1] & 127, at = 2;
+      if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); at = 4; } else if (n === 127) { if (buf.length < 10) return; n = Number(buf.readBigUInt64BE(2)); at = 10; }
+      if (buf.length < at + 4 + n) return;
+      const mask = buf.subarray(at, at + 4), data = Buffer.from(buf.subarray(at + 4, at + 4 + n)), op = buf[0] & 15, fin = buf[0] & 128;
+      for (let i = 0; i < n; i++) data[i] ^= mask[i & 3];
+      buf = buf.subarray(at + 4 + n);
+      if (op === 8) return sock.end();
+      if (op > 8) continue;
+      part = Buffer.concat([part, data]);
+      if (!fin) continue;
+      const m = JSON.parse(part.toString()); part = Buffer.alloc(0);
+      if (m.event === "phx_join") {
+        me.topics.set(m.topic, { key: m.payload.config.presence.key, ref: null });
+        me.send(m.topic, "phx_reply", { status: "ok", response: { postgres_changes: [] } }, m.ref);
+        const state: Row = {};
+        for (const p of on(m.topic)) { const t = p.topics.get(m.topic)!; if (t.ref) (state[t.key] ??= { metas: [] }).metas.push({ phx_ref: t.ref }); }
+        me.send(m.topic, "presence_state", state);
+      } else if (m.event === "presence") { const t = me.topics.get(m.topic); if (t) { t.ref = crypto.randomUUID(); diff(m.topic, "joins", t.key, t.ref); } }
+      else if (m.event === "phx_leave") leave(m.topic);
+      else if (m.event === "broadcast") { // billed as one message sent + one per PC that receives it
+        seen.push(JSON.stringify(m)); messages++;
+        for (const p of on(m.topic)) if (p !== me) { messages++; p.send(m.topic, "broadcast", m.payload); }
+      } else me.send(m.topic, "phx_reply", { status: "ok", response: {} }, m.ref);
+    }
+  });
+}
+
 http.createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
@@ -50,12 +110,14 @@ http.createServer((req, res) => {
       if (url.endsWith("/control")) {
         const c = JSON.parse(raw || "{}");
         if (c.subscription) subscribe(c.subscription);
-        if (c.down !== undefined) down = !!c.down;
-        return send(200, { calls, bytesIn, find: c.find ? seen.some((s) => s.includes(c.find)) : undefined, rows: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith("online_")).map(([k, v]) => [k, v.length])) });
+        if (c.silent !== undefined) silent = !!c.silent;
+        if (c.down !== undefined) { down = !!c.down; if (down) for (const p of peers) p.sock.destroy(); }
+        return send(200, { calls, ops, messages, lines: peers.size, bytesIn, find: c.find ? seen.some((s) => s.includes(c.find)) : undefined, rows: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith("online_")).map(([k, v]) => [k, v.length])) });
       }
       if (down) return req.socket.destroy();
       calls++; bytesIn += raw.length; seen.push(raw);
       const b = JSON.parse(raw || "{}");
+      ops[b.op ?? url] = (ops[b.op ?? url] ?? 0) + 1;
       if (url.endsWith("/activate-module")) {
         if (b.activationKey !== "TEST-ONLINE") return send(404, { error: "key_invalid", message: "Clé d'activation invalide." });
         subscribe("on");
@@ -65,4 +127,4 @@ http.createServer((req, res) => {
       send(r.status, r.body);
     } catch (e) { send(500, { error: "server_error", message: String(e) }); }
   });
-}).listen(port, "127.0.0.1", () => console.log("online test server on " + port));
+}).on("upgrade", upgrade).listen(port, "127.0.0.1", () => console.log("online test server on " + port));

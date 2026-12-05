@@ -31,17 +31,17 @@ create table if not exists online_members (
 );
 create index if not exists ix_online_members_ws on online_members (workspace_id);
 
--- The mailbox between one online user and the administrator's PC.
+-- What waits for the administrator's PC. « kept » = entered while his program was closed (one list per user).
 create table if not exists online_messages (
   id           bigint generated always as identity primary key,
   workspace_id uuid not null references online_workspaces (id) on delete cascade,
   member_id    uuid not null references online_members (id) on delete cascade,
-  up           boolean not null,
+  kept         boolean not null default false,
   body         text not null,
   created_at   timestamptz not null default now()
 );
-create index if not exists ix_online_messages_up on online_messages (workspace_id, up, id);
-create index if not exists ix_online_messages_member on online_messages (member_id, up, id);
+create index if not exists ix_online_messages_ws on online_messages (workspace_id, id);
+create index if not exists ix_online_messages_member on online_messages (member_id, id);
 
 -- The encrypted copy of the data, cut in parts.
 create table if not exists online_blobs (

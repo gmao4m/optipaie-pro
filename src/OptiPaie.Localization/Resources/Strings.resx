@@ -2397,6 +2397,9 @@ Continuer ?</value></data>
   <data name="Online_Busy_Refused" xml:space="preserve"><value>L'administrateur ne vous a pas donné cette permission. Rien n'a été enregistré.</value></data>
   <data name="Online_Busy_Unknown" xml:space="preserve"><value>La connexion a été coupée pendant l'enregistrement. Regardez si la ligne est bien là avant de recommencer.</value></data>
   <data name="Online_Busy_OtherVersion" xml:space="preserve"><value>Les deux PC n'ont pas la même version du programme. Mettez à jour les deux. Rien n'a été enregistré.</value></data>
+  <data name="Online_Busy_AddOnly" xml:space="preserve"><value>Le PC de l'administrateur est fermé : vous pouvez ajouter (pointage, congé, avance), pas modifier ce qui existe déjà. Rien n'a été enregistré.</value></data>
+  <data name="Online_Waiting" xml:space="preserve"><value>Votre saisie est enregistrée : elle arrivera au bureau dès que l'administrateur ouvrira le programme.</value></data>
+  <data name="Online_NotEntered" xml:space="preserve"><value>Ces saisies n'ont pas été ajoutées au bureau :</value></data>
   <data name="Online_Err_bad_code" xml:space="preserve"><value>Code incorrect. Vérifiez-le et recommencez.</value></data>
   <data name="Online_Err_refused" xml:space="preserve"><value>L'administrateur a refusé.</value></data>
   <data name="Online_Err_revoked" xml:space="preserve"><value>Ce code n'est plus valable. Demandez-en un à l'administrateur.</value></data>

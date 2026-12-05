@@ -79,6 +79,8 @@ namespace OptiPaie.Core.Online
         Refused,
         /// <summary>The connection was cut while saving: the save may or may not have arrived.</summary>
         Unknown,
+        /// <summary>The administrator's program is closed: adding waits for it, changing does not.</summary>
+        AddOnly,
         /// <summary>The two PCs do not run the same version of the program.</summary>
         OtherVersion
     }

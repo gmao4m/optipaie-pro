@@ -42,6 +42,7 @@ namespace OptiPaie.Data.Online
                         Empty("Payslips", "PayrollDetails", "PayrollRuns", "ArchiveDocuments", "PayslipLeaveDays", "EmployeeElements", "AuditLog");
                         Run(to, "UPDATE Employees SET BaseSalary=0");
                         Run(to, "UPDATE EmploymentContracts SET BaseSalary=0");
+                        Run(to, "UPDATE PayrollElements SET DefaultAmount=NULL, DefaultUnitPrice=NULL"); // the company's pay amounts too
                     }
                     if (!AccessPolicy.CanOpen(role, "performance"))
                         Empty(tables.Where(t => t.StartsWith("Performance") || t.StartsWith("Eval") || t == "BehaviorLogs").ToArray());

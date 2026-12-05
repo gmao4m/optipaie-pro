@@ -18,11 +18,15 @@ namespace OptiPaie.Services.Online
         /// <summary>The PC that asked to join and was not answered yet.</summary>
         public string Asking { get; set; }
         public DateTime? LastSeenUtc { get; set; }
-        public long LastMessage { get; set; }
+        /// <summary>The PC he was allowed on.</summary>
+        public string Device { get; set; }
+        /// <summary>The last message taken from the mailbox.</summary>
+        public long LastMail { get; set; }
 
         // Only while the program runs.
         internal OnlineCode Key;
-        internal DateTime Alive;        // last sign of life: no sign = his lock is free again
+        internal long LastMessage;
+        internal bool Here;             // connected right now: only then can he hold a section
         internal long Rev;              // the version of the data he has
         internal long Sent;             // the version last sent to him
         internal DateTime SentAt;
@@ -51,7 +55,12 @@ namespace OptiPaie.Services.Online
         public long AuditTop { get; set; }
         public DateTime AsOfUtc { get; set; }
         public int? MaxCompanies { get; set; }
-        public long LastMessage { get; set; }
+
+        /// <summary>What he entered while the administrator's program was closed: the row changes, still waiting for it.</summary>
+        public string Left { get; set; }
+        public long LeftList { get; set; }
+        /// <summary>The server may hold another list than <see cref="Left"/> (the connection was cut): it is sent again.</summary>
+        public bool LeftAgain { get; set; }
     }
 
     /// <summary>The two small files of the option. They are never in the database: the database is copied to the users.</summary>

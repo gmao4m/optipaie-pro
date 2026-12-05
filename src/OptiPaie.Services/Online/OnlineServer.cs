@@ -19,6 +19,9 @@ namespace OptiPaie.Services.Online
     public interface IOnlineServer
     {
         Task<JObject> Call(string op, object body, CancellationToken ct);
+
+        /// <summary>The connection that stays open, not started yet.</summary>
+        OnlineLine Line();
     }
 
     public sealed class OnlineServer : IOnlineServer
@@ -34,6 +37,15 @@ namespace OptiPaie.Services.Online
             _anonKey = anonKey;
             // A waiting call must never hold back a save (the default is two connections).
             if (_url.Length > 0) System.Net.ServicePointManager.FindServicePoint(new Uri(_url)).ConnectionLimit = 12;
+        }
+
+        public OnlineLine Line()
+        {
+            var u = new UriBuilder(_url);
+            u.Scheme = u.Scheme == "https" ? "wss" : "ws";
+            u.Path = "/realtime/v1/websocket";
+            u.Query = "vsn=1.0.0&apikey=" + Uri.EscapeDataString(_anonKey ?? string.Empty);
+            return new OnlineLine(u.Uri);
         }
 
         public async Task<JObject> Call(string op, object body, CancellationToken ct)

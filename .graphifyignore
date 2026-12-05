@@ -1,0 +1,10 @@
+# graphify: index source code only
+.claude/
+**/bin/
+**/obj/
+installer/output/
+graphify-out/
+node_modules/
+screenshots-*/
+docs/**/*.png
+*.db

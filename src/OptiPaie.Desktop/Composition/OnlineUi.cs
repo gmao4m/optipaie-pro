@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using OptiPaie.Core.Enums;
 using OptiPaie.Core.Licensing;
 using OptiPaie.Core.Online;
@@ -28,6 +29,41 @@ namespace OptiPaie.Desktop.Composition
 
         private static void Raise(bool data) =>
             Application.Current?.Dispatcher.BeginInvoke(new Action(() => Changed?.Invoke(data)));
+
+        // ------------------------------------------------------------------ five minutes without activity
+
+        public static int IdleMinutes = 5;
+        private static DateTime _input = DateTime.UtcNow;
+        private static bool _idle, _watching;
+
+        /// <summary>A key, a click or the wheel in the program. Moving the mouse alone does not count: a screen left open all day stays idle.</summary>
+        private static void WatchInput(AppServices s)
+        {
+            if (_watching) return;
+            _watching = true;
+            InputManager.Current.PreProcessInput += (o, e) =>
+            {
+                InputEventArgs i = e.StagingItem.Input;
+                if (!(i is KeyboardEventArgs || i is MouseButtonEventArgs || i is MouseWheelEventArgs)) return;
+                _input = DateTime.UtcNow;
+                if (_idle) { _idle = false; Away(s, false); }
+            };
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            t.Tick += (o, e) =>
+            {
+                if (_idle || DateTime.UtcNow < _input.AddMinutes(IdleMinutes)) return;
+                _idle = true;
+                Away(s, true);
+            };
+            t.Start();
+        }
+
+        private static void Away(AppServices s, bool away)
+        {
+            s.OnlineMember?.Away(away);
+            s.OnlineHost?.Away(away);
+            Raise(false);
+        }
 
         /// <summary>Connects the option to the program: the saves ask it first. Called at start and after each switch.</summary>
         public static void Attach(AppServices s)
@@ -61,6 +97,7 @@ namespace OptiPaie.Desktop.Composition
                         MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes).Task.ConfigureAwait(false);
             };
             h.Changed += Raise;
+            WatchInput(s);
             Attach(s);
             h.Start();
         }
@@ -80,6 +117,9 @@ namespace OptiPaie.Desktop.Composition
                 if (now != null && now.Role != s.Session.Current.Role) ((App)Application.Current).Restart();
             };
             s.OnlineMember.Closed += () => Application.Current?.Dispatcher.BeginInvoke(closed);
+            s.OnlineMember.NotEntered += list => Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                Dialogs.Info(L("Online_NotEntered") + Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, list))));
+            WatchInput(s);
             Attach(s);
             s.OnlineMember.Start();
         }
@@ -90,14 +130,16 @@ namespace OptiPaie.Desktop.Composition
             bool month = SectionGuard.MonthRunSections.Contains(section)
                 && (s.OnlineMember != null ? s.OnlineMember.MonthRunning : s.OnlineHost != null && s.OnlineHost.MonthRunning);
             if (month) return L("Online_Busy_PayrollRunning");
-            return s.OnlineMember == null ? string.Empty
-                : string.Format(L("Online_AsOf"), s.OnlineMember.AsOf.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+            if (s.OnlineMember == null) return string.Empty;
+            if (s.OnlineMember.Waiting) return L("Online_Waiting"); // the one sentence: saved, and on its way to the office
+            return string.Format(L("Online_AsOf"), s.OnlineMember.AsOf.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
         }
 
         /// <summary>He cannot save here now (somebody else holds the section, or no connection): the screen may follow the data.</summary>
         public static bool IsLocked(AppServices s, string section)
         {
             if (section == null || SectionGuard.BeforeWrite == null) return false;
+            if (_idle) return true; // nobody is typing: the screen may follow the others
             return s.OnlineMember != null ? !s.OnlineMember.Connected || s.OnlineMember.IsBusy(section) : s.OnlineHost.IsBusy(section);
         }
 

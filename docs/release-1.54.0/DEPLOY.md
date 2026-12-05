@@ -1,40 +1,32 @@
-# 1.54.0: turning the online option on, on your server
+# 1.54.0: what is deployed on your server
 
-Nothing here is done yet. The server part was run on this PC with a test database, never on Supabase. Do these
-steps **before** you publish the program, in this order.
+**Done on 2026-12-05, on project bajiomgtkpdqyvgpigsc. Nothing is left for you to run.**
 
-1. Deploy the functions first. They keep « online » out of the licences you already sold.
+| What | Version | Where the exact code is |
+|---|---|---|
+| `validate`, `activate`, `activate-module` | 5 (= live 4 + two changes) | `backend/supabase/deployed-snapshots/2026-12-05-v5-live/` |
+| `online` (new) | 1 | the same folder |
+| Database: one « online » module, four tables (row security on, no access for the public key) | `0008_online.sql` | `backend/supabase/migrations/` |
 
-   ```powershell
-   supabase functions deploy activate --no-verify-jwt
-   ```
-   ```powershell
-   supabase functions deploy validate --no-verify-jwt
-   ```
-   ```powershell
-   supabase functions deploy activate-module --no-verify-jwt
-   ```
-   ```powershell
-   supabase functions deploy online --no-verify-jwt
-   ```
-   Use the same options as your previous deployments if they differ.
+The two changes in version 5: the « online » module is left out of the module list (programs before 1.54.0 never see
+it), and a subscription can be renewed after its end date.
 
-2. Run `backend/supabase/migrations/0008_online.sql` in the SQL editor. It only adds: one module and four tables.
+Checked after the deployment: a licence validates with the same answer as before; 93 active licences and 92 devices
+before and after; the four tables return nothing to the public key and refuse its writes. The test licence used for the
+proof was deleted with every line it left.
 
-3. Use the new admin console (`admin/index.html`; the installed « OptiPaie PRO Admin » must be rebuilt to have it).
-   Open the customer's licence, choose « Utilisateurs en ligne », **set the date** (it is the end of the subscription)
-   and generate the key. Without a date the subscription never ends.
+## Cost
 
-4. Try it with one test licence and a second PC before any customer.
+Nothing until a customer has the subscription. Then about 1 500 function calls and, for 100 saves a day, about 46 000
+Realtime messages a month per online user. Details and examples: `REPORT.md`, part 1.
 
-## What it costs on the server
+## Selling the option
 
-Measured with three PCs open and idle: **40 small calls a minute**, so about 20 per online user. With 8 hours a day and
-22 days, that is about 210 000 calls a month for one online user. Compare with your Supabase plan before you set the
-price. The database also receives short readings while a PC is waiting (about 10 a second for a customer with one
-online user).
+The customer's key is generated as for any module, in the admin console (`admin/index.html`), module « Utilisateurs en
+ligne ». **Set the end date**: it is the end of the subscription. Without a date it never ends.
 
 ## Going back
 
-Publishing an older version is safe: no database change (schema 51), and the option's files are ignored by 1.53.0.
-To erase everything on the server: `delete from online_workspaces;`
+- Publishing an older program is safe: no database change (schema 51); the option's files are ignored by 1.53.0.
+- Server back to version 4: in `deployed-snapshots/README.md`. The `online` function and its tables can stay: nothing
+  uses them without the module. To remove them too: the same README.

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Data.SQLite;
 using System.Diagnostics;
 using System.IO;
@@ -7,6 +9,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using OptiPaie.Core.Entities;
@@ -27,6 +30,10 @@ namespace OptiPaie.Tests
     /// <summary>
     /// 1.54.0: the administrator's PC and two online users, through the real server logic (core.ts, run by node on
     /// memory tables). Skipped where node 24 is not installed.
+    /// With ONLINE_REAL = the test licence file, the very same proof runs on the REAL Supabase project instead: the
+    /// real functions, the real database, the real Realtime. Its controls then act for real: the subscription is
+    /// changed in the licence database, « no connection » unplugs the online PCs' own connection, and the search for
+    /// readable data covers every byte the program sent and every row the server keeps.
     /// </summary>
     [TestFixture, NonParallelizable]
     public sealed class OnlineLinkTests
@@ -46,6 +53,71 @@ namespace OptiPaie.Tests
         }
 
         private static readonly HttpClient Http = new HttpClient();
+        private static readonly string Real = Environment.GetEnvironmentVariable("ONLINE_REAL");
+        private const string RealUrl = "https://bajiomgtkpdqyvgpigsc.supabase.co/functions/v1";
+        private static readonly ConcurrentQueue<string> Wire = new ConcurrentQueue<string>();
+        private readonly List<Counted> _servers = new List<Counted>();
+        private JObject _lic;
+        private string _key = "k", _backend;
+
+        /// <summary>The server as the program sees it, counted; on the real server it can also be unplugged.</summary>
+        private sealed class Counted : IOnlineServer
+        {
+            public static int Calls;
+            private readonly IOnlineServer _in;
+            private readonly List<OnlineLine> _lines = new List<OnlineLine>();
+            private bool _down;
+            public bool Member;
+            public Counted(IOnlineServer inner) { _in = inner; }
+
+            public Task<JObject> Call(string op, object body, CancellationToken ct)
+            {
+                if (_down) throw new HttpRequestException("unplugged");
+                Interlocked.Increment(ref Calls);
+                Wire.Enqueue(JsonConvert.SerializeObject(body));
+                return _in.Call(op, body, ct);
+            }
+
+            public OnlineLine Line()
+            {
+                OnlineLine l = _in.Line();
+                l.Unplugged = _down;
+                lock (_lines) _lines.Add(l);
+                return l;
+            }
+
+            public void Unplug(bool down)
+            {
+                _down = down;
+                lock (_lines) foreach (OnlineLine l in _lines) l.Unplugged = down;
+            }
+        }
+
+        private IOnlineServer Server(bool member)
+        {
+            var s = new Counted(new OnlineServer(_url + "/activate", _key)) { Member = member };
+            lock (_servers) _servers.Add(s);
+            return s;
+        }
+
+        /// <summary>The live licence database, through the signed-in Supabase CLI (the real-server run only).</summary>
+        private JArray Sql(string sql)
+        {
+            string f = Path.Combine(_dir ?? Path.GetTempPath(), "q-" + Guid.NewGuid().ToString("N") + ".sql");
+            File.WriteAllText(f, sql);
+            string cli = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "supabase.cmd");
+            using (Process p = Process.Start(new ProcessStartInfo("cmd.exe", "/c \"\"" + cli + "\" db query --linked -f \"" + f + "\"\"")
+                { WorkingDirectory = _backend, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true }))
+            {
+                Task<string> err = p.StandardError.ReadToEndAsync();
+                string o = p.StandardOutput.ReadToEnd();
+                p.WaitForExit();
+                File.Delete(f);
+                int i = o.IndexOf('{');
+                if (i < 0) throw new InvalidOperationException("sql: " + o + err.Result);
+                return (JArray)JObject.Parse(o.Substring(i))["rows"] ?? throw new InvalidOperationException("sql: " + o);
+            }
+        }
         private Process _node;
         private string _dir, _url;
         private SqliteConnectionFactory _admin;
@@ -66,20 +138,32 @@ namespace OptiPaie.Tests
         [SetUp]
         public async Task SetUp()
         {
+            OnlineLine.Trace = s => TestContext.Progress.WriteLine(DateTime.Now.ToString("ss.fff") + " " + s);
             string root = TestContext.CurrentContext.TestDirectory;
             while (root != null && !File.Exists(Path.Combine(root, "backend", "scripts", "online-dev-server.ts"))) root = Path.GetDirectoryName(root);
             int port = 20000 + Process.GetCurrentProcess().Id % 9000 + TestContext.CurrentContext.Random.Next(900);
-            if (root != null)
+            _backend = root == null ? null : Path.Combine(root, "backend");
+            OnlineLine.Wire = t => Wire.Enqueue(t);
+            if (Real != null)
+            {
+                _lic = JObject.Parse(File.ReadAllText(Real));
+                _key = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(root, "src", "OptiPaie.Desktop", "App.config")), @"sb_publishable_[\w-]+").Value;
+                _url = RealUrl;
+            }
+            else if (root != null)
                 try
                 {
                     _node = Process.Start(new ProcessStartInfo("node", "\"" + Path.Combine(root, "backend", "scripts", "online-dev-server.ts") + "\" " + port)
                         { UseShellExecute = false, CreateNoWindow = true });
                 }
                 catch (System.ComponentModel.Win32Exception) { }
-            _url = "http://127.0.0.1:" + port + "/functions/v1";
-            for (int i = 0; _node != null && !_node.HasExited && i < 50; i++)
-                try { await Control("{}"); break; } catch (HttpRequestException) { await Task.Delay(100); }
-            if (_node == null || _node.HasExited) Assert.Ignore("node 24 is needed for the online server logic.");
+            if (Real == null)
+            {
+                _url = "http://127.0.0.1:" + port + "/functions/v1";
+                for (int i = 0; _node != null && !_node.HasExited && i < 50; i++)
+                    try { await Control("{}"); break; } catch (HttpRequestException) { await Task.Delay(100); }
+                if (_node == null || _node.HasExited) Assert.Ignore("node 24 is needed for the online server logic.");
+            }
 
             _dir = Path.Combine(Path.GetTempPath(), "optipaie-154l-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_dir);
@@ -101,13 +185,15 @@ namespace OptiPaie.Tests
         {
             SectionGuard.BeforeWrite = null;
             _host?.Dispose();
+            lock (_servers) _servers.Clear();
+            OnlineLine.Wire = null;
             try { if (_node != null && !_node.HasExited) _node.Kill(); } catch (InvalidOperationException) { }
             SQLiteConnection.ClearAllPools();
             try { if (_dir != null) Directory.Delete(_dir, true); } catch (IOException) { }
         }
 
-        private OnlineHost NewHost() => new OnlineHost(new OnlineServer(_url + "/activate", "k"), _admin, _uow, _dir, new Plain(), new Log(),
-            () => new { productKey = "payroll", licenseKey = "PAY-TEST-TEST-TEST", deviceId = "PC-ADMIN" })
+        private OnlineHost NewHost() => new OnlineHost(Server(false), _admin, _uow, _dir, new Plain(), new Log(),
+            () => new { productKey = "payroll", licenseKey = Real == null ? "PAY-TEST-TEST-TEST" : (string)_lic["key"], deviceId = Real == null ? "PC-ADMIN" : (string)_lic["host"] })
         {
             Backup = () => { _backups++; return true; },
             AdminName = () => "Direction",
@@ -116,8 +202,36 @@ namespace OptiPaie.Tests
 
         private async Task<JObject> Control(string json)
         {
+            if (Real != null) return await Task.Run(() => RealControl(JObject.Parse(json)));
             HttpResponseMessage r = await Http.PostAsync(_url + "/control", new StringContent(json, Encoding.UTF8, "application/json"));
             return JObject.Parse(await r.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>The same controls, for real: calls counted by the program, the licence database, the online PCs' own cable.</summary>
+        private JObject RealControl(JObject c)
+        {
+            string lid = (string)_lic["id"];
+            var r = new JObject { ["calls"] = Counted.Calls, ["messages"] = OnlineLine.Sent + OnlineLine.Received };
+            if (c["subscription"] != null)
+                Sql("update license_modules set enabled = true, expires_at = " + ((string)c["subscription"] == "ended" ? "now() - interval '1 day'" : "null")
+                    + " where module_key = 'online' and license_id = '" + lid + "'");
+            if (c["down"] != null) lock (_servers) foreach (Counted s in _servers.Where(x => x.Member)) s.Unplug((bool)c["down"]);
+            if (c["find"] != null)
+            {
+                string f = ((string)c["find"]).Replace("'", "''");
+                bool sent = Wire.Any(w => w.Contains((string)c["find"]));
+                JToken kept = Sql("select (select count(*) from online_messages where body like '%" + f + "%') + (select count(*) from online_blobs where data like '%" + f + "%') "
+                    + "+ (select count(*) from online_members where coalesce(device_hash,'') like '%" + f + "%') as n")[0]["n"];
+                TestContext.WriteLine("search « " + c["find"] + " »: in what was sent " + sent + ", rows kept by the server " + kept);
+                r["find"] = sent || (long)kept > 0;
+            }
+            if (c["rows"] != null)
+            {
+                JToken n = Sql("select (select count(*) from online_workspaces) as online_workspaces, (select count(*) from online_members) as online_members, "
+                    + "(select count(*) from online_messages) as online_messages, (select count(*) from online_blobs) as online_blobs")[0];
+                r["rows"] = new JObject(((JObject)n).Properties().Select(x => new JProperty(x.Name, (int)x.Value)));
+            }
+            return r;
         }
 
         private Employee Emp(string name) => new Employee
@@ -134,9 +248,10 @@ namespace OptiPaie.Tests
 
         private async Task<Pc> Join(OnlineUser u, string pc, int seconds = 30)
         {
+            if (Real != null) seconds *= 3; // the real server: a cold start, a slower database
             string dir = Path.Combine(_dir, pc);
             using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(seconds)))
-                await OnlineMember.Join(new OnlineServer(_url + "/activate", "k"), u.Code.ToLowerInvariant().Replace("-", " "), pc, pc, dir, new Plain(), null, limit.Token);
+                await OnlineMember.Join(Server(true), u.Code.ToLowerInvariant().Replace("-", " "), pc, pc, dir, new Plain(), null, limit.Token);
             return Open(pc);
         }
 
@@ -145,7 +260,7 @@ namespace OptiPaie.Tests
             var p = new Pc { Dir = Path.Combine(_dir, pc) };
             p.Db = new SqliteConnectionFactory(Path.Combine(OnlineFile.MemberData(p.Dir), "optipaie.db"));
             MemberFile f = OnlineFile.Read<MemberFile>(OnlineFile.Member(p.Dir), new Plain());
-            p.Link = new OnlineMember(new OnlineServer(_url + "/activate", "k"), f, p.Dir, pc, p.Db, new Plain(), new Log());
+            p.Link = new OnlineMember(Server(true), f, p.Dir, pc, p.Db, new Plain(), new Log());
             p.Link.Closed += () => p.Closed = true;
             p.Db.ReplicaGate = p.Link;
             p.Employees = new EmployeeService(new UnitOfWorkFactory(p.Db), new EmployeeValidator(), AccessContext.Unrestricted);
@@ -244,6 +359,115 @@ namespace OptiPaie.Tests
             }
         }
 
+        private static int Count(SqliteConnectionFactory f, string sql)
+        {
+            using (SQLiteConnection c = f.CreateOpenConnection()) using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = sql; return Convert.ToInt32(q.ExecuteScalar()); }
+        }
+
+        private static T With<T>(Action<string> guard, Func<T> save)
+        {
+            SectionGuard.BeforeWrite = guard;
+            try { return save(); } finally { SectionGuard.BeforeWrite = null; }
+        }
+
+        [Test]
+        public async Task What_he_adds_while_the_office_is_closed_is_there_the_next_morning_once()
+        {
+            OnlineUser u = await _host.TurnOn(User("Nadia", UserRole.Payroll));
+            using (Pc p = await Join(u, "PC-A"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                long e = Count(_admin, "SELECT Id FROM Employees LIMIT 1");
+                DateTime d = DateTime.Today;
+                var office = new AttendanceService(_uow, AccessContext.Unrestricted);
+                office.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.HalfDay);
+                await Until(() => Count(p.Db, "SELECT COUNT(*) FROM AttendanceRecords") == 1, "he has the office's day");
+
+                _host.Dispose(); // the accountant goes home at five
+                await Until(() => !p.Link.Connected, "the office is closed");
+                var days = new AttendanceService(new UnitOfWorkFactory(p.Db), AccessContext.Unrestricted);
+                var loans = new LoanService(new UnitOfWorkFactory(p.Db), AccessContext.Unrestricted);
+                for (int i = 1; i <= 3; i++) Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-i), AttendanceStatus.Absent)).IsSuccess);
+                Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-2), AttendanceStatus.HalfDay)).IsSuccess, "he corrects what he just entered");
+                var advance = new Loan { EmployeeId = e, Type = LoanType.Advance, Principal = 5000m, MonthlyInstallment = 5000m, StartYear = d.Year, StartMonth = d.Month };
+                Assert.That(With(p.Link.BeforeWrite, () => loans.Save(advance)).IsSuccess);
+                Assert.That(p.Link.Waiting);
+                Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(1), "he sees his own entry");
+
+                // Anything that changes an existing record still needs the office.
+                Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
+                var loan = new Loan { EmployeeId = e, Type = LoanType.Loan, Principal = 5000m, MonthlyInstallment = 500m, StartYear = d.Year, StartMonth = d.Month };
+                Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => loans.Save(loan))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
+                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("X"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                Assert.That(Count(_admin, "SELECT (SELECT COUNT(*) FROM Loans) + (SELECT COUNT(*) FROM AttendanceRecords)"), Is.EqualTo(1), "nothing written while it is closed");
+                Assert.That((bool)(await Control("{\"find\":\"5000\"}"))["find"], Is.False, "the server cannot read it");
+
+                // In the meantime the office's own numbers moved on: no row may be overwritten.
+                office.SetDayStatus(e, d.AddDays(-20), AttendanceStatus.Absent);
+                new LoanService(_uow, AccessContext.Unrestricted).Save(new Loan { EmployeeId = e, Type = LoanType.Advance, Principal = 700m, MonthlyInstallment = 700m, StartYear = d.Year, StartMonth = d.Month });
+
+                for (int morning = 1; morning <= 3; morning++) // the next one, then two more restarts
+                {
+                    (_host = NewHost()).Start();
+                    await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.UpToDate, "everything is in, morning " + morning);
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(5), "3 days + the office's 2");
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords WHERE Status=" + (int)AttendanceStatus.HalfDay), Is.EqualTo(2), "with his correction");
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(2));
+                    Assert.That(Count(_admin, "SELECT SUM(CAST(Principal AS REAL)) FROM Loans"), Is.EqualTo(5700));
+                    Assert.That(Count(_admin, "SELECT SUM(CAST(Amount AS REAL)) FROM LoanMovements"), Is.EqualTo(5700));
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AuditLog WHERE EntityType='Loan' AND Actor='nadia'"), Is.EqualTo(1), "written as hers, once");
+                    Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(2), "and both PCs agree");
+                    if (morning < 3) { _host.Dispose(); await Until(() => !p.Link.Connected, "closed"); }
+                }
+                Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent)).IsSuccess, "with the office open he changes too");
+            }
+        }
+
+        [Test]
+        public async Task A_screen_left_open_frees_its_section()
+        {
+            OnlineUser u = await _host.TurnOn(User("Amine", UserRole.Hr));
+            using (Pc p = await Join(u, "PC-A"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                p.Link.Enter("employees");
+                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds it");
+                p.Link.Away(true); // five minutes without a key or a click
+                await Until(() => { try { _host.BeforeWrite("employees"); return true; } catch (SectionBusyException) { return false; } }, "free while he is away");
+                p.Link.Away(false);
+                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "his again when he comes back");
+                p.Link.Enter("leave");
+
+                _host.Enter("payroll");
+                await Until(() => p.Link.IsBusy("payroll"), "the administrator holds payroll");
+                _host.Away(true); // the accountant leaves the payroll screen open all day
+                await Until(() => !p.Link.IsBusy("payroll"), "free");
+                Assert.DoesNotThrow(() => p.Link.BeforeWrite("payroll"));
+                _host.Away(false);
+                await Until(() => p.Link.IsBusy("payroll"), "his again");
+            }
+        }
+
+        [Test]
+        public async Task Nobody_asks_the_server_when_nothing_happens()
+        {
+            OnlineUser a = await _host.TurnOn(User("Amine", UserRole.Hr)), b = await _host.TurnOn(User("Nadia", UserRole.Hr));
+            using (Pc pa = await Join(a, "PC-A"))
+            using (Pc pb = await Join(b, "PC-B"))
+            {
+                await Until(() => pa.Link.Connected && pb.Link.Connected, "both connected");
+                await Task.Delay(3000);
+                JObject before = await Control("{}");
+                pa.Link.Enter("employees");
+                Assert.That(Save(pa.Link.BeforeWrite, pa.Employees, Emp("FROM-A")).IsSuccess);
+                await Until(() => Sees(pb.Db, "FROM-A"), "the other sees it");
+                await Task.Delay(20000);
+                JObject after = await Control("{}");
+                TestContext.WriteLine("calls: " + ((int)after["calls"] - (int)before["calls"]) + ", messages: " + ((int)after["messages"] - (int)before["messages"]));
+                Assert.That((int)after["calls"], Is.EqualTo((int)before["calls"]), "not one call, even for a save");
+            }
+        }
+
         [Test]
         public async Task Waiting_for_the_allow_is_quiet()
         {
@@ -255,7 +479,7 @@ namespace OptiPaie.Tests
             await Task.Delay(1000);
             int before = (int)(await Control("{}"))["calls"];
             await Task.Delay(4000);
-            Assert.That((int)(await Control("{}"))["calls"] - before, Is.LessThanOrEqualTo(3));
+            Assert.That((int)(await Control("{}"))["calls"] - before, Is.Zero);
             answer.SetResult(true);
             (await joining).Dispose();
         }
@@ -277,6 +501,7 @@ namespace OptiPaie.Tests
                 OnlineRefusedException other = null;
                 try { await Join(u, "PC-B"); } catch (OnlineRefusedException ex) { other = ex; }
                 Assert.That(other?.Code, Is.EqualTo("other_device"));
+                await Until(() => p1.Link.Connected, "the first PC is in");
 
                 await _host.ResetDevice(u.UserId);
                 await Until(() => p1.Closed, "the old PC loses the data");
@@ -288,7 +513,7 @@ namespace OptiPaie.Tests
                 }
             }
             Assert.That(_host.IsOn, Is.False);
-            Assert.That(((JObject)(await Control("{}"))["rows"]).Properties().Sum(x => (int)x.Value), Is.Zero, "the cloud copy is deleted");
+            Assert.That(((JObject)(await Control("{\"rows\":true}"))["rows"]).Properties().Sum(x => (int)x.Value), Is.Zero, "the cloud copy is deleted");
             Assert.That(Sees(_admin, "BENALI"));
         }
 
@@ -301,38 +526,87 @@ namespace OptiPaie.Tests
                 await Until(() => p.Link.Connected, "connected");
                 p.Link.Enter("employees");
                 await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section");
-                OnlineHost.AliveSeconds = 8;
-                try
                 {
-                    await Control("{\"down\":true}");
-                    await Until(() => { try { _host.BeforeWrite("employees"); return true; } catch (SectionBusyException) { return false; } }, "a lost connection frees the section");
+                    await Control("{\"silent\":true}"); // as the real server sometimes does: nobody is told he left
+                    Cable(true, true);
+                    var lost = Stopwatch.StartNew();
+                    await Until(() => { try { _host.BeforeWrite("employees"); return true; } catch (SectionBusyException) { return false; } }, "a lost connection frees the section", 150);
+                    TestContext.WriteLine("a lost connection freed the section after " + lost.ElapsedMilliseconds + " ms");
                     Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFLINE-ADMIN")).IsSuccess);
                     Assert.That(Sees(p.Db, "BENALI"), "he still reads");
                     Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
                     Assert.That(Sees(p.Db, "OFFLINE-USER"), Is.False);
                 }
-                finally { OnlineHost.AliveSeconds = 50; }
-                await Control("{\"down\":false}");
+                Cable(true, false);
                 await Until(() => Sees(p.Db, "OFFLINE-ADMIN"), "what he missed arrives", 40);
 
                 // The subscription ends: the online user reads, the administrator works as always.
                 await Control("{\"subscription\":\"ended\"}");
+                _host.Retry(); // the slow check, now
                 await Until(() => _host.Problem == "subscription_ended", "the administrator is informed", 60);
+                await Until(() => !p.Link.Connected, "and the online user is on his own");
                 Assert.That(Save(_host.BeforeWrite, _employees, Emp("AFTER-END")).IsSuccess);
                 Assert.That(Sees(p.Db, "BENALI"));
                 Assert.That(p.Closed, Is.False);
             }
         }
 
+        /// <summary>This PC's own cable to the server (the online PCs', or the office's), cut or back.</summary>
+        private void Cable(bool members, bool cut)
+        {
+            lock (_servers) foreach (Counted s in _servers.Where(x => x.Member == members)) s.Unplug(cut);
+        }
+
+        [Test]
+        public async Task When_the_office_vanishes_without_a_word_what_he_adds_waits_for_it()
+        {
+            OnlineUser u = await _host.TurnOn(User("Nadia", UserRole.Payroll));
+            using (Pc p = await Join(u, "PC-A"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                long e = Count(_admin, "SELECT Id FROM Employees LIMIT 1");
+                await Control("{\"silent\":true}");
+                Cable(false, true); // the office's PC goes to sleep: no goodbye
+                await Task.Delay(7000);
+                var days = new AttendanceService(new UnitOfWorkFactory(p.Db), AccessContext.Unrestricted);
+                var sw = Stopwatch.StartNew();
+                Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, DateTime.Today.AddDays(-1), AttendanceStatus.Absent)).IsSuccess);
+                TestContext.WriteLine("the vanished office was noticed and the day kept for it in " + sw.ElapsedMilliseconds + " ms");
+                Assert.That(sw.ElapsedMilliseconds, Is.LessThan(8000), "no long wait");
+                Assert.That(p.Link.Waiting && !p.Link.Connected, "his entry waits for the office");
+                Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords"), Is.Zero);
+                Cable(false, false); // it wakes up
+                await Until(() => p.Link.Connected && !p.Link.Waiting && Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords") == 1, "the day reaches the office, once", 150);
+            }
+        }
+
         [Test]
         public async Task A_role_receives_only_what_it_may_open_and_read_only_changes_nothing()
         {
+            Employee rich = Emp("SALARYMARK");
+            rich.BaseSalary = 61234.57m;
+            _employees.Create(rich);
             OnlineUser u = await _host.TurnOn(User("Lina", UserRole.ReadOnly));
             using (Pc p = await Join(u, "PC-A"))
             {
                 await Until(() => p.Link.Connected, "connected");
+                rich = _employees.GetByCompany(_company).First(e => e.LastNameFr == "SALARYMARK");
+                rich.BaseSalary = 71234.57m; rich.Poste = "Changed";
+                Assert.That(_employees.Update(rich).IsSuccess);
+                await Until(() => { using (IUnitOfWork w = new UnitOfWorkFactory(p.Db).Create()) return w.Employees.GetByCompany(_company).Any(e => e.Poste == "Changed"); }, "the change reached his PC");
+                SQLiteConnection.ClearAllPools();
+                foreach (string f in Directory.GetFiles(p.Dir, "*", SearchOption.AllDirectories)) // every file of his PC, the journal included
+                {
+                    string bytes = null;
+                    for (int i = 0; bytes == null && i < 50; i++) // a file being replaced at that instant is read again
+                        try { using (var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) using (var m = new MemoryStream()) { s.CopyTo(m); bytes = Encoding.GetEncoding(28591).GetString(m.ToArray()); } }
+                        catch (FileNotFoundException) { if (!File.Exists(f)) bytes = string.Empty; else await Task.Delay(20); }
+                        catch (IOException) { await Task.Delay(20); }
+                    Assert.That(bytes, Is.Not.Null, "read " + Path.GetFileName(f));
+                    Assert.That(bytes.Contains("61234") || bytes.Contains("71234"), Is.False, "no salary in " + Path.GetFileName(f));
+                }
                 using (IUnitOfWork w = new UnitOfWorkFactory(p.Db).Create())
-                    Assert.That(w.Employees.GetByCompany(_company).Single().BaseSalary, Is.Zero, "no pay on his PC");
+                    Assert.That(w.Employees.GetByCompany(_company).All(e => e.BaseSalary == 0m), "no pay on his PC");
                 // Even a tampered program that skips the permission check is refused by the administrator's PC.
                 Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("X"))).Reason, Is.EqualTo(SectionBusyReason.Refused));
                 Assert.That(Sees(_admin, "X"), Is.False);

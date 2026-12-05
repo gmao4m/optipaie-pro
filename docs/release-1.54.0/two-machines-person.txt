@@ -1,0 +1,44 @@
+# The second person, on a GitHub Windows machine (Microsoft data centre), run 2026-12-05
+network: AS8075 Microsoft Corporation
+region: US
+04:16:50.787Z P machine runnervmadfh8, Microsoft Windows NT 10.0.26100.0, data in (temp folder)
+04:16:54.792Z P join: waiting
+04:16:58.871Z P join: receiving
+04:17:00.742Z P 1 joined in 9700 ms (code typed, allowed by the office, data received)
+04:17:04.141Z    ok: P connected to the office (3359 ms)
+04:17:04.205Z P 2 same data: employees on this machine = BENALI,KACI,SAIDI, BENALI base pay = 50000
+04:17:05.016Z P 3 attendance saved through the office in 801 ms; holding the attendance section
+04:17:05.344Z    ok: P sees the office's SIGNAL-2 (the office was refused attendance) (326 ms)
+04:17:06.657Z    ok: P sees the office's day and its hold on attendance (1313 ms)
+04:17:06.657Z P 4 refused in attendance: OtherUser by Direction
+04:17:06.853Z P 4 advance of 1000 saved (the signal to the office)
+04:17:07.068Z    ok: P is told the month is being calculated (214 ms)
+04:17:07.068Z P 5 during the month run: PayrollRunning
+04:17:47.052Z    ok: P: the month run is over (39982 ms)
+04:18:02.084Z    ok: P: the office's program is closed (15029 ms)
+04:18:07.815Z P 6 office closed: 3 attendance days + an advance of 5000 saved, waiting = True
+04:18:07.817Z P 6 changing an existing day while the office is closed: AddOnly
+04:19:02.491Z    ok: P: the office opened again and everything is in (54666 ms)
+04:19:02.495Z P 6 on this machine: loans 2 sum 6000, attendance rows 5
+04:20:05.658Z    ok: P sees the office's SIGNAL-7 (its restarts are over) (63158 ms)
+04:20:20.777Z    ok: P: this machine lost its connection (110 ms)
+04:20:20.782Z P 7 offline: still reads 5 employees; changing a day: AddOnly
+04:21:26.283Z    ok: P: back, and the office's day entered meanwhile is here (25491 ms)
+04:21:46.132Z   warn: Online: the administrator's PC did not answer.
+04:21:46.132Z    ok: P: the subscription ended, on his own (19848 ms)
+04:21:46.132Z P 8 subscription ended: closed = False, still reads 5 employees
+04:22:34.509Z    ok: P: subscription back, connected again (48374 ms)
+04:22:46.027Z    ok: P: the office reset his PC, this copy is closed (11518 ms)
+04:22:46.029Z P 9 old copy: folder left = False
+04:22:51.658Z P 9 the same code opened a new PC in 5627 ms
+04:22:52.850Z    ok: P: the new PC is connected (1190 ms)
+04:23:03.730Z    ok: P: revoked by the office (10875 ms)
+04:23:03.730Z P 10 readable « SECRETNAME » in what this machine sent: False
+04:23:03.730Z P 10 readable « BENALI » in what this machine sent: False
+04:23:03.730Z P 10 readable « SAIDI » in what this machine sent: False
+04:23:03.730Z P 10 readable « KACI » in what this machine sent: False
+04:23:03.730Z P 10 readable « 50000 » in what this machine sent: False
+04:23:03.730Z P done. calls 21, line messages sent 43 / received 82
+  Passed Person [6 m 13 s]
+Total tests: 1
+     Passed: 1

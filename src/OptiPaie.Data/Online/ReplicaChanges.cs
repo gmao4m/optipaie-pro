@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 
 namespace OptiPaie.Data.Online
 {
@@ -56,6 +57,28 @@ namespace OptiPaie.Data.Online
                         set.Add(i.TableName);
                     }
             return set;
+        }
+
+        /// <summary>The rows a change set ADDS, by column name (« _ » = the table), or null when it changes or removes an existing row.</summary>
+        public static List<JObject> Added(SQLiteConnection c, byte[] changes)
+        {
+            var rows = new List<JObject>();
+            using (ISQLiteChangeSet cs = c.CreateChangeSet(changes))
+                foreach (ISQLiteChangeSetMetadataItem i in cs)
+                    using (i)
+                    {
+                        if (i.TableName == "AuditLog" || i.TableName == "AppSettings" && IsLocalSetting(Key(i))) continue;
+                        if (i.OperationCode != SQLiteAuthorizerActionCode.Insert) return null;
+                        var row = new JObject { ["_"] = i.TableName };
+                        List<string> cols = Columns(c, i.TableName);
+                        for (int n = 0; n < cols.Count; n++)
+                        {
+                            object v = Value(i.GetNewValue(n));
+                            row[cols[n]] = v == DBNull.Value ? null : new JValue(v);
+                        }
+                        rows.Add(row);
+                    }
+            return rows;
         }
 
         /// <summary>Several saves as one: accepted or refused together (the month run).</summary>
@@ -123,6 +146,21 @@ namespace OptiPaie.Data.Online
                             {
                                 q.CommandText = "DELETE FROM AppSettings WHERE SettingKey=@k";
                                 q.Parameters.AddWithValue("@k", Key(i));
+                            }
+                            else if (setting && i.OperationCode == SQLiteAuthorizerActionCode.Update)
+                            {
+                                // Only the changed cells travel: an INSERT would miss the others (NOT NULL).
+                                var set = new List<string>();
+                                for (int n = 1; n < cols.Count; n++)
+                                {
+                                    SQLiteValue v = i.GetNewValue(n);
+                                    if (v == null) continue;
+                                    set.Add(cols[n] + "=@" + cols[n]);
+                                    q.Parameters.AddWithValue("@" + cols[n], Value(v));
+                                }
+                                if (set.Count == 0) continue;
+                                q.Parameters.AddWithValue("@k", Key(i));
+                                q.CommandText = "UPDATE AppSettings SET " + string.Join(",", set) + " WHERE SettingKey=@k";
                             }
                             else
                             {

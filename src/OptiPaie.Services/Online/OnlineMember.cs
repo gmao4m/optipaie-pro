@@ -26,7 +26,6 @@ namespace OptiPaie.Services.Online
     /// </summary>
     public sealed class OnlineMember : IReplicaGate, IDisposable
     {
-        private const int BeatSeconds = 15;
         private const int ReplySeconds = 25;
 
         private readonly IOnlineServer _server;
@@ -44,15 +43,26 @@ namespace OptiPaie.Services.Online
         private readonly BlockingCollection<Action> _work = new BlockingCollection<Action>();
         private readonly ConcurrentQueue<byte[]> _journal = new ConcurrentQueue<byte[]>();
         private Dictionary<string, string> _busy = new Dictionary<string, string>();
-        private Stopwatch _since;            // since the administrator's PC last answered
+        private readonly OnlineLine _line;
+        private readonly string _topic;
+        private readonly SemaphoreSlim _ring = new SemaphoreSlim(0);
+        private readonly Timer _tick;
+        private DateTime _checked;
+        private long _last;                  // the last message of this conversation
+        private bool _live;                  // the administrator's program is open and answered
+        private Stopwatch _since;            // since it last said where things are
+        private int _patience = 35;
         private long _hostTime, _hostRev, _accepted, _n, _seenCopy;
         private int _hostSchema;
         private bool _month;
         private string _section;
-        private DateTime _beat;
+        private bool _away;
+        private DateTime _beat, _shown, _heard;
+        private int _fails;
         private List<byte[]> _collect;       // the month run's saves, sent as one
         [ThreadStatic] private static string _writing;   // the section of the last save asked on this thread
         [ThreadStatic] private static Stopwatch _asked;  // since then, until that save is made
+        [ThreadStatic] private static bool _noted;       // the journal line of what was just left: the office writes its own
 
         public OnlineMember(IOnlineServer server, MemberFile file, string dataDirectory, string deviceId,
             SqliteConnectionFactory replica, ILocalCipher cipher, ILogger log)
@@ -63,16 +73,32 @@ namespace OptiPaie.Services.Online
             _device = _code.DeviceHash(deviceId);
             _schema = ReplicaCopy.SchemaVersion(replica);
             _seenCopy = file.Rev;
+            _topic = _code.Topic(_device);
+            _line = server.Line();
+            _line.Message += (t, body) => { if (body.Length == 0) _ring.Release(); else Handle(body); };
+            _line.Person += OnPerson;
+            _line.Opened += open =>
+            {
+                if (!open) Lose();
+                else if (DateTime.UtcNow > _checked.AddSeconds(10)) _ring.Release(); // something may have been missed
+            };
+            _tick = new Timer(_ => Tick(), null, 20000, 20000);
         }
 
         public long UserId => _file.UserId;
         public int? MaxCompanies => _file.MaxCompanies;
 
         /// <summary>What he sees is the data of this moment.</summary>
-        public DateTime AsOf => _file.AsOfUtc.ToLocalTime();
+        public DateTime AsOf => UpToDate ? DateTime.Now : _file.AsOfUtc.ToLocalTime();
 
-        /// <summary>The administrator's PC answered a moment ago.</summary>
-        public bool Connected { get { Stopwatch s = _since; return s != null && s.Elapsed.TotalSeconds < OnlineHost.AliveSeconds; } }
+        /// <summary>The administrator's program is open, and so is the line to it.</summary>
+        public bool Connected => _live;
+
+        /// <summary>He entered something while it was closed: it has not reached the office yet.</summary>
+        public bool Waiting => _file.Left != null;
+
+        /// <summary>Something he left could not be entered at the office: the reasons, in words.</summary>
+        public event Action<IReadOnlyList<string>> NotEntered;
 
         /// <summary>Somebody else holds this section right now.</summary>
         public bool IsBusy(string section) => Connected && _busy.ContainsKey(section);
@@ -104,19 +130,31 @@ namespace OptiPaie.Services.Online
             OnlineCode code = OnlineCode.Parse(typed);
             if (code == null) throw new OnlineRefusedException("bad_code");
             string device = code.DeviceHash(deviceId);
-            string body = Seal(code, new { type = "join", n = Now(), pc, device });
+            string body = Seal(code, new { type = "join", n = Now(), pc, device }, "mail");
             await server.Call("member.join", new { token = code.Token, deviceHash = device, body }, ct).ConfigureAwait(false);
             step?.Invoke("waiting");
 
-            JObject r = null;
-            do
+            JObject r;
+            using (OnlineLine line = server.Line())
+            using (var ring = new SemaphoreSlim(0))
             {
-                if (r != null) await Task.Delay(500, ct).ConfigureAwait(false); // the server waits for the answer, not this loop
-                try { r = await server.Call("member.poll", new { token = code.Token, deviceHash = device, wait = 20000 }, ct).ConfigureAwait(false); }
-                catch (OnlineRefusedException ex) when (ex.Code == "other_device") { throw new OnlineRefusedException("refused"); }
-                catch (HttpRequestException) { r = new JObject(); await Task.Delay(3000, ct).ConfigureAwait(false); }
+                string topic = code.Topic(null);
+                line.Message += (t, text) => ring.Release();                                                  // he answered
+                line.Person += (t, who, here) => { if (here && who == "host") line.Send(topic, string.Empty); }; // « I am at the door »
+                line.Listen(topic, "member");
+                line.Start();
+                for (;;)
+                {
+                    try
+                    {
+                        r = await server.Call("member.poll", new { token = code.Token, deviceHash = device }, ct).ConfigureAwait(false);
+                        if ((string)r["status"] == "active" && (long)r["snapshotRev"] > 0) break;
+                    }
+                    catch (OnlineRefusedException ex) when (ex.Code == "other_device") { throw new OnlineRefusedException("refused"); }
+                    catch (HttpRequestException) { }
+                    await ring.WaitAsync(30000, ct).ConfigureAwait(false);
+                }
             }
-            while ((string)r["status"] != "active" || (long)r["snapshotRev"] == 0);
 
             step?.Invoke("receiving");
             long rev = (long)r["snapshotRev"];
@@ -159,6 +197,14 @@ namespace OptiPaie.Services.Online
             });
         }
 
+        /// <summary>Five minutes without touching the program: his section is free for the others until he comes back.</summary>
+        public void Away(bool away)
+        {
+            if (_away == away) return;
+            _away = away;
+            Task.Run(() => Beat());
+        }
+
         public void Enter(string section)
         {
             if (_section == section) return;
@@ -171,8 +217,18 @@ namespace OptiPaie.Services.Online
         {
             _writing = section;
             _asked = null;
+            _noted = false;
             if (_collect != null) return;
-            if (!Connected) throw new SectionBusyException(SectionBusyReason.NoConnection);
+            HostAnswers(); // the office vanished without a word (sleep, cable): known now, before anything leaves
+            if (!Connected)
+            {
+                // The administrator's program is closed: what is only added may wait for it (see Submit).
+                if (!SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.NoConnection);
+                _asked = Stopwatch.StartNew();
+                return;
+            }
+            for (int i = 0; i < 100 && Waiting; i++) Thread.Sleep(100); // what he left is being entered right now
+            if (Waiting) throw new SectionBusyException(SectionBusyReason.DataRefreshed);
             if (_hostSchema != _schema) throw new SectionBusyException(SectionBusyReason.OtherVersion);
             if (_month && SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.PayrollRunning);
             if (_busy.TryGetValue(section, out string name)) throw new SectionBusyException(SectionBusyReason.OtherUser, name);
@@ -190,9 +246,90 @@ namespace OptiPaie.Services.Online
                 business = ReplicaChanges.Tables(c, changes).Any(t => t != "AppSettings" || asked);
             List<byte[]> collect = _collect;
             if (collect != null) { collect.Add(changes); return; }
-            if (!business) { _journal.Enqueue(changes); return; } // the journal follows by itself: reading and printing never wait
+            if (!Connected)
+            {
+                if (business) Leave(changes);
+                else if (!_noted) _journal.Enqueue(changes);
+                return;
+            }
+            if (!business) { _journal.Enqueue(changes); SendJournal(); return; } // the journal follows by itself: reading and printing never wait
             Send(changes, _writing ?? "?");
         }
+
+        // ------------------------------------------------------------------ what waits for the administrator
+
+        /// <summary>Puts an addition on the server, encrypted. It is kept here only when the server has it.</summary>
+        private void Leave(byte[] changes)
+        {
+            byte[] all = changes;
+            List<JObject> rows;
+            using (SQLiteConnection c = _db.CreateOpenConnection())
+            {
+                if (Waiting) all = ReplicaChanges.Combine(c, new[] { Convert.FromBase64String(_file.Left), changes });
+                rows = OnlineLeft.Rows(c, all);
+            }
+            if (rows == null) throw new SectionBusyException(SectionBusyReason.AddOnly);
+            if (!Waiting) _file.LeftList = Math.Max(Now(), _file.LeftList + 1);
+            Saving?.Invoke(true);
+            try { Task.Run(() => SendLeft(rows)).GetAwaiter().GetResult(); }
+            catch (OnlineRefusedException) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
+            catch (HttpRequestException ex) when (NeverLeft(ex)) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
+            catch (Exception ex)
+            {
+                _log.Warn("Online, left for the office: " + ex.Message);
+                _file.LeftAgain = true; // it may have arrived: the right list is sent again as soon as possible
+                Save();
+                _ring.Release();
+                throw new SectionBusyException(SectionBusyReason.Unknown);
+            }
+            finally { Saving?.Invoke(false); }
+            _file.Left = Convert.ToBase64String(all);
+            _noted = true;
+            Save();
+            Changed?.Invoke(false);
+        }
+
+        private async Task SendLeft(List<JObject> rows)
+        {
+            string body;
+            lock (_code) body = Seal(_code, new { type = "left", n = _n = Math.Max(_n + 1, Now()), list = _file.LeftList, rows }, "mail");
+            using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                await _server.Call("member.send", new { token = _code.Token, deviceHash = _device, body, kept = true }, limit.Token).ConfigureAwait(false);
+        }
+
+        private List<JObject> LeftRows()
+        {
+            if (!Waiting) return new List<JObject>();
+            using (SQLiteConnection c = _db.CreateOpenConnection()) return OnlineLeft.Rows(c, Convert.FromBase64String(_file.Left));
+        }
+
+        /// <summary>False: this copy was made before the office entered what he left. Then it is not taken.</summary>
+        private bool Entered(SqliteConnectionFactory copy, out List<string> not)
+        {
+            not = new List<string>();
+            List<JObject> rows = LeftRows();
+            if (rows.Count == 0) return true;
+            using (var w = new UnitOfWorkFactory(copy).Create())
+            {
+                string text = w.AppSettings.Get(OnlineLeft.Key(UserId))?.SettingValue;
+                JObject taken = string.IsNullOrEmpty(text) ? null : JObject.Parse(text);
+                if (taken == null || (long)taken["list"] != _file.LeftList) return false;
+                var done = new HashSet<string>(taken["rows"].Select(x => (string)x));
+                if (rows.Any(r => !done.Contains(OnlineLeft.Id(r)))) return false;
+                foreach (JProperty p in ((JObject)taken["no"]).Properties())
+                {
+                    JObject r = rows.FirstOrDefault(x => OnlineLeft.Id(x) == p.Name);
+                    if (r == null) continue;
+                    Core.Entities.Employee e = w.Employees.GetById((long)r["EmployeeId"]);
+                    string what = ((string)r["WorkDate"] ?? (string)r["StartDate"] ?? (string)r["Principal"] ?? string.Empty).Split(' ', 'T')[0];
+                    not.Add((e == null ? "?" : e.LastNameFr + " " + e.FirstNameFr) + " — " + what + " : " + (string)p.Value);
+                }
+            }
+            return true;
+        }
+
+        private static bool NeverLeft(HttpRequestException ex) => ex.InnerException is System.Net.WebException w
+            && (w.Status == System.Net.WebExceptionStatus.ConnectFailure || w.Status == System.Net.WebExceptionStatus.NameResolutionFailure);
 
         private void Send(byte[] changes, string section)
         {
@@ -227,14 +364,13 @@ namespace OptiPaie.Services.Online
             _waiting[id] = answer;
             try
             {
-                try { Task.Run(() => Post(m)).GetAwaiter().GetResult(); }
-                catch (OnlineRefusedException) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
-                catch (HttpRequestException ex) when (ex.InnerException is System.Net.WebException w
-                    && (w.Status == System.Net.WebExceptionStatus.ConnectFailure || w.Status == System.Net.WebExceptionStatus.NameResolutionFailure))
+                try
                 {
-                    _since = null;
-                    throw new SectionBusyException(SectionBusyReason.NoConnection); // it never left this PC
+                    if (!Task.Run(() => Post(m)).GetAwaiter().GetResult()) { Lose(); throw new SectionBusyException(SectionBusyReason.NoConnection); } // it never left this PC
                 }
+                catch (SectionBusyException) { throw; }
+                catch (OnlineRefusedException) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
+                catch (HttpRequestException ex) when (NeverLeft(ex)) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
                 catch (Exception ex) { _log.Warn("Online save: " + ex.Message); throw Lost(); }
                 if (!answer.Task.Wait(TimeSpan.FromSeconds(ReplySeconds))) throw Lost();
                 return answer.Task.Result;
@@ -245,8 +381,9 @@ namespace OptiPaie.Services.Online
         /// <summary>Not known whether it arrived: the whole copy is asked again before any other save.</summary>
         private SectionBusyException Lost()
         {
-            _since = null;
+            _live = false;
             _file.Rev = _seenCopy = 0;
+            Task.Run(() => Beat()); // says it has nothing in hand: the whole copy comes
             return new SectionBusyException(SectionBusyReason.Unknown);
         }
 
@@ -319,19 +456,26 @@ namespace OptiPaie.Services.Online
 
         private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         private static DateTime Time(long rev) => DateTimeOffset.FromUnixTimeMilliseconds(rev).UtcDateTime;
-        private static string Seal(OnlineCode code, object m) =>
-            Convert.ToBase64String(code.Seal(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(m)), "up"));
+        private static string Seal(OnlineCode code, object m, string purpose) =>
+            Convert.ToBase64String(code.Seal(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(m)), purpose));
 
-        private object Request(string body) => new { token = _code.Token, deviceHash = _device, body };
-
-        private async Task Post(JObject m)
+        /// <summary>False = the line is down: it never left.</summary>
+        private async Task<bool> Post(JObject m)
         {
-            using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+            string body, mail = null;
+            lock (_code)
             {
-                string body;
-                lock (_code) { m["n"] = _n = Math.Max(_n + 1, Now()); m["r"] = _file.Rev; body = Seal(_code, m); }
-                await _server.Call("member.send", Request(body), limit.Token).ConfigureAwait(false);
+                m["n"] = _n = Math.Max(_n + 1, Now());
+                m["r"] = Waiting ? 0 : _file.Rev;
+                body = Seal(_code, m, "up");
+                if (body.Length > OnlineLine.MaxBody) mail = Seal(_code, m, "mail");
             }
+            if (mail == null) return await _line.Send(_topic, body).ConfigureAwait(false);
+            // Too big for the line (a whole month's payslips): by the mailbox, and the bell.
+            using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+                await _server.Call("member.send", new { token = _code.Token, deviceHash = _device, body = mail }, limit.Token).ConfigureAwait(false);
+            await _line.Send(_topic, string.Empty).ConfigureAwait(false);
+            return true;
         }
 
         private async Task Quiet(JObject m)
@@ -342,33 +486,95 @@ namespace OptiPaie.Services.Online
         private Task Beat()
         {
             _beat = DateTime.UtcNow;
-            return Quiet(JObject.FromObject(new { type = "beat", section = _section, pc = Environment.MachineName }));
+            return Quiet(JObject.FromObject(new { type = "beat", section = _away ? null : _section, pc = Environment.MachineName }));
         }
 
+        private void OnPerson(string topic, string who, bool here)
+        {
+            if (who != "host") return;
+            _last = 0; // a new conversation
+            if (here) Task.Run(() => Beat()); else Lose();
+        }
+
+        /// <summary>
+        /// Is the administrator's PC really still there? Asked before a save after a silence, and at the slow check;
+        /// never in between. No answer in four seconds: it is closed for this PC (see <see cref="OnlineHost.QuietSeconds"/>).
+        /// </summary>
+        private bool HostAnswers()
+        {
+            if (!_live) return false;
+            DateTime asked = DateTime.UtcNow;
+            if (_heard > asked.AddSeconds(-OnlineHost.QuietSeconds)) return true;
+            Task.Run(() => Beat()); // it answers with where everybody is
+            for (int i = 0; i < 40; i++)
+            {
+                Thread.Sleep(100);
+                if (_heard >= asked) return true;
+            }
+            _log.Warn("Online: the administrator's PC did not answer.");
+            Lose();
+            return false;
+        }
+
+        /// <summary>The administrator's program is closed, or cannot be reached.</summary>
+        private void Lose()
+        {
+            bool was = _live;
+            _live = false;
+            if (was) Changed?.Invoke(false);
+        }
+
+        /// <summary>On this PC only: the time shown, and asking again for something lost on the way.</summary>
+        private void Tick()
+        {
+            if (!_live) return;
+            if (UpToDate && !Waiting) _patience = 35;
+            else if (_hostSchema == _schema && DateTime.UtcNow > _beat.AddSeconds(_patience)) { _patience = Math.Min(_patience * 2, 600); Task.Run(() => Beat()); }
+            if (DateTime.UtcNow < _shown.AddSeconds(55)) return;
+            _shown = DateTime.UtcNow;
+            Changed?.Invoke(false);
+        }
+
+        private void SendJournal() => Task.Run(async () =>
+        {
+            while (_live && _journal.TryDequeue(out byte[] line))
+                if (!await Post(SaveMessage(line, null)).ConfigureAwait(false)) { _journal.Enqueue(line); return; }
+        });
+
+        private void Copy(long rev, int parts)
+        {
+            if (rev <= _seenCopy) return;
+            _seenCopy = rev;
+            _work.Add(() => Whole(rev, parts));
+        }
+
+        /// <summary>The mailbox: at the start, when somebody rings, when the line opens again, and a slow check in between.</summary>
         private async Task Receive(CancellationToken ct)
         {
-            long cursor = 0;
-            bool was = false;
             while (!ct.IsCancellationRequested)
             {
-                int pause = 0;
+                int pause = OnlineHost.CheckMinutes * 60000;
                 try
                 {
-                    if (DateTime.UtcNow >= _beat.AddSeconds(BeatSeconds)) await Beat().ConfigureAwait(false);
-                    int wait = (int)Math.Max(0, (_beat.AddSeconds(BeatSeconds) - DateTime.UtcNow).TotalMilliseconds);
-                    JObject r = await _server.Call("member.poll",
-                        new { token = _code.Token, deviceHash = _device, cursor, rev = _seenCopy, wait }, ct).ConfigureAwait(false);
-                    foreach (JToken m in r["messages"]) { Handle((string)m["body"]); cursor = (long)m["id"]; }
-                    long rev = (long)r["snapshotRev"];
-                    if (rev > _seenCopy) { _seenCopy = rev; int parts = (int)r["snapshotParts"]; _work.Add(() => Whole(rev, parts)); }
-                    while (Connected && _journal.TryPeek(out byte[] line)) { await Post(SaveMessage(line, null)).ConfigureAwait(false); _journal.TryDequeue(out line); }
+                    if (_file.LeftAgain) { await SendLeft(LeftRows()).ConfigureAwait(false); _file.LeftAgain = false; Save(); }
+                    JObject r = await _server.Call("member.poll", new { token = _code.Token, deviceHash = _device }, ct).ConfigureAwait(false);
+                    _checked = DateTime.UtcNow;
+                    Copy((long)r["snapshotRev"], (int)r["snapshotParts"]);
+                    _line.Listen(_topic, "member");
+                    _fails = 0;
+                    if (_live && _heard < DateTime.UtcNow.AddMinutes(-OnlineHost.CheckMinutes)) _ = Task.Run(() => HostAnswers());
                 }
-                catch (OnlineRefusedException ex) when (ex.Code == "revoked" || ex.Code == "other_device") { _stop.Cancel(); Closed?.Invoke(); return; }
-                catch (OnlineRefusedException) { _since = null; pause = 60000; } // the subscription ended: he still reads and prints
+                catch (OnlineRefusedException ex) when (ex.Code == "revoked" || ex.Code == "other_device") { _stop.Cancel(); _line.Dispose(); Closed?.Invoke(); return; }
+                catch (OnlineRefusedException) { _line.Leave(_topic); Lose(); } // the subscription ended: he still reads and prints
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-                catch (Exception) { _since = null; _beat = default(DateTime); pause = 3000; } // seen at once, and asked again at once
-                if (was != Connected) { was = Connected; Changed?.Invoke(false); }
-                if (pause > 0) try { await Task.Delay(pause, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                catch (Exception ex)
+                {
+                    _log.Warn("Online check: " + ex.Message);
+                    pause = Math.Min(180000, 5000 << Math.Min(_fails++, 5)); // a hiccup of the server: 5 s, 10 s, 20 s… up to 3 minutes
+                }
+                _line.Start();
+                try { await _ring.WaitAsync(pause, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                while (_ring.Wait(0)) { }
             }
         }
 
@@ -378,8 +584,9 @@ namespace OptiPaie.Services.Online
             try { m = JObject.Parse(Encoding.UTF8.GetString(_code.Open(Convert.FromBase64String(body), "down"))); }
             catch (Exception) { return; }
             long n = (long)m["n"];
-            if (n <= _file.LastMessage) return;
-            _file.LastMessage = n;
+            if (n <= _last) return;
+            _last = n;
+            _heard = DateTime.UtcNow;
 
             switch ((string)m["type"])
             {
@@ -392,13 +599,19 @@ namespace OptiPaie.Services.Online
                     _hostSchema = (int)m["schema"];
                     _file.MaxCompanies = (int?)m["max"];
                     _since = Stopwatch.StartNew();
+                    if (!_live) { _live = true; SendJournal(); }
                     if (_hostRev == _file.Rev) _file.AsOfUtc = DateTime.UtcNow;
                     Save();
                     Changed?.Invoke(false);
                     return;
+                case "hi": // he sees this PC: he is told where it is
+                    Task.Run(() => Beat());
+                    return;
+                case "copy":
+                    Copy((long)m["rev"], (int)m["parts"]);
+                    return;
                 case "bye": // the administrator closed the program
-                    _since = null;
-                    Changed?.Invoke(false);
+                    Lose();
                     return;
                 case "reply":
                     if (_waiting.TryGetValue((string)m["id"], out TaskCompletionSource<JObject> w)) w.TrySetResult(m);
@@ -431,7 +644,7 @@ namespace OptiPaie.Services.Online
 
         private void Whole(long rev, int parts)
         {
-            if (rev <= _file.Rev || rev < _accepted) return;
+            if (rev < _accepted || rev <= _file.Rev && !Waiting) return;
             byte[] all;
             try { all = Download(_server, _code, _device, rev, parts, _stop.Token).GetAwaiter().GetResult(); }
             catch (OnlineRefusedException) { return; } // replaced by a newer one, announced at the next call
@@ -441,10 +654,13 @@ namespace OptiPaie.Services.Online
                 File.WriteAllBytes(tmp, ReplicaCopy.Unpack(all.Skip(12).ToArray()));
                 Update(() =>
                 {
+                    if (!Entered(new SqliteConnectionFactory(tmp), out List<string> not)) return; // what he left is not in it yet
                     if (ReplicaCopy.SchemaVersion(new SqliteConnectionFactory(tmp)) != _schema) return; // the programs must be updated first
                     SQLiteConnection.ClearAllPools();
                     ReplicaCopy.Install(tmp, _db);
+                    _file.Left = null;
                     Received(rev, true);
+                    if (not.Count > 0) NotEntered?.Invoke(not);
                 });
             }
             finally { SQLiteConnection.ClearAllPools(); try { foreach (string p in new[] { tmp, tmp + "-wal", tmp + "-shm" }) File.Delete(p); } catch (IOException) { } }
@@ -465,6 +681,8 @@ namespace OptiPaie.Services.Online
             if (_stop.IsCancellationRequested) return;
             if (Connected) Task.Run(() => Quiet(JObject.FromObject(new { type = "bye" }))).Wait(2000);
             _stop.Cancel();
+            _tick.Dispose();
+            _line.Dispose();
         }
 
         /// <summary>Deletes everything the administrator's data left on this PC.</summary>
