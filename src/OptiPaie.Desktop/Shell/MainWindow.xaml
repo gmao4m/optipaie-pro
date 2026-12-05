@@ -211,8 +211,21 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
                         <!-- 1.54.0: online users only - the time of the data shown -->
                         <TextBlock Text="{Binding OnlineLine}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12"
-                                   Foreground="{DynamicResource TextSecondary}"
-                                   Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}" />
+                                   MaxWidth="460" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
+                                   Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+                                    <Style.Triggers>
+                                        <!-- 1.55.0: 7 days before the end of the online subscription, the same line stands out -->
+                                        <DataTrigger Binding="{Binding OnlineLineUrgent}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <!-- Signed-in user (only when login is enforced) -->
                         <Border Background="{DynamicResource BrandSoft}" CornerRadius="7" Padding="10,4" Margin="0,0,12,0"

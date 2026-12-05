@@ -2380,7 +2380,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_Reset" xml:space="preserve"><value>تغيير الجهاز</value></data>
   <data name="Online_Revoke" xml:space="preserve"><value>سحب الوصول</value></data>
   <data name="Online_Delete" xml:space="preserve"><value>حذف المستخدم</value></data>
-  <data name="Online_Renew" xml:space="preserve"><value>تجديد اشتراك الأونلاين</value></data>
+  <data name="Online_Renew" xml:space="preserve"><value>تجديد أو إضافة أماكن</value></data>
   <data name="Online_NotJoined" xml:space="preserve"><value>لم يتصل بعد</value></data>
   <data name="Online_LastSeen" xml:space="preserve"><value>آخر ظهور {0}</value></data>
   <data name="Online_AskKey" xml:space="preserve"><value>مفتاح تفعيل اشتراك « المستخدمون أونلاين »</value></data>
@@ -2407,7 +2407,17 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_Err_subscription_ended" xml:space="preserve"><value>انتهى اشتراك الأونلاين.</value></data>
   <data name="Online_Err_module_inactive" xml:space="preserve"><value>اشتراك الأونلاين غير مفعّل. تحقّق من المفتاح.</value></data>
   <data name="Online_Err_license_inactive" xml:space="preserve"><value>فعّل أوّلًا ترخيص OptiPaie PRO.</value></data>
-  <data name="Online_Err_too_many_users" xml:space="preserve"><value>ثلاثة مستخدمين أونلاين كحدّ أقصى.</value></data>
+  <data name="Online_Err_too_many_users" xml:space="preserve"><value>كل الأماكن أونلاين في اشتراكك مشغولة. لإضافة شخص، اطلب مفتاحًا بأماكن أكثر، أو أزِل وصول مستخدم آخر.</value></data>
   <data name="Online_Err_backup_failed" xml:space="preserve"><value>فشلت النسخة الاحتياطية الكاملة: لم يُرسل شيء.</value></data>
   <data name="Online_Err_other" xml:space="preserve"><value>رفض الخادم. لم يتغيّر شيء. أعد المحاولة أو اتصل بالدعم.</value></data>
+  <data name="Online_Seats" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1} · حتى {2}</value></data>
+  <data name="Online_SeatsNoEnd" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1}</value></data>
+  <data name="Online_EndsOn" xml:space="preserve"><value>ينتهي الاشتراك أونلاين يوم {0}.</value></data>
+  <data name="Online_EndedHost" xml:space="preserve"><value>انتهى الاشتراك أونلاين: جدّده من «المستخدمون».</value></data>
+  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>انتهى الاشتراك أونلاين للمؤسسة: يمكنك الاطلاع والطباعة. اطلب من المدير تجديده.</value></data>
+  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>مكانك أونلاين لم يعد ضمن الاشتراك: يمكنك الاطلاع والطباعة. راجع المدير.</value></data>
+  <data name="Online_Busy_Ended" xml:space="preserve"><value>انتهى الاشتراك أونلاين للمؤسسة. لم يُحفظ شيء: اطلب من المدير تجديده.</value></data>
+  <data name="Online_Busy_NoPlace" xml:space="preserve"><value>مكانك أونلاين لم يعد ضمن الاشتراك. لم يُحفظ شيء: راجع المدير.</value></data>
+  <data name="Online_KeyRefused" xml:space="preserve"><value>لم يُقبل هذا المفتاح. تحقّق منه أو اطلب مفتاحًا جديدًا.</value></data>
+  <data name="Online_SeatsEnded" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1} · انتهى الاشتراك</value></data>
 </root>

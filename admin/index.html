@@ -229,7 +229,7 @@ const SUPABASE_URL = "https://bajiomgtkpdqyvgpigsc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_AAbnVY311vyP8hfD5WcEUg_0RDiYqxb";
 const PAGE_SIZE = 20;
 const MODULES = ["payroll","ats","attendance","leave","loans","performance","contracts","training","assets","work_certificate","online"];
-const MODULE_NAMES = {online:"Utilisateurs en ligne (date de fin = fin de l'abonnement)",payroll:"Paie (core)",ats:"ATS / DRT",attendance:"Pointage",leave:"Congés",loans:"Prêts & avances",performance:"Évaluation",contracts:"Contrats",training:"Formation",assets:"Biens & équipements",work_certificate:"Attestation de travail"};
+const MODULE_NAMES = {online:"Utilisateurs en ligne (par utilisateur, par an)",payroll:"Paie (core)",ats:"ATS / DRT",attendance:"Pointage",leave:"Congés",loans:"Prêts & avances",performance:"Évaluation",contracts:"Contrats",training:"Formation",assets:"Biens & équipements",work_certificate:"Attestation de travail"};
 
 let sb, session=null, PRODUCT_ID=null;
 let state={page:0,sort:"created_at",dir:false,count:0};
@@ -349,13 +349,15 @@ async function openLicense(id){
         <button class="sm danger" onclick='licAction(${JSON.stringify(id)},"delete")'>Supprimer</button>`:""}
       </div>
       ${id?`<h3 style="margin:22px 0 6px;font-size:14px">Modules</h3><div class="mods" id="modBox">${
-        MODULES.map(k=>{const row=mods.find(m=>m.module_key===k);const on=k==="payroll"||(row&&row.enabled);const info=[];if(row&&row.activated_at)info.push("activé le "+fmtDate(row.activated_at));if(row&&row.expires_at)info.push("exp. "+fmtDate(row.expires_at));return `<label><input type="checkbox" ${on?"checked":""} ${k==="payroll"?"disabled":""} onchange='toggleModule(${JSON.stringify(id)},"${k}",this.checked)'> ${MODULE_NAMES[k]}${info.length?`<span style="color:var(--muted);font-size:12px;margin-left:6px">· ${info.join(" · ")}</span>`:""}</label>`;}).join("")
+        MODULES.map(k=>{const row=mods.find(m=>m.module_key===k);const on=k==="payroll"||(row&&row.enabled);const info=[];if(row&&row.activated_at)info.push("activé le "+fmtDate(row.activated_at));if(row&&row.expires_at)info.push("exp. "+fmtDate(row.expires_at));if(k==="online"&&row&&row.seats)info.push(row.seats+" utilisateur(s) en ligne");return `<label><input type="checkbox" ${on?"checked":""} ${k==="payroll"?"disabled":""} onchange='toggleModule(${JSON.stringify(id)},"${k}",this.checked)'> ${MODULE_NAMES[k]}${info.length?`<span style="color:var(--muted);font-size:12px;margin-left:6px">· ${info.join(" · ")}</span>`:""}</label>`;}).join("")
       }</div>
 
       <h3 style="margin:22px 0 6px;font-size:14px">Clés d'activation de module</h3>
       <div class="actions" style="margin-bottom:8px">
-        <select id="mk_mod">${MODULES.filter(k=>k!=="payroll").map(k=>`<option value="${k}">${MODULE_NAMES[k]}</option>`).join("")}</select>
+        <select id="mk_mod" onchange="mkMode()">${MODULES.filter(k=>k!=="payroll").map(k=>`<option value="${k}">${MODULE_NAMES[k]}</option>`).join("")}</select>
         <input id="mk_exp" type="date" title="Expiration (optionnel)">
+        <span id="mk_plan" style="display:none"><input id="mk_seats" type="number" min="1" max="1000" value="1" style="width:70px" title="Nombre d'utilisateurs en ligne (le PC de l'administrateur n'est jamais compté)"> utilisateur(s) ·
+        <input id="mk_months" type="number" min="1" max="60" value="12" style="width:60px" title="Durée en mois, ajoutée à la date de fin en cours"> mois</span>
         <button class="primary sm" onclick='genModuleKey(${JSON.stringify(id)},${JSON.stringify(lic.license_key)})'>Générer une clé</button>
       </div>
       <div id="mkOut"></div>
@@ -368,14 +370,16 @@ async function openLicense(id){
   if(id)renderKeys(id);
 }
 
-async function loadModulePerms(id){return await guard(sb.from("license_modules").select("module_key,enabled,activated_at,expires_at").eq("license_id",id));}
+async function loadModulePerms(id){return await guard(sb.from("license_modules").select("*").eq("license_id",id));}
+// « Utilisateurs en ligne »: a key for N users for M months (the date is computed when the customer enters it).
+function mkMode(){const on=document.getElementById("mk_mod").value==="online";document.getElementById("mk_plan").style.display=on?"":"none";document.getElementById("mk_exp").style.display=on?"none":"";}
 
 async function renderKeys(id){
   const keys=await guard(sb.from("activation_keys").select("*").eq("license_id",id).order("created_at",{ascending:false}));
   const tb=document.getElementById("mkTable"); if(!tb)return;
   const pill={unused:"ok",used:"mut",revoked:"bad",expired:"warn"};
   tb.innerHTML=keys.length?keys.map(k=>`<tr>
-    <td>${esc(MODULE_NAMES[k.module_key]||k.module_key)}</td>
+    <td>${esc(MODULE_NAMES[k.module_key]||k.module_key)}${k.seats?`<span style="color:var(--muted)"> · ${k.seats} utilisateur(s), ${k.months} mois</span>`:""}</td>
     <td class="mono">${esc(k.key_code)}</td>
     <td><span class="pill ${pill[k.status]||"mut"}">${esc(k.status)}</span></td>
     <td style="color:var(--muted)">${fmtDate(k.created_at)}</td>
@@ -386,7 +390,11 @@ async function genModuleKey(id,licKey){
   const mod=document.getElementById("mk_mod").value;
   const expv=document.getElementById("mk_exp").value;
   const exp=expv?new Date(expv).toISOString():null;
-  const rows=await guard(sb.rpc("generate_module_keys",{p_license_key:licKey,p_module_key:mod,p_count:1,p_expires:exp}));
+  const seats=parseInt(document.getElementById("mk_seats").value),months=parseInt(document.getElementById("mk_months").value);
+  if(mod==="online"&&!(seats>=1&&months>=1)){toast("Nombre d'utilisateurs et nombre de mois : au moins 1","bad");return;}
+  const rows=mod==="online"
+    ?await guard(sb.rpc("generate_online_key",{p_license_key:licKey,p_seats:seats,p_months:months}))
+    :await guard(sb.rpc("generate_module_keys",{p_license_key:licKey,p_module_key:mod,p_count:1,p_expires:exp}));
   const code=rows[0].key_code;
   document.getElementById("mkOut").innerHTML=`<div class="card" style="margin:0 0 10px;background:var(--brand-s)"><b>Clé générée :</b> <span class="mono">${esc(code)}</span> <button class="sm" onclick="navigator.clipboard&&navigator.clipboard.writeText('${code}');toast('Clé copiée','ok')">Copier</button></div>`;
   toast("Clé générée","ok");renderKeys(id);

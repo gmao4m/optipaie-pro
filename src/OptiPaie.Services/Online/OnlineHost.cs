@@ -62,12 +62,16 @@ namespace OptiPaie.Services.Online
         private DateTime _monthUntil;
         private HostFile _file;
         private CancellationTokenSource _stop;
+        private bool _closing; // under _who: the program is closing, « bye » has been numbered
+        private volatile bool _endTold; // the online users have been told that the subscription ended
+        private int _noticing;          // notices on their way (Interlocked)
         private BlockingCollection<Func<Task>> _out;
         private OnlineLine _line;
         private readonly SemaphoreSlim _ring = new SemaphoreSlim(0);
         private DateTime _checked;
         private SQLiteConnection _watch;
         private long _version = -1, _rev, _n;
+        private long _dataRev; // the number at which the data last changed: every number since carries the same data
         private int _schema;
 
         /// <param name="licence">What the server needs to recognise this licence: productKey, licenseKey, deviceId.</param>
@@ -104,6 +108,98 @@ namespace OptiPaie.Services.Online
             get { lock (_who) return _file == null ? new List<OnlineUser>() : _file.Users.ToList(); }
         }
 
+        /// <summary>
+        /// 1.55.0: how many online users the subscription key allows (null = not known yet). Nothing is written in the
+        /// program: the server says what the key said. This PC is never counted.
+        /// </summary>
+        public int? Seats { get { lock (_who) return _file?.Seats; } }
+
+        /// <summary>1.55.0: the end of the subscription (UTC), or null (no end, or not known yet).</summary>
+        public DateTime? Until { get { lock (_who) return _file?.UntilUtc; } }
+
+        /// <summary>The first users switched on, within the number of the key, may work; the others wait for a place.</summary>
+        private bool Allowed(OnlineUser u)
+        {
+            lock (_who)
+            {
+                int? seats = _file?.Seats;
+                return seats == null || _file.Users.IndexOf(u) < seats.Value;
+            }
+        }
+
+        /// <summary>
+        /// 1.55.0: tells these users, once, why nothing comes any more (« subscription_ended », « too_many_users »), then
+        /// stops listening to them. The line may have just opened (the program starts after the end date): the notice
+        /// waits until it is open and on their topics, so it is not lost.
+        /// </summary>
+        private void Notice(OnlineLine line, IReadOnlyCollection<OnlineUser> users, string code, CancellationToken ct, Action sent = null)
+        {
+            Interlocked.Increment(ref _noticing); // a second look at the mailbox meanwhile leaves the topics alone (see Receive)
+            Task.Run(async () =>
+            {
+                try
+                {
+                    for (int i = 0; i < 100 && !line.IsOpen; i++) await Task.Delay(200, ct).ConfigureAwait(false);
+                    foreach (OnlineUser u in users) if (u.Key != null) line.Listen(Topic(u), "host");
+                    await Task.Delay(1000, ct).ConfigureAwait(false); // joined
+                    bool all = true;
+                    foreach (OnlineUser u in users) if (u.Key != null) all &= await line.Send(Topic(u), Sealed(u, new { type = "ended", code })).ConfigureAwait(false);
+                    if (all) sent?.Invoke();
+                    await Task.Delay(1000, ct).ConfigureAwait(false);
+                    foreach (OnlineUser u in users) if (u.Key != null && (Problem != null || !Allowed(u))) line.Leave(Topic(u)); // still ended / still outside
+                }
+                catch (OperationCanceledException) { } // the line was replaced (Retry): the next look tells them again
+                catch (Exception ex) { _log.Warn("Online notice: " + ex.Message); }
+                finally { Interlocked.Decrement(ref _noticing); }
+            });
+        }
+
+        /// <summary>One message for him alone, numbered like every other (the same as <see cref="Post"/>, sent at once).</summary>
+        private string Sealed(OnlineUser u, object message)
+        {
+            lock (_who)
+            {
+                JObject o = JObject.FromObject(message);
+                o["n"] = _n = Math.Max(_n + 1, Now());
+                return Convert.ToBase64String(u.Key.Seal(Encoding.UTF8.GetBytes(o.ToString(Formatting.None)), "down"));
+            }
+        }
+
+        /// <summary>He may work again (renewed, or a place was freed): his PC looks at the mailbox at once and goes on.</summary>
+        private void Back(OnlineLine line, OnlineUser u, CancellationToken ct)
+        {
+            u.Outside = false;
+            if (u.Key == null) return;
+            Task.Run(async () =>
+            {
+                try
+                {
+                    for (int i = 0; i < 100 && !line.IsOpen; i++) await Task.Delay(200, ct).ConfigureAwait(false); // the line may have just opened
+                    await Task.Delay(1000, ct).ConfigureAwait(false); // and joined his topic
+                    await line.Send(Topic(u), string.Empty).ConfigureAwait(false); // « look at your mailbox »: it answers, he goes on
+                }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { _log.Warn("Online notice: " + ex.Message); }
+            });
+        }
+
+        /// <summary>What the server says of the subscription (« maxUsers », « until »). True = it changed.</summary>
+        private bool Plan(HostFile f, JObject r)
+        {
+            JToken max = r?["maxUsers"], end = r?["until"];
+            if (f == null || max == null || max.Type == JTokenType.Null) return false;
+            DateTime? until = end == null || end.Type == JTokenType.Null ? (DateTime?)null
+                : end.Type == JTokenType.Date ? ((DateTime)end).ToUniversalTime()
+                : DateTimeOffset.Parse((string)end, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime;
+            lock (_who)
+            {
+                if (f.Seats == (int)max && f.UntilUtc == until) return false;
+                f.Seats = (int)max;
+                f.UntilUtc = until;
+                return true;
+            }
+        }
+
         // ------------------------------------------------------------------ the switch and the controls
 
         /// <summary>Switches one user on. Throws <see cref="OnlineRefusedException"/> with the server's reason.</summary>
@@ -115,10 +211,14 @@ namespace OptiPaie.Services.Online
             HostFile f = _file ?? new HostFile { Secret = OnlineCode.New().Token };
             JObject o = JObject.FromObject(_licence());
             o["hostSecret"] = f.Secret;
-            string ws = (string)(await _server.Call("host.open", o, CancellationToken.None).ConfigureAwait(false))["workspaceId"];
+            JObject open = await _server.Call("host.open", o, CancellationToken.None).ConfigureAwait(false);
+            string ws = (string)open["workspaceId"];
             if (_file == null && Backup != null && !Backup()) throw new OnlineRefusedException("backup_failed");
             if (f.WorkspaceId != null && f.WorkspaceId != ws) lock (_who) f.Users.Clear(); // the server's copy had been erased
             f.WorkspaceId = ws;
+            bool plan = Plan(f, open);
+            if (_file != null && plan) { Save(); Changed?.Invoke(false); }
+            lock (_who) if (f.Seats.HasValue && f.Users.Count >= f.Seats.Value) throw new OnlineRefusedException("too_many_users"); // nothing asked of the server
 
             OnlineCode code = OnlineCode.New();
             JObject r = await _server.Call("host.add", new { workspaceId = ws, hostSecret = f.Secret, tokenHash = code.TokenHash }, CancellationToken.None).ConfigureAwait(false);
@@ -144,7 +244,7 @@ namespace OptiPaie.Services.Online
             await Ring(u).ConfigureAwait(false); // he finds out at once
             lock (_who) { _file?.Users.Remove(u); Leave(u); if (last) _file = null; }
             if (u.Key != null) _line?.Leave(Topic(u));
-            if (!last) { Save(); Tell(); return; }
+            if (!last) { Save(); Tell(); _ring.Release(); return; } // his place is free at once: somebody waiting for one goes on
             Stop();
             try { File.Delete(_path); } catch (IOException ex) { _log.Warn("Online option: " + ex.Message); }
         }
@@ -405,14 +505,19 @@ namespace OptiPaie.Services.Online
         {
             if (_stop == null) return;
             Task[] told;
-            lock (_who) told = Users.Where(u => Alive(u) && u.Key != null).Select(u =>
+            lock (_who)
             {
-                JObject o = JObject.FromObject(new { type = "bye", n = _n = Math.Max(_n + 1, Now()) });
-                string body = Convert.ToBase64String(u.Key.Seal(Encoding.UTF8.GetBytes(o.ToString(Formatting.None)), "down"));
-                return _line.Send(Topic(u), body);
-            }).ToArray();
+                _closing = true;
+                told = Users.Where(u => Alive(u) && u.Key != null).Select(u =>
+                {
+                    JObject o = JObject.FromObject(new { type = "bye", n = _n = Math.Max(_n + 1, Now()) });
+                    string body = Convert.ToBase64String(u.Key.Seal(Encoding.UTF8.GetBytes(o.ToString(Formatting.None)), "down"));
+                    return _line.Send(Topic(u), body);
+                }).ToArray();
+            }
             Task.WaitAll(told, 2000);
             Stop();
+            _closing = false;
         }
 
         /// <summary>No line to the server: nobody can save from outside, so nobody holds anything against this PC.</summary>
@@ -423,7 +528,7 @@ namespace OptiPaie.Services.Online
         }
 
         /// <summary>Tries again at once (a subscription was just renewed).</summary>
-        public void Retry() { Stop(); Problem = null; Start(); }
+        public void Retry() { Stop(); Start(); } // the reason stays until the server says it is over: then the users are told
 
         /// <summary>The mailbox: when somebody rings, when the line opens again, and a slow check in between.</summary>
         private async Task Receive(OnlineLine line, CancellationToken ct)
@@ -436,7 +541,10 @@ namespace OptiPaie.Services.Online
                 {
                     JObject r = await Host("host.poll", new { cursor }, ct).ConfigureAwait(false);
                     _checked = DateTime.UtcNow;
-                    if (Problem != null) { Problem = null; Changed?.Invoke(false); }
+                    bool renewed = Problem != null;
+                    if (Plan(_file, r)) { Save(); renewed = true; }
+                    if (Problem != null) Problem = null;
+                    if (renewed) Changed?.Invoke(false);
                     foreach (JToken m in r["messages"])
                     {
                         OnlineUser u = Users.FirstOrDefault(x => x.MemberId == (string)m["memberId"]);
@@ -444,15 +552,29 @@ namespace OptiPaie.Services.Online
                         cursor = (long)m["id"];
                     }
                     foreach (JToken m in r["members"]) Presence(m);
-                    foreach (OnlineUser u in Users) line.Listen(Topic(u), "host");
+                    foreach (OnlineUser u in Users)
+                    {
+                        if (Allowed(u)) { line.Listen(Topic(u), "host"); if (renewed || u.Outside) Back(line, u, ct); continue; }
+                        if (!u.Outside) { u.Outside = true; Notice(line, new[] { u }, "too_many_users", ct); } // told once, at once
+                        else line.Leave(Topic(u));
+                    }
                     _fails = 0;
                     foreach (OnlineUser u in Users.Where(x => x.Here && !(x.LastSeenUtc > DateTime.UtcNow.AddMinutes(-CheckMinutes))).ToList())
                         _ = Task.Run(() => Answers(u)); // still there? once per slow check, only for the silent ones
                 }
                 catch (OnlineRefusedException ex)
                 {
-                    if (Problem != ex.Code) { Problem = ex.Code; _log.Warn("Online option: " + ex.Code); Changed?.Invoke(false); }
-                    foreach (OnlineUser u in Users) line.Leave(Topic(u));
+                    List<OnlineUser> all = Users.ToList();
+                    if (Problem != ex.Code)
+                    {
+                        Problem = ex.Code;
+                        _endTold = false;
+                        _log.Warn("Online option: " + ex.Code);
+                    }
+                    // The online users read one calm sentence at once (again if the line was replaced before it left).
+                    // This PC goes on exactly as before.
+                    if (!_endTold && Volatile.Read(ref _noticing) == 0) Notice(line, all, "subscription_ended", ct, () => _endTold = true);
+                    else if (Volatile.Read(ref _noticing) == 0) foreach (OnlineUser u in all) line.Leave(Topic(u));
                     Alone();
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
@@ -686,6 +808,7 @@ namespace OptiPaie.Services.Online
             if (_stop == null || u.Key == null || u.Device == null) return;
             lock (_who) // numbered and queued in the same order
             {
+                if (_closing) return; // « bye » was the last word: nothing numbered after it may wake him again
                 JObject o = JObject.FromObject(message);
                 o["n"] = _n = Math.Max(_n + 1, Now());
                 string body = Convert.ToBase64String(u.Key.Seal(Encoding.UTF8.GetBytes(o.ToString(Formatting.None)), "down"));
@@ -768,6 +891,7 @@ namespace OptiPaie.Services.Online
                 _version = v;
             }
             _rev = Math.Max(_rev + 1, Now());
+            _dataRev = _rev;
             return true;
         }
 
@@ -781,6 +905,14 @@ namespace OptiPaie.Services.Online
                 foreach (IGrouping<UserRole, OnlineUser> role in Users.Where(Alive).GroupBy(x => x.Role))
                 {
                     List<OnlineUser> behind = role.Where(u => u.Sent != _rev && !u.NeedsCopy).ToList();
+                    foreach (OnlineUser u in behind.Where(x => x.Sent >= _dataRev && x.Sent < _rev).ToList())
+                    {
+                        // Only the number moved (a second copy for somebody else), not the data: one empty change, no copy.
+                        Post(u, new { type = "delta", from = u.Sent, to = _rev, changes = (string)null });
+                        u.Sent = _rev;
+                        u.SentAt = DateTime.UtcNow;
+                        behind.Remove(u);
+                    }
                     if (behind.Count == 0) continue;
                     bool known = _copies.TryGetValue(role.Key, out KeyValuePair<long, string> old);
                     string packed = null;
@@ -825,7 +957,20 @@ namespace OptiPaie.Services.Online
             {
                 if (_stop == null) return;
                 Refresh();
-                if (u.Uploaded == _rev) _rev++; // two copies never carry the same number
+                if (u.Uploaded == _rev) // two copies never carry the same number
+                {
+                    // The data did not change: the others are told so in one empty change, or they would look out of date
+                    // and their next save would be refused until a whole copy reached them.
+                    long was = _rev++;
+                    foreach (UserRole r in _copies.Keys.ToList())
+                        if (_copies[r].Key == was) _copies[r] = new KeyValuePair<long, string>(_rev, _copies[r].Value);
+                    foreach (OnlineUser o in Users.Where(x => x != u && Alive(x) && !x.NeedsCopy && x.Sent == was))
+                    {
+                        Post(o, new { type = "delta", from = was, to = _rev, changes = (string)null });
+                        o.Sent = _rev;
+                        o.SentAt = DateTime.UtcNow;
+                    }
+                }
                 u.Uploaded = rev = _rev;
                 u.Role = account.Role;
                 string path = NewCopy(account.Role, true);

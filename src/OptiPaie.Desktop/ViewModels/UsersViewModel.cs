@@ -158,6 +158,8 @@ namespace OptiPaie.Desktop.ViewModels
             Raise(nameof(LoginGateHint));
             Raise(nameof(LoginEnabled));
             Raise(nameof(SubscriptionEnded));
+            Raise(nameof(SeatsLine));
+            Raise(nameof(ShowSubscription));
         }
 
         // ------------------------------------------------------------------ 1.54.0, online users
@@ -166,7 +168,14 @@ namespace OptiPaie.Desktop.ViewModels
         public bool CanBeOnline => _services.OnlineHost != null;
 
         /// <summary>The subscription ended: the online users only read until it is renewed. This PC is not concerned.</summary>
-        public bool SubscriptionEnded => _services.OnlineHost?.Problem == "subscription_ended" || _services.OnlineHost?.Problem == "module_inactive";
+        /// <summary>1.55.0: the key may be entered now (ended, 30 days before the end, or every place taken).</summary>
+        public bool SubscriptionEnded => OnlineUi.KeyUseful(_services.OnlineHost);
+
+        /// <summary>1.55.0, the one line: « Utilisateurs en ligne : 2 sur 3 · jusqu'au 05/12/2027 ». Empty = hidden.</summary>
+        public string SeatsLine => OnlineUi.Seats(_services.OnlineHost);
+
+        /// <summary>The line of the subscription is shown (with the key button when it is useful).</summary>
+        public bool ShowSubscription => SeatsLine.Length > 0 || SubscriptionEnded;
 
         public ICommand RenewCommand => new RelayCommand(async () =>
         {

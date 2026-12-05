@@ -1,12 +1,15 @@
 // LOCAL TEST SERVER for the online feature. Runs the real server logic (core.ts) on memory tables.
 //   node backend/scripts/online-dev-server.ts 8791
-// It also plays activate-module for one test key, so the whole path can be exercised offline.
-// Never deployed. Control (tests only): POST /control {"subscription":"on|off|ended","down":true|false,"silent":true|false}
+// It also plays activate-module for test keys « TEST-ONLINE-<users>-<months> » with the real rule (_shared/plan.ts),
+// so the whole path can be exercised offline. « TEST-ONLINE » alone = 3 users, 12 months.
+// Never deployed. Control (tests only): POST /control
+//   {"subscription":"on|off|ended","seats":3,"until":"<ISO>","down":true|false,"silent":true|false}
 // "silent": a connection that closes is NOT announced as gone, as the real server sometimes does (sleep, cable, Wi-Fi).
 import http from "node:http";
 import crypto from "node:crypto";
 import type { Duplex } from "node:stream";
 import { handle, type Row, type Store } from "../supabase/functions/online/core.ts";
+import { renewed } from "../supabase/functions/_shared/plan.ts";
 
 const port = Number(process.argv[2] ?? 8791);
 const t: Record<string, Row[]> = {
@@ -40,8 +43,12 @@ const db: Store = {
     }
   },
 };
-const subscribe = (how: string) => {
-  t.license_modules = how === "off" ? [] : [{ license_id: "l1", module_key: "online", enabled: true, expires_at: how === "ended" ? "2020-01-01T00:00:00Z" : null }];
+const subscribe = (how: string, seats?: number, until?: string | null) => {
+  const was = t.license_modules[0];
+  t.license_modules = how === "off" ? [] : [{
+    license_id: "l1", module_key: "online", enabled: true, seats: seats ?? was?.seats ?? 3,
+    expires_at: how === "ended" ? "2020-01-01T00:00:00Z" : until !== undefined ? until : was && how === "keep" ? was.expires_at : null,
+  }];
 };
 
 // ---- Supabase's open connection (Realtime, protocol 1.0.0), as far as the program uses it: channels, presence, broadcast.
@@ -109,19 +116,21 @@ http.createServer((req, res) => {
     try {
       if (url.endsWith("/control")) {
         const c = JSON.parse(raw || "{}");
-        if (c.subscription) subscribe(c.subscription);
+        if (c.subscription || c.seats !== undefined || c.until !== undefined) subscribe(c.subscription ?? "keep", c.seats, c.until);
         if (c.silent !== undefined) silent = !!c.silent;
         if (c.down !== undefined) { down = !!c.down; if (down) for (const p of peers) p.sock.destroy(); }
-        return send(200, { calls, ops, messages, lines: peers.size, bytesIn, find: c.find ? seen.some((s) => s.includes(c.find)) : undefined, rows: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith("online_")).map(([k, v]) => [k, v.length])) });
+        return send(200, { plan: t.license_modules[0] ?? null, calls, ops, messages, lines: peers.size, bytesIn, find: c.find ? seen.some((s) => s.includes(c.find)) : undefined, rows: Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith("online_")).map(([k, v]) => [k, v.length])) });
       }
       if (down) return req.socket.destroy();
       calls++; bytesIn += raw.length; seen.push(raw);
       const b = JSON.parse(raw || "{}");
       ops[b.op ?? url] = (ops[b.op ?? url] ?? 0) + 1;
       if (url.endsWith("/activate-module")) {
-        if (b.activationKey !== "TEST-ONLINE") return send(404, { error: "key_invalid", message: "Clé d'activation invalide." });
-        subscribe("on");
-        return send(200, { token: null, status: "active", modules: ["payroll"] });
+        const k = /^TEST-ONLINE(?:-(\d+)-(\d+))?$/.exec(String(b.activationKey ?? ""));
+        if (!k) return send(404, { error: "key_invalid", message: "Clé d'activation invalide." });
+        const term = renewed(t.license_modules[0] ?? null, { seats: Number(k[1] ?? 3), months: Number(k[2] ?? 12) });
+        t.license_modules = [{ license_id: "l1", module_key: "online", enabled: true, ...term }];
+        return send(200, { token: null, status: "active", modules: ["payroll"], ...term });
       }
       const r = await handle(db, b);
       send(r.status, r.body);

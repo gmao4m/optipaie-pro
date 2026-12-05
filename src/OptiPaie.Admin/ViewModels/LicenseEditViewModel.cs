@@ -54,9 +54,69 @@ namespace OptiPaie.Admin.ViewModels
             ResetDevicesCommand = new RelayCommand(async () => await ResetDevicesAsync());
             DeleteCommand = new RelayCommand(async () => await DeleteAsync());
             CopyKeyCommand = new RelayCommand(CopyKey);
-            // Every licence unlocks every section — there is no per-module selection,
-            // no module-activation keys, and nothing module-related to load here.
+            // Every licence unlocks every section — there is no per-module selection. The one paid option is
+            // « Utilisateurs en ligne » (1.55.0): a key for N online users for M months, below.
+            GenerateOnlineKeyCommand = new RelayCommand(async () => await GenerateOnlineKeyAsync());
+            CopyOnlineKeyCommand = new RelayCommand(() => { try { System.Windows.Clipboard.SetText(_onlineKey); } catch (Exception ex) { Dialogs.Error("Copie impossible : " + ex.Message); } });
+            if (!_isNew) _ = LoadOnlineAsync();
         }
+
+        // ---- « Utilisateurs en ligne » : sold per user, per year. The administrator's PC is never counted. ----
+        private int _onlineSeats = 1, _onlineMonths = 12;
+        private string _onlineInfo = string.Empty, _onlineKey = string.Empty;
+        private bool _generatingOnline;
+
+        public int OnlineSeats { get => _onlineSeats; set => Set(ref _onlineSeats, value); }
+        public int OnlineMonths { get => _onlineMonths; set => Set(ref _onlineMonths, value); }
+        public string OnlineInfo { get => _onlineInfo; private set => Set(ref _onlineInfo, value); }
+        public string OnlineKey { get => _onlineKey; private set { if (Set(ref _onlineKey, value)) Raise(nameof(HasOnlineKey)); } }
+        public bool HasOnlineKey => !string.IsNullOrEmpty(_onlineKey);
+        public ICommand GenerateOnlineKeyCommand { get; }
+        public ICommand CopyOnlineKeyCommand { get; }
+
+        private async System.Threading.Tasks.Task LoadOnlineAsync()
+        {
+            try
+            {
+                OnlineRow r = await App.Api.SelectSingleAsync<OnlineRow>("license_modules",
+                    "license_id=eq." + _license.Id + "&module_key=eq.online&select=enabled,seats,expires_at");
+                if (r == null || r.enabled != true) { OnlineInfo = "Aucun abonnement en ligne pour l'instant."; return; }
+                string until = AlgiersDay(r.expires_at);
+                OnlineInfo = (r.seats ?? 0) + " utilisateur(s) en ligne" + (until != null ? " · jusqu'au " + until : "")
+                             + (r.seats > 0 ? "" : " (ancienne clé : aucun utilisateur)");
+                if (r.seats > 0) OnlineSeats = r.seats.Value;
+            }
+            catch (Exception ex) { OnlineInfo = "État de l'abonnement en ligne illisible : " + ex.Message; }
+        }
+
+        /// <summary>
+        /// One single-use key for N online users for M months. The customer enters it in « Utilisateurs »; the months are
+        /// added to the running end date (a renewal entered early loses nothing), the number of users becomes N.
+        /// </summary>
+        private async System.Threading.Tasks.Task GenerateOnlineKeyAsync()
+        {
+            if (_isNew || _generatingOnline) return;
+            if (_onlineSeats < 1 || _onlineSeats > 1000 || _onlineMonths < 1 || _onlineMonths > 60)
+            { Dialogs.Error("Utilisateurs : de 1 à 1000. Mois : de 1 à 60."); return; }
+            _generatingOnline = true;
+            try
+            {
+                KeyRow[] rows = await App.Api.RpcAsync<KeyRow[]>("generate_online_key",
+                    new { p_license_key = _license.LicenseKey, p_seats = _onlineSeats, p_months = _onlineMonths });
+                OnlineKey = rows != null && rows.Length > 0 ? rows[0].key_code : string.Empty;
+                if (!HasOnlineKey) Dialogs.Error("Aucune clé reçue.");
+            }
+            catch (Exception ex) { Dialogs.Error(ex.Message); }
+            finally { _generatingOnline = false; }
+        }
+
+        /// <summary>The Algiers calendar day of an end date (23:59:59 Algiers is stored as 22:59:59 UTC).</summary>
+        private static string AlgiersDay(string iso) =>
+            DateTimeOffset.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset d)
+                ? d.ToUniversalTime().AddHours(1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : null;
+
+        private sealed class OnlineRow { public bool? enabled { get; set; } public int? seats { get; set; } public string expires_at { get; set; } }
+        private sealed class KeyRow { public string key_code { get; set; } }
 
         public Action RequestClose { get; set; }
 

@@ -130,10 +130,56 @@ namespace OptiPaie.Desktop.Composition
             bool month = SectionGuard.MonthRunSections.Contains(section)
                 && (s.OnlineMember != null ? s.OnlineMember.MonthRunning : s.OnlineHost != null && s.OnlineHost.MonthRunning);
             if (month) return L("Online_Busy_PayrollRunning");
-            if (s.OnlineMember == null) return string.Empty;
+            if (s.OnlineMember == null) return Reminder(s.OnlineHost);
+            if (s.OnlineMember.Ended != null) return L("Online_Ended_" + s.OnlineMember.Ended); // one calm sentence: renew
             if (s.OnlineMember.Waiting) return L("Online_Waiting"); // the one sentence: saved, and on its way to the office
             return string.Format(L("Online_AsOf"), s.OnlineMember.AsOf.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
         }
+
+        // ------------------------------------------------------------------ 1.55.0, the subscription's end
+
+        /// <summary>Days left until the end of the online subscription (0 = its last day, negative = ended), or null.</summary>
+        public static int? DaysLeft(OnlineHost h) =>
+            h?.Until == null ? (int?)null : (int)(h.Until.Value.ToLocalTime().Date - DateTime.Today).TotalDays;
+
+        private static bool HostEnded(OnlineHost h) =>
+            h.Problem == "subscription_ended" || h.Problem == "module_inactive" || DaysLeft(h) < 0;
+
+        /// <summary>
+        /// The administrator's PC: from 30 days before the end, its date; once ended, one calm line. Nothing else changes
+        /// on this PC, ever: the subscription only concerns the online users.
+        /// </summary>
+        private static string Reminder(OnlineHost h)
+        {
+            if (h == null || !h.IsOn) return string.Empty;
+            if (HostEnded(h)) return L("Online_EndedHost");
+            int? days = DaysLeft(h);
+            if (days == null || days > 30) return string.Empty;
+            return string.Format(L("Online_EndsOn"), h.Until.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>The same line, standing out: 7 days or less before the end, once ended, or an online user stopped.</summary>
+        public static bool Urgent(AppServices s)
+        {
+            if (s.OnlineMember != null) return s.OnlineMember.Ended != null;
+            OnlineHost h = s.OnlineHost;
+            if (h == null || !h.IsOn) return false;
+            return HostEnded(h) || DaysLeft(h) <= 7;
+        }
+
+        /// <summary>The one line of the users screen: « Utilisateurs en ligne : 2 sur 3 · jusqu'au 05/12/2027 ». Empty = hidden.</summary>
+        public static string Seats(OnlineHost h)
+        {
+            if (h == null || !h.IsOn || h.Seats == null) return string.Empty;
+            int used = h.Users.Count;
+            if (HostEnded(h)) return string.Format(L("Online_SeatsEnded"), used, h.Seats.Value);
+            return h.Until == null ? string.Format(L("Online_SeatsNoEnd"), used, h.Seats.Value)
+                : string.Format(L("Online_Seats"), used, h.Seats.Value, h.Until.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>The key may be entered now: ended, 30 days or less before the end, or every place is taken.</summary>
+        public static bool KeyUseful(OnlineHost h) =>
+            h != null && h.IsOn && (HostEnded(h) || DaysLeft(h) <= 30 || h.Seats.HasValue && h.Users.Count >= h.Seats.Value);
 
         /// <summary>He cannot save here now (somebody else holds the section, or no connection): the screen may follow the data.</summary>
         public static bool IsLocked(AppServices s, string section)
@@ -186,6 +232,13 @@ namespace OptiPaie.Desktop.Composition
             LicenseResult r = await s.Licensing.ActivateModuleAsync(key, CancellationToken.None);
             if (r.Kind == LicenseResultKind.Offline) throw new HttpRequestException();
             if (!r.IsSuccess) s.Logger.Warn("Online subscription: " + r.Kind + " " + r.Message);
+            if (r.Kind == LicenseResultKind.KeyInvalid || r.Kind == LicenseResultKind.KeyUsed || r.Kind == LicenseResultKind.KeyRevoked
+                || r.Kind == LicenseResultKind.KeyExpired || r.Kind == LicenseResultKind.KeyWrongLicense)
+            {
+                Mouse.OverrideCursor = null;
+                Dialogs.Info(L("Online_KeyRefused"));
+                return false;
+            }
             return true; // the server says again whether the subscription is on
         }
     }

@@ -82,7 +82,11 @@ namespace OptiPaie.Core.Online
         /// <summary>The administrator's program is closed: adding waits for it, changing does not.</summary>
         AddOnly,
         /// <summary>The two PCs do not run the same version of the program.</summary>
-        OtherVersion
+        OtherVersion,
+        /// <summary>1.55.0: the company's online subscription ended. He reads and prints until it is renewed.</summary>
+        Ended,
+        /// <summary>1.55.0: it was renewed for fewer users and his place is not in it.</summary>
+        NoPlace
     }
 
     /// <summary>A save that did not happen, with the plain reason. Never an error: nothing was written.</summary>

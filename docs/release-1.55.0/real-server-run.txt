@@ -1,0 +1,58 @@
+Real server bajiomgtkpdqyvgpigsc, 2026-12-05, functions v6 (OnlineLinkTests with ONLINE_REAL)
+
+== full run (17 tests)
+  Passed A_key_for_five_users_five_join_and_all_five_work [1 m 14 s]
+  Failed A_key_for_two_users_refuses_a_third_and_the_server_refuses_it_too [17 s]
+  Passed A_role_receives_only_what_it_may_open_and_read_only_changes_nothing [16 s]
+  Passed A_screen_left_open_frees_its_section [18 s]
+  Passed Nobody_asks_the_server_when_nothing_happens [48 s]
+  Passed Nobody_joins_without_the_allow_and_a_code_opens_one_PC [36 s]
+  Passed Renewed_for_fewer_users_the_last_one_waits_and_gets_his_place_back_without_joining_again [59 s]
+  Passed Switched_off_nothing_is_written_and_nothing_is_sent [10 s]
+  Passed Switching_one_off_frees_his_place_at_once_and_nobody_needs_a_new_code [38 s]
+  Passed The_month_run_holds_attendance_leave_and_advances_a_moment_then_releases [20 s]
+  Failed The_subscription_ends_the_online_user_stops_the_administrator_loses_nothing_a_new_key_resumes_everything [2 m 16 s]
+  Passed Two_people_see_the_same_data_and_only_one_at_a_time_saves_in_a_section [40 s]
+  Failed Waiting_for_the_allow_is_quiet [19 s]
+  Passed What_he_adds_while_the_office_is_closed_is_there_the_next_morning_once [1 m 7 s]
+  Passed When_the_administrator_closes_his_program_the_others_read_that_at_once [20 s]
+  Passed When_the_office_vanishes_without_a_word_what_he_adds_waits_for_it [1 m 24 s]
+  Failed Without_a_connection_he_reads_and_does_not_write_and_the_administrator_is_not_affected [44 s]
+Total tests: 17
+     Passed: 13
+     Failed: 4
+
+Failures of that run and their cause:
+  A_key_for_two_users...        test switch « subscription off » set enabled = true on the real server (fixed in the test)
+  The_subscription_ends...      the « ended » notice was cut off by a second look at the mailbox (fixed in OnlineHost)
+  Waiting_for_the_allow...      measured 1 s after the join started; the real join takes longer (8 s on real)
+  Without_a_connection...       Supabase management API 502 on the test's SQL (retried now)
+
+== the four again, after the fixes
+  Passed A_key_for_two_users_refuses_a_third_and_the_server_refuses_it_too [42 s]
+  Passed The_subscription_ends_the_online_user_stops_the_administrator_loses_nothing_a_new_key_resumes_everything [1 m 42 s]
+  Passed Waiting_for_the_allow_is_quiet [27 s]
+  Passed Without_a_connection_he_reads_and_does_not_write_and_the_administrator_is_not_affected [49 s]
+Total tests: 4
+     Passed: 4
+
+== lines written by the tests
+five online users, five saves, every PC has all five
+key for 1 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2028-12-05T22:59:59Z","seats":1}
+key for 2 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2027-12-05T22:59:59Z","seats":2}
+key for 2 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2029-12-05T22:59:59Z","seats":2}
+key for 3 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2027-12-05T22:59:59Z","seats":3}
+key for 3 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2028-12-05T22:59:59Z","seats":3}
+key for 5 users, 12 months entered: {"status":"active","modules":["payroll"],"expires_at":"2027-12-05T22:59:59Z","seats":5}
+the online user knew it 2264 ms after the office's check
+
+== heavy use (What_saving_all_day_costs, one save every 3 s, each save followed by a section change)
+heavy: 1 online user(s), 30 saves in 1.8 min, every 3 s
+heavy: messages 248 = 8.3 per save; function calls 0 = 0.00 per save
+heavy: line counts on this PC (all PCs here): sent 124, received 124
+heavy: 3 online user(s), 30 saves in 2.3 min, every 3 s
+heavy: messages 576 = 19.2 per save; function calls 2 = 0.07 per save
+heavy: line counts on this PC (all PCs here): sent 288, received 288
+heavy: 5 online user(s), 30 saves in 1.7 min, every 3 s
+heavy: messages 744 = 24.8 per save; function calls 0 = 0.00 per save
+heavy: line counts on this PC (all PCs here): sent 372, received 372

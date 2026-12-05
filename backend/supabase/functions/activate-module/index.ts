@@ -11,6 +11,10 @@
 //         | module_already_active | device_mismatch
 //     404 key_invalid
 //     409 key_used
+//
+//   1.55.0: a key for the « online » subscription carries a number of users and a number of months
+//   (activation_keys.seats / .months). Entering one ADDS its months to the running subscription (or starts today once
+//   it ended) and sets the number of users: a renewal entered early is accepted, nothing is lost, nobody joins again.
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { json, preflight } from "../_shared/cors.ts";
 import { serviceClient } from "../_shared/supabase.ts";
@@ -22,6 +26,7 @@ import {
   logActivation,
   resolveModules,
 } from "../_shared/license.ts";
+import { renewed } from "../_shared/plan.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return preflight();
@@ -113,10 +118,12 @@ serve(async (req) => {
 
   // 5. Already active? Do NOT consume the key.
   const { data: existing } = await db
-    .from("license_modules").select("enabled, expires_at").eq("license_id", lic.id).eq("module_key", key.module_key).maybeSingle();
+    .from("license_modules").select("*").eq("license_id", lic.id).eq("module_key", key.module_key).maybeSingle();
   // An ended subscription is renewed with a new key: only a module still running is "already active".
+  // A plan key (users + months) is always accepted: it extends.
+  const plan = key.months != null && key.seats != null;
   const ended = !!existing?.expires_at && new Date(existing.expires_at).getTime() < Date.now();
-  if (existing && existing.enabled && !ended) {
+  if (!plan && existing && existing.enabled && !ended) {
     return await fail(403, "module_already_active", "Ce module est déjà activé.", lic.id);
   }
 
@@ -130,14 +137,15 @@ serve(async (req) => {
     .maybeSingle();
   if (!claimed) return await fail(409, "key_used", "Clé d'activation déjà utilisée.", lic.id);
 
-  // 7. Enable the module (carry the key's optional expiry).
+  // 7. Enable the module (carry the key's optional expiry; a plan key extends and sets the number of users).
+  const term = plan ? renewed(existing, key) : { expires_at: key.expires_at };
   await db.from("license_modules").upsert(
     {
       license_id: lic.id,
       product_id: product.id,
       module_key: key.module_key,
       enabled: true,
-      expires_at: key.expires_at,
+      ...term,
       activated_at: nowIso,
     },
     { onConflict: "license_id,module_key" },
@@ -156,8 +164,8 @@ serve(async (req) => {
     license_id: lic.id,
     license_key: lic.license_key,
     company_name: lic.company_name,
-    details: { module: key.module_key, key_code: activationKey, deviceId },
+    details: { module: key.module_key, key_code: activationKey, deviceId, ...term },
   });
 
-  return json({ token, status: lic.status, modules }, 200);
+  return json({ token, status: lic.status, modules, ...term }, 200);
 });

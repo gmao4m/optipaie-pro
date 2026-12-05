@@ -145,12 +145,21 @@
 
         <!-- Actions -->
         <Grid Grid.Row="4" Margin="0,14,0,0">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding StatusMessage}" />
-                <Button Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Content="{loc:Loc Online_Renew}" Command="{Binding RenewCommand}"
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <!-- 1.55.0: the one line of the online subscription (« 2 sur 3 · jusqu'au … »), and the key when it is useful -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10"
+                        Visibility="{Binding ShowSubscription, Converter={StaticResource BoolToVis}}">
+                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding SeatsLine}" />
+                <Button Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Content="{loc:Loc Online_Renew}" Command="{Binding RenewCommand}"
                         Visibility="{Binding SubscriptionEnded, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left">
+                <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding StatusMessage}" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Users_ResetPassword}"
                         Command="{Binding ResetPasswordCommand}" />
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{loc:Loc Users_ToggleActive}"

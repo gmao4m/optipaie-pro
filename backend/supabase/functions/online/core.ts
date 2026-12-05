@@ -2,15 +2,17 @@
 //
 // The customer's PC encrypts everything before it arrives here and the key is inside the code the
 // administrator sends himself, so this server stores blocks nobody here can read. It knows: which licence,
-// how many online users (3), a hash of each user's token, a hash of the PC each one joined from, and when it
+// how many online users its key allows (1.55.0: the number comes from the key, see _shared/plan.ts), a hash of each user's token, a hash of the PC each one joined from, and when it
 // was last seen. It never decides about data: the administrator's PC does.
 //
 // Nobody asks it « anything new? » every few seconds: the PCs talk through Supabase's open connection
 // (Realtime, encrypted too) and ring each other. This mailbox keeps only what must wait: a request to join,
 // a save too big for the line, and what a user entered while the administrator's program was closed.
 //
-// This file has NO Deno or Supabase import on purpose: the very same code runs in the deployed function
+// This file has NO Deno or Supabase import on purpose (_shared/plan.ts is plain code too): the very same code runs in the deployed function
 // (index.ts) and in the local test server (backend/scripts/online-dev-server.ts).
+
+import { running, seatsOf } from "../_shared/plan.ts";
 
 export type Row = Record<string, any>;
 
@@ -25,7 +27,6 @@ export interface Store {
 
 export interface Reply { status: number; body: Row }
 
-export const MAX_ONLINE_USERS = 3;
 export const MODULE_KEY = "online";
 const MAX_BODY = 8_000_000; // one encrypted message or one snapshot part
 
@@ -38,15 +39,26 @@ async function sha(value: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The subscription: an active licence whose « online » module is switched on and not expired. */
-async function subscription(db: Store, licenseId: string): Promise<string | null> {
+interface Plan { error: string | null; seats: number; until: string | null }
+
+/** The subscription: an active licence whose « online » module is switched on and not expired, and its plan. */
+async function subscription(db: Store, licenseId: string): Promise<Plan> {
   const lic = await db.one("licenses", { id: licenseId });
-  if (!lic || lic.status !== "active") return "license_inactive";
-  if (lic.expires_at && new Date(lic.expires_at).getTime() < Date.now()) return "license_inactive";
+  const none = (error: string): Plan => ({ error, seats: 0, until: null });
+  if (!lic || lic.status !== "active") return none("license_inactive");
+  if (lic.expires_at && new Date(lic.expires_at).getTime() < Date.now()) return none("license_inactive");
   const mod = await db.one("license_modules", { license_id: licenseId, module_key: MODULE_KEY });
-  if (!mod || !mod.enabled) return "module_inactive";
-  if (mod.expires_at && new Date(mod.expires_at).getTime() < Date.now()) return "subscription_ended";
-  return null;
+  if (!mod || !mod.enabled) return none("module_inactive");
+  const plan = { seats: seatsOf(mod), until: (mod.expires_at as string) ?? null };
+  return { ...plan, error: running(mod) ? null : "subscription_ended" };
+}
+
+/** What the administrator's PC shows: « 2 sur 3 · jusqu'au 05/12/2027 ». */
+const shown = (p: Plan) => ({ maxUsers: p.seats, until: p.until });
+
+/** The members in the order they were switched on: the first ones within the number of the key may work. */
+function ordered(all: Row[]): Row[] {
+  return [...all].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.id).localeCompare(String(b.id)));
 }
 
 async function hostOpen(db: Store, b: Row): Promise<Reply> {
@@ -58,16 +70,16 @@ async function hostOpen(db: Store, b: Row): Promise<Reply> {
   if (!lic || lic.product_id !== product.id) return no(404, "invalid_key");
   const device = await db.one("devices", { license_id: lic.id, device_id: text(b.deviceId), is_active: true });
   if (!device) return no(409, "device_mismatch");
-  const ended = await subscription(db, lic.id);
-  if (ended) return no(402, ended);
+  const plan = await subscription(db, lic.id);
+  if (plan.error) return no(402, plan.error);
 
   const hash = await sha(secret);
   const ws = await db.one("online_workspaces", { license_id: lic.id });
-  if (ws && ws.host_hash === hash) return ok({ workspaceId: ws.id, maxUsers: MAX_ONLINE_USERS });
+  if (ws && ws.host_hash === hash) return ok({ workspaceId: ws.id, ...shown(plan) });
   // Another installation of the administrator's PC takes over: the old copy and its users are erased.
   if (ws) await db.remove("online_workspaces", { id: ws.id });
   const created = await db.insert("online_workspaces", { license_id: lic.id, host_hash: hash });
-  return ok({ workspaceId: created.id, maxUsers: MAX_ONLINE_USERS });
+  return ok({ workspaceId: created.id, ...shown(plan) });
 }
 
 async function host(db: Store, b: Row): Promise<{ ws?: Row; error?: Reply }> {
@@ -103,8 +115,8 @@ async function hostOp(db: Store, op: string, b: Row): Promise<Reply> {
     return ok();
   }
 
-  const ended = await subscription(db, ws.license_id);
-  if (ended) return no(402, ended);
+  const plan = await subscription(db, ws.license_id);
+  if (plan.error) return no(402, plan.error);
 
   if (op === "host.add") {
     const tokenHash = text(b.tokenHash);
@@ -112,7 +124,7 @@ async function hostOp(db: Store, op: string, b: Row): Promise<Reply> {
     const all = await db.list("online_members", { workspace_id: ws.id });
     const same = all.find((m) => m.token_hash === tokenHash);
     if (same) return ok({ memberId: same.id });
-    if (all.length >= MAX_ONLINE_USERS) return no(409, "too_many_users");
+    if (all.length >= plan.seats) return no(409, "too_many_users"); // switching one off frees his place at once
     const m = await db.insert("online_members", { workspace_id: ws.id, token_hash: tokenHash, status: "new" });
     return ok({ memberId: m.id });
   }
@@ -150,6 +162,7 @@ async function hostOp(db: Store, op: string, b: Row): Promise<Reply> {
     const found = await db.list("online_messages", { workspace_id: ws.id }, { after: cursor, limit: 50 });
     const members = await db.list("online_members", { workspace_id: ws.id });
     return ok({
+      ...shown(plan),
       messages: found.map((m) => ({ id: m.id, memberId: m.member_id, body: m.body })),
       members: members.map((m) => ({ id: m.id, status: m.status, deviceHash: m.device_hash, lastSeen: m.last_seen_at, rev: Number(m.snapshot_rev) || 0 })),
     });
@@ -164,8 +177,11 @@ async function memberOp(db: Store, op: string, b: Row): Promise<Reply> {
   if (!m) return no(403, "revoked"); // deleted by the administrator, or the option was turned off
   const ws = await db.one("online_workspaces", { id: m.workspace_id });
   if (!ws) return no(403, "revoked");
-  const ended = await subscription(db, ws.license_id);
-  if (ended) return no(402, "subscription_ended");
+  const plan = await subscription(db, ws.license_id);
+  if (plan.error) return no(402, "subscription_ended");
+  // A renewal for fewer users: the last ones switched on wait until the administrator frees places.
+  const rank = ordered(await db.list("online_members", { workspace_id: ws.id })).findIndex((x) => x.id === m.id);
+  if (rank >= plan.seats) return no(402, "too_many_users");
 
   if (op === "member.join") {
     if (m.status === "active" && m.device_hash !== device) return no(409, "other_device");

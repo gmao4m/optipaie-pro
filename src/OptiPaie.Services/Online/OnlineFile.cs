@@ -36,6 +36,7 @@ namespace OptiPaie.Services.Online
         internal long Uploaded;         // the version of the last whole copy
         internal UserRole Role;
         internal string Asked;          // the request the administrator has on his screen
+        internal bool Outside;          // 1.55.0: beyond the number of users of the key, told so; waits for a place
     }
 
     /// <summary>The administrator's PC: which workspace, and its online users. Encrypted for this Windows account.</summary>
@@ -44,6 +45,10 @@ namespace OptiPaie.Services.Online
         public string WorkspaceId { get; set; }
         public string Secret { get; set; }
         public List<OnlineUser> Users { get; set; } = new List<OnlineUser>();
+
+        /// <summary>1.55.0: how many online users the key allows (this PC is never counted), and until when (UTC).</summary>
+        public int? Seats { get; set; }
+        public DateTime? UntilUtc { get; set; }
     }
 
     /// <summary>The online user's PC. Encrypted for this Windows account.</summary>

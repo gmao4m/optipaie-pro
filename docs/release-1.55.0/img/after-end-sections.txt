@@ -1,0 +1,18 @@
+﻿dashboard	Tableau de bord	open
+companies	Entreprises	open
+employees	Employés	open
+payroll	Paie	open
+cnas	Déclarations CNAS	open
+attestations	Attestations CNAS (ATS/DRT)	open
+ats	Recrutement	open
+attendance	Gestion du pointage	open
+leave	Gestion des congés	open
+loans	Prêts & avances	open
+loansreport	Suivi des avances	open
+performance	Évaluation & promotions	open
+contracts	Contrats & renouvellements	open
+training	Formation & cours	open
+assets	Biens & équipements	open
+work_certificate	Attestations & certificats	open
+archive	Archive	open
+reports	Rapports	open

@@ -58,6 +58,29 @@
                     </StackPanel>
                 </Border>
 
+                <!-- « Utilisateurs en ligne » (1.55.0): N users for M months; the administrator's PC is never counted. -->
+                <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="16"
+                        Visibility="{Binding IsExisting, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Utilisateurs en ligne — par utilisateur, par an (le PC de l'administrateur n'est jamais compté)" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding OnlineInfo}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <TextBox Style="{StaticResource AppTextBox}" Width="70" Text="{Binding OnlineSeats}" />
+                            <TextBlock Text="utilisateur(s) pour" VerticalAlignment="Center" Margin="8,0" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="56" Text="{Binding OnlineMonths}" />
+                            <TextBlock Text="mois" VerticalAlignment="Center" Margin="8,0,12,0" />
+                            <Button Content="Générer la clé" Style="{StaticResource SecondaryButton}" Command="{Binding GenerateOnlineKeyCommand}" />
+                        </StackPanel>
+                        <DockPanel Margin="0,8,0,0" Visibility="{Binding HasOnlineKey, Converter={StaticResource BoolToVis}}">
+                            <Button DockPanel.Dock="Right" Content="📋 Copier" Style="{StaticResource PrimaryButton}" Command="{Binding CopyOnlineKeyCommand}" Margin="10,0,0,0" />
+                            <TextBox Text="{Binding OnlineKey, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" FontSize="16" FontWeight="SemiBold"
+                                     Foreground="{StaticResource Brand}" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="Le client saisit la clé dans « Utilisateurs ». Les mois s'ajoutent à la date de fin en cours ; personne ne rejoint à nouveau."
+                                   Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="ℹ️ Les deux types (Mono / Multi) débloquent TOUTES les fonctionnalités — seule différence : le nombre de sociétés."
                            Style="{StaticResource Caption}" Margin="2,14,0,0" TextWrapping="Wrap" />
             </StackPanel>

@@ -100,11 +100,15 @@ namespace OptiPaie.Desktop.Shell
         /// <summary>1.54.0: one line for an online user (the time of his data), or during somebody else's month run. Empty = hidden.</summary>
         public string OnlineLine => OnlineUi.Line(_services, _activeKey);
 
+        /// <summary>1.55.0: the same line stands out (7 days before the end of the online subscription, or after).</summary>
+        public bool OnlineLineUrgent => OnlineUi.Urgent(_services);
+
         private bool _wasLocked;
 
         private void OnOnlineChanged(bool data)
         {
             Raise(nameof(OnlineLine));
+            Raise(nameof(OnlineLineUrgent));
             // The screen follows the other person's changes while he holds the section, and once more when he leaves.
             // It never reloads under the hands of the one who is working, nor behind an open window.
             bool locked = OnlineUi.IsLocked(_services, _activeKey);
@@ -486,6 +490,7 @@ namespace OptiPaie.Desktop.Shell
             _services.OnlineMember?.Enter(key);
             _services.OnlineHost?.Enter(key);
             Raise(nameof(OnlineLine));
+            Raise(nameof(OnlineLineUrgent));
             Current = target;
             UpdateSelection(key);
 

@@ -2380,7 +2380,7 @@ Continuer ?</value></data>
   <data name="Online_Reset" xml:space="preserve"><value>Réinitialiser le PC</value></data>
   <data name="Online_Revoke" xml:space="preserve"><value>Retirer l'accès</value></data>
   <data name="Online_Delete" xml:space="preserve"><value>Supprimer l'utilisateur</value></data>
-  <data name="Online_Renew" xml:space="preserve"><value>Renouveler l'abonnement en ligne</value></data>
+  <data name="Online_Renew" xml:space="preserve"><value>Renouveler ou ajouter des places</value></data>
   <data name="Online_NotJoined" xml:space="preserve"><value>Pas encore connecté</value></data>
   <data name="Online_LastSeen" xml:space="preserve"><value>vu le {0}</value></data>
   <data name="Online_AskKey" xml:space="preserve"><value>Clé d'activation de l'abonnement « Utilisateurs en ligne »</value></data>
@@ -2407,7 +2407,17 @@ Continuer ?</value></data>
   <data name="Online_Err_subscription_ended" xml:space="preserve"><value>L'abonnement en ligne est terminé.</value></data>
   <data name="Online_Err_module_inactive" xml:space="preserve"><value>L'abonnement en ligne n'est pas activé. Vérifiez la clé.</value></data>
   <data name="Online_Err_license_inactive" xml:space="preserve"><value>Activez d'abord votre licence OptiPaie PRO.</value></data>
-  <data name="Online_Err_too_many_users" xml:space="preserve"><value>Trois utilisateurs en ligne au maximum.</value></data>
+  <data name="Online_Err_too_many_users" xml:space="preserve"><value>Toutes les places en ligne de votre abonnement sont prises. Pour ajouter quelqu'un, demandez une clé avec plus de places, ou retirez l'accès d'un autre utilisateur.</value></data>
   <data name="Online_Err_backup_failed" xml:space="preserve"><value>La sauvegarde complète a échoué : rien n'a été envoyé.</value></data>
   <data name="Online_Err_other" xml:space="preserve"><value>Le serveur a refusé. Rien n'a changé. Réessayez, ou contactez le support.</value></data>
+  <data name="Online_Seats" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1} · jusqu'au {2}</value></data>
+  <data name="Online_SeatsNoEnd" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1}</value></data>
+  <data name="Online_EndsOn" xml:space="preserve"><value>L'abonnement en ligne se termine le {0}.</value></data>
+  <data name="Online_EndedHost" xml:space="preserve"><value>Abonnement en ligne terminé : renouvelez-le dans « Utilisateurs ».</value></data>
+  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>L'abonnement en ligne de l'entreprise est terminé : vous pouvez consulter et imprimer. Demandez à l'administrateur de le renouveler.</value></data>
+  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>Votre place en ligne n'est plus dans l'abonnement : vous pouvez consulter et imprimer. Demandez à l'administrateur.</value></data>
+  <data name="Online_Busy_Ended" xml:space="preserve"><value>L'abonnement en ligne de l'entreprise est terminé. Rien n'a été enregistré : demandez à l'administrateur de le renouveler.</value></data>
+  <data name="Online_Busy_NoPlace" xml:space="preserve"><value>Votre place en ligne n'est plus dans l'abonnement. Rien n'a été enregistré : demandez à l'administrateur.</value></data>
+  <data name="Online_KeyRefused" xml:space="preserve"><value>Cette clé n'a pas été acceptée. Vérifiez-la, ou demandez-en une nouvelle.</value></data>
+  <data name="Online_SeatsEnded" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1} · abonnement terminé</value></data>
 </root>

@@ -97,6 +97,34 @@ namespace OptiPaie.Services.Online
         /// <summary>He entered something while it was closed: it has not reached the office yet.</summary>
         public bool Waiting => _file.Left != null;
 
+        /// <summary>
+        /// 1.55.0: « subscription_ended » (the company's online subscription ended) or « too_many_users » (it was renewed
+        /// for fewer users and his place is not in it). He reads and prints; nothing comes or goes until the administrator
+        /// renews. Null = normal. A renewal clears it by itself: nothing to join again.
+        /// </summary>
+        public string Ended { get; private set; }
+
+        private static bool IsEnd(string code) => code == "subscription_ended" || code == "too_many_users";
+
+        private void End(string code)
+        {
+            if (Ended == code) return;
+            Ended = code;
+            Lose();
+            Changed?.Invoke(false);
+        }
+
+        private SectionBusyException EndedError() =>
+            new SectionBusyException(Ended == "too_many_users" ? SectionBusyReason.NoPlace : SectionBusyReason.Ended);
+
+        /// <summary>The server refused: the subscription's sentence when that is the reason, otherwise « no connection ».</summary>
+        private SectionBusyException Refused(OnlineRefusedException ex)
+        {
+            if (!IsEnd(ex.Code)) return new SectionBusyException(SectionBusyReason.NoConnection);
+            End(ex.Code);
+            return EndedError();
+        }
+
         /// <summary>Something he left could not be entered at the office: the reasons, in words.</summary>
         public event Action<IReadOnlyList<string>> NotEntered;
 
@@ -219,6 +247,7 @@ namespace OptiPaie.Services.Online
             _asked = null;
             _noted = false;
             if (_collect != null) return;
+            if (Ended != null) { _ring.Release(); throw EndedError(); } // asked again at once: renewed meanwhile, the next save goes
             HostAnswers(); // the office vanished without a word (sleep, cable): known now, before anything leaves
             if (!Connected)
             {
@@ -272,7 +301,7 @@ namespace OptiPaie.Services.Online
             if (!Waiting) _file.LeftList = Math.Max(Now(), _file.LeftList + 1);
             Saving?.Invoke(true);
             try { Task.Run(() => SendLeft(rows)).GetAwaiter().GetResult(); }
-            catch (OnlineRefusedException) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
+            catch (OnlineRefusedException ex) { throw Refused(ex); }
             catch (HttpRequestException ex) when (NeverLeft(ex)) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
             catch (Exception ex)
             {
@@ -369,7 +398,7 @@ namespace OptiPaie.Services.Online
                     if (!Task.Run(() => Post(m)).GetAwaiter().GetResult()) { Lose(); throw new SectionBusyException(SectionBusyReason.NoConnection); } // it never left this PC
                 }
                 catch (SectionBusyException) { throw; }
-                catch (OnlineRefusedException) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
+                catch (OnlineRefusedException ex) { throw Refused(ex); }
                 catch (HttpRequestException ex) when (NeverLeft(ex)) { throw new SectionBusyException(SectionBusyReason.NoConnection); }
                 catch (Exception ex) { _log.Warn("Online save: " + ex.Message); throw Lost(); }
                 if (!answer.Task.Wait(TimeSpan.FromSeconds(ReplySeconds))) throw Lost();
@@ -562,10 +591,16 @@ namespace OptiPaie.Services.Online
                     Copy((long)r["snapshotRev"], (int)r["snapshotParts"]);
                     _line.Listen(_topic, "member");
                     _fails = 0;
+                    if (Ended != null) { Ended = null; Changed?.Invoke(false); } // renewed: everything goes on, nobody joins again
                     if (_live && _heard < DateTime.UtcNow.AddMinutes(-OnlineHost.CheckMinutes)) _ = Task.Run(() => HostAnswers());
                 }
                 catch (OnlineRefusedException ex) when (ex.Code == "revoked" || ex.Code == "other_device") { _stop.Cancel(); _line.Dispose(); Closed?.Invoke(); return; }
-                catch (OnlineRefusedException) { _line.Leave(_topic); Lose(); } // the subscription ended: he still reads and prints
+                catch (OnlineRefusedException ex) // the subscription ended (or his place is not in it): he still reads and prints
+                {
+                    // Still on his topic, silent: the office rings it the moment a new key is entered, and he goes on.
+                    if (IsEnd(ex.Code)) { _line.Listen(_topic, "member"); End(ex.Code); }
+                    else { _line.Leave(_topic); Lose(); }
+                }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
@@ -598,6 +633,7 @@ namespace OptiPaie.Services.Online
                     _hostTime = (long)m["t"];
                     _hostSchema = (int)m["schema"];
                     _file.MaxCompanies = (int?)m["max"];
+                    Ended = null; // the office answers as usual: the subscription runs
                     _since = Stopwatch.StartNew();
                     if (!_live) { _live = true; SendJournal(); }
                     if (_hostRev == _file.Rev) _file.AsOfUtc = DateTime.UtcNow;
@@ -612,6 +648,9 @@ namespace OptiPaie.Services.Online
                     return;
                 case "bye": // the administrator closed the program
                     Lose();
+                    return;
+                case "ended": // the office's PC learnt that the subscription ended: one calm sentence, at once
+                    End((string)m["code"] ?? "subscription_ended");
                     return;
                 case "reply":
                     if (_waiting.TryGetValue((string)m["id"], out TaskCompletionSource<JObject> w)) w.TrySetResult(m);

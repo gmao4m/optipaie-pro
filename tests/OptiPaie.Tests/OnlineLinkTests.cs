@@ -36,7 +36,7 @@ namespace OptiPaie.Tests
     /// readable data covers every byte the program sent and every row the server keeps.
     /// </summary>
     [TestFixture, NonParallelizable]
-    public sealed class OnlineLinkTests
+    public sealed partial class OnlineLinkTests
     {
         private sealed class Plain : ILocalCipher
         {
@@ -102,6 +102,15 @@ namespace OptiPaie.Tests
 
         /// <summary>The live licence database, through the signed-in Supabase CLI (the real-server run only).</summary>
         private JArray Sql(string sql)
+        {
+            // The CLI goes through Supabase's management API, which sometimes answers « 502, retry in 60 s »: that is the
+            // tool, not what is proved here, so it is asked again (at most three times).
+            for (int attempt = 1; ; attempt++)
+                try { return SqlOnce(sql); }
+                catch (InvalidOperationException ex) when (attempt < 3 && ex.Message.Contains("\"retryable\":true")) { Thread.Sleep(60000); }
+        }
+
+        private JArray SqlOnce(string sql)
         {
             string f = Path.Combine(_dir ?? Path.GetTempPath(), "q-" + Guid.NewGuid().ToString("N") + ".sql");
             File.WriteAllText(f, sql);
@@ -213,7 +222,11 @@ namespace OptiPaie.Tests
             string lid = (string)_lic["id"];
             var r = new JObject { ["calls"] = Counted.Calls, ["messages"] = OnlineLine.Sent + OnlineLine.Received };
             if (c["subscription"] != null)
-                Sql("update license_modules set enabled = true, expires_at = " + ((string)c["subscription"] == "ended" ? "now() - interval '1 day'" : "null")
+                Sql("update license_modules set enabled = " + ((string)c["subscription"] == "off" ? "false" : "true") + ", seats = coalesce(seats, 3), expires_at = " + ((string)c["subscription"] == "ended" ? "now() - interval '1 day'" : "null")
+                    + " where module_key = 'online' and license_id = '" + lid + "'");
+            if (c["seats"] != null) Sql("update license_modules set seats = " + (int)c["seats"] + " where module_key = 'online' and license_id = '" + lid + "'");
+            if (c["until"] != null)
+                Sql("update license_modules set expires_at = " + (c["until"].Type == JTokenType.Null ? "null" : "'" + ((DateTime)c["until"]).ToUniversalTime().ToString("o") + "'")
                     + " where module_key = 'online' and license_id = '" + lid + "'");
             if (c["down"] != null) lock (_servers) foreach (Counted s in _servers.Where(x => x.Member)) s.Unplug((bool)c["down"]);
             if (c["find"] != null)
@@ -476,7 +489,7 @@ namespace OptiPaie.Tests
             OnlineUser u = await _host.TurnOn(User("Amine", UserRole.Hr));
             await Task.Delay(2500); // his copy is already on the server
             Task<Pc> joining = Join(u, "PC-A");
-            await Task.Delay(1000);
+            await Task.Delay(Real != null ? 8000 : 1000); // his request is in (the real server: a cold start, a slower database)
             int before = (int)(await Control("{}"))["calls"];
             await Task.Delay(4000);
             Assert.That((int)(await Control("{}"))["calls"] - before, Is.Zero);
