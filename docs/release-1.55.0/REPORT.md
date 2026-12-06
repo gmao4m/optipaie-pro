@@ -1,4 +1,4 @@
-# OptiPaie PRO 1.55.0: the online option, sold per user and per year (staged, not published)
+# OptiPaie PRO 1.55.0: the online option, sold per user and per year
 
 The program and everything offline stay lifetime and free, as sold. The administrator's PC is always free and never
 counted. Every additional online user: 1 500 DZD per year.
@@ -128,13 +128,41 @@ day) stays between 8 and 37 DA.
   messages: about 240 online users at normal use, or about 20 at the heavy level, before the first extra dollar.
 - On the Free plan nothing is billed. Above 2 million messages a month you must move to Pro: 25 $ a month, which is
   3 457 DA official or 6 350 DA square, shared by all customers.
-- Your plan is not visible to me. If you are on Free, the first customers cost nothing. The step to Pro comes at about
-  95 online users at normal use.
+- **Your organisation is on the Free plan** (checked 2026-12-07: the server refuses Pro-only features with « requires the
+  Pro, Team, or Enterprise organization plan », and it has no daily backups). See « The server plan » below.
 
 **If you want the heavy case below 125 DA:** the fan-out (24,8 messages per save with 5 users) can be cut. A save
 currently sends the new state to every PC as well as the change itself. Sending only one of the two should bring 5 users to
 about 15 messages per save (an estimate, not measured). I did not change it in this version: it touches the exchange between the PCs that the
 whole proof rests on, and nothing in normal use needs it.
+
+## The server plan (checked 2026-12-07)
+
+**Free.** Read from the server itself: custom domains and vanity subdomains are refused as Pro-only, there are no
+daily backups (Pro has them), and no point-in-time recovery.
+
+**What Free carries per month, for all your customers together** (Supabase billing page and Realtime limits page):
+
+| Limit | Free | Online users it carries (measured cost) |
+|---|---|---|
+| Realtime messages | 2 million a month | about 95 at normal use with one online user per company; about 35 to 45 when companies have 3 to 5; 7 to 20 at the heavy level |
+| PCs connected at the same moment | 200 | every online PC **and** every office PC with the option on holds one while open |
+| Function calls | 500 000 a month | about 330 online users (the 93 licences' checks use some too) |
+| Messages per second | 100 | far above normal use |
+
+**At the limit, Free never bills you. It restricts.** Supabase's billing FAQ: you are notified, then after a grace
+period « service restrictions will apply », which can mean pausing projects, read-only databases, or « a 402 status
+code for all API requests ». **The restriction applies to every project of the organisation, so it hits the licence
+checks of all your customers too, not only the online sync.** The 200-connection ceiling is immediate: the 201st PC is
+refused (« too_many_connections »). A Free project is also paused after a week without activity (not a risk while your
+customers' checks keep it busy).
+
+**On Pro (25 $ a month):** 5 million messages, 500 connections, 2 million calls, never paused, daily backups. With the
+spend cap on (the default), the same restriction happens above Pro's quota instead of a bill; with it off, the
+extra is billed at the prices in part 5.
+
+**One line:** move to Pro before you sell the first online key, because on Free a single heavy month can restrict
+the licence checks of every customer, not only the online users. That is your payment decision; nothing was changed.
 
 ## 6. On the real server
 
@@ -182,4 +210,7 @@ After the proof:
 | Same month, 1.54.0 and 1.55.0 | 18 payslips each, 0 differences (gross 1 066 000,00, net 820 215,71) (`same-month-1.55.0.txt`) |
 | Version inside the installer (extracted into a fresh folder) | 1.55.0+ this commit |
 
-**Installer:** `installer\output\OptiPaie PRO Setup.exe`, about 152 MB (159,2 million bytes). **Not published.**
+Re-run on the final installer itself (extracted into a fresh folder, 1.55.0+b2e64aa): nine upgrade paths 0 differences,
+the same month 18 payslips identical (gross 1 066 000,00, net 820 215,71), money balance identical.
+
+**Installer:** `installer\output\OptiPaie PRO Setup.exe`, about 152 MB (159,2 million bytes).
