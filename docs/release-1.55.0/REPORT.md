@@ -10,9 +10,8 @@ counted. Every additional online user: 1 500 DZD per year.
    amounts only above the quota your Supabase plan includes, which all your customers share.
 2. **Proof:** the five steps you asked for pass, locally and on your real server (17 of 17 online tests). The 22
    reference payslips keep the same fingerprint with the option off.
-3. **Ready to publish: yes.** Every check is green and the server part is already live. Before you sell the first key,
-   open one licence in OptiPaie PRO Admin and press « Générer la clé » once. That card is the only piece not clicked
-   through, because it needs your sign-in. The web console makes the same key today.
+3. **Published on 2026-12-07 and served** (part 7). The desktop admin's « Générer la clé » was pressed end to end on
+   2026-12-07 (part 8).
 
 ## 1. The number comes from the key, not from the code
 
@@ -190,9 +189,6 @@ After the proof:
 
 ## Not done, and why
 
-- **The desktop admin's new « Utilisateurs en ligne » card was built and compiled, not clicked through.** Opening a
-  licence needs your owner sign-in, which I never use. The server function it calls (`generate_online_key`) was proved
-  on the real server; the web console calls the same function.
 - **No « more places, same end date » key.** Every key adds at least one month. To add places in the middle of a year,
   make a key with the new total and the months you choose to charge (ADMIN.md).
 - **The message fan-out was not reduced** (part 5): left for a later version if the heavy case worries you.
@@ -214,3 +210,44 @@ Re-run on the final installer itself (extracted into a fresh folder, 1.55.0+b2e6
 the same month 18 payslips identical (gross 1 066 000,00, net 820 215,71), money balance identical.
 
 **Installer:** `installer\output\OptiPaie PRO Setup.exe`, about 152 MB (159,2 million bytes).
+
+## 7. Published and served (2026-12-07)
+
+- Release `v1.55.0` built by GitHub from commit `8def669` (the program is the same code as the tested `b2e64aa`; only
+  documents and two tests changed). The first run stopped on two tests: run at 00:54 in Algiers, they expected the build
+  server's UTC day. The program was right. The tests now compare Algiers days.
+- **Downloaded anonymously, as a customer does**, and compared with what GitHub publishes: all three files match.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| OptiPaie-PRO-Setup.exe | 159 233 642 | `574fb07303f92e0c69ecef77f84730f0192d8bec1f724b9b202b5803269523b0` |
+| OptiPaie-PRO-Update.exe | 37 944 251 | `5e64b0e73b28186fd69ad8f68dd4c139f65c7b200930d529c2d14c6648a76db2` |
+| OptiPaie.PRO.msi | 23 547 904 | `e19b79194229c2440ea3b01a126c58e8399f898b8cc1ee4059adaaee15e3f34b` |
+
+- **On that downloaded file** (unpacked into a fresh folder, version 1.55.0+8def669): the nine upgrade paths, 0
+  differences, schema 51, a backup each time; the same month, 18 payslips identical (gross 1 066 000,00, net
+  820 215,71); the money balance identical (difference 0,00).
+- **Served:** `version.json` says 1.55.0 (GitHub and the public CDN); the update link answers 200.
+
+## 8. The key button, end to end (2026-12-07)
+
+1. A test licence was created on the real server.
+2. The new desktop admin opened it. You signed in yourself.
+3. In the card, 2 users and 12 months were set, then « Générer la clé » was pressed through Windows accessibility. The
+   key appeared in the card. The server holds it as `online`, 2 users, 12 months, unused.
+4. That key was entered the way the program sends it, and the program's own office PC opened against the real server:
+   - **2 places**, until 07/12/2027 23:59:59 in Algiers;
+   - two online users switched on;
+   - a third refused (`too_many_users`);
+   - the users screen reads « Utilisateurs en ligne : 2 sur 2 · jusqu'au 07/12/2027 »
+     ([key-button-users-fr.png](img/key-button-users-fr.png), [ar](img/key-button-users-ar.png); join code masked).
+   Proof: `tests/OptiPaie.UiTests/KeyButtonProof.cs` ([Explicit]).
+5. The licence was opened again in the admin: the card reads « 2 utilisateur(s) en ligne · jusqu'au 07/12/2027 ».
+6. Everything the test created was deleted: the licence, key, module, devices and journal lines, and the online copy.
+   Your licences are identical before and after: 821 licences, 96 active, 95 devices, the same fingerprint of every
+   licence and module.
+
+One thing to know: the test window could not open « Licences » from the sidebar through accessibility (a WPF
+sidebar button answers only a real click). It used the sidebar's own command instead. Everything else was the admin's
+own window and buttons. My first try also erased the saved sign-in file on this PC; you signed in again, and the file
+is back.
