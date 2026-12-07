@@ -344,6 +344,7 @@ namespace OptiPaie.Tests
             public Task<LicenseResult> SynchronizeAsync(CancellationToken t) => throw new NotSupportedException();
             public Task<LicenseResult> ActivateModuleAsync(string k, CancellationToken t) => throw new NotSupportedException();
             public void Deactivate() { }
+            public LicenseResult ActivateOffline(string code) => LicenseResult.Create(LicenseResultKind.Error, string.Empty, Current);
         }
 
         private sealed class NullTestLogger : OptiPaie.Common.Logging.ILogger

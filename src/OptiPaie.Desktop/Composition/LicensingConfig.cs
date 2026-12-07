@@ -31,6 +31,12 @@ namespace OptiPaie.Desktop.Composition
         /// </summary>
         private const string PublicKeyHex = "7b1ecdbbec68001d4e61496247f75512bba9ef606266af7ec842d0ac3c17cb19";
 
+        // 1.56.0 — the PUBLIC half of the owner's OFFLINE key (codes made on the owner's own PC with the
+        // desktop admin, no server in the chain). It can only check a code, never make one. The private half
+        // is sealed on the owner's PC and in the owner's passphrase-locked backups — never in this repository.
+        // The same value is in OptiPaie.Admin/Common/OfflineKeyConstants.cs.
+        private const string OfflinePublicKeyHex = "43d74c044a185a18f687181151236e0b85750fda30db5d46bd305dd661e37eb1";
+
         public static LicensingOptions Build()
         {
             string baseUrl = AppSetting("Licensing.BaseUrl");
@@ -55,6 +61,7 @@ namespace OptiPaie.Desktop.Composition
                 ValidateUrl = validateUrl ?? string.Empty,
                 AnonKey = anonKey ?? string.Empty,
                 PublicKeyHex = PublicKeyHex,
+                OfflinePublicKeyHex = OfflinePublicKeyHex,
                 AppVersion = ResolveAppVersion()
             };
         }

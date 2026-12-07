@@ -1,0 +1,57 @@
+name: Server health (owner only)
+
+# ============================================================================
+# 1.56.0 — WARN THE OWNER, NEVER THE CUSTOMER.
+#
+# Once a day GitHub (not any customer's PC) asks the licence server one harmless
+# question: "is this obviously fake licence key valid?". A healthy server answers
+# 404 + {"error":"invalid_key"} in JSON — that single answer proves the functions
+# run AND the database answers. Anything else (402/403 restriction, 5xx, an HTML
+# page, a timeout, a name that no longer resolves) makes this job FAIL, and GitHub
+# sends the owner its usual "workflow run failed" email. Nothing is sent to, shown
+# to or changed for any customer: since 1.56.0 the program never needs the server.
+#
+# It also checks that the update file (version.json) is still reachable.
+# Run it by hand any time: GitHub → Actions → "Server health" → Run workflow.
+# Emails for scheduled jobs go to the person who last changed the cron line below.
+# ============================================================================
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # every day, 07:00 Algiers
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Licence server answers like a healthy server
+        env:
+          FUNCTIONS: https://bajiomgtkpdqyvgpigsc.supabase.co/functions/v1
+          # The publishable key — already public in the program's App.config. No secret is used here.
+          ANON: sb_publishable_AAbnVY311vyP8hfD5WcEUg_0RDiYqxb
+        run: |
+          set -u
+          body='{"productKey":"payroll","licenseKey":"PAY-HLTH-CHCK-0000","deviceId":"HEALTH-PROBE","appVersion":"probe"}'
+          code=$(curl -sS -o out.json -w '%{http_code}' --max-time 30 -X POST "$FUNCTIONS/validate" \
+                 -H "Content-Type: application/json" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -d "$body" || echo "000")
+          echo "HTTP $code"; head -c 300 out.json || true; echo
+          if [ "$code" = "404" ] && grep -q '"invalid_key"' out.json; then
+            echo "OK: functions and database answer."
+          else
+            echo "::error::Licence server NOT healthy (HTTP $code). Customers keep working (1.56.0+), but new activations by key and the online option need it. Check Supabase: usage limits, billing, project status."
+            exit 1
+          fi
+
+      - name: Update file still reachable
+        run: |
+          code=$(curl -sS -o v.json -w '%{http_code}' --max-time 30 https://raw.githubusercontent.com/gmao4m/optipaie-pro/main/version.json || echo "000")
+          echo "HTTP $code"
+          if [ "$code" != "200" ] || ! grep -q latest_version v.json; then
+            echo "::error::version.json not reachable (HTTP $code). Customers keep working; they just see no update offer."
+            exit 1
+          fi

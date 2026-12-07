@@ -13,6 +13,13 @@ namespace OptiPaie.Admin
         {
             base.OnStartup(e);
 
+            // 1.56.0: the offline code tool can run with NO server and no sign-in, straight from the command line.
+            if (e.Args.Length > 0 && e.Args[0].StartsWith("--offline-", System.StringComparison.Ordinal))
+            {
+                Shutdown(Common.OfflineCommandLine.Run(e.Args));
+                return;
+            }
+
             // Force modern TLS so the owner login + REST calls to Supabase always negotiate
             // TLS 1.2+ (the .NET Framework default can fall back to 1.0/1.1, which Supabase
             // rejects, surfacing as a bogus connection failure).

@@ -34,7 +34,7 @@ namespace OptiPaie.Desktop.ViewModels
             _services = services;
             _info = info;
             UpdateCommand = new RelayCommand(async () => await UpdateAsync().ConfigureAwait(true), () => !_isBusy);
-            LaterCommand = new RelayCommand(() => CloseRequested?.Invoke(false), () => !_isBusy && !_info.Mandatory);
+            LaterCommand = new RelayCommand(() => CloseRequested?.Invoke(false), () => !_isBusy); // 1.56.0: always possible — no update is a condition to keep working
             OpenInBrowserCommand = new RelayCommand(OpenInBrowser);
         }
 
@@ -45,7 +45,7 @@ namespace OptiPaie.Desktop.ViewModels
         public string CurrentVersion => _info.CurrentVersion;
         public string LatestVersion => _info.LatestVersion;
         public bool Mandatory => _info.Mandatory;
-        public bool CanPostpone => !_info.Mandatory;
+        public bool CanPostpone => true;
 
         public string ReleaseNotes => string.IsNullOrWhiteSpace(_info.ReleaseNotes)
             ? "• Améliorations et corrections de bugs"
@@ -69,7 +69,7 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public string MandatoryText => _info.Mandatory
-            ? "Cette mise à jour est obligatoire. Veuillez l'installer pour continuer à utiliser l'application."
+            ? "Mise à jour importante : installez-la dès que possible. En attendant, le logiciel continue de fonctionner normalement."
             : string.Empty;
 
         public int Progress { get => _progress; private set => Set(ref _progress, value); }

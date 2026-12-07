@@ -58,5 +58,12 @@ namespace OptiPaie.Core.Licensing
         /// launch requires activation again. Does not delete any business data.
         /// </summary>
         void Deactivate();
+
+        /// <summary>
+        /// 1.56.0 — activates this PC with a code made on the owner's own PC (no server in the chain).
+        /// The code is a signed licence; it is checked with the embedded public keys and must name
+        /// this PC's identifier. Never touches the network.
+        /// </summary>
+        LicenseResult ActivateOffline(string code);
     }
 }

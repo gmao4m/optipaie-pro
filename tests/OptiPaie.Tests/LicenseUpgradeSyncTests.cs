@@ -160,19 +160,26 @@ namespace OptiPaie.Tests
 
             _server.MaxCompanies = 0;
             _server.SignWith = NewKey(out _); // not the backend's key
-            Assert.That(client.SynchronizeAsync(CancellationToken.None).GetAwaiter().GetResult().Kind, Is.EqualTo(LicenseResultKind.Error));
+            // 1.56.0: a background check never reports an error — an unsigned/foreign answer is just « no news ».
+            Assert.That(client.SynchronizeAsync(CancellationToken.None).GetAwaiter().GetResult().Kind, Is.EqualTo(LicenseResultKind.Offline));
             Assert.That(gate.MaxCompanies, Is.EqualTo(1), "a forged Multi token is ignored");
 
             _server.SignWith = null;
             _server.DeviceOverride = "ANOTHER-PC";
-            Assert.That(client.SynchronizeAsync(CancellationToken.None).GetAwaiter().GetResult().Kind, Is.EqualTo(LicenseResultKind.Error));
+            Assert.That(client.SynchronizeAsync(CancellationToken.None).GetAwaiter().GetResult().Kind, Is.EqualTo(LicenseResultKind.Offline));
             Assert.That(gate.MaxCompanies, Is.EqualTo(1), "a Multi token for another computer is ignored");
         }
 
         // ---------------------------------------------------------------- PROOF L4
 
+        /// <summary>
+        /// 1.56.0 — THE SERVER CAN ONLY GRANT. A correctly signed Multi → Mono answer is IGNORED: the PC keeps
+        /// Multi, a 4th company can still be created, and no « your licence changed » message appears. (Until
+        /// 1.55 this test proved the opposite: the downgrade applied.) The only way to stop a licence is a
+        /// signed « revoked » / « suspended » for this key and this PC — see ServerOnlyGrantsTests.
+        /// </summary>
         [Test]
-        public void L4_DowngradeMultiToMono_KeepsEveryCompany_OnlyBlocksCreation()
+        public void L4_DowngradeMultiToMono_IsIgnored_ServerCanOnlyGrant()
         {
             LicensingService client = ActivatedAs(0);
             LicenseGate gate = Gate(client);
@@ -182,17 +189,19 @@ namespace OptiPaie.Tests
                     c.Execute("INSERT INTO Companies (NameFr, CreatedAtUtc) VALUES (@n, '2026-01-01');", new { n });
             }
             LicenseSnapshot before = client.Current;
+            string storedBefore = StoredToken();
 
             _server.MaxCompanies = 1;
             LicenseResult result = client.SynchronizeAsync(CancellationToken.None).GetAwaiter().GetResult();
 
             Assert.That(result.Kind, Is.EqualTo(LicenseResultKind.Ok));
-            Assert.That(gate.CanAddCompany(3), Is.False, "a 4th company is refused");
+            Assert.That(gate.CanAddCompany(3), Is.True, "a 4th company can still be created");
+            Assert.That(client.Current.IsMultiCompany, Is.True, "still Multi");
+            Assert.That(StoredToken(), Is.EqualTo(storedBefore), "the narrower token was not stored");
             using (var c = _factory.CreateOpenConnection())
                 Assert.That(c.ExecuteScalar<long>("SELECT COUNT(*) FROM Companies WHERE IsDeleted = 0"), Is.EqualTo(3), "all 3 stay");
-            string message = LicenseScopeChange.Describe(before, client.Current);
-            Assert.That(message, Does.Contain("تبقى جميع شركاتك الحالية متاحة"));
-            Assert.That(message, Does.Contain("rien n'a été supprimé"));
+            Assert.That(LicenseScopeChange.Describe(before, client.Current), Is.Null, "no « licence changed » message");
+            Assert.That(NewClient().Current.IsMultiCompany, Is.True, "still Multi after a restart");
         }
 
         // ---------------------------------------------------------------- fakes

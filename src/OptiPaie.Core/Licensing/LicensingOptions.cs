@@ -23,6 +23,13 @@ namespace OptiPaie.Core.Licensing
         /// <summary>Ed25519 public key (hex) used to verify signed tokens offline.</summary>
         public string PublicKeyHex { get; set; }
 
+        /// <summary>
+        /// 1.56.0: the public half of the OWNER'S OFFLINE key (hex). Codes made on the owner's own PC with
+        /// no server in the chain are signed with its private half (which never leaves that PC and its
+        /// backups). Checked exactly like the server's tokens. Empty = no offline codes accepted.
+        /// </summary>
+        public string OfflinePublicKeyHex { get; set; }
+
         /// <summary>This application's version, reported to the backend.</summary>
         public string AppVersion { get; set; }
 

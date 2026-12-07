@@ -68,7 +68,11 @@ namespace OptiPaie.Desktop.ViewModels
             UseLicenseCommand = new RelayCommand(() => Mode = ActivationMode.Activate, () => !_isBusy);
             CheckUpdatesCommand = new RelayCommand(CheckUpdates, () => !_isBusy);
             JoinCommand = new RelayCommand(Join, () => !_isBusy);
+            ShowOfflineCommand = new RelayCommand(() => ShowOffline = true, () => !_isBusy);
         }
+
+        /// <summary>1.56.0: opens the « code d'activation hors ligne » part of the screen.</summary>
+        public ICommand ShowOfflineCommand { get; }
 
         /// <summary>Raised to close the window; true = the user may now use the app.</summary>
         public Action<bool> CloseRequested { get; set; }
@@ -89,6 +93,7 @@ namespace OptiPaie.Desktop.ViewModels
                     Raise(nameof(ShowLicenseSection));
                     Raise(nameof(ShowCompanyField));
                     Raise(nameof(ShowSwitchToLicense));
+                    Raise(nameof(ShowOfflineLink));
                     Raise(nameof(PrimaryButtonText));
                     Raise(nameof(ModeHint));
                     ClearErrors();
@@ -141,6 +146,42 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public string KeyHint => "Format : PAY-XXXX-XXXX-XXXX";
+
+        // ---- 1.56.0: activation with NO server (a code made on the owner's own PC) ----
+        private string _offlineCode = string.Empty;
+        private bool _showOffline;
+
+        /// <summary>This PC's identifier, in blocks of four, to send to the supplier for an offline code.</summary>
+        public string DeviceIdText
+        {
+            get
+            {
+                string id = _services.Licensing.DeviceId ?? string.Empty;
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < id.Length; i++)
+                {
+                    if (i > 0 && i % 4 == 0) sb.Append('-');
+                    sb.Append(id[i]);
+                }
+                return sb.ToString();
+            }
+        }
+
+        public bool ShowOffline
+        {
+            get => _showOffline;
+            set { if (Set(ref _showOffline, value)) Raise(nameof(ShowOfflineLink)); }
+        }
+
+        public bool ShowOfflineLink => ShowLicenseSection && !_showOffline;
+
+        public string OfflineCode
+        {
+            get => _offlineCode;
+            set { if (Set(ref _offlineCode, value ?? string.Empty)) KeyError = string.Empty; }
+        }
+
+        public bool UsesOfflineCode => !string.IsNullOrWhiteSpace(_offlineCode);
 
         // ---- inline (per-field) errors --------------------------------------
         public string EmailError { get => _emailError; private set => Set(ref _emailError, value); }
@@ -371,6 +412,34 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
+            if (UsesOfflineCode)
+            {
+                // 1.56.0: no server anywhere — the code is checked here, on this PC, and that is all.
+                IsBusy = true;
+                try
+                {
+                    SetStatus("Activation avec le code hors ligne…", false);
+                    LicenseResult offline = _services.Licensing.ActivateOffline(_offlineCode);
+                    if (offline.IsSuccess)
+                    {
+                        CompleteActivation(password);
+                        return;
+                    }
+                    KeyError = "رمز التفعيل غير مقبول. / " + offline.Message;
+                    SetStatus(string.Empty, false);
+                }
+                catch (Exception ex)
+                {
+                    _services.Logger.Error("Offline activation failed unexpectedly.", ex);
+                    SetStatus("Une erreur inattendue est survenue.", true);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+                return;
+            }
+
             IsBusy = true;
             try
             {
@@ -452,7 +521,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             if (string.IsNullOrWhiteSpace(_company)) { CompanyError = "Saisissez le nom de votre société."; ok = false; }
 
-            if (!LicenseKeyFormatter.IsComplete(_licenseKey)) { KeyError = "Clé de licence incomplète (PAY-XXXX-XXXX-XXXX)."; ok = false; }
+            if (!UsesOfflineCode && !LicenseKeyFormatter.IsComplete(_licenseKey)) { KeyError = "Clé de licence incomplète (PAY-XXXX-XXXX-XXXX)."; ok = false; }
 
             return ok;
         }

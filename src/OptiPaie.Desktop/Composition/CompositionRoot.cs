@@ -41,6 +41,17 @@ namespace OptiPaie.Desktop.Composition
             return Build(AppConfigurationReader.Read());
         }
 
+        /// <summary>
+        /// 1.56.0 proof hook — honoured ONLY inside a test runner (<see cref="IsTestHost"/>), ignored in the
+        /// program a customer runs. Lets a harness point the REAL licensing pipeline at a local server that fails
+        /// on purpose, sign its test licence with a test key, and move the licence clock. Settable only by code
+        /// already running inside the process (no file, no setting, no environment variable reaches it).
+        /// </summary>
+        public static Func<LicensingOptions, LicensingOptions> TestLicensingOptions { get; set; }
+
+        /// <summary>1.56.0 proof hook (test runner only): the clock the licence uses.</summary>
+        public static Func<DateTime> TestLicensingClock { get; set; }
+
         /// <summary>True inside a unit-test runner process (VSTest testhost / NUnit console).</summary>
         public static bool IsTestHost
         {
@@ -83,6 +94,21 @@ namespace OptiPaie.Desktop.Composition
             catch (Exception)
             {
                 // Never blocks the start: the ledger check does not depend on it.
+            }
+        }
+
+        private static bool IsDefaultDataDirectory(string dataDirectory)
+        {
+            try
+            {
+                string standard = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    OptiPaie.Common.Constants.AppConstants.DataFolderName);
+                return string.Equals(Path.GetFullPath(dataDirectory).TrimEnd('\\'), Path.GetFullPath(standard).TrimEnd('\\'),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -195,6 +221,7 @@ namespace OptiPaie.Desktop.Composition
             // network I/O happens here — the service only reads/verifies the local
             // cache, so startup stays instant and fully offline-capable.
             LicensingOptions licensingOptions = LicensingConfig.Build();
+            if (IsTestHost && TestLicensingOptions != null) licensingOptions = TestLicensingOptions(licensingOptions);
             IModuleRegistry moduleRegistry = new ModuleRegistry();
             ISignedLicenseVerifier verifier = new Ed25519LicenseVerifier(licensingOptions, logger);
             IDeviceIdentity deviceIdentity = new WmiDeviceIdentity();
@@ -203,8 +230,19 @@ namespace OptiPaie.Desktop.Composition
             ILicenseStore licenseStore = new SqliteLicenseStore(connectionFactory);
             ITrialStore trialStore = new SqliteTrialStore(connectionFactory);
             ITrialService trialService = new TrialService(trialStore, cipher, logger);
+            // 1.56.0: a second copy of the granted licence outside the database (sealed to this Windows
+            // installation). The normal install also keeps one in the machine's program-data folder, so a
+            // restored old backup or a lost database never loses the licence; a test/sandbox folder keeps
+            // its copy to itself.
+            var grantPaths = new System.Collections.Generic.List<string> { Path.Combine(configuration.DataDirectory, "licence.grant") };
+            if (!IsTestHost && IsDefaultDataDirectory(configuration.DataDirectory))
+            {
+                grantPaths.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "OptiPaie PRO", "licence.grant"));
+            }
+            ILicenseGrant licenseGrant = new LicenseGrantFile(grantPaths, logger);
             ILicensingService licensingService = new LicensingService(
-                licenseBackend, verifier, deviceIdentity, licenseStore, cipher, licensingOptions, logger);
+                licenseBackend, verifier, deviceIdentity, licenseStore, cipher, licensingOptions, logger, licenseGrant,
+                IsTestHost ? TestLicensingClock : null);
             ILicenseGate licenseGate = joined != null ? (ILicenseGate)new OnlineLicence(joined) : new LicenseGate(licensingService, trialService);
             IAccessController accessController = joined != null ? (IAccessController)new OnlineLicence(joined) : new AccessGate(licensingService, trialService);
 

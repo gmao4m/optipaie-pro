@@ -21,6 +21,11 @@ namespace OptiPaie.Services.Licensing
             "تم تحديث ترخيصك: أصبح لشركة واحدة. تبقى جميع شركاتك الحالية متاحة ولم يُحذَف أيّ شيء؛ يُمنَع فقط إنشاء شركة جديدة.";
 
         /// <summary>True when the snapshot entitles to several companies.</summary>
+        /// <summary>1.56.0: what the customer reads when the check brought nothing new, whatever the reason.</summary>
+        public static readonly string CalmNoNews =
+            "تعذّر التحقق في الوقت الحالي. يبقى ترخيصك صالحًا ولم يتغيّر شيء." + Environment.NewLine +
+            "La vérification n'a pas pu se faire pour le moment. Votre licence reste valable, rien n'a changé.";
+
         public static bool IsMulti(LicenseSnapshot s) => s != null && s.IsUsable && s.IsMultiCompany;
 
         /// <summary>
@@ -50,15 +55,20 @@ namespace OptiPaie.Services.Licensing
                     return "تم التحقق من ترخيصك: لم يتغيّر شيء (" + scope + ")." + Environment.NewLine +
                            "Licence vérifiée : elle est à jour, rien n'a changé (" + scope + ").";
                 case LicenseResultKind.Offline:
-                    return "لا يوجد اتصال بالإنترنت: تعذّر التحقق. يبقى ترخيصك الحالي صالحًا ولم يتغيّر شيء." + Environment.NewLine +
-                           "Pas de connexion Internet : la vérification n'a pas pu se faire. Votre licence actuelle reste valable, rien n'a changé.";
+                    // 1.56.0: no answer, an error, a restriction page, garbage — all the same calm sentence.
+                    return CalmNoNews;
                 case LicenseResultKind.NotActivated:
                 case LicenseResultKind.NotConfigured:
                     return "لا يوجد ترخيص مفعَّل على هذا الحاسوب." + Environment.NewLine +
                            "Aucune licence n'est activée sur cet ordinateur.";
+                case LicenseResultKind.Suspended:
+                case LicenseResultKind.Revoked:
+                    // Only ever reached through a correctly signed stop for this key and this PC (1.56.0).
+                    return "أوقف المزوّد هذا الترخيص. اتصل به." + Environment.NewLine +
+                           "Le fournisseur a arrêté cette licence. Contactez-le.";
                 default:
-                    return "تعذّر التحقق من الترخيص. يبقى ترخيصك الحالي كما هو." + Environment.NewLine +
-                           "La licence n'a pas pu être vérifiée. Votre licence actuelle est conservée. " + (result?.Message ?? string.Empty);
+                    // 1.56.0: never the server's own words — they can only frighten, never change the licence.
+                    return CalmNoNews;
             }
         }
     }

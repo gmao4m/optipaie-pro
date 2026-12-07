@@ -23,6 +23,11 @@ namespace OptiPaie.Admin.Views
             EmailBox.Focus();
         }
 
+        private void Offline_Click(object sender, RoutedEventArgs e)
+        {
+            new OfflineCodesWindow { Owner = this }.ShowDialog();
+        }
+
         private async void Login_Click(object sender, RoutedEventArgs e)
         {
             await _vm.LoginAsync(PasswordBox.Password);

@@ -982,7 +982,7 @@ namespace OptiPaie.Desktop
             }
         }
 
-        /// <summary>Shows the update dialog. A dismissed MANDATORY update closes the app.</summary>
+        /// <summary>Shows the update dialog. Dismissing it (even a « mandatory » one) never closes or limits the app.</summary>
         public void ShowUpdateDialog(AppUpdateCheck check)
         {
             if (_updateDialogOpen || MainWindow == null)
@@ -1014,13 +1014,12 @@ namespace OptiPaie.Desktop
 
             _updateDialogOpen = false;
 
-            // A mandatory update that was dismissed without installing blocks usage.
+            // 1.56.0: an update is NEVER a condition to keep working. A « mandatory » update that is not
+            // installed now is simply offered again at the next check; the program stays fully usable, and a
+            // PC that never receives another update keeps working forever.
             if (check.Mandatory && !proceed)
             {
-                MessageBox.Show(
-                    "Une mise à jour obligatoire est disponible. Veuillez mettre à jour l'application avant de continuer.",
-                    "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Warning);
-                Shutdown();
+                CrashLog.Breadcrumb("Mandatory update postponed by the user; the program keeps working.");
             }
         }
 

@@ -26,6 +26,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 1.56.0: the local server that fails on purpose, shared with the unit tests. -->
+    <Compile Include="..\OptiPaie.Tests\FaultHttpServer.cs" Link="FaultHttpServer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\OptiPaie.Desktop\OptiPaie.Desktop.csproj" />
   </ItemGroup>
 
