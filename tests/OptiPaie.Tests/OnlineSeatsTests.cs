@@ -25,6 +25,15 @@ namespace OptiPaie.Tests
     public sealed partial class OnlineLinkTests
     {
         /// <summary>
+        /// The end of a subscription is a whole day in Algiers (UTC+1, no summer time). Compare days in Algiers, not on
+        /// the machine's clock: a build server on UTC between 23:00 and midnight is already on the next Algiers day.
+        /// </summary>
+        private static DateTime AlgiersToday => DateTime.UtcNow.AddHours(1).Date;
+
+        private static DateTime? AlgiersDay(DateTime? when) =>
+            when == null ? (DateTime?)null : (when.Value.Kind == DateTimeKind.Local ? when.Value.ToUniversalTime() : when.Value).AddHours(1).Date;
+
+        /// <summary>
         /// The key the customer types: N online users for M months. Locally the test server's key; for real a key made by
         /// the admin console's own function, entered through the real activate-module.
         /// </summary>
@@ -89,7 +98,7 @@ namespace OptiPaie.Tests
             OnlineUser a = await _host.TurnOn(User("Nadia", UserRole.Payroll));
             OnlineUser b = await _host.TurnOn(User("Karim", UserRole.Hr));
             Assert.That(_host.Seats, Is.EqualTo(2), "the number comes from the key");
-            Assert.That(_host.Until.Value.ToLocalTime().Date, Is.EqualTo(DateTime.Today.AddMonths(12)), "for 12 months");
+            Assert.That(AlgiersDay(_host.Until), Is.EqualTo(AlgiersToday.AddMonths(12)), "for 12 months");
 
             long third = User("Sofiane", UserRole.ReadOnly);
             var no = Assert.ThrowsAsync<OnlineRefusedException>(() => _host.TurnOn(third));
@@ -165,9 +174,9 @@ namespace OptiPaie.Tests
                 p.Link.Enter("dashboard");
 
                 // It ends tomorrow: the administrator's PC knows the date (the reminder is drawn from it).
-                DateTime tomorrow = DateTime.Today.AddDays(1).AddHours(23).AddMinutes(59);
-                await Control(new JObject { ["until"] = tomorrow.ToUniversalTime().ToString("o") }.ToString());
-                await Check(() => _host.Until?.ToLocalTime().Date == DateTime.Today.AddDays(1), "the end date of tomorrow is known");
+                DateTime tomorrow = DateTime.SpecifyKind(AlgiersToday.AddDays(1).AddHours(23).AddMinutes(59).AddHours(-1), DateTimeKind.Utc);
+                await Control(new JObject { ["until"] = tomorrow.ToString("o") }.ToString());
+                await Check(() => AlgiersDay(_host.Until) == AlgiersToday.AddDays(1), "the end date of tomorrow is known");
 
                 // Then it ends (a minute from now: the clock is not changed on this PC).
                 DateTime soon = DateTime.UtcNow.AddSeconds(Real != null ? 40 : 8);
@@ -196,11 +205,11 @@ namespace OptiPaie.Tests
                 await Until(() => Sees(p.Db, "AFTER-END-ADMIN"), "she receives what the office did meanwhile", 40);
                 await Until(() => Saves(p.Link.BeforeWrite, p.Employees, "AFTER-RENEWAL"), "she saves again");
                 await Until(() => Sees(_admin, "AFTER-RENEWAL"), "at the office");
-                Assert.That(_host.Until.Value.ToLocalTime().Date, Is.EqualTo(DateTime.Today.AddMonths(12)), "ended: 12 months from today");
+                Assert.That(AlgiersDay(_host.Until), Is.EqualTo(AlgiersToday.AddMonths(12)), "ended: 12 months from today");
 
                 // Renewed early, 30 days before: the months are ADDED to the end date, nothing is lost.
                 await EnterKey(3, 12);
-                await Check(() => _host.Until?.ToLocalTime().Date == DateTime.Today.AddMonths(24), "an early renewal adds its 12 months");
+                await Check(() => AlgiersDay(_host.Until) == AlgiersToday.AddMonths(24), "an early renewal adds its 12 months");
                 Assert.That(p.Link.Ended, Is.Null, "she was never stopped");
                 await Until(() => Saves(p.Link.BeforeWrite, p.Employees, "AFTER-EARLY-RENEWAL"), "she saves as before", Real != null ? 60 : 20);
                 await Until(() => Sees(_admin, "AFTER-EARLY-RENEWAL"), "at the office");
