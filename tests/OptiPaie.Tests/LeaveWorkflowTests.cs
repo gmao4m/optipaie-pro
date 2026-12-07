@@ -413,6 +413,7 @@ namespace OptiPaie.Tests
             public IHolidayRepository Holidays => _inner.Holidays;
             public ILeaveExtrasRepository LeaveExtras => _inner.LeaveExtras;
             public IWorkCalendarRepository WorkCalendar => _inner.WorkCalendar;
+            public ITimeClockRepository TimeClock => _inner.TimeClock;
             public ILoanRepository Loans => _inner.Loans;
             public IContractRepository Contracts => _inner.Contracts;
             public IPerformanceRepository Performance => _inner.Performance;

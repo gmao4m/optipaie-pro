@@ -2420,4 +2420,148 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_Busy_NoPlace" xml:space="preserve"><value>مكانك أونلاين لم يعد ضمن الاشتراك. لم يُحفظ شيء: راجع المدير.</value></data>
   <data name="Online_KeyRefused" xml:space="preserve"><value>لم يُقبل هذا المفتاح. تحقّق منه أو اطلب مفتاحًا جديدًا.</value></data>
   <data name="Online_SeatsEnded" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1} · انتهى الاشتراك</value></data>
+  <data name="Tc_TimeClockButton" xml:space="preserve"><value>ربط جهاز البصمة</value></data>
+  <data name="Tc_TimeClockTip" xml:space="preserve"><value>قراءة تسجيلات الحضور من جهاز البصمة (عبر الشبكة أو مفتاح USB). لا يُحذف ولا يُغيَّر أي شيء في الجهاز.</value></data>
+  <data name="Tc_Title" xml:space="preserve"><value>جهاز البصمة</value></data>
+  <data name="Tc_Law1" xml:space="preserve"><value>لا نحذف ولا نغيّر أي شيء في جهازك. برنامجك الحالي يواصل العمل تمامًا كما كان من قبل.</value></data>
+  <data name="Tc_Step1" xml:space="preserve"><value>1. الأجهزة</value></data>
+  <data name="Tc_Step2" xml:space="preserve"><value>2. ربط الأسماء</value></data>
+  <data name="Tc_Step3" xml:space="preserve"><value>3. أسبوع العمل</value></data>
+  <data name="Tc_Step4" xml:space="preserve"><value>4. الاستيراد</value></data>
+  <data name="Tc_Close" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="Tc_LinkedTitle" xml:space="preserve"><value>الأجهزة المربوطة</value></data>
+  <data name="Tc_NoLinked" xml:space="preserve"><value>لا يوجد جهاز مربوط بعد. الربط يتم مرة واحدة فقط.</value></data>
+  <data name="Tc_ReadAll" xml:space="preserve"><value>قراءة كل الأجهزة</value></data>
+  <data name="Tc_Read" xml:space="preserve"><value>قراءة</value></data>
+  <data name="Tc_SetClock" xml:space="preserve"><value>ضبط الساعة</value></data>
+  <data name="Tc_Remove" xml:space="preserve"><value>إزالة</value></data>
+  <data name="Tc_LastRead" xml:space="preserve"><value>آخر قراءة:</value></data>
+  <data name="Tc_SearchTitle" xml:space="preserve"><value>البحث عن جهاز</value></data>
+  <data name="Tc_Search" xml:space="preserve"><value>البحث في الشبكة</value></data>
+  <data name="Tc_SearchHint" xml:space="preserve"><value>البحث يتم في شبكة هذا الحاسوب، ولا يغيّر أي شيء في الأجهزة التي يجدها.</value></data>
+  <data name="Tc_TypeAddress" xml:space="preserve"><value>كتابة العنوان</value></data>
+  <data name="Tc_FromUsb" xml:space="preserve"><value>ملف (مفتاح USB)</value></data>
+  <data name="Tc_Users" xml:space="preserve"><value>الأشخاص المسجلون:</value></data>
+  <data name="Tc_Link" xml:space="preserve"><value>ربط</value></data>
+  <data name="Tc_Linked" xml:space="preserve"><value>تم ربط الجهاز. سيُعثر عليه تلقائيًا في المرة القادمة.</value></data>
+  <data name="Tc_Searching" xml:space="preserve"><value>جارٍ البحث عن الأجهزة في الشبكة…</value></data>
+  <data name="Tc_FoundCount" xml:space="preserve"><value>تم العثور على {0} جهاز.</value></data>
+  <data name="Tc_NothingFoundTitle" xml:space="preserve"><value>لم يُعثر على أي جهاز. هناك ثلاثة أسباب ممكنة:</value></data>
+  <data name="Tc_Cause1" xml:space="preserve"><value>1. الجهاز غير متصل بالشبكة (الكابل مفصول، أو الواي فاي مقطوع، أو الجهاز مطفأ) ← استعمل مفتاح USB.</value></data>
+  <data name="Tc_Cause2" xml:space="preserve"><value>2. برنامج آخر يستعمل الجهاز الآن (الجهاز يقبل برنامجًا واحدًا في كل مرة) ← أعد المحاولة بعد دقيقة، أو استعمل مفتاح USB.</value></data>
+  <data name="Tc_Cause3" xml:space="preserve"><value>3. الجهاز على شبكة غير شبكة هذا الحاسوب ← اكتب عنوانه (يظهر في قائمة «الشبكة» أو «الاتصال» في الجهاز).</value></data>
+  <data name="Tc_Retry" xml:space="preserve"><value>إعادة المحاولة</value></data>
+  <data name="Tc_Address" xml:space="preserve"><value>العنوان:</value></data>
+  <data name="Tc_Port" xml:space="preserve"><value>المنفذ:</value></data>
+  <data name="Tc_Code" xml:space="preserve"><value>الرمز:</value></data>
+  <data name="Tc_CodeHint" xml:space="preserve"><value>اترك 0 إذا لم يضع أحد رمزًا على الجهاز.</value></data>
+  <data name="Tc_Try" xml:space="preserve"><value>تجربة</value></data>
+  <data name="Tc_Trying" xml:space="preserve"><value>جارٍ محاولة الاتصال…</value></data>
+  <data name="Tc_StateFree" xml:space="preserve"><value>متاح</value></data>
+  <data name="Tc_StateBusy" xml:space="preserve"><value>مشغول ببرنامج آخر — أعد المحاولة بعد دقيقة</value></data>
+  <data name="Tc_StateCode" xml:space="preserve"><value>يطلب رمزًا</value></data>
+  <data name="Tc_StateStrange" xml:space="preserve"><value>يجيب، لكن ليس كجهاز بصمة معروف</value></data>
+  <data name="Tc_UnknownModel" xml:space="preserve"><value>جهاز بصمة</value></data>
+  <data name="Tc_RemoveConfirm" xml:space="preserve"><value>إزالة هذا الجهاز من القائمة؟ التسجيلات المحفوظة تبقى، ولا يتغيّر أي شيء في الجهاز.</value></data>
+  <data name="Tc_Reading" xml:space="preserve"><value>جارٍ قراءة «{0}»…</value></data>
+  <data name="Tc_ReadOk" xml:space="preserve"><value>تمت قراءة {0} شخصًا و{1} تسجيلًا. لم يُحفظ أي شيء بعد.</value></data>
+  <data name="Tc_ReadTitle" xml:space="preserve"><value>ما تمت قراءته في هذه النافذة (لم يُحفظ شيء بعد)</value></data>
+  <data name="Tc_SetClockConfirm" xml:space="preserve"><value>ضبط ساعة الجهاز على ساعة هذا الحاسوب؟ هذا هو الشيء الوحيد الذي نغيّره في الجهاز، وفقط عندما تطلب ذلك.</value></data>
+  <data name="Tc_ClockSet" xml:space="preserve"><value>تم ضبط ساعة الجهاز.</value></data>
+  <data name="Tc_ClockOff" xml:space="preserve"><value>ساعة الجهاز مختلفة بـ {0} دقيقة. التسجيلات تُقرأ كما هي: راجعها، أو اضبط الساعة.</value></data>
+  <data name="Tc_FileFilter" xml:space="preserve"><value>ملفات جهاز البصمة</value></data>
+  <data name="Tc_FileNotUnderstood" xml:space="preserve"><value>لم يُفهم هذا الملف. لم يُستورد أي شيء.</value></data>
+  <data name="Tc_MapTitle" xml:space="preserve"><value>حدّد أعمدة الملف:</value></data>
+  <data name="Tc_ReadFile" xml:space="preserve"><value>قراءة الملف</value></data>
+  <data name="Tc_Field_User" xml:space="preserve"><value>رقم الشخص</value></data>
+  <data name="Tc_Field_Name" xml:space="preserve"><value>الاسم (اختياري)</value></data>
+  <data name="Tc_Field_DateTime" xml:space="preserve"><value>التاريخ والوقت</value></data>
+  <data name="Tc_Field_Date" xml:space="preserve"><value>التاريخ (إن كان منفصلًا)</value></data>
+  <data name="Tc_Field_Time" xml:space="preserve"><value>الوقت (إن كان منفصلًا)</value></data>
+  <data name="Tc_MatchSummary" xml:space="preserve"><value>{0} مربوط تلقائيًا · {1} للتأكيد · {2} للاختيار · {3} متجاهَل</value></data>
+  <data name="Tc_GroupChoose" xml:space="preserve"><value>للاختيار</value></data>
+  <data name="Tc_GroupProposed" xml:space="preserve"><value>مقترَح — نقرة واحدة للتأكيد</value></data>
+  <data name="Tc_GroupAuto" xml:space="preserve"><value>مربوط تلقائيًا</value></data>
+  <data name="Tc_GroupIgnored" xml:space="preserve"><value>متجاهَل نهائيًا (يمكن التراجع)</value></data>
+  <data name="Tc_GroupWithout" xml:space="preserve"><value>عمال غير مسجلين في الجهاز</value></data>
+  <data name="Tc_GroupWithoutHint" xml:space="preserve"><value>هؤلاء العمال ليس لديهم تسجيلات: يجب تسجيلهم في الجهاز، أو إدخال حضورهم يدويًا.</value></data>
+  <data name="Tc_SearchEmployee" xml:space="preserve"><value>اكتب اسمًا للبحث</value></data>
+  <data name="Tc_Assign" xml:space="preserve"><value>ربط</value></data>
+  <data name="Tc_Create" xml:space="preserve"><value>عامل جديد</value></data>
+  <data name="Tc_Ignore" xml:space="preserve"><value>تجاهل</value></data>
+  <data name="Tc_Confirm" xml:space="preserve"><value>تأكيد</value></data>
+  <data name="Tc_NotHim" xml:space="preserve"><value>ليس هو</value></data>
+  <data name="Tc_Undo" xml:space="preserve"><value>تراجع</value></data>
+  <data name="Tc_NoName" xml:space="preserve"><value>بدون اسم</value></data>
+  <data name="Tc_WeekTitle" xml:space="preserve"><value>أيام الأسبوع</value></data>
+  <data name="Tc_Col_Kind" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Tc_Col_Start" xml:space="preserve"><value>البداية</value></data>
+  <data name="Tc_Col_End" xml:space="preserve"><value>النهاية</value></data>
+  <data name="Tc_Col_Break" xml:space="preserve"><value>الاستراحة (دقيقة)</value></data>
+  <data name="Tc_Col_Split" xml:space="preserve"><value>يوم مقسوم (نهاية الصباح ← الاستئناف)</value></data>
+  <data name="Tc_SplitDay" xml:space="preserve"><value>مقسوم</value></data>
+  <data name="Tc_Kind_Full" xml:space="preserve"><value>يوم كامل</value></data>
+  <data name="Tc_Kind_Half" xml:space="preserve"><value>نصف يوم</value></data>
+  <data name="Tc_Kind_Rest" xml:space="preserve"><value>راحة</value></data>
+  <data name="Tc_RulesTitle" xml:space="preserve"><value>الإعدادات (قابلة للتعديل)</value></data>
+  <data name="Tc_Rule_Late" xml:space="preserve"><value>التأخر المسموح (دقائق)</value></data>
+  <data name="Tc_Rule_LateHint" xml:space="preserve"><value>الوصول خلال هذه المدة لا يُحسب تأخرًا.</value></data>
+  <data name="Tc_Rule_Early" xml:space="preserve"><value>الخروج المبكر المسموح (دقائق)</value></data>
+  <data name="Tc_Rule_EarlyHint" xml:space="preserve"><value>الخروج خلال هذه المدة قبل وقت النهاية لا يُحسب.</value></data>
+  <data name="Tc_Rule_Ot" xml:space="preserve"><value>أصغر مدة للساعات الإضافية (دقائق)</value></data>
+  <data name="Tc_Rule_OtHint" xml:space="preserve"><value>ما هو أقل من ذلك لا يُحسب ساعات إضافية.</value></data>
+  <data name="Tc_Rule_Night" xml:space="preserve"><value>ساعات الليل (البداية / النهاية)</value></data>
+  <data name="Tc_Rule_NightHint" xml:space="preserve"><value>الوقت المعمول في هذه الفترة يُحسب ساعات ليلية.</value></data>
+  <data name="Tc_Rule_Absent" xml:space="preserve"><value>لا تسجيل في يوم عمل = غائب</value></data>
+  <data name="Tc_Rule_AbsentHint" xml:space="preserve"><value>يظهر هذا اليوم مُعلَّمًا في المعاينة، ويمكنك تغييره قبل الحفظ.</value></data>
+  <data name="Tc_OverrideTitle" xml:space="preserve"><value>فترة بمواقيت أخرى</value></data>
+  <data name="Tc_OverrideHint" xml:space="preserve"><value>مثلًا رمضان أو الصيف: من … إلى …، هذه المواقيت تعوّض مواقيت الأسبوع.</value></data>
+  <data name="Tc_OverrideDefault" xml:space="preserve"><value>رمضان</value></data>
+  <data name="Tc_PersonTitle" xml:space="preserve"><value>عمال بمواقيتهم الخاصة</value></data>
+  <data name="Tc_PersonHint" xml:space="preserve"><value>بالنسبة لفريق الليل، اليوم الذي ينتهي بعد منتصف الليل يُحسب لليوم الذي بدأ فيه.</value></data>
+  <data name="Tc_Add" xml:space="preserve"><value>إضافة</value></data>
+  <data name="Tc_SaveWeek" xml:space="preserve"><value>حفظ الأسبوع</value></data>
+  <data name="Tc_WeekAppliesAll" xml:space="preserve"><value>لا يوجد شهر مُغلق: هذه المواقيت تُطبَّق على كل الفترة. الشهر المُغلق لا يتغيّر أبدًا.</value></data>
+  <data name="Tc_WeekAppliesFrom" xml:space="preserve"><value>أي تغيير يُطبَّق ابتداءً من {0}. الأشهر المُغلقة لا تتغيّر أبدًا.</value></data>
+  <data name="Tc_WeekSaved" xml:space="preserve"><value>تم حفظ الأسبوع.</value></data>
+  <data name="Tc_WeekSavedFrom" xml:space="preserve"><value>تم حفظ الأسبوع. يُطبَّق ابتداءً من {0}، والأشهر المُغلقة تبقى كما هي.</value></data>
+  <data name="Tc_BadTime" xml:space="preserve"><value>{0}: وقت غير صحيح (مثال: 08:00).</value></data>
+  <data name="Tc_BadRule" xml:space="preserve"><value>إعداد غير صحيح: الدقائق بين 0 و240، والأوقات مثل 21:00.</value></data>
+  <data name="Tc_BadOverride" xml:space="preserve"><value>«{0}»: التواريخ أو الأوقات غير صحيحة.</value></data>
+  <data name="Tc_BadPerson" xml:space="preserve"><value>{0}: وقت غير صحيح (مثال: 22:00).</value></data>
+  <data name="Tc_DryDay" xml:space="preserve"><value>تجربة على يوم واحد:</value></data>
+  <data name="Tc_DryRun" xml:space="preserve"><value>عرض هذا اليوم</value></data>
+  <data name="Tc_DryRunFirst" xml:space="preserve"><value>قبل أول استيراد، راجع يومًا واحدًا بالأسماء. لا يُحفظ أي شيء.</value></data>
+  <data name="Tc_PeriodFrom" xml:space="preserve"><value>من</value></data>
+  <data name="Tc_PeriodTo" xml:space="preserve"><value>إلى</value></data>
+  <data name="Tc_Preview" xml:space="preserve"><value>معاينة</value></data>
+  <data name="Tc_Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Tc_DrySummary" xml:space="preserve"><value>تجربة (لا يُحفظ شيء): {0} عامل، {1} يوم سيُكتب، {2} للاختيار، {3} مُعلَّم، {4} عطلة محفوظة، {5} يوم من شهر مُغلق.</value></data>
+  <data name="Tc_PreviewSummary" xml:space="preserve"><value>معاينة: {0} عامل، {1} يوم للكتابة، {2} للاختيار، {3} مُعلَّم، {4} عطلة محفوظة، {5} يوم من شهر مُغلق.</value></data>
+  <data name="Tc_SaveConfirm" xml:space="preserve"><value>كتابة {0} يوم في الحضور؟ الأيام المُدخلة يدويًا تبقى كما هي، إلا التي اخترتها.</value></data>
+  <data name="Tc_Saved" xml:space="preserve"><value>تمت كتابة {0} يوم، وحُفظ {1} تسجيل في سجلنا.</value></data>
+  <data name="Tc_SkippedMeanwhile" xml:space="preserve"><value>{0} يوم غيّره شخص ما أثناء المعاينة: لم يُمَسّ.</value></data>
+  <data name="Tc_Col_Date" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Tc_Col_Employee" xml:space="preserve"><value>العامل</value></data>
+  <data name="Tc_Col_Punches" xml:space="preserve"><value>التسجيلات</value></data>
+  <data name="Tc_Col_Device" xml:space="preserve"><value>حسب الجهاز</value></data>
+  <data name="Tc_Col_Existing" xml:space="preserve"><value>المُدخل حاليًا</value></data>
+  <data name="Tc_Col_What" xml:space="preserve"><value>ما سيحدث</value></data>
+  <data name="Tc_Col_Choice" xml:space="preserve"><value>اختيارك</value></data>
+  <data name="Tc_TakeDevice" xml:space="preserve"><value>اعتماد الجهاز</value></data>
+  <data name="Tc_NoRecord" xml:space="preserve"><value>لا شيء</value></data>
+  <data name="Tc_Settle_LeaveAsIs" xml:space="preserve"><value>تركه كما هو</value></data>
+  <data name="Tc_Settle_Present" xml:space="preserve"><value>حاضر، يوم عادي</value></data>
+  <data name="Tc_Settle_Absent" xml:space="preserve"><value>غائب</value></data>
+  <data name="Tc_Settle_Half" xml:space="preserve"><value>نصف يوم</value></data>
+  <data name="Tc_Settle_Typed" xml:space="preserve"><value>كتابة الوقت الناقص</value></data>
+  <data name="Tc_Action_Nothing" xml:space="preserve"><value>—</value></data>
+  <data name="Tc_Action_New" xml:space="preserve"><value>جديد</value></data>
+  <data name="Tc_Action_Refresh" xml:space="preserve"><value>تحديث</value></data>
+  <data name="Tc_Action_Complete" xml:space="preserve"><value>إضافة الأوقات</value></data>
+  <data name="Tc_Action_Conflict" xml:space="preserve"><value>مُدخل يدويًا: للاختيار</value></data>
+  <data name="Tc_Action_Protected" xml:space="preserve"><value>عطلة / غياب مبرر: يبقى</value></data>
+  <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>شهر مُغلق: يبقى</value></data>
+  <data name="Tc_Action_ToSettle" xml:space="preserve"><value>تسجيل ناقص: للتسوية</value></data>
+  <data name="Tc_EarlyShort" xml:space="preserve"><value>(خروج مبكر)</value></data>
 </root>

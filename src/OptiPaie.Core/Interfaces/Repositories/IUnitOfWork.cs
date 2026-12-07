@@ -61,6 +61,9 @@ namespace OptiPaie.Core.Interfaces.Repositories
         ILeaveExtrasRepository LeaveExtras { get; }
         IWorkCalendarRepository WorkCalendar { get; }
 
+        /// <summary>Fingerprint clocks: devices, links, our record of punches, written days (1.57.0, 0052).</summary>
+        ITimeClockRepository TimeClock { get; }
+
         /// <summary>Loan repository (premium module, shares Employees).</summary>
         ILoanRepository Loans { get; }
 

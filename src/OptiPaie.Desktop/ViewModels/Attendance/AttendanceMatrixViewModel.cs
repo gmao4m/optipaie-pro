@@ -51,6 +51,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             _services = services;
             Daily = new AttendanceDailyViewModel(services);
             ReportsCommand = new RelayCommand(OpenReports);
+            TimeClockCommand = new RelayCommand(OpenTimeClock, () => _services.TimeClock != null);
 
             for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
             for (int y = DateTime.Today.Year - 5; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
@@ -170,6 +171,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>Opens the attendance reports (company sheet, per-employee summary, period totals).</summary>
         public ICommand ReportsCommand { get; }
 
+        /// <summary>1.57.0 « Lier une pointeuse »: the one button beside the manual entry.</summary>
+        public ICommand TimeClockCommand { get; }
+
         public void OnActivated()
         {
             // The active company comes from the single global selector in the header.
@@ -197,6 +201,23 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             OptiPaie.Desktop.App.ApplyFlowDirection(win);
             vm.RequestClose = () => win.Close();
             win.ShowDialog();
+        }
+
+        private void OpenTimeClock()
+        {
+            Company company = _selectedCompany ?? _services.CompanyContext.Active;
+            if (company == null || _services.TimeClock == null) return;
+            var vm = new TimeClockViewModel(_services, _services.TimeClock, company.Id);
+            var win = new OptiPaie.Desktop.Views.TimeClockWindow
+            {
+                DataContext = vm,
+                Owner = System.Windows.Application.Current.MainWindow
+            };
+            OptiPaie.Desktop.App.ApplyFlowDirection(win);
+            vm.RequestClose = () => win.Close();
+            win.ContentRendered += (s, e) => vm.Start();
+            win.ShowDialog();
+            if (vm.Saved) ReloadInPlace();
         }
 
         // ---------------------------------------------------------------- build

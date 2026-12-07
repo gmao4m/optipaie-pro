@@ -37,6 +37,7 @@ namespace OptiPaie.Data.Context
         private IHolidayRepository _holidays;
         private ILeaveExtrasRepository _leaveExtras;
         private IWorkCalendarRepository _workCalendar;
+        private ITimeClockRepository _timeClock;
         private ILoanRepository _loans;
         private IContractRepository _contracts;
         private IPerformanceRepository _performance;
@@ -89,6 +90,7 @@ namespace OptiPaie.Data.Context
         public IHolidayRepository Holidays => _holidays ?? (_holidays = new HolidayRepository(this));
         public ILeaveExtrasRepository LeaveExtras => _leaveExtras ?? (_leaveExtras = new LeaveExtrasRepository(this));
         public IWorkCalendarRepository WorkCalendar => _workCalendar ?? (_workCalendar = new WorkCalendarRepository(this));
+        public ITimeClockRepository TimeClock => _timeClock ?? (_timeClock = new TimeClockRepository(this));
 
         public ILoanRepository Loans => _loans ?? (_loans = new LoanRepository(this));
 

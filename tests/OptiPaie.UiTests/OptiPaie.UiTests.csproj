@@ -28,6 +28,8 @@
   <ItemGroup>
     <!-- 1.56.0: the local server that fails on purpose, shared with the unit tests. -->
     <Compile Include="..\OptiPaie.Tests\FaultHttpServer.cs" Link="FaultHttpServer.cs" />
+    <!-- 1.57.0: the ZKTeco simulator, shared with the unit tests. -->
+    <Compile Include="..\OptiPaie.Tests\ZkSimulator.cs" Link="ZkSimulator.cs" />
   </ItemGroup>
 
   <ItemGroup>

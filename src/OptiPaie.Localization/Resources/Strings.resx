@@ -2420,4 +2420,148 @@ Continuer ?</value></data>
   <data name="Online_Busy_NoPlace" xml:space="preserve"><value>Votre place en ligne n'est plus dans l'abonnement. Rien n'a été enregistré : demandez à l'administrateur.</value></data>
   <data name="Online_KeyRefused" xml:space="preserve"><value>Cette clé n'a pas été acceptée. Vérifiez-la, ou demandez-en une nouvelle.</value></data>
   <data name="Online_SeatsEnded" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1} · abonnement terminé</value></data>
+  <data name="Tc_TimeClockButton" xml:space="preserve"><value>Lier une pointeuse</value></data>
+  <data name="Tc_TimeClockTip" xml:space="preserve"><value>Lire les pointages d'une pointeuse à empreinte (réseau ou clé USB). Rien n'est supprimé ni modifié sur l'appareil.</value></data>
+  <data name="Tc_Title" xml:space="preserve"><value>Pointeuse à empreinte</value></data>
+  <data name="Tc_Law1" xml:space="preserve"><value>Nous ne supprimons et ne modifions rien sur votre pointeuse. Votre programme actuel continue de fonctionner exactement comme avant.</value></data>
+  <data name="Tc_Step1" xml:space="preserve"><value>1. Pointeuses</value></data>
+  <data name="Tc_Step2" xml:space="preserve"><value>2. Correspondances</value></data>
+  <data name="Tc_Step3" xml:space="preserve"><value>3. Semaine de travail</value></data>
+  <data name="Tc_Step4" xml:space="preserve"><value>4. Importer</value></data>
+  <data name="Tc_Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Tc_LinkedTitle" xml:space="preserve"><value>Pointeuses liées</value></data>
+  <data name="Tc_NoLinked" xml:space="preserve"><value>Aucune pointeuse liée pour l'instant. La liaison se fait une seule fois.</value></data>
+  <data name="Tc_ReadAll" xml:space="preserve"><value>Lire toutes les pointeuses</value></data>
+  <data name="Tc_Read" xml:space="preserve"><value>Lire</value></data>
+  <data name="Tc_SetClock" xml:space="preserve"><value>Mettre l'heure à jour</value></data>
+  <data name="Tc_Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="Tc_LastRead" xml:space="preserve"><value>Dernière lecture :</value></data>
+  <data name="Tc_SearchTitle" xml:space="preserve"><value>Trouver une pointeuse</value></data>
+  <data name="Tc_Search" xml:space="preserve"><value>Rechercher sur le réseau</value></data>
+  <data name="Tc_SearchHint" xml:space="preserve"><value>La recherche se fait sur le réseau de cet ordinateur. Elle ne change rien sur les appareils trouvés.</value></data>
+  <data name="Tc_TypeAddress" xml:space="preserve"><value>Taper l'adresse</value></data>
+  <data name="Tc_FromUsb" xml:space="preserve"><value>Fichier (clé USB)</value></data>
+  <data name="Tc_Users" xml:space="preserve"><value>Personnes enregistrées :</value></data>
+  <data name="Tc_Link" xml:space="preserve"><value>Lier</value></data>
+  <data name="Tc_Linked" xml:space="preserve"><value>Pointeuse liée. Elle sera retrouvée automatiquement la prochaine fois.</value></data>
+  <data name="Tc_Searching" xml:space="preserve"><value>Recherche des pointeuses sur le réseau…</value></data>
+  <data name="Tc_FoundCount" xml:space="preserve"><value>{0} pointeuse(s) trouvée(s).</value></data>
+  <data name="Tc_NothingFoundTitle" xml:space="preserve"><value>Aucune pointeuse trouvée. Il y a trois raisons possibles :</value></data>
+  <data name="Tc_Cause1" xml:space="preserve"><value>1. La pointeuse n'est pas sur le réseau (câble débranché, Wi-Fi coupé ou appareil éteint) → passez par la clé USB.</value></data>
+  <data name="Tc_Cause2" xml:space="preserve"><value>2. Un autre programme l'utilise en ce moment (la pointeuse n'accepte qu'un programme à la fois) → réessayez dans une minute, ou passez par la clé USB.</value></data>
+  <data name="Tc_Cause3" xml:space="preserve"><value>3. Elle est sur un autre réseau que cet ordinateur → tapez son adresse (elle s'affiche dans le menu « Réseau » ou « Communication » de la pointeuse).</value></data>
+  <data name="Tc_Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Tc_Address" xml:space="preserve"><value>Adresse :</value></data>
+  <data name="Tc_Port" xml:space="preserve"><value>Port :</value></data>
+  <data name="Tc_Code" xml:space="preserve"><value>Code :</value></data>
+  <data name="Tc_CodeHint" xml:space="preserve"><value>Laissez 0 si personne n'a mis de code sur la pointeuse.</value></data>
+  <data name="Tc_Try" xml:space="preserve"><value>Essayer</value></data>
+  <data name="Tc_Trying" xml:space="preserve"><value>Essai de connexion…</value></data>
+  <data name="Tc_StateFree" xml:space="preserve"><value>Disponible</value></data>
+  <data name="Tc_StateBusy" xml:space="preserve"><value>Occupée par un autre programme — réessayez dans une minute</value></data>
+  <data name="Tc_StateCode" xml:space="preserve"><value>Un code est demandé</value></data>
+  <data name="Tc_StateStrange" xml:space="preserve"><value>Répond, mais pas comme une pointeuse connue</value></data>
+  <data name="Tc_UnknownModel" xml:space="preserve"><value>Pointeuse</value></data>
+  <data name="Tc_RemoveConfirm" xml:space="preserve"><value>Retirer cette pointeuse de la liste ? Les pointages déjà enregistrés restent. Rien n'est changé sur l'appareil.</value></data>
+  <data name="Tc_Reading" xml:space="preserve"><value>Lecture de « {0} »…</value></data>
+  <data name="Tc_ReadOk" xml:space="preserve"><value>{0} personnes, {1} pointages lus. Rien n'est encore enregistré.</value></data>
+  <data name="Tc_ReadTitle" xml:space="preserve"><value>Lu dans cette fenêtre (rien n'est encore enregistré)</value></data>
+  <data name="Tc_SetClockConfirm" xml:space="preserve"><value>Mettre l'heure de la pointeuse à l'heure de cet ordinateur ? C'est la seule chose que nous changeons sur l'appareil, et seulement quand vous le demandez.</value></data>
+  <data name="Tc_ClockSet" xml:space="preserve"><value>L'heure de la pointeuse est à jour.</value></data>
+  <data name="Tc_ClockOff" xml:space="preserve"><value>L'heure de la pointeuse est décalée de {0} minutes. Les pointages sont lus tels quels : vérifiez-les, ou mettez l'heure à jour.</value></data>
+  <data name="Tc_FileFilter" xml:space="preserve"><value>Fichiers de pointeuse</value></data>
+  <data name="Tc_FileNotUnderstood" xml:space="preserve"><value>Ce fichier n'a pas été compris. Rien n'a été importé.</value></data>
+  <data name="Tc_MapTitle" xml:space="preserve"><value>Indiquez les colonnes du fichier :</value></data>
+  <data name="Tc_ReadFile" xml:space="preserve"><value>Lire le fichier</value></data>
+  <data name="Tc_Field_User" xml:space="preserve"><value>Numéro de la personne</value></data>
+  <data name="Tc_Field_Name" xml:space="preserve"><value>Nom (facultatif)</value></data>
+  <data name="Tc_Field_DateTime" xml:space="preserve"><value>Date et heure</value></data>
+  <data name="Tc_Field_Date" xml:space="preserve"><value>Date (si séparée)</value></data>
+  <data name="Tc_Field_Time" xml:space="preserve"><value>Heure (si séparée)</value></data>
+  <data name="Tc_MatchSummary" xml:space="preserve"><value>{0} liés tout seuls · {1} à confirmer · {2} à choisir · {3} ignorés</value></data>
+  <data name="Tc_GroupChoose" xml:space="preserve"><value>À choisir</value></data>
+  <data name="Tc_GroupProposed" xml:space="preserve"><value>Proposés — un clic pour confirmer</value></data>
+  <data name="Tc_GroupAuto" xml:space="preserve"><value>Liés tout seuls</value></data>
+  <data name="Tc_GroupIgnored" xml:space="preserve"><value>Ignorés pour toujours (annulable)</value></data>
+  <data name="Tc_GroupWithout" xml:space="preserve"><value>Salariés sans personne sur la pointeuse</value></data>
+  <data name="Tc_GroupWithoutHint" xml:space="preserve"><value>Ces salariés n'ont pas de pointage : ils devront être enregistrés sur la pointeuse, ou saisis à la main.</value></data>
+  <data name="Tc_SearchEmployee" xml:space="preserve"><value>Tapez un nom pour chercher</value></data>
+  <data name="Tc_Assign" xml:space="preserve"><value>Attribuer</value></data>
+  <data name="Tc_Create" xml:space="preserve"><value>Nouveau salarié</value></data>
+  <data name="Tc_Ignore" xml:space="preserve"><value>Ignorer</value></data>
+  <data name="Tc_Confirm" xml:space="preserve"><value>Confirmer</value></data>
+  <data name="Tc_NotHim" xml:space="preserve"><value>Ce n'est pas lui</value></data>
+  <data name="Tc_Undo" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Tc_NoName" xml:space="preserve"><value>sans nom</value></data>
+  <data name="Tc_WeekTitle" xml:space="preserve"><value>Les jours de la semaine</value></data>
+  <data name="Tc_Col_Kind" xml:space="preserve"><value>Journée</value></data>
+  <data name="Tc_Col_Start" xml:space="preserve"><value>Début</value></data>
+  <data name="Tc_Col_End" xml:space="preserve"><value>Fin</value></data>
+  <data name="Tc_Col_Break" xml:space="preserve"><value>Pause (min)</value></data>
+  <data name="Tc_Col_Split" xml:space="preserve"><value>Journée coupée (fin du matin → reprise)</value></data>
+  <data name="Tc_SplitDay" xml:space="preserve"><value>Coupée</value></data>
+  <data name="Tc_Kind_Full" xml:space="preserve"><value>Journée entière</value></data>
+  <data name="Tc_Kind_Half" xml:space="preserve"><value>Demi-journée</value></data>
+  <data name="Tc_Kind_Rest" xml:space="preserve"><value>Repos</value></data>
+  <data name="Tc_RulesTitle" xml:space="preserve"><value>Réglages (modifiables)</value></data>
+  <data name="Tc_Rule_Late" xml:space="preserve"><value>Retard toléré (minutes)</value></data>
+  <data name="Tc_Rule_LateHint" xml:space="preserve"><value>Une arrivée dans ce délai n'est pas comptée comme un retard.</value></data>
+  <data name="Tc_Rule_Early" xml:space="preserve"><value>Départ avancé toléré (minutes)</value></data>
+  <data name="Tc_Rule_EarlyHint" xml:space="preserve"><value>Un départ dans ce délai avant l'heure de fin n'est pas compté.</value></data>
+  <data name="Tc_Rule_Ot" xml:space="preserve"><value>Plus petit bloc d'heures en plus (minutes)</value></data>
+  <data name="Tc_Rule_OtHint" xml:space="preserve"><value>En dessous, le temps en plus n'est pas compté en heures supplémentaires.</value></data>
+  <data name="Tc_Rule_Night" xml:space="preserve"><value>Heures de nuit (début / fin)</value></data>
+  <data name="Tc_Rule_NightHint" xml:space="preserve"><value>Le temps travaillé dans cette plage est compté en heures de nuit.</value></data>
+  <data name="Tc_Rule_Absent" xml:space="preserve"><value>Aucun pointage un jour travaillé = absent</value></data>
+  <data name="Tc_Rule_AbsentHint" xml:space="preserve"><value>Le jour est signalé dans l'aperçu ; vous pouvez le changer avant d'enregistrer.</value></data>
+  <data name="Tc_OverrideTitle" xml:space="preserve"><value>Une période avec d'autres horaires</value></data>
+  <data name="Tc_OverrideHint" xml:space="preserve"><value>Par exemple le Ramadan ou l'été : du … au …, ces horaires remplacent ceux de la semaine.</value></data>
+  <data name="Tc_OverrideDefault" xml:space="preserve"><value>Ramadan</value></data>
+  <data name="Tc_PersonTitle" xml:space="preserve"><value>Salariés avec leurs propres horaires</value></data>
+  <data name="Tc_PersonHint" xml:space="preserve"><value>Pour une équipe de nuit, la journée qui finit après minuit compte pour le jour où elle a commencé.</value></data>
+  <data name="Tc_Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Tc_SaveWeek" xml:space="preserve"><value>Enregistrer la semaine</value></data>
+  <data name="Tc_WeekAppliesAll" xml:space="preserve"><value>Aucun mois n'est clôturé : ces horaires s'appliquent à toute la période. Un mois clôturé ne sera jamais modifié.</value></data>
+  <data name="Tc_WeekAppliesFrom" xml:space="preserve"><value>Un changement s'applique à partir du {0}. Les mois clôturés ne sont jamais modifiés.</value></data>
+  <data name="Tc_WeekSaved" xml:space="preserve"><value>Semaine enregistrée.</value></data>
+  <data name="Tc_WeekSavedFrom" xml:space="preserve"><value>Semaine enregistrée. Elle s'applique à partir du {0} ; les mois clôturés restent tels quels.</value></data>
+  <data name="Tc_BadTime" xml:space="preserve"><value>{0} : une heure n'est pas valable (exemple : 08:00).</value></data>
+  <data name="Tc_BadRule" xml:space="preserve"><value>Un réglage n'est pas valable : des minutes entre 0 et 240, des heures comme 21:00.</value></data>
+  <data name="Tc_BadOverride" xml:space="preserve"><value>« {0} » : les dates ou les heures ne sont pas valables.</value></data>
+  <data name="Tc_BadPerson" xml:space="preserve"><value>{0} : une heure n'est pas valable (exemple : 22:00).</value></data>
+  <data name="Tc_DryDay" xml:space="preserve"><value>Essai sur un jour :</value></data>
+  <data name="Tc_DryRun" xml:space="preserve"><value>Voir ce jour</value></data>
+  <data name="Tc_DryRunFirst" xml:space="preserve"><value>Avant le premier import, regardez un jour avec les noms. Rien n'est enregistré.</value></data>
+  <data name="Tc_PeriodFrom" xml:space="preserve"><value>Du</value></data>
+  <data name="Tc_PeriodTo" xml:space="preserve"><value>au</value></data>
+  <data name="Tc_Preview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="Tc_Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Tc_DrySummary" xml:space="preserve"><value>Essai (rien n'est enregistré) : {0} salariés, {1} jours seraient écrits, {2} à choisir, {3} signalés, {4} congés gardés, {5} jours de mois clôturé.</value></data>
+  <data name="Tc_PreviewSummary" xml:space="preserve"><value>Aperçu : {0} salariés, {1} jours à écrire, {2} à choisir, {3} signalés, {4} congés gardés, {5} jours de mois clôturé.</value></data>
+  <data name="Tc_SaveConfirm" xml:space="preserve"><value>Écrire {0} jours dans le pointage ? Les jours saisis à la main restent tels quels, sauf ceux que vous avez cochés.</value></data>
+  <data name="Tc_Saved" xml:space="preserve"><value>{0} jours écrits, {1} pointages gardés dans notre historique.</value></data>
+  <data name="Tc_SkippedMeanwhile" xml:space="preserve"><value>{0} jours ont été changés par quelqu'un pendant l'aperçu : ils n'ont pas été touchés.</value></data>
+  <data name="Tc_Col_Date" xml:space="preserve"><value>Jour</value></data>
+  <data name="Tc_Col_Employee" xml:space="preserve"><value>Salarié</value></data>
+  <data name="Tc_Col_Punches" xml:space="preserve"><value>Pointages</value></data>
+  <data name="Tc_Col_Device" xml:space="preserve"><value>Selon la pointeuse</value></data>
+  <data name="Tc_Col_Existing" xml:space="preserve"><value>Déjà saisi</value></data>
+  <data name="Tc_Col_What" xml:space="preserve"><value>Ce qui sera fait</value></data>
+  <data name="Tc_Col_Choice" xml:space="preserve"><value>Votre choix</value></data>
+  <data name="Tc_TakeDevice" xml:space="preserve"><value>Prendre la pointeuse</value></data>
+  <data name="Tc_NoRecord" xml:space="preserve"><value>Rien</value></data>
+  <data name="Tc_Settle_LeaveAsIs" xml:space="preserve"><value>Laisser tel quel</value></data>
+  <data name="Tc_Settle_Present" xml:space="preserve"><value>Présent, journée normale</value></data>
+  <data name="Tc_Settle_Absent" xml:space="preserve"><value>Absent</value></data>
+  <data name="Tc_Settle_Half" xml:space="preserve"><value>Demi-journée</value></data>
+  <data name="Tc_Settle_Typed" xml:space="preserve"><value>Taper l'heure manquante</value></data>
+  <data name="Tc_Action_Nothing" xml:space="preserve"><value>—</value></data>
+  <data name="Tc_Action_New" xml:space="preserve"><value>Nouveau</value></data>
+  <data name="Tc_Action_Refresh" xml:space="preserve"><value>Mis à jour</value></data>
+  <data name="Tc_Action_Complete" xml:space="preserve"><value>Heures ajoutées</value></data>
+  <data name="Tc_Action_Conflict" xml:space="preserve"><value>Saisi à la main : à choisir</value></data>
+  <data name="Tc_Action_Protected" xml:space="preserve"><value>Congé / absence justifiée : gardé</value></data>
+  <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>Mois clôturé : gardé</value></data>
+  <data name="Tc_Action_ToSettle" xml:space="preserve"><value>Pointage manquant : à régler</value></data>
+  <data name="Tc_EarlyShort" xml:space="preserve"><value>(départ)</value></data>
 </root>

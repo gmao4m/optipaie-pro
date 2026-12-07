@@ -1,0 +1,737 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using OptiPaie.Core.Entities;
+using OptiPaie.Core.Primitives;
+using OptiPaie.Core.TimeClock;
+using OptiPaie.Desktop.Common;
+using OptiPaie.Desktop.Composition;
+using OptiPaie.Desktop.Localization;
+using OptiPaie.Desktop.Mvvm;
+using OptiPaie.Services.TimeClock;
+
+namespace OptiPaie.Desktop.ViewModels.Attendance
+{
+    /// <summary>
+    /// 1.57.0 — « Lier une pointeuse » : the one window behind the one button of the attendance screen.
+    /// Four steps: devices (search / link / USB file), matching, the working week, the import (dry run,
+    /// preview, save). Nothing is read from the network before the user opens this window; nothing is
+    /// written to the attendance before the user presses « Enregistrer ».
+    /// </summary>
+    public sealed class TimeClockViewModel : ObservableObject
+    {
+        private readonly AppServices _services;
+        private readonly ITimeClockService _clock;
+        private readonly long _companyId;
+        private int _step;
+        private bool _busy;
+        private string _status;
+
+        internal static string L(string key) => TranslationSource.Instance[key];
+        internal bool Arabic => string.Equals(_services.Localization?.CurrentLanguage, "ar", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>A service sentence « français / عربي » reduced to the screen's language.</summary>
+        internal string One(string bilingual)
+        {
+            if (string.IsNullOrEmpty(bilingual)) return bilingual;
+            var parts = bilingual.Split(new[] { Environment.NewLine, "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                                 .Select(line =>
+                                 {
+                                     int i = line.IndexOf(" / ", StringComparison.Ordinal);
+                                     return i < 0 ? line : (Arabic ? line.Substring(i + 3) : line.Substring(0, i));
+                                 });
+            return string.Join(Environment.NewLine, parts);
+        }
+
+        public TimeClockViewModel(AppServices services, ITimeClockService clock, long companyId)
+        {
+            _services = services;
+            _clock = clock;
+            _companyId = companyId;
+
+            GoCommand = new RelayCommand(p => Step = Convert.ToInt32(p, CultureInfo.InvariantCulture));
+            SearchCommand = new RelayCommand(() => _ = SearchAsync(), () => !Busy);
+            ProbeCommand = new RelayCommand(() => _ = ProbeAsync(), () => !Busy && !string.IsNullOrWhiteSpace(TypedAddress));
+            ShowAddressCommand = new RelayCommand(() => ShowAddress = true);
+            LinkCommand = new RelayCommand(p => Link(p as FoundDevice), p => p is FoundDevice f && !f.Linked);
+            ReadCommand = new RelayCommand(p => _ = ReadAsync(p as LinkedDevice), p => !Busy);
+            ReadAllCommand = new RelayCommand(() => _ = ReadAllAsync(), () => !Busy && Devices.Count > 0);
+            SetClockCommand = new RelayCommand(p => SetClock(p as LinkedDevice), p => !Busy);
+            RemoveCommand = new RelayCommand(p => Remove(p as LinkedDevice));
+            FileCommand = new RelayCommand(OpenFile, () => !Busy);
+            ApplyMappingCommand = new RelayCommand(ApplyMapping, () => PendingFile != null);
+            CancelMappingCommand = new RelayCommand(() => PendingFile = null);
+
+            ConfirmCommand = new RelayCommand(p => Confirm(p as MatchItem), p => p is MatchItem m && m.CanConfirm);
+            AssignCommand = new RelayCommand(p => Assign(p as MatchItem), p => p is MatchItem m && m.Chosen != null);
+            CreateCommand = new RelayCommand(p => CreateEmployee(p as MatchItem), p => p is MatchItem);
+            IgnoreCommand = new RelayCommand(p => Ignore(p as MatchItem), p => p is MatchItem);
+            UndoCommand = new RelayCommand(p => Undo(p as MatchItem), p => p is MatchItem);
+            NotHimCommand = new RelayCommand(p => NotHim(p as MatchItem), p => p is MatchItem m && m.Row.Verdict.EmployeeId.HasValue);
+
+            Week = new WeekEditor(this);
+            SaveWeekCommand = new RelayCommand(SaveWeek);
+            AddOverrideCommand = new RelayCommand(() => Week.AddOverride());
+            RemoveOverrideCommand = new RelayCommand(p => Week.RemoveOverride(p as OverrideRow));
+            AddPersonCommand = new RelayCommand(() => Week.AddPerson(), () => Week.PersonToAdd != null);
+            RemovePersonCommand = new RelayCommand(p => Week.RemovePerson(p as PersonRow));
+
+            DateTime today = DateTime.Today;
+            _from = today.Day <= 5 ? new DateTime(today.Year, today.Month, 1).AddMonths(-1) : new DateTime(today.Year, today.Month, 1);
+            _to = today.AddDays(-1);
+            if (_to < _from) _to = _from;
+            _dryRunDate = _to;
+            DryRunCommand = new RelayCommand(() => RunPreview(true), () => !Busy && HasReadings);
+            PreviewCommand = new RelayCommand(() => RunPreview(false), () => !Busy && HasReadings && (DryRunDone || ImportedBefore));
+            SaveCommand = new RelayCommand(Save, () => !Busy && Preview != null && !PreviewIsDryRun && Preview.ToWrite > 0);
+            CloseCommand = new RelayCommand(() => RequestClose?.Invoke());
+
+            ImportedBefore = _clock.HasImportedBefore(_companyId);
+            LoadDevices();
+            Week.Load(_clock.GetSetup(_companyId, DateTime.Today), _clock.FirstOpenDay(_companyId), Employees());
+        }
+
+        public Action RequestClose { get; set; }
+
+        /// <summary>Opened by the button: search at once when no device is linked yet (it is what the user came for).</summary>
+        public void Start()
+        {
+            if (Devices.Count == 0) _ = SearchAsync();
+        }
+
+        // ------------------------------------------------------------------ steps
+
+        public int Step
+        {
+            get => _step;
+            set
+            {
+                if (!Set(ref _step, value)) return;
+                Raise(nameof(IsDevices)); Raise(nameof(IsMatching)); Raise(nameof(IsWeek)); Raise(nameof(IsImport));
+                if (value == 1) RefreshMatches();
+            }
+        }
+
+        public bool IsDevices => Step == 0;
+        public bool IsMatching => Step == 1;
+        public bool IsWeek => Step == 2;
+        public bool IsImport => Step == 3;
+        public ICommand GoCommand { get; }
+        public ICommand CloseCommand { get; }
+
+        public bool Busy
+        {
+            get => _busy;
+            private set { if (Set(ref _busy, value)) CommandManager.InvalidateRequerySuggested(); }
+        }
+
+        public string Status { get => _status; private set => Set(ref _status, value); }
+
+        // ================================================================== step 1: devices
+
+        public ObservableCollection<LinkedDevice> Devices { get; } = new ObservableCollection<LinkedDevice>();
+        public ObservableCollection<FoundDevice> Found { get; } = new ObservableCollection<FoundDevice>();
+        public ObservableCollection<ReadingItem> Readings { get; } = new ObservableCollection<ReadingItem>();
+
+        private bool _searched, _showAddress;
+        private string _typedAddress, _typedPort = "4370", _typedCode = "0";
+
+        public bool NothingFound => _searched && !Busy && Found.Count == 0;
+        public bool ShowAddress { get => _showAddress; set => Set(ref _showAddress, value); }
+        public string TypedAddress { get => _typedAddress; set => Set(ref _typedAddress, value); }
+        public string TypedPort { get => _typedPort; set => Set(ref _typedPort, value); }
+        public string TypedCode { get => _typedCode; set => Set(ref _typedCode, value); }
+        public bool HasDevices => Devices.Count > 0;
+        public bool HasReadings => Readings.Any(r => r.Reading.Problem == null);
+
+        public ICommand SearchCommand { get; }
+        public ICommand ProbeCommand { get; }
+        public ICommand ShowAddressCommand { get; }
+        public ICommand LinkCommand { get; }
+        public ICommand ReadCommand { get; }
+        public ICommand ReadAllCommand { get; }
+        public ICommand SetClockCommand { get; }
+        public ICommand RemoveCommand { get; }
+        public ICommand FileCommand { get; }
+
+        private void LoadDevices()
+        {
+            Devices.Clear();
+            foreach (ClockDevice d in _clock.GetDevices(_companyId)) Devices.Add(new LinkedDevice(d, this));
+            Raise(nameof(HasDevices));
+            foreach (FoundDevice f in Found) f.Linked = Devices.Any(d => d.Matches(f.Info));
+        }
+
+        private async Task SearchAsync()
+        {
+            Busy = true;
+            Status = L("Tc_Searching");
+            Found.Clear();
+            _searched = false;
+            Raise(nameof(NothingFound));
+            List<ClockInfo> found;
+            try { found = await Task.Run(() => _clock.Search(_companyId, CancellationToken.None)); }
+            catch (Exception) { found = new List<ClockInfo>(); }
+            foreach (ClockInfo i in found) Found.Add(new FoundDevice(i, this) { Linked = Devices.Any(d => d.Matches(i)) });
+            _searched = true;
+            Busy = false;
+            Status = Found.Count == 0 ? L("Tc_NothingFoundTitle") : string.Format(L("Tc_FoundCount"), Found.Count);
+            Raise(nameof(NothingFound));
+        }
+
+        private async Task ProbeAsync()
+        {
+            int port = int.TryParse(TypedPort, out int p) && p > 0 ? p : 4370;
+            int code = int.TryParse(TypedCode, out int c) ? c : 0;
+            string address = TypedAddress.Trim();
+            Busy = true;
+            Status = L("Tc_Trying");
+            ClockInfo info = await Task.Run(() => _clock.Probe(address, port, code));
+            Busy = false;
+            var f = new FoundDevice(info, this) { Linked = Devices.Any(d => d.Matches(info)), CommKey = code };
+            if (info.Reach == ClockReach.Unreachable)
+            {
+                Status = One(ZkClock.Plain.Unreachable);
+                return;
+            }
+            Found.Insert(0, f);
+            Raise(nameof(NothingFound));
+            Status = f.StateText;
+        }
+
+        private void Link(FoundDevice f)
+        {
+            if (f == null) return;
+            Result<long> r = _clock.LinkDevice(_companyId, f.Info, f.CommKey, f.Info.Model);
+            if (r.IsFailure) { Dialogs.Error(One(r.Error)); return; }
+            LoadDevices();
+            Status = L("Tc_Linked");
+            LinkedDevice d = Devices.FirstOrDefault(x => x.Device.Id == r.Value);
+            if (d != null && f.Info.Reach == ClockReach.Ok) _ = ReadAsync(d);
+        }
+
+        private void Remove(LinkedDevice d)
+        {
+            if (d == null || !Dialogs.Confirm(L("Tc_RemoveConfirm"))) return;
+            _clock.RemoveDevice(d.Device.Id);
+            LoadDevices();
+        }
+
+        private async Task ReadAllAsync()
+        {
+            foreach (LinkedDevice d in Devices.ToList()) await ReadAsync(d);
+        }
+
+        /// <summary>Connect for a second, read, let go — on a background thread.</summary>
+        private async Task ReadAsync(LinkedDevice d)
+        {
+            if (d == null) return;
+            Busy = true;
+            Status = string.Format(L("Tc_Reading"), d.Name);
+            ClockReading r = await Task.Run(() => _clock.ReadDevice(d.Device));
+            Busy = false;
+            AddReading(new ReadingItem(r, d.Name, this));
+            d.LastResult = r.Problem == null ? string.Format(L("Tc_ReadOk"), r.Users.Count, r.Punches.Count) : One(r.Problem);
+            d.ClockOffsetMinutes = r.Info.ClockOffsetMinutes;
+            Status = d.LastResult;
+        }
+
+        private void AddReading(ReadingItem item)
+        {
+            ReadingItem same = Readings.FirstOrDefault(x => x.Reading.SourceKey == item.Reading.SourceKey && x.Title == item.Title);
+            if (same != null) Readings.Remove(same);
+            Readings.Add(item);
+            Raise(nameof(HasReadings));
+            Preview = null;
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void SetClock(LinkedDevice d)
+        {
+            if (d == null || !Dialogs.Confirm(L("Tc_SetClockConfirm"))) return;
+            Result r = _clock.SetDeviceClock(d.Device);
+            if (r.IsFailure) { Dialogs.Error(One(r.Error)); return; }
+            d.ClockOffsetMinutes = 0;
+            Status = L("Tc_ClockSet");
+        }
+
+        // ------------------------------------------------------------------ files (USB)
+
+        private ClockFiles.Result _pendingFile;
+        public ClockFiles.Result PendingFile
+        {
+            get => _pendingFile;
+            private set { Set(ref _pendingFile, value); Raise(nameof(HasPendingFile)); }
+        }
+        public bool HasPendingFile => PendingFile != null;
+        public ObservableCollection<FileMapRow> FileMapping { get; } = new ObservableCollection<FileMapRow>();
+        public ICommand ApplyMappingCommand { get; }
+        public ICommand CancelMappingCommand { get; }
+
+        private void OpenFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = L("Tc_FileFilter") + "|*.dat;*.txt;*.csv;*.xlsx;*.xls|*.*|*.*",
+                Multiselect = false
+            };
+            if (dlg.ShowDialog() != true) return;
+            ReadFile(dlg.FileName);
+        }
+
+        /// <summary>Reads a USB / exported file (public: the screenshot harness calls it with a sample).</summary>
+        public void ReadFile(string path)
+        {
+            ClockFiles.Result f = _clock.ReadFile(_companyId, path);
+            if (f.NotUnderstood.Count > 0 && !f.NeedsMapping)
+            {
+                Dialogs.Error(L("Tc_FileNotUnderstood") + Environment.NewLine + One(string.Join(Environment.NewLine, f.NotUnderstood)));
+                return;
+            }
+            if (f.NeedsMapping)
+            {
+                FileMapping.Clear();
+                var headers = new List<string> { "—" };
+                headers.AddRange(f.Table.Headers);
+                foreach (string field in ClockFiles.Field.All)
+                    FileMapping.Add(new FileMapRow(field, L("Tc_Field_" + field), headers, f.Mapping.TryGetValue(field, out int i) ? f.Table.Headers[i] : "—"));
+                PendingFile = f;
+                PendingFileName = System.IO.Path.GetFileName(path);
+                return;
+            }
+            AddReading(new ReadingItem(f.Reading, System.IO.Path.GetFileName(path), this));
+            Status = string.Format(L("Tc_ReadOk"), f.Reading.Users.Count, f.Reading.Punches.Count);
+        }
+
+        private string _pendingFileName;
+        public string PendingFileName { get => _pendingFileName; private set => Set(ref _pendingFileName, value); }
+
+        private void ApplyMapping()
+        {
+            ClockFiles.Result f = PendingFile;
+            var map = new Dictionary<string, int>();
+            foreach (FileMapRow row in FileMapping)
+            {
+                int i = f.Table.Headers.ToList().IndexOf(row.Selected);
+                if (i >= 0) map[row.Field] = i;
+            }
+            _clock.ApplyFileMapping(_companyId, f, map);
+            if (f.NotUnderstood.Count > 0)
+            {
+                Dialogs.Error(L("Tc_FileNotUnderstood") + Environment.NewLine + One(string.Join(Environment.NewLine, f.NotUnderstood)));
+                return;
+            }
+            AddReading(new ReadingItem(f.Reading, PendingFileName, this));
+            Status = string.Format(L("Tc_ReadOk"), f.Reading.Users.Count, f.Reading.Punches.Count);
+            PendingFile = null;
+        }
+
+        // ================================================================== step 2: matching
+
+        public ObservableCollection<MatchItem> AutoMatches { get; } = new ObservableCollection<MatchItem>();
+        public ObservableCollection<MatchItem> ProposedMatches { get; } = new ObservableCollection<MatchItem>();
+        public ObservableCollection<MatchItem> ChoiceMatches { get; } = new ObservableCollection<MatchItem>();
+        public ObservableCollection<MatchItem> IgnoredMatches { get; } = new ObservableCollection<MatchItem>();
+        public ObservableCollection<string> WithoutDeviceUser { get; } = new ObservableCollection<string>();
+        public List<EmployeeChoice> EmployeeList { get; private set; } = new List<EmployeeChoice>();
+        public string RefusalSentence => NameMatcher.RefusalSentence(Arabic ? "ar" : "fr");
+        public bool HasChoices => ChoiceMatches.Count > 0;
+        public bool HasProposed => ProposedMatches.Count > 0;
+        public bool HasIgnored => IgnoredMatches.Count > 0;
+        public bool HasWithout => WithoutDeviceUser.Count > 0;
+
+        public ICommand ConfirmCommand { get; }
+        public ICommand AssignCommand { get; }
+        public ICommand CreateCommand { get; }
+        public ICommand IgnoreCommand { get; }
+        public ICommand UndoCommand { get; }
+        public ICommand NotHimCommand { get; }
+
+        private List<Employee> Employees() =>
+            _services.Employees.GetByCompany(_companyId, true).Where(e => !e.IsDeleted).ToList();
+
+        internal static string NameOf(Employee e)
+        {
+            string fr = ((e.LastNameFr ?? "") + " " + (e.FirstNameFr ?? "")).Trim();
+            return fr.Length > 0 ? fr : ((e.LastNameAr ?? "") + " " + (e.FirstNameAr ?? "")).Trim();
+        }
+
+        public void RefreshMatches()
+        {
+            EmployeeList = Employees().Where(e => e.IsActive).OrderBy(NameOf, StringComparer.OrdinalIgnoreCase)
+                                      .Select(e => new EmployeeChoice(e.Id, NameOf(e))).ToList();
+            Raise(nameof(EmployeeList));
+            MatchReport m = _clock.Match(_companyId, Readings.Select(r => r.Reading).Where(r => r.Problem == null));
+            Fill(AutoMatches, m.Automatic);
+            Fill(ProposedMatches, m.Proposed);
+            Fill(ChoiceMatches, m.ToChoose);
+            Fill(IgnoredMatches, m.Ignored);
+            WithoutDeviceUser.Clear();
+            foreach (var e in m.EmployeesWithoutDeviceUser) WithoutDeviceUser.Add(e.Name);
+            Raise(nameof(HasChoices)); Raise(nameof(HasProposed)); Raise(nameof(HasIgnored)); Raise(nameof(HasWithout));
+            Raise(nameof(MatchSummary));
+        }
+
+        public string MatchSummary => string.Format(L("Tc_MatchSummary"), AutoMatches.Count, ProposedMatches.Count, ChoiceMatches.Count, IgnoredMatches.Count);
+
+        private void Fill(ObservableCollection<MatchItem> target, IEnumerable<MatchRow> rows)
+        {
+            target.Clear();
+            foreach (MatchRow r in rows.OrderBy(x => x.Verdict.User.Name, StringComparer.OrdinalIgnoreCase)) target.Add(new MatchItem(r, this));
+        }
+
+        private void Confirm(MatchItem m)
+        {
+            if (m?.Row.Verdict.EmployeeId == null) return;
+            Done(_clock.Confirm(_companyId, m.Row.SourceKey, m.Row.Verdict.User, m.Row.Verdict.EmployeeId.Value));
+        }
+
+        private void Assign(MatchItem m)
+        {
+            if (m?.Chosen == null) return;
+            Done(_clock.Confirm(_companyId, m.Row.SourceKey, m.Row.Verdict.User, m.Chosen.Id));
+        }
+
+        private void Ignore(MatchItem m)
+        {
+            if (m == null) return;
+            Done(_clock.Ignore(_companyId, m.Row.SourceKey, m.Row.Verdict.User));
+        }
+
+        private void Undo(MatchItem m)
+        {
+            if (m == null) return;
+            Done(_clock.Forget(_companyId, m.Row.SourceKey, m.Row.Verdict.User.Number));
+        }
+
+        /// <summary>« Ce n'est pas lui »: remembered for ever; the line goes back to « À choisir ».</summary>
+        private void NotHim(MatchItem m)
+        {
+            if (m?.Row.Verdict.EmployeeId == null) return;
+            Done(_clock.Reject(_companyId, m.Row.SourceKey, m.Row.Verdict.User, m.Row.Verdict.EmployeeId.Value));
+        }
+
+        private void Done(Result r)
+        {
+            if (r.IsFailure) Dialogs.Error(One(r.Error));
+            RefreshMatches();
+            Preview = null;
+        }
+
+        /// <summary>CREATE: the employee form, prefilled from the device name; linked as soon as it is saved.</summary>
+        private void CreateEmployee(MatchItem m)
+        {
+            if (m == null) return;
+            string name = (m.Row.Verdict.User.Name ?? "").Trim();
+            string[] words = name.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string last = words.Length > 0 ? words[0] : string.Empty;
+            string first = words.Length > 1 ? string.Join(" ", words.Skip(1)) : string.Empty;
+            bool arabic = NameMatcher.HasArabic(name);
+            var employee = new Employee
+            {
+                CompanyId = _companyId,
+                IsActive = true,
+                Gender = Core.Enums.Gender.Male,
+                ContractType = Core.Enums.ContractType.Cdi,
+                MaritalStatus = Core.Enums.MaritalStatus.Single,
+                PaymentMode = Core.Enums.PaymentMode.BankTransfer,
+                HireDate = DateTime.Today,
+                LastNameFr = arabic ? null : last,
+                FirstNameFr = arabic ? null : first,
+                LastNameAr = arabic ? last : null,
+                FirstNameAr = arabic ? first : null
+            };
+            var before = new HashSet<long>(Employees().Select(e => e.Id));
+            if (!Dialogs.ShowEmployeeEditor(new EmployeeEditViewModel(_services, employee, true))) return;
+            long id = employee.Id > 0 ? employee.Id : Employees().Where(e => !before.Contains(e.Id)).Select(e => e.Id).DefaultIfEmpty(0).Max();
+            if (id > 0) Done(_clock.Confirm(_companyId, m.Row.SourceKey, m.Row.Verdict.User, id));
+        }
+
+        // ================================================================== step 3: the week
+
+        public WeekEditor Week { get; }
+        public ICommand SaveWeekCommand { get; }
+        public ICommand AddOverrideCommand { get; }
+        public ICommand RemoveOverrideCommand { get; }
+        public ICommand AddPersonCommand { get; }
+        public ICommand RemovePersonCommand { get; }
+
+        private void SaveWeek()
+        {
+            WeekSetup s;
+            string error = Week.Build(out s);
+            if (error != null) { Dialogs.Error(error); return; }
+            Result<DateTime> r = _clock.SaveSetup(_companyId, s);
+            if (r.IsFailure) { Dialogs.Error(One(r.Error)); return; }
+            Week.Load(_clock.GetSetup(_companyId, DateTime.Today), _clock.FirstOpenDay(_companyId), Employees());
+            Status = r.Value.Year <= 2000 ? L("Tc_WeekSaved") : string.Format(L("Tc_WeekSavedFrom"), r.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+            Preview = null;
+        }
+
+        // ================================================================== step 4: import
+
+        private DateTime _from, _to, _dryRunDate;
+        private ClockImportPreview _preview;
+        private bool _previewIsDryRun, _dryRunDone;
+
+        public DateTime From { get => _from; set { if (Set(ref _from, value)) Preview = null; } }
+        public DateTime To { get => _to; set { if (Set(ref _to, value)) Preview = null; } }
+        public DateTime DryRunDate { get => _dryRunDate; set => Set(ref _dryRunDate, value); }
+        public bool ImportedBefore { get; private set; }
+        public bool NeedsDryRun => !ImportedBefore && !DryRunDone;
+        public bool DryRunDone { get => _dryRunDone; private set { Set(ref _dryRunDone, value); Raise(nameof(NeedsDryRun)); } }
+
+        public ClockImportPreview Preview
+        {
+            get => _preview;
+            private set
+            {
+                Set(ref _preview, value);
+                Raise(nameof(HasPreview)); Raise(nameof(PreviewSummary)); Raise(nameof(PreviewMessages));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public bool HasPreview => Preview != null;
+        public bool PreviewIsDryRun { get => _previewIsDryRun; private set => Set(ref _previewIsDryRun, value); }
+        public ObservableCollection<PreviewRow> PreviewRows { get; } = new ObservableCollection<PreviewRow>();
+        public string PreviewMessages => Preview == null ? string.Empty : One(string.Join(Environment.NewLine, Preview.Messages));
+        public string PreviewSummary => Preview == null ? string.Empty
+            : string.Format(L(PreviewIsDryRun ? "Tc_DrySummary" : "Tc_PreviewSummary"), Preview.Employees, Preview.ToWrite, Preview.Conflicts, Preview.Flagged, Preview.Protected, Preview.ClosedDays);
+
+        public ICommand DryRunCommand { get; }
+        public ICommand PreviewCommand { get; }
+        public ICommand SaveCommand { get; }
+
+        private List<ClockReading> GoodReadings() => Readings.Select(r => r.Reading).Where(r => r.Problem == null).ToList();
+
+        /// <summary>The dry run (one day) or the full preview. Nothing is saved.</summary>
+        public void RunPreview(bool dryRun)
+        {
+            DateTime a = dryRun ? DryRunDate.Date : From.Date, b = dryRun ? DryRunDate.Date : To.Date;
+            ClockImportPreview p = _clock.Preview(_companyId, GoodReadings(), a, b);
+            PreviewIsDryRun = dryRun;
+            PreviewRows.Clear();
+            IEnumerable<PreviewDay> rows = dryRun
+                ? p.Days.Where(d => d.Result != null && d.Result.Finding != DayFinding.NotScheduled || d.Action != DayPlanAction.Nothing)
+                : p.Days.Where(d => d.Action != DayPlanAction.Nothing);
+            foreach (PreviewDay d in rows.OrderBy(d => d.Action == DayPlanAction.Conflict ? 0 : d.Action == DayPlanAction.ToSettle ? 1 : d.Flagged ? 2 : 3).ThenBy(d => d.Date).ThenBy(d => d.EmployeeName))
+                PreviewRows.Add(new PreviewRow(d, this));
+            Preview = p;
+            if (dryRun) DryRunDone = true;
+        }
+
+        private void Save()
+        {
+            if (Preview == null) return;
+            if (!Dialogs.Confirm(string.Format(L("Tc_SaveConfirm"), Preview.ToWrite))) return;
+            Result<ImportOutcome> r = _clock.Commit(Preview, GoodReadings());
+            if (r.IsFailure) { Dialogs.Error(One(r.Error)); return; }
+            ImportedBefore = true;
+            Raise(nameof(NeedsDryRun));
+            string text = string.Format(L("Tc_Saved"), r.Value.DaysWritten, r.Value.PunchesRecorded);
+            if (r.Value.SkippedChangedMeanwhile > 0) text += Environment.NewLine + string.Format(L("Tc_SkippedMeanwhile"), r.Value.SkippedChangedMeanwhile);
+            Status = text;
+            Saved = true;
+            RunPreview(false);
+            Dialogs.Info(text);
+        }
+
+        /// <summary>True once an import was saved (the attendance screen reloads).</summary>
+        public bool Saved { get; private set; }
+
+        internal void PreviewChanged()
+        {
+            Raise(nameof(PreviewSummary));
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    // ====================================================================== rows
+
+    public sealed class LinkedDevice : ObservableObject
+    {
+        private readonly TimeClockViewModel _vm;
+        private string _lastResult;
+        private int? _offset;
+
+        public LinkedDevice(ClockDevice d, TimeClockViewModel vm) { Device = d; _vm = vm; }
+        public ClockDevice Device { get; }
+        public string Name => string.IsNullOrWhiteSpace(Device.Name) ? (Device.Model ?? "Pointeuse") : Device.Name;
+        public string Address => Device.Address + (Device.Port != 4370 ? ":" + Device.Port : string.Empty);
+        public string Model => Device.Model;
+        public string LastRead => Device.LastReadUtc.HasValue ? Device.LastReadUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : "—";
+        public string LastResult { get => _lastResult; set => Set(ref _lastResult, value); }
+        public int? ClockOffsetMinutes
+        {
+            get => _offset;
+            set { Set(ref _offset, value); Raise(nameof(ClockWrong)); Raise(nameof(ClockText)); }
+        }
+        public bool ClockWrong => _offset.HasValue && Math.Abs(_offset.Value) >= 3;
+        public string ClockText => ClockWrong ? string.Format(TimeClockViewModel.L("Tc_ClockOff"), Math.Abs(_offset.Value)) : string.Empty;
+
+        public bool Matches(ClockInfo i) =>
+            (!string.IsNullOrWhiteSpace(i.SerialNumber) && string.Equals(i.SerialNumber, Device.SerialNumber, StringComparison.OrdinalIgnoreCase))
+            || (string.IsNullOrWhiteSpace(i.SerialNumber) && i.Address == Device.Address);
+    }
+
+    public sealed class FoundDevice : ObservableObject
+    {
+        private readonly TimeClockViewModel _vm;
+        private bool _linked;
+        public FoundDevice(ClockInfo info, TimeClockViewModel vm) { Info = info; _vm = vm; }
+        public ClockInfo Info { get; }
+        public int CommKey { get; set; }
+        public string Model => string.IsNullOrWhiteSpace(Info.Model) ? TimeClockViewModel.L("Tc_UnknownModel") : Info.Model;
+        public string Address => Info.Address + (Info.Port != 4370 ? ":" + Info.Port : string.Empty) + (Info.Udp ? " (UDP)" : string.Empty);
+        public string Users => Info.UserCount.HasValue ? Info.UserCount.Value.ToString(CultureInfo.InvariantCulture) : "—";
+        public string StateText
+        {
+            get
+            {
+                switch (Info.Reach)
+                {
+                    case ClockReach.Ok: return TimeClockViewModel.L("Tc_StateFree");
+                    case ClockReach.Busy: return TimeClockViewModel.L("Tc_StateBusy");
+                    case ClockReach.NeedsCode: return TimeClockViewModel.L("Tc_StateCode");
+                    default: return TimeClockViewModel.L("Tc_StateStrange");
+                }
+            }
+        }
+        public bool Linked { get => _linked; set => Set(ref _linked, value); }
+    }
+
+    public sealed class ReadingItem
+    {
+        public ReadingItem(ClockReading r, string title, TimeClockViewModel vm)
+        {
+            Reading = r;
+            Title = title;
+            Text = r.Problem == null
+                ? string.Format(TimeClockViewModel.L("Tc_ReadOk"), r.Users.Count, r.Punches.Count)
+                : vm.One(r.Problem);
+        }
+        public ClockReading Reading { get; }
+        public string Title { get; }
+        public string Text { get; }
+        public bool Ok => Reading.Problem == null;
+    }
+
+    public sealed class FileMapRow : ObservableObject
+    {
+        private string _selected;
+        public FileMapRow(string field, string label, List<string> available, string selected) { Field = field; Label = label; Available = available; _selected = selected; }
+        public string Field { get; }
+        public string Label { get; }
+        public List<string> Available { get; }
+        public string Selected { get => _selected; set => Set(ref _selected, value); }
+    }
+
+    public sealed class EmployeeChoice
+    {
+        public EmployeeChoice(long id, string name) { Id = id; Name = name; }
+        public long Id { get; }
+        public string Name { get; }
+        public override string ToString() => Name;
+    }
+
+    public sealed class MatchItem : ObservableObject
+    {
+        private readonly TimeClockViewModel _vm;
+        private EmployeeChoice _chosen;
+
+        public MatchItem(MatchRow row, TimeClockViewModel vm)
+        {
+            Row = row;
+            _vm = vm;
+            if (row.Verdict.EmployeeId.HasValue) _chosen = vm.EmployeeList.FirstOrDefault(e => e.Id == row.Verdict.EmployeeId.Value);
+        }
+
+        public MatchRow Row { get; }
+        public string DeviceName => string.IsNullOrWhiteSpace(Row.Verdict.User.Name) ? "(" + TimeClockViewModel.L("Tc_NoName") + ")" : Row.Verdict.User.Name;
+        public string Number => Row.Verdict.User.Number;
+        public string Door => Row.DoorName;
+        public string EmployeeName => Row.EmployeeName ?? "—";
+        public string Reason => NameMatcher.Explain(Row.Verdict.Reason, _vm.Arabic ? "ar" : "fr");
+        public string Level => "L" + (int)Row.Verdict.Level;
+        public string Punches => Row.PunchCount.ToString(CultureInfo.InvariantCulture);
+        public bool CanConfirm => Row.Verdict.EmployeeId.HasValue && !Row.Confirmed;
+        public string Candidates => string.Join(" · ", Row.Verdict.Candidates.Where(c => c.Score >= 0.3).Take(4).Select(c => c.Display));
+        public List<EmployeeChoice> Choices => _vm.EmployeeList;
+        public EmployeeChoice Chosen
+        {
+            get => _chosen;
+            set { Set(ref _chosen, value); CommandManager.InvalidateRequerySuggested(); }
+        }
+    }
+
+    public sealed class PreviewRow : ObservableObject
+    {
+        private readonly TimeClockViewModel _vm;
+        public PreviewRow(PreviewDay d, TimeClockViewModel vm)
+        {
+            Day = d;
+            _vm = vm;
+            SettleChoices = new List<KeyValuePair<SettleChoice, string>>
+            {
+                new KeyValuePair<SettleChoice, string>(SettleChoice.LeaveAsIs, TimeClockViewModel.L("Tc_Settle_LeaveAsIs")),
+                new KeyValuePair<SettleChoice, string>(SettleChoice.PresentNormalDay, TimeClockViewModel.L("Tc_Settle_Present")),
+                new KeyValuePair<SettleChoice, string>(SettleChoice.Absent, TimeClockViewModel.L("Tc_Settle_Absent")),
+                new KeyValuePair<SettleChoice, string>(SettleChoice.HalfDay, TimeClockViewModel.L("Tc_Settle_Half")),
+                new KeyValuePair<SettleChoice, string>(SettleChoice.TypedTime, TimeClockViewModel.L("Tc_Settle_Typed"))
+            };
+        }
+
+        public PreviewDay Day { get; }
+        public string Date => Day.Date.ToString("ddd dd/MM", _vm.Arabic ? new CultureInfo("ar-DZ") : new CultureInfo("fr-FR"));
+        public string Employee => Day.EmployeeName;
+        public string Punches => Day.Result == null ? "" : (Day.Result.FirstPunch ?? "—") + (Day.Result.LastPunch != null ? " → " + Day.Result.LastPunch : "");
+        public string DeviceText => Describe(Day.Device) + (Day.Device != null && Day.Result != null && Day.Result.EarlyMinutes > 0
+            ? "  −" + Day.Result.EarlyMinutes.ToString(CultureInfo.InvariantCulture) + "′ " + TimeClockViewModel.L("Tc_EarlyShort") : string.Empty);
+        public string ExistingText => Day.Existing == null ? TimeClockViewModel.L("Tc_NoRecord") : Describe(Day.Existing);
+        public string ActionText => TimeClockViewModel.L("Tc_Action_" + Day.Action);
+        public string Note => Day.Result?.Note == null ? string.Empty : _vm.One(Day.Result.Note);
+        public bool IsConflict => Day.Action == DayPlanAction.Conflict;
+        public bool IsToSettle => Day.Action == DayPlanAction.ToSettle;
+        public bool Flagged => Day.Flagged;
+        public List<KeyValuePair<SettleChoice, string>> SettleChoices { get; }
+
+        public bool UseDevice
+        {
+            get => Day.UseDevice;
+            set { Day.UseDevice = value; Raise(); _vm.PreviewChanged(); }
+        }
+
+        public SettleChoice Settle
+        {
+            get => Day.Settle;
+            set { Day.Settle = value; Raise(); Raise(nameof(NeedsTime)); _vm.PreviewChanged(); }
+        }
+
+        public bool NeedsTime => Day.Settle == SettleChoice.TypedTime;
+        public string TypedTime
+        {
+            get => Day.TypedTime;
+            set { Day.TypedTime = value; Raise(); _vm.PreviewChanged(); }
+        }
+
+        private static string Describe(DayValues v)
+        {
+            if (v == null) return string.Empty;
+            string key = v.Status == Core.Enums.AttendanceStatus.JustifiedAbsence ? "Att_St_Justified"
+                       : v.Status == Core.Enums.AttendanceStatus.HalfDay ? "Att_St_Half" : "Att_St_" + v.Status;
+            string s = TimeClockViewModel.L(key);
+            if (v.CheckIn != null || v.CheckOut != null) s += "  " + (v.CheckIn ?? "—") + " → " + (v.CheckOut ?? "—");
+            if (v.WorkedHours > 0) s += "  " + v.WorkedHours.ToString("0.##", CultureInfo.InvariantCulture) + " h";
+            if (v.LateMinutes > 0) s += "  +" + v.LateMinutes + "′";
+            if (v.OvertimeHours > 0) s += "  HS " + v.OvertimeHours.ToString("0.##", CultureInfo.InvariantCulture);
+            return s;
+        }
+    }
+}

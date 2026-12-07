@@ -1,0 +1,36 @@
+Temporary database: C:\Users\PC\AppData\Local\Temp\optipaie-157-81bceb165c204fdf8edbbfbe570f90de\optipaie.db
+30 employees created.
+image 01-nothing-found-fr.png
+image 01-nothing-found-ar.png
+image 02-found-fr.png
+Linked + read: 31 personnes, 1322 pointages lus. Rien n'est encore enregistré. | device row: 31 personnes, 1322 pointages lus. Rien n'est encore enregistré. | clock: L'heure de la pointeuse est décalée de 60 minutes. Les pointages sont lus tels quels : vérifiez-les, ou mettez l'heure à jour.
+image 03-linked-read-fr.png
+Matching: 28 liés tout seuls · 1 à confirmer · 2 à choisir · 0 ignorés
+  BOUDIAF YASSIN (203) → BOUDIAF Yacine · le même nom, écrit autrement · BOUDIAF Yacine
+  BENALI M (200) → — · plusieurs employés sont aussi proches · BENALI Mourad · BENALI Mohamed
+  HADJ AHMED (299) → — · aucun nom proche · HAMIDI Karim
+image 04-matching-fr.png
+Not him: TALEB NABIL → « vous avez dit que ce n'était pas lui : choisissez »; auto now 27
+Week saved: Semaine enregistrée. | Aucun mois n'est clôturé : ces horaires s'appliquent à toute la période. Un mois clôturé ne sera jamais modifié.
+image 05-week-fr.png
+Dry run 04/11: Essai (rien n'est enregistré) : 28 salariés, 27 jours seraient écrits, 0 à choisir, 1 signalés, 0 congés gardés, 0 jours de mois clôturé.
+image 06-dry-run-fr.png
+Preview: Aperçu : 28 salariés, 585 jours à écrire, 1 à choisir, 4 signalés, 2 congés gardés, 0 jours de mois clôturé.
+Messages: L'horloge de « MB360 — 127.0.0.1 » a 60 minutes d'écart avec l'ordinateur : les heures lues peuvent être décalées. Vous pouvez la régler avec le bouton « Mettre l'heure à jour ». | 3 utilisateur(s) de la pointeuse ne sont pas encore reliés : leurs pointages ne vont nulle part tant que vous ne les reliez pas (étape « Correspondances »).
+image 07-preview-fr.png
+image 03-linked-read-ar.png
+image 04-matching-ar.png
+image 05-week-ar.png
+image 06-dry-run-ar.png
+image 07-preview-ar.png
+Saved: 585 days written, 1322 punches kept, 27 links, 1 typed-day conflicts kept as typed, 1 missing punches left as they are.
+Second import: 0 days, 0 punches.
+Device log after both imports: 1322 punches (never cleared); refused commands: 0.
+Payslip BENALI Mohamed: brut 45 000,00, net 37 593,50; lines: Salaire de base 45,000.00
+Payslip BENALI Mourad: brut 45 000,00, net 37 593,50; lines: Salaire de base 45,000.00
+Payslip KHELIFI Nadia: brut 43 500,00, net 36 581,60; lines: Salaire de base 45,000.00 ; Absence non rémunérée 1,500.00
+Payslip SAIDI Rachid: brut 47 076,96, net 38 973,23; lines: Salaire de base 45,000.00 ; Jour de repos travaillé +100 % 2,076.96
+Attendance summary KHELIFI (one day without punch): absent days 1
+Payslip PDF: 424,192 bytes
+Attendance sheet PDF: 90,643 bytes
+Dashboard November: masse salariale 1 350 576,96 (sum of the 30 payslips 1 350 576,96)

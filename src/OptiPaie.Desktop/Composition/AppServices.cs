@@ -246,6 +246,9 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>The month-end papers from the saved payslips: livre de paie, IRG/CNAS totals, payment lists.</summary>
         public IMonthCloseService MonthClose { get; set; }
 
+        /// <summary>1.57.0, the fingerprint device (« Lier une pointeuse »): idle until the button is pressed.</summary>
+        public OptiPaie.Services.TimeClock.ITimeClockService TimeClock { get; set; }
+
         /// <summary>1.54.0, the online option: the administrator's side (idle while the option is off)...</summary>
         public OptiPaie.Services.Online.OnlineHost OnlineHost { get; set; }
 

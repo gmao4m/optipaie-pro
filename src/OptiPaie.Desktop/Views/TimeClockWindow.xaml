@@ -1,0 +1,543 @@
+<Window x:Class="OptiPaie.Desktop.Views.TimeClockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+        Width="1240" Height="820" MinWidth="980" MinHeight="600" ResizeMode="CanResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Title="{loc:Loc Tc_Title}"
+        FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}"
+        TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Title + law 1, in the customer's language -->
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Tc_Title}" />
+            <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusSuccessSoft}">
+                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{loc:Loc Tc_Law1}" />
+            </Border>
+        </StackPanel>
+
+        <!-- The four steps (the current one is underlined) -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+            <StackPanel Margin="0,0,8,0">
+                <Button Style="{StaticResource SecondaryButton}" Height="34" MinWidth="150" Content="{loc:Loc Tc_Step1}" Command="{Binding GoCommand}" CommandParameter="0" />
+                <Border Height="3" Margin="10,3,10,0" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="{Binding IsDevices, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0">
+                <Button Style="{StaticResource SecondaryButton}" Height="34" MinWidth="150" Content="{loc:Loc Tc_Step2}" Command="{Binding GoCommand}" CommandParameter="1" />
+                <Border Height="3" Margin="10,3,10,0" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="{Binding IsMatching, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0">
+                <Button Style="{StaticResource SecondaryButton}" Height="34" MinWidth="150" Content="{loc:Loc Tc_Step3}" Command="{Binding GoCommand}" CommandParameter="2" />
+                <Border Height="3" Margin="10,3,10,0" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="{Binding IsWeek, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0">
+                <Button Style="{StaticResource SecondaryButton}" Height="34" MinWidth="150" Content="{loc:Loc Tc_Step4}" Command="{Binding GoCommand}" CommandParameter="3" />
+                <Border Height="3" Margin="10,3,10,0" CornerRadius="2" Background="{DynamicResource Accent}" Visibility="{Binding IsImport, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding Status}" />
+
+        <!-- ===================== 1. DEVICES ===================== -->
+        <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsDevices, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <Border Style="{StaticResource Card}" Padding="14">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_LinkedTitle}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="14,0" Content="{loc:Loc Tc_ReadAll}" Command="{Binding ReadAllCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource TextMuted}" Text="{loc:Loc Tc_NoLinked}"
+                                   Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVis}}" />
+                        <ItemsControl ItemsSource="{Binding Devices}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Address, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Model, Mode=OneWay}" /></TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"><Run Text="{loc:Loc Tc_LastRead}" /><Run Text=" " /><Run Text="{Binding LastRead, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding LastResult, Mode=OneWay}" /></TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource StatusPendingText}" TextWrapping="Wrap" Text="{Binding ClockText}"
+                                                           Visibility="{Binding ClockWrong, Converter={StaticResource BoolToVis}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="4,0" Content="{loc:Loc Tc_Read}"
+                                                        Command="{Binding DataContext.ReadCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="4,0" Content="{loc:Loc Tc_SetClock}"
+                                                        Command="{Binding DataContext.SetClockCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="4,0" Content="{loc:Loc Tc_Remove}"
+                                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_SearchTitle}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="0,0,8,0" Content="{loc:Loc Tc_Search}" Command="{Binding SearchCommand}" />
+                                <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="0,0,8,0" Content="{loc:Loc Tc_TypeAddress}" Command="{Binding ShowAddressCommand}" />
+                                <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_SearchHint}" />
+
+                        <ItemsControl ItemsSource="{Binding Found}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold"><Run Text="{Binding Model, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Address, Mode=OneWay}" /></TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"><Run Text="{loc:Loc Tc_Users}" /><Run Text=" " /><Run Text="{Binding Users, Mode=OneWay}" /><Run Text="   ·   " /><Run Text="{Binding StateText, Mode=OneWay}" /></TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Height="30" Padding="14,0" Content="{loc:Loc Tc_Link}"
+                                                    Command="{Binding DataContext.LinkCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Nothing found: exactly three causes, three answers -->
+                        <Border Margin="0,10,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}"
+                                Visibility="{Binding NothingFound, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" Text="{loc:Loc Tc_NothingFoundTitle}" />
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause1}" />
+                                    <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
+                                    <TextBlock Grid.Row="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause2}" />
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3,0,3" Content="{loc:Loc Tc_Retry}" Command="{Binding SearchCommand}" />
+                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause3}" />
+                                    <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_TypeAddress}" Command="{Binding ShowAddressCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Typing the address: the fallback only -->
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding ShowAddress, Converter={StaticResource BoolToVis}}">
+                            <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Address}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="160" Height="30" Margin="8,0" Text="{Binding TypedAddress, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                            <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Port}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0" Text="{Binding TypedPort}" FlowDirection="LeftToRight" />
+                            <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Code}" ToolTip="{loc:Loc Tc_CodeHint}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="30" Margin="8,0" Text="{Binding TypedCode}" FlowDirection="LeftToRight" ToolTip="{loc:Loc Tc_CodeHint}" />
+                            <Button Style="{StaticResource PrimaryButton}" Height="30" Padding="12,0" Content="{loc:Loc Tc_Try}" Command="{Binding ProbeCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- A file that needs its columns: the employee-import mapping -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0" Visibility="{Binding HasPendingFile, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}"><Run Text="{loc:Loc Tc_MapTitle}" /><Run Text="  " /><Run Text="{Binding PendingFileName, Mode=OneWay}" /></TextBlock>
+                        <ItemsControl ItemsSource="{Binding FileMapping}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="260" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+                                        <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="30" ItemsSource="{Binding Available}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                            <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="0,0,8,0" Content="{loc:Loc Common_Cancel}" Command="{Binding CancelMappingCommand}" />
+                            <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0" Content="{loc:Loc Tc_ReadFile}" Command="{Binding ApplyMappingCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- What has been read in this window (nothing saved yet) -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_ReadTitle}" />
+                        <ItemsControl ItemsSource="{Binding Readings}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Margin="0,2" TextWrapping="Wrap"><Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  —  " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===================== 2. MATCHING ===================== -->
+        <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsMatching, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock FontWeight="SemiBold" Text="{Binding MatchSummary}" />
+
+                <!-- Level 4: the user chooses -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0" Visibility="{Binding HasChoices, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_GroupChoose}" />
+                        <TextBlock Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding RefusalSentence}" />
+                        <ItemsControl ItemsSource="{Binding ChoiceMatches}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontWeight="SemiBold"><Run Text="{Binding DeviceName, Mode=OneWay}" /><Run Text="  (n° " /><Run Text="{Binding Number, Mode=OneWay}" /><Run Text=")  ·  " /><Run Text="{Binding Door, Mode=OneWay}" /></TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"><Run Text="{Binding Reason, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Candidates, Mode=OneWay}" /></TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ComboBox Style="{StaticResource AppComboBox}" Width="230" Height="30" IsEditable="True" IsTextSearchEnabled="True"
+                                                          ItemsSource="{Binding Choices}" DisplayMemberPath="Name" SelectedItem="{Binding Chosen, Mode=TwoWay}" ToolTip="{loc:Loc Tc_SearchEmployee}" />
+                                                <Button Style="{StaticResource PrimaryButton}" Height="30" Padding="10,0" Margin="6,0,0,0" Content="{loc:Loc Tc_Assign}"
+                                                        Command="{Binding DataContext.AssignCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="6,0,0,0" Content="{loc:Loc Tc_Create}"
+                                                        Command="{Binding DataContext.CreateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="6,0,0,0" Content="{loc:Loc Tc_Ignore}"
+                                                        Command="{Binding DataContext.IgnoreCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Level 3: proposed, one click -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0" Visibility="{Binding HasProposed, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_GroupProposed}" />
+                        <ItemsControl ItemsSource="{Binding ProposedMatches}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock><Run Text="{Binding DeviceName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  →  " /><Run Text="{Binding EmployeeName, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"><Run Text="{Binding Reason, Mode=OneWay}" /><Run Text="  ·  n° " /><Run Text="{Binding Number, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Door, Mode=OneWay}" /></TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource PrimaryButton}" Height="30" Padding="10,0" Content="{loc:Loc Tc_Confirm}"
+                                                        Command="{Binding DataContext.ConfirmCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="6,0,0,0" Content="{loc:Loc Tc_Ignore}"
+                                                        Command="{Binding DataContext.IgnoreCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Levels 1-2: linked by themselves, with the reason -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_GroupAuto}" />
+                        <ItemsControl ItemsSource="{Binding AutoMatches}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock TextWrapping="Wrap"><Run Text="{Binding DeviceName, Mode=OneWay}" /><Run Text="  →  " /><Run Text="{Binding EmployeeName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding Reason, Mode=OneWay}" Foreground="{DynamicResource TextMuted}" /></TextBlock>
+                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="26" Padding="8,0" Content="{loc:Loc Tc_NotHim}"
+                                                Command="{Binding DataContext.NotHimCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Ignored for ever (undoable) -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_GroupIgnored}" />
+                        <ItemsControl ItemsSource="{Binding IgnoredMatches}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock><Run Text="{Binding DeviceName, Mode=OneWay}" /><Run Text="  (n° " /><Run Text="{Binding Number, Mode=OneWay}" /><Run Text=")" /></TextBlock>
+                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="26" Padding="8,0" Content="{loc:Loc Tc_Undo}"
+                                                Command="{Binding DataContext.UndoCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- The reverse list -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0" Visibility="{Binding HasWithout, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_GroupWithout}" />
+                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_GroupWithoutHint}" />
+                        <ItemsControl ItemsSource="{Binding WithoutDeviceUser}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,2,8,2" Padding="8,3" CornerRadius="10" Background="{DynamicResource SurfaceMuted}">
+                                        <TextBlock FontSize="12" Text="{Binding}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===================== 3. THE WORKING WEEK ===================== -->
+        <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsWeek, Converter={StaticResource BoolToVis}}">
+            <StackPanel DataContext="{Binding Week}">
+                <Border Padding="12,8" CornerRadius="8" Background="{DynamicResource AccentSoft}">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding AppliesFromText}" />
+                </Border>
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_WeekTitle}" />
+                        <Grid Margin="0,8,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130" /><ColumnDefinition Width="150" /><ColumnDefinition Width="90" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Caption}" Text="{loc:Loc Tc_Col_Kind}" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Caption}" Text="{loc:Loc Tc_Col_Start}" />
+                            <TextBlock Grid.Column="3" Style="{StaticResource Caption}" Text="{loc:Loc Tc_Col_End}" />
+                            <TextBlock Grid.Column="4" Style="{StaticResource Caption}" Text="{loc:Loc Tc_Col_Break}" />
+                            <TextBlock Grid.Column="5" Style="{StaticResource Caption}" Text="{loc:Loc Tc_Col_Split}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Days}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" /><ColumnDefinition Width="150" /><ColumnDefinition Width="90" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding DayName}" />
+                                        <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="30" Margin="0,0,8,0"
+                                                  ItemsSource="{Binding DataContext.Kinds, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                  DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding Kind, Mode=TwoWay}" />
+                                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="30" Margin="0,0,8,0" FlowDirection="LeftToRight" Text="{Binding Start}" IsEnabled="{Binding Works}" />
+                                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="30" Margin="0,0,8,0" FlowDirection="LeftToRight" Text="{Binding End}" IsEnabled="{Binding Works}" />
+                                        <TextBox Grid.Column="4" Style="{StaticResource AppTextBox}" Height="30" Margin="0,0,8,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" IsEnabled="{Binding Works}" />
+                                        <StackPanel Grid.Column="5" Orientation="Horizontal" IsEnabled="{Binding Works}">
+                                            <CheckBox VerticalAlignment="Center" IsChecked="{Binding Split}" Content="{loc:Loc Tc_SplitDay}" />
+                                            <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="8,0,4,0" FlowDirection="LeftToRight" Text="{Binding SplitEnd}" IsEnabled="{Binding Split}" />
+                                            <TextBlock VerticalAlignment="Center" Text="→" />
+                                            <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="4,0" FlowDirection="LeftToRight" Text="{Binding SplitStart}" IsEnabled="{Binding Split}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Uncertain rules = settings with a sensible default and one plain line each -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_RulesTitle}" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="280" /><ColumnDefinition Width="176" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="{loc:Loc Tc_Rule_Late}" />
+                            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource AppTextBox}" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding LateTolerance}" />
+                            <TextBlock Grid.Row="0" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_LateHint}" />
+                            <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="{loc:Loc Tc_Rule_Early}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource AppTextBox}" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding EarlyTolerance}" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_EarlyHint}" />
+                            <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="{loc:Loc Tc_Rule_Ot}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource AppTextBox}" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding MinOvertime}" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_OtHint}" />
+                            <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="{loc:Loc Tc_Rule_Night}" />
+                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+                                <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding NightStart}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="6,3,0,3" FlowDirection="LeftToRight" Text="{Binding NightEnd}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_NightHint}" />
+                            <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6" VerticalAlignment="Center" IsChecked="{Binding NoPunchMeansAbsent}" Content="{loc:Loc Tc_Rule_Absent}" />
+                            <TextBlock Grid.Row="4" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_AbsentHint}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- A period with other hours (Ramadan, summer) -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_OverrideTitle}" />
+                            <Button HorizontalAlignment="Right" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Content="{loc:Loc Tc_Add}"
+                                    Command="{Binding DataContext.AddOverrideCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </Grid>
+                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_OverrideHint}" />
+                        <ItemsControl ItemsSource="{Binding Overrides}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3">
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="140" Height="30" Text="{Binding Label}" />
+                                        <DatePicker Width="130" Height="30" Margin="8,0,0,0" SelectedDate="{Binding From}" />
+                                        <DatePicker Width="130" Height="30" Margin="8,0,0,0" SelectedDate="{Binding To}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding Start}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
+                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="8,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Remove}"
+                                                Command="{Binding DataContext.RemoveOverrideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Employees with their own hours (night shift) -->
+                <Border Style="{StaticResource Card}" Padding="14" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Tc_PersonTitle}" />
+                        <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_PersonHint}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="260" Height="30" IsEditable="True" IsTextSearchEnabled="True"
+                                      ItemsSource="{Binding Employees}" DisplayMemberPath="Name" SelectedItem="{Binding PersonToAdd, Mode=TwoWay}" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Add}"
+                                    Command="{Binding DataContext.AddPersonCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding People}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3">
+                                        <TextBlock Width="220" VerticalAlignment="Center" Text="{Binding Name}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" FlowDirection="LeftToRight" Text="{Binding Start}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
+                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="8,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Remove}"
+                                                Command="{Binding DataContext.RemovePersonCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Button HorizontalAlignment="Right" Margin="0,12,0,0" Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Content="{loc:Loc Tc_SaveWeek}"
+                        Command="{Binding DataContext.SaveWeekCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===================== 4. IMPORT ===================== -->
+        <Grid Grid.Row="3" Margin="0,10,0,0" Visibility="{Binding IsImport, Converter={StaticResource BoolToVis}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource Card}" Padding="14">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_DryDay}" />
+                        <DatePicker Width="140" Height="30" Margin="8,0" SelectedDate="{Binding DryRunDate}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Content="{loc:Loc Tc_DryRun}" Command="{Binding DryRunCommand}" />
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource StatusPendingText}" Text="{loc:Loc Tc_DryRunFirst}"
+                                   Visibility="{Binding NeedsDryRun, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_PeriodFrom}" />
+                        <DatePicker Width="140" Height="30" Margin="8,0" SelectedDate="{Binding From}" />
+                        <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_PeriodTo}" />
+                        <DatePicker Width="140" Height="30" Margin="8,0" SelectedDate="{Binding To}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Content="{loc:Loc Tc_Preview}" Command="{Binding PreviewCommand}" />
+                        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="16,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Save}" Command="{Binding SaveCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Grid.Row="1" Margin="0,10,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding PreviewSummary}" />
+            <TextBlock Grid.Row="2" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding PreviewMessages}" />
+            <DataGrid Grid.Row="3" Margin="0,8,0,0" ItemsSource="{Binding PreviewRows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32" EnableRowVirtualization="True">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Date}" Binding="{Binding Date, Mode=OneWay}" IsReadOnly="True" Width="88" />
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Employee}" Binding="{Binding Employee, Mode=OneWay}" IsReadOnly="True" Width="150" />
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Punches}" Binding="{Binding Punches, Mode=OneWay}" IsReadOnly="True" Width="100" />
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Device}" Binding="{Binding DeviceText, Mode=OneWay}" IsReadOnly="True" Width="215" />
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Existing}" Binding="{Binding ExistingText, Mode=OneWay}" IsReadOnly="True" Width="170" />
+                    <DataGridTextColumn Header="{loc:Loc Tc_Col_What}" Binding="{Binding ActionText, Mode=OneWay}" IsReadOnly="True" Width="170" />
+                    <DataGridTemplateColumn Header="{loc:Loc Tc_Col_Choice}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox VerticalAlignment="Center" Content="{loc:Loc Tc_TakeDevice}" IsChecked="{Binding UseDevice, UpdateSourceTrigger=PropertyChanged}"
+                                              Visibility="{Binding IsConflict, Converter={StaticResource BoolToVis}}" />
+                                    <ComboBox Width="150" Height="26" ItemsSource="{Binding SettleChoices}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                                              SelectedValue="{Binding Settle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              Visibility="{Binding IsToSettle, Converter={StaticResource BoolToVis}}" />
+                                    <TextBox Width="60" Height="26" Margin="6,0,0,0" FlowDirection="LeftToRight" Text="{Binding TypedTime, UpdateSourceTrigger=PropertyChanged}"
+                                             Visibility="{Binding NeedsTime, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextMuted}" Text="{Binding Note}" ToolTip="{Binding Note}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Style="{StaticResource SecondaryButton}" Height="36" MinWidth="110" Content="{loc:Loc Tc_Close}" Command="{Binding CloseCommand}" IsCancel="True" />
+        </StackPanel>
+    </Grid>
+</Window>

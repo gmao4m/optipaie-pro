@@ -1,0 +1,3 @@
+Sockets of this process before: TCP    127.0.0.1:57686        127.0.0.1:57685        ESTABLISHED     33612 | TCP    127.0.0.1:57687        0.0.0.0:0              LISTENING       33612 | TCP    127.0.0.1:57688        0.0.0.0:0              LISTENING       33612
+Sockets of this process after start + attendance screen: TCP    127.0.0.1:57686        127.0.0.1:57685        ESTABLISHED     33612 | TCP    127.0.0.1:57687        0.0.0.0:0              LISTENING       33612 | TCP    127.0.0.1:57688        0.0.0.0:0              LISTENING       33612
+Fingerprint tables for this company: 0 rows; import flag: False

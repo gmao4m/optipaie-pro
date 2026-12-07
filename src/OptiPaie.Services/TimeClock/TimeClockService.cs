@@ -1,0 +1,904 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using Newtonsoft.Json;
+using OptiPaie.Core.Auditing;
+using OptiPaie.Core.Entities;
+using OptiPaie.Core.Enums;
+using OptiPaie.Core.Interfaces.Repositories;
+using OptiPaie.Core.Interfaces.Services;
+using OptiPaie.Core.Primitives;
+using OptiPaie.Core.Security;
+using OptiPaie.Core.TimeClock;
+using OptiPaie.Services.ImportExport;
+
+namespace OptiPaie.Services.TimeClock
+{
+    /// <summary>1.57.0 — the fingerprint-clock feature behind the one « Lier une pointeuse » button.</summary>
+    public interface ITimeClockService
+    {
+        // devices
+        IReadOnlyList<ClockDevice> GetDevices(long companyId);
+        List<ClockInfo> Search(long companyId, CancellationToken token = default(CancellationToken));
+        ClockInfo Probe(string address, int port, int commKey);
+        Result<long> LinkDevice(long companyId, ClockInfo info, int commKey, string name);
+        Result RemoveDevice(long deviceId);
+        ClockReading ReadDevice(ClockDevice device);
+        Result SetDeviceClock(ClockDevice device);
+
+        // files
+        ClockFiles.Result ReadFile(long companyId, string path);
+        ClockFiles.Result ApplyFileMapping(long companyId, ClockFiles.Result file, IReadOnlyDictionary<string, int> mapping);
+
+        // matching
+        MatchReport Match(long companyId, IEnumerable<ClockReading> readings);
+        Result Confirm(long companyId, string sourceKey, ClockUser user, long employeeId);
+        Result Ignore(long companyId, string sourceKey, ClockUser user);
+        Result Forget(long companyId, string sourceKey, string userNumber);
+        /// <summary>« Ce n'est pas lui »: this device user is never linked to that employee by itself again.</summary>
+        Result Reject(long companyId, string sourceKey, ClockUser user, long employeeId);
+
+        // week
+        List<WeekSetup> GetSetupVersions(long companyId);
+        WeekSetup GetSetup(long companyId, DateTime date);
+        DateTime FirstOpenDay(long companyId);
+        Result<DateTime> SaveSetup(long companyId, WeekSetup setup);
+
+        // import
+        bool HasImportedBefore(long companyId);
+        ClockImportPreview Preview(long companyId, IEnumerable<ClockReading> readings, DateTime from, DateTime to);
+        Result<ImportOutcome> Commit(ClockImportPreview preview, IEnumerable<ClockReading> readings);
+    }
+
+    public sealed class TimeClockService : ITimeClockService
+    {
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        private const string TagNote = "[Pointeuse]";
+
+        private readonly IUnitOfWorkFactory _uowFactory;
+        private readonly IMonthCloseService _monthClose;
+        private readonly IAttendanceService _attendance;
+        private readonly IAccessContext _access;
+
+        public TimeClockService(IUnitOfWorkFactory unitOfWorkFactory, IMonthCloseService monthClose = null,
+                                IAttendanceService attendance = null, IAccessContext access = null)
+        {
+            _uowFactory = unitOfWorkFactory ?? throw new ArgumentNullException(nameof(unitOfWorkFactory));
+            _monthClose = monthClose;
+            _attendance = attendance;
+            _access = access;
+        }
+
+        public IAuditSink Audit { get; set; } = NullAuditSink.Instance;
+
+        /// <summary>« Today » (tests move it). The import never decides today: it is still in progress.</summary>
+        public Func<DateTime> Today { get; set; } = () => DateTime.Today;
+
+        /// <summary>Tests: search only the linked addresses (127.0.0.1), not the PC's networks.</summary>
+        public bool SearchOnlyKnown { get; set; }
+
+        /// <summary>Tests: the simulator listens on its own port.</summary>
+        public int SearchPort { get; set; } = 4370;
+
+        private void Require() => AccessPolicy.Require(_access, Permission.ManageAttendance);
+
+        // ================================================================== devices
+
+        public IReadOnlyList<ClockDevice> GetDevices(long companyId)
+        {
+            using (IUnitOfWork uow = _uowFactory.Create()) return uow.TimeClock.GetDevices(companyId);
+        }
+
+        public List<ClockInfo> Search(long companyId, CancellationToken token = default(CancellationToken))
+        {
+            Require();
+            IReadOnlyList<ClockDevice> known = GetDevices(companyId);
+            var o = new ClockDiscovery.Options { OnlyKnown = SearchOnlyKnown, Port = SearchPort };
+            o.Known.AddRange(known.Select(d => d.Address).Where(a => !string.IsNullOrWhiteSpace(a)));
+            o.CommKeyFor = a => known.FirstOrDefault(d => d.Address == a)?.CommKey ?? 0;
+            return ClockDiscovery.Search(o, token);
+        }
+
+        public ClockInfo Probe(string address, int port, int commKey)
+        {
+            Require();
+            address = (address ?? string.Empty).Trim();
+            ClockReading r = ZkClock.ReadAll(address, port, commKey, false, withUsers: false, withPunches: false);
+            if (r.Info.Reach == ClockReach.Unreachable)
+            {
+                ClockReading u = ZkClock.ReadAll(address, port, commKey, true, withUsers: false, withPunches: false, timeoutMs: 2000);
+                if (u.Info.Reach != ClockReach.Unreachable) { u.Info.Udp = true; r = u; }
+            }
+            r.Info.Address = address;
+            r.Info.Port = port;
+            return r.Info;
+        }
+
+        public Result<long> LinkDevice(long companyId, ClockInfo info, int commKey, string name)
+        {
+            Require();
+            if (info == null || string.IsNullOrWhiteSpace(info.Address))
+                return Result.Fail<long>("Adresse manquante. / العنوان ناقص.");
+            string key = !string.IsNullOrWhiteSpace(info.SerialNumber) ? "sn:" + info.SerialNumber.Trim() : "ip:" + info.Address.Trim();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                // The same device again (moved to another address): updated, never doubled.
+                ClockDevice d = uow.TimeClock.GetDevices(companyId).FirstOrDefault(x => x.SourceKey == key)
+                                ?? new ClockDevice { CompanyId = companyId, SourceKey = key };
+                d.Address = info.Address.Trim();
+                d.Port = info.Port > 0 ? info.Port : 4370;
+                d.Udp = info.Udp;
+                d.CommKey = commKey;
+                d.SerialNumber = info.SerialNumber ?? d.SerialNumber;
+                d.Model = info.Model ?? d.Model;
+                d.Name = string.IsNullOrWhiteSpace(name) ? (d.Name ?? info.Model) : name.Trim();
+                long id = uow.TimeClock.SaveDevice(d);
+                Audit.Record("TimeClockDevice", id, AuditAction.Created, "Pointeuse liée : " + d.Display);
+                return Result.Ok(id);
+            }
+        }
+
+        public Result RemoveDevice(long deviceId)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                ClockDevice d = uow.TimeClock.GetDevice(deviceId);
+                if (d == null) return Result.Ok();
+                uow.TimeClock.DeleteDevice(deviceId);
+                Audit.Record("TimeClockDevice", deviceId, AuditAction.Deleted, "Pointeuse retirée : " + d.Display);
+                return Result.Ok();
+            }
+        }
+
+        /// <summary>Connect for a second, read users and punches, let go. Never throws.</summary>
+        public ClockReading ReadDevice(ClockDevice device)
+        {
+            Require();
+            ClockReading r = ZkClock.ReadAll(device.Address, device.Port, device.CommKey, device.Udp);
+            // Another device answering at this address: nothing is read from it.
+            if (r.Info.Reach == ClockReach.Ok && !string.IsNullOrWhiteSpace(device.SerialNumber) && !string.IsNullOrWhiteSpace(r.Info.SerialNumber)
+                && !string.Equals(device.SerialNumber.Trim(), r.Info.SerialNumber.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                var other = new ClockReading { Info = r.Info, SourceKey = device.SourceKey };
+                other.Problem = "Un autre appareil répond à cette adresse (numéro de série différent). Rien n'a été lu : vérifiez l'adresse. / جهاز آخر يرد على هذا العنوان (رقم تسلسلي مختلف). لم نقرأ شيئا: تحقق من العنوان.";
+                return other;
+            }
+            r.SourceKey = device.SourceKey;
+            return r;
+        }
+
+        public Result SetDeviceClock(ClockDevice device)
+        {
+            Require();
+            using (var c = new ZkClock(device.Address, device.Port, device.CommKey, device.Udp))
+            {
+                if (c.Connect(out string problem) != ClockReach.Ok) return Result.Fail(problem);
+                bool ok = c.SetClock(DateTime.Now, customerPressedTheButton: true);
+                if (!ok) return Result.Fail(ZkClock.Plain.Strange);
+            }
+            Audit.Record("TimeClockDevice", device.Id, AuditAction.Updated, "Horloge de la pointeuse mise à l'heure (bouton) : " + device.Display);
+            return Result.Ok();
+        }
+
+        // ================================================================== files
+
+        private static string MapKey(long companyId) => "timeclock.filemap." + companyId;
+
+        public ClockFiles.Result ReadFile(long companyId, string path)
+        {
+            Require();
+            Dictionary<string, string> remembered = Load<Dictionary<string, string>>(MapKey(companyId));
+            return ClockFiles.Read(path, p => EmployeeImportExportService.ReadFile(p, keepTime: true), remembered);
+        }
+
+        public ClockFiles.Result ApplyFileMapping(long companyId, ClockFiles.Result file, IReadOnlyDictionary<string, int> mapping)
+        {
+            Require();
+            ClockFiles.ApplyMapping(file, mapping);
+            if (file.NotUnderstood.Count == 0 && file.Table != null)
+            {
+                var remember = file.Mapping.Where(kv => kv.Value >= 0 && kv.Value < file.Table.Headers.Count)
+                                           .ToDictionary(kv => kv.Key, kv => file.Table.Headers[kv.Value]);
+                Save(MapKey(companyId), remember);
+            }
+            return file;
+        }
+
+        // ================================================================== matching
+
+        private static string LearnedKey(long companyId) => "timeclock.learned." + companyId;
+
+        private sealed class Ctx
+        {
+            public List<Employee> Employees;
+            public List<ClockLink> Links;
+            public NameMatcher.Learned Learned;
+            public NameMatcher Matcher;
+            public List<ClockDevice> Devices;
+        }
+
+        private Ctx Load(IUnitOfWork uow, long companyId)
+        {
+            var c = new Ctx
+            {
+                Employees = uow.Employees.GetByCompany(companyId, includeInactive: true).Where(e => !e.IsDeleted).ToList(),
+                Links = uow.TimeClock.GetLinks(companyId).ToList(),
+                Learned = LoadSetting<NameMatcher.Learned>(uow, LearnedKey(companyId)) ?? new NameMatcher.Learned(),
+                Devices = uow.TimeClock.GetDevices(companyId).ToList()
+            };
+            DateTime cutoff = Today().AddDays(-62);
+            var people = c.Employees.Select(e => new NameMatcher.Person
+            {
+                Id = e.Id,
+                LastFr = e.LastNameFr,
+                FirstFr = e.FirstNameFr,
+                LastAr = e.LastNameAr,
+                FirstAr = e.FirstNameAr,
+                Active = e.IsActive || (e.ExitDate.HasValue && e.ExitDate.Value.Date >= cutoff)
+            });
+            c.Matcher = new NameMatcher(people, c.Links, c.Learned);
+            return c;
+        }
+
+        private static string NameOf(Employee e)
+        {
+            string fr = ((e.LastNameFr ?? "") + " " + (e.FirstNameFr ?? "")).Trim();
+            return fr.Length > 0 ? fr : ((e.LastNameAr ?? "") + " " + (e.FirstNameAr ?? "")).Trim();
+        }
+
+        /// <summary>The device users of a reading, plus any number seen only in the punches (files without names).</summary>
+        private static List<ClockUser> UsersOf(ClockReading r)
+        {
+            var users = r.Users.ToList();
+            foreach (string n in r.Punches.Select(p => p.UserNumber).Distinct())
+                if (!users.Any(u => string.Equals((u.Number ?? "").Trim(), (n ?? "").Trim(), StringComparison.OrdinalIgnoreCase)))
+                    users.Add(new ClockUser { Number = n, Name = string.Empty });
+            return users;
+        }
+
+        private static string DoorName(Ctx c, string key)
+        {
+            ClockDevice d = c.Devices.FirstOrDefault(x => x.SourceKey == key);
+            if (d != null) return d.Display;
+            return key != null && key.StartsWith("file:", StringComparison.Ordinal) ? "Fichier " + key.Substring(5) : key;
+        }
+
+        public MatchReport Match(long companyId, IEnumerable<ClockReading> readings)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                Ctx c = Load(uow, companyId);
+                return BuildReport(c, readings);
+            }
+        }
+
+        private static MatchReport BuildReport(Ctx c, IEnumerable<ClockReading> readings)
+        {
+            var report = new MatchReport();
+            Dictionary<long, Employee> byId = c.Employees.ToDictionary(e => e.Id);
+            foreach (IGrouping<string, ClockReading> door in (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null && r.SourceKey != null).GroupBy(r => r.SourceKey))
+            {
+                var users = new List<ClockUser>();
+                foreach (ClockReading r in door)
+                    foreach (ClockUser u in UsersOf(r))
+                        if (!users.Any(x => string.Equals(x.Number, u.Number, StringComparison.OrdinalIgnoreCase))) users.Add(u);
+                var counts = door.SelectMany(r => r.Punches).GroupBy(p => (p.UserNumber ?? "").Trim()).ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+                foreach (MatchVerdict v in c.Matcher.MatchAll(door.Key, users))
+                {
+                    ClockLink own = c.Links.FirstOrDefault(l => l.SourceKey == door.Key && string.Equals(l.UserNumber, (v.User.Number ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+                    report.Rows.Add(new MatchRow
+                    {
+                        SourceKey = door.Key,
+                        DoorName = DoorName(c, door.Key),
+                        Verdict = v,
+                        EmployeeName = v.EmployeeId.HasValue && byId.TryGetValue(v.EmployeeId.Value, out Employee e) ? NameOf(e) : null,
+                        Confirmed = own != null && own.ByUser && !own.Ignored && own.EmployeeId == v.EmployeeId && v.EmployeeId.HasValue,
+                        PunchCount = counts.TryGetValue((v.User.Number ?? "").Trim(), out int n) ? n : 0
+                    });
+                }
+            }
+            var pointed = new HashSet<long>(report.Rows.Where(r => !r.Verdict.Ignored && r.Verdict.EmployeeId.HasValue).Select(r => r.Verdict.EmployeeId.Value));
+            foreach (ClockLink l in c.Links.Where(l => !l.Ignored && l.EmployeeId.HasValue)) pointed.Add(l.EmployeeId.Value);
+            foreach (Employee e in c.Employees.Where(e => e.IsActive && !pointed.Contains(e.Id)).OrderBy(NameOf, StringComparer.OrdinalIgnoreCase))
+                report.EmployeesWithoutDeviceUser.Add((e.Id, NameOf(e)));
+            return report;
+        }
+
+        public Result Confirm(long companyId, string sourceKey, ClockUser user, long employeeId)
+        {
+            Require();
+            if (user == null || string.IsNullOrWhiteSpace(sourceKey)) return Result.Fail("Choix incomplet. / اختيار ناقص.");
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                Employee e = uow.Employees.GetById(employeeId);
+                if (e == null || e.IsDeleted || e.CompanyId != companyId) return Result.Fail("Employé introuvable. / الموظف غير موجود.");
+                uow.TimeClock.SaveLink(new ClockLink
+                {
+                    CompanyId = companyId,
+                    SourceKey = sourceKey,
+                    UserNumber = (user.Number ?? "").Trim(),
+                    DeviceName = user.Name,
+                    Card = user.Card,
+                    EmployeeId = employeeId,
+                    ByUser = true,
+                    Level = (int)MatchLevel.Certain,
+                    Reason = "ByUser"
+                });
+                // Learn the PATTERN (truncation length of this device, spelling pairs) for the next ones.
+                NameMatcher.Learned learned = LoadSetting<NameMatcher.Learned>(uow, LearnedKey(companyId)) ?? new NameMatcher.Learned();
+                NameMatcher.Learn(learned, sourceKey, user, new NameMatcher.Person { Id = e.Id, LastFr = e.LastNameFr, FirstFr = e.FirstNameFr, LastAr = e.LastNameAr, FirstAr = e.FirstNameAr });
+                SaveSetting(uow, LearnedKey(companyId), learned);
+                Audit.Record("TimeClockLink", employeeId, AuditAction.Assigned, "Utilisateur de la pointeuse n° " + user.Number + " (" + user.Name + ") lié à " + NameOf(e));
+                return Result.Ok();
+            }
+        }
+
+        public Result Ignore(long companyId, string sourceKey, ClockUser user)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.TimeClock.SaveLink(new ClockLink
+                {
+                    CompanyId = companyId, SourceKey = sourceKey, UserNumber = (user.Number ?? "").Trim(),
+                    DeviceName = user.Name, Card = user.Card, EmployeeId = null, Ignored = true, ByUser = true, Reason = "Ignored"
+                });
+                Audit.Record("TimeClockLink", 0, AuditAction.StatusChanged, "Utilisateur de la pointeuse n° " + user.Number + " (" + user.Name + ") ignoré");
+                return Result.Ok();
+            }
+        }
+
+        public Result Reject(long companyId, string sourceKey, ClockUser user, long employeeId)
+        {
+            Require();
+            if (user == null || string.IsNullOrWhiteSpace(sourceKey)) return Result.Fail("Choix incomplet. / اختيار ناقص.");
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.BeginTransaction();
+                string number = (user.Number ?? "").Trim();
+                NameMatcher.Learned learned = LoadSetting<NameMatcher.Learned>(uow, LearnedKey(companyId)) ?? new NameMatcher.Learned();
+                string key = NameMatcher.RejectKey(sourceKey, number, employeeId);
+                if (!learned.Rejected.Contains(key)) learned.Rejected.Add(key);
+                SaveSetting(uow, LearnedKey(companyId), learned);
+                ClockLink own = uow.TimeClock.GetLinks(companyId).FirstOrDefault(l => string.Equals(l.SourceKey, sourceKey, StringComparison.OrdinalIgnoreCase)
+                                                                                  && string.Equals(l.UserNumber, number, StringComparison.OrdinalIgnoreCase));
+                if (own != null && own.EmployeeId == employeeId) uow.TimeClock.DeleteLink(companyId, sourceKey, number);
+                uow.Commit();
+                Audit.Record("TimeClockLink", employeeId, AuditAction.StatusChanged, "Utilisateur de la pointeuse n° " + number + " (" + user.Name + ") : « ce n'est pas lui »");
+                return Result.Ok();
+            }
+        }
+
+        /// <summary>Undo an « ignore for ever » or a link: the device user is matched again next time.</summary>
+        public Result Forget(long companyId, string sourceKey, string userNumber)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.TimeClock.DeleteLink(companyId, sourceKey, userNumber);
+                Audit.Record("TimeClockLink", 0, AuditAction.Deleted, "Lien de l'utilisateur de la pointeuse n° " + userNumber + " retiré");
+                return Result.Ok();
+            }
+        }
+
+        // ================================================================== week setup
+
+        private static string SetupKey(long companyId) => "timeclock.setup." + companyId;
+
+        public List<WeekSetup> GetSetupVersions(long companyId)
+        {
+            using (IUnitOfWork uow = _uowFactory.Create()) return Versions(uow, companyId);
+        }
+
+        private List<WeekSetup> Versions(IUnitOfWork uow, long companyId)
+        {
+            List<WeekSetup> v = LoadSetting<List<WeekSetup>>(uow, SetupKey(companyId));
+            if (v != null && v.Count > 0) return v.OrderBy(x => x.EffectiveFrom).ToList();
+            // Nothing set yet: the company's own working days and the attendance hours (most companies change nothing).
+            CompanyWorkCalendar cal = uow.WorkCalendar.GetByCompany(companyId) ?? new CompanyWorkCalendar();
+            bool[] days = { cal.WorkSun, cal.WorkMon, cal.WorkTue, cal.WorkWed, cal.WorkThu, cal.WorkFri, cal.WorkSat };
+            var s = _attendance?.GetSettings();
+            return new List<WeekSetup> { PunchDays.DefaultSetup(days, s?.StandardStart ?? "08:00", s?.StandardHours ?? 8m) };
+        }
+
+        public WeekSetup GetSetup(long companyId, DateTime date)
+        {
+            List<WeekSetup> v = GetSetupVersions(companyId);
+            return PunchDays.VersionFor(v, date) ?? v.First();
+        }
+
+        public DateTime FirstOpenDay(long companyId)
+        {
+            var closed = ClosedMonths(companyId);
+            if (closed.Count == 0) return new DateTime(2000, 1, 1);
+            var last = closed.OrderBy(x => x.Year * 12 + x.Month).Last();
+            return new DateTime(last.Year, last.Month, 1).AddMonths(1);
+        }
+
+        private List<(int Year, int Month)> ClosedMonths(long companyId)
+        {
+            try { return (_monthClose?.GetClosedMonths(companyId) ?? new List<(int, int)>()).ToList(); }
+            catch (Exception) { return new List<(int, int)>(); }
+        }
+
+        /// <summary>Saves the week. It applies from the first day of the first month that is not closed: a closed month never changes.</summary>
+        public Result<DateTime> SaveSetup(long companyId, WeekSetup setup)
+        {
+            Require();
+            if (setup == null || setup.Days == null || setup.Days.Count != 7) return Result.Fail<DateTime>("Semaine incomplète. / الأسبوع ناقص.");
+            foreach (DayPlan d in setup.Days.Concat(setup.Overrides.SelectMany(o => o.Days ?? new List<DayPlan>())).Concat(setup.Employees.SelectMany(e => e.Days ?? new List<DayPlan>())).Where(d => d != null && d.Kind != DayKind.Rest))
+            {
+                if (!PunchDays.Parse(d.Start).HasValue || !PunchDays.Parse(d.End).HasValue)
+                    return Result.Fail<DateTime>("Une heure n'est pas valable (format HH:mm). / إحدى الساعات غير صالحة (الصيغة HH:mm).");
+            }
+            DateTime from = FirstOpenDay(companyId);
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                List<WeekSetup> v = Versions(uow, companyId).Where(x => x.EffectiveFrom < from).ToList();
+                setup.EffectiveFrom = from;
+                v.Add(setup);
+                SaveSetting(uow, SetupKey(companyId), v);
+            }
+            Audit.Record("TimeClockSetup", companyId, AuditAction.Updated, "Semaine de travail de la pointeuse enregistrée (à partir du " + from.ToString("dd/MM/yyyy", Inv) + ")");
+            return Result.Ok(from);
+        }
+
+        // ================================================================== preview + import
+
+        private static string ImportedKey(long companyId) => "timeclock.imported." + companyId;
+
+        public bool HasImportedBefore(long companyId)
+        {
+            using (IUnitOfWork uow = _uowFactory.Create()) return uow.AppSettings.Get(ImportedKey(companyId)) != null;
+        }
+
+        private static string PunchKey(string door, string number, DateTime t) => door + "|" + (number ?? "").Trim().ToUpperInvariant() + "|" + t.ToString("yyyy-MM-dd HH:mm:ss", Inv);
+
+        private static bool IsProtected(AttendanceRecord r) =>
+            r.Status == AttendanceStatus.Leave || r.Status == AttendanceStatus.JustifiedAbsence || r.Status == AttendanceStatus.Mission
+            || (r.Notes ?? string.Empty).StartsWith("[Congé]", StringComparison.Ordinal);
+
+        private static DayValues ValuesOf(AttendanceRecord r) => new DayValues
+        {
+            Status = r.Status,
+            CheckIn = string.IsNullOrWhiteSpace(r.CheckIn) ? null : r.CheckIn,
+            CheckOut = string.IsNullOrWhiteSpace(r.CheckOut) ? null : r.CheckOut,
+            WorkedHours = r.WorkedHours,
+            LateMinutes = r.LateMinutes,
+            OvertimeHours = r.OvertimeHours,
+            NightHours = r.NightHours,
+            Notes = r.Notes
+        };
+
+        private static bool PresentLike(AttendanceStatus s) => s == AttendanceStatus.Present || s == AttendanceStatus.Late;
+
+        private static DayValues FromResult(DayResult r)
+        {
+            switch (r.Finding)
+            {
+                case DayFinding.Worked:
+                case DayFinding.Late:
+                case DayFinding.LeftEarly:
+                case DayFinding.LateAndLeftEarly:
+                    string note = TagNote;
+                    if (r.LateMinutes > 0) note += " Retard " + r.LateMinutes + " min / تأخر " + r.LateMinutes + " د";
+                    if (r.EarlyMinutes > 0) note += " Départ anticipé " + r.EarlyMinutes + " min / خروج مبكر " + r.EarlyMinutes + " د";
+                    if (r.Flagged) note += " (à vérifier / للتحقق)";
+                    return new DayValues
+                    {
+                        Status = r.LateMinutes > 0 ? AttendanceStatus.Late : AttendanceStatus.Present,
+                        CheckIn = r.FirstPunch,
+                        CheckOut = r.LastPunch,
+                        WorkedHours = r.WorkedHours,
+                        LateMinutes = r.LateMinutes,
+                        OvertimeHours = r.OvertimeHours,
+                        NightHours = r.NightHours > 0 ? r.NightHours : (decimal?)null,
+                        Notes = note
+                    };
+                case DayFinding.Absent:
+                    return new DayValues { Status = AttendanceStatus.Absent, Notes = TagNote + " Aucun pointage / لا توجد بصمة" };
+                case DayFinding.RestDayWorked:
+                case DayFinding.HolidayWorked:
+                    return new DayValues
+                    {
+                        Status = AttendanceStatus.RestWorked,
+                        CheckIn = r.FirstPunch,
+                        CheckOut = r.LastPunch,
+                        WorkedHours = r.WorkedHours,
+                        Notes = TagNote + (r.Finding == DayFinding.HolidayWorked ? " Jour férié travaillé / عطلة رسمية مع عمل" : " Repos travaillé / يوم راحة مع عمل")
+                    };
+                default:
+                    return null;
+            }
+        }
+
+        private sealed class Plan
+        {
+            public Ctx C;
+            public List<WeekSetup> Versions;
+            public Dictionary<long, Employee> ById;
+            public Dictionary<long, PunchDays.DayContext> Contexts = new Dictionary<long, PunchDays.DayContext>();
+            public Dictionary<long, List<DateTime>> PunchesOf = new Dictionary<long, List<DateTime>>();
+            public List<StoredPunch> Pending = new List<StoredPunch>();
+            public List<MatchVerdict> AutoLinks = new List<MatchVerdict>();
+            public Dictionary<MatchVerdict, string> DoorOf = new Dictionary<MatchVerdict, string>();
+        }
+
+        private static bool GapHasWorkingDay(List<WeekSetup> versions, HashSet<DateTime> holidays, DateTime from, DateTime firstPunchDay)
+        {
+            for (DateTime d = from; d < firstPunchDay; d = d.AddDays(1))
+            {
+                if (holidays.Contains(d)) continue;
+                WeekSetup v = PunchDays.VersionFor(versions, d) ?? versions.First();
+                DayPlan plan = v.Days.Count == 7 ? v.Days[(int)d.DayOfWeek] : null;
+                if (plan != null && plan.Kind != DayKind.Rest) return true;
+            }
+            return false;
+        }
+
+        private Plan Build(IUnitOfWork uow, long companyId, List<ClockReading> readings, DateTime from, DateTime to, ClockImportPreview preview)
+        {
+            var p = new Plan { C = Load(uow, companyId), Versions = Versions(uow, companyId) };
+            p.ById = p.C.Employees.ToDictionary(e => e.Id);
+            WeekSetup rulesSetup = PunchDays.VersionFor(p.Versions, to) ?? p.Versions.First();
+            PunchRules rules = rulesSetup.Rules ?? new PunchRules();
+
+            // Every punch read now (pending until the user confirms) + our own record.
+            DateTime wFrom = from.Date.AddDays(-1), wTo = to.Date.AddDays(2);
+            var all = new Dictionary<string, StoredPunch>();
+            foreach (StoredPunch s in uow.TimeClock.GetPunches(companyId, wFrom, wTo)) all[PunchKey(s.SourceKey, s.UserNumber, s.Time)] = s;
+            var ledgerKeys = new HashSet<string>(all.Keys);
+            foreach (ClockReading r in readings.Where(r => r.Problem == null))
+                foreach (ClockPunch cp in r.Punches)
+                {
+                    var sp = new StoredPunch { SourceKey = r.SourceKey, UserNumber = (cp.UserNumber ?? "").Trim(), Time = cp.Time, State = cp.State };
+                    p.Pending.Add(sp);
+                    string k = PunchKey(sp.SourceKey, sp.UserNumber, sp.Time);
+                    if (sp.Time >= wFrom && sp.Time < wTo && !all.ContainsKey(k)) all[k] = sp;
+                }
+            if (preview != null)
+            {
+                var seen = new HashSet<string>();
+                preview.NewPunches = p.Pending.Count(s => !ledgerKeys.Contains(PunchKey(s.SourceKey, s.UserNumber, s.Time)) && seen.Add(PunchKey(s.SourceKey, s.UserNumber, s.Time)));
+            }
+
+            // Who is who: re-checked before every import.
+            var doorUsers = new Dictionary<string, Dictionary<string, long>>();
+            int unmatched = 0;
+            var doors = readings.Select(r => r.SourceKey).Concat(all.Values.Select(s => s.SourceKey)).Where(k => k != null).Distinct().ToList();
+            foreach (string door in doors)
+            {
+                var users = new List<ClockUser>();
+                foreach (ClockReading r in readings.Where(r => r.SourceKey == door))
+                    foreach (ClockUser u in UsersOf(r))
+                        if (!users.Any(x => string.Equals(x.Number, u.Number, StringComparison.OrdinalIgnoreCase))) users.Add(u);
+                foreach (string n in all.Values.Where(s => s.SourceKey == door).Select(s => s.UserNumber).Distinct())
+                    if (!users.Any(x => string.Equals(x.Number, n, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        ClockLink l = p.C.Links.FirstOrDefault(x => x.SourceKey == door && string.Equals(x.UserNumber, n, StringComparison.OrdinalIgnoreCase));
+                        users.Add(new ClockUser { Number = n, Name = l?.DeviceName ?? string.Empty, Card = l?.Card });
+                    }
+                var map = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                foreach (MatchVerdict v in p.C.Matcher.MatchAll(door, users))
+                {
+                    bool hasPunches = all.Values.Any(s => s.SourceKey == door && string.Equals(s.UserNumber, v.User.Number, StringComparison.OrdinalIgnoreCase));
+                    if (v.IsAutomatic)
+                    {
+                        map[(v.User.Number ?? "").Trim()] = v.EmployeeId.Value;
+                        if (v.Reason != MatchReason.AlreadyLinked) { p.AutoLinks.Add(v); p.DoorOf[v] = door; }
+                    }
+                    else if (!v.Ignored && hasPunches) unmatched++;
+                }
+                doorUsers[door] = map;
+            }
+            if (preview != null) preview.UnmatchedUsers = unmatched;
+
+            foreach (StoredPunch s in all.Values)
+            {
+                if (!doorUsers.TryGetValue(s.SourceKey, out var map) || !map.TryGetValue(s.UserNumber, out long emp)) continue;
+                if (!p.PunchesOf.TryGetValue(emp, out var list)) p.PunchesOf[emp] = list = new List<DateTime>();
+                list.Add(s.Time);
+            }
+
+            // What each door can speak for: from its first punch (ours or the device's) onward.
+            var coverage = new Dictionary<string, DateTime>();
+            foreach (string door in doors)
+            {
+                DateTime? first = uow.TimeClock.FirstPunch(companyId, door);
+                foreach (StoredPunch s in p.Pending.Where(x => x.SourceKey == door))
+                    if (!first.HasValue || s.Time < first.Value) first = s.Time;
+                if (first.HasValue) coverage[door] = first.Value.Date;
+            }
+
+            var holidays = new HashSet<DateTime>(uow.Holidays.GetForCompanyRange(companyId, from.Date.AddDays(-1), to.Date).Where(h => !h.IsDeleted).Select(h => h.HolidayDate.Date));
+            if (preview != null)
+            {
+                foreach (ClockReading r in readings.Where(r => r.Problem == null && !r.SourceKey.StartsWith("file:", StringComparison.Ordinal)))
+                {
+                    // Said only when the log starts after a real working day of the period (a holiday or a weekend
+                    // before the first punch is not a gap).
+                    if (coverage.TryGetValue(r.SourceKey, out DateTime cov) && cov > from.Date && GapHasWorkingDay(p.Versions, holidays, from.Date, cov))
+                        preview.Messages.Add("Le journal de « " + DoorName(p.C, r.SourceKey) + " » commence le " + cov.ToString("dd/MM/yyyy", Inv)
+                            + " : nous pouvons lire à partir de cette date. Avant, rien n'est supposé (pas d'absence inventée). / سجل « " + DoorName(p.C, r.SourceKey) + " » يبدأ في "
+                            + cov.ToString("dd/MM/yyyy", Inv) + ": نقرأ ابتداء من هذا التاريخ. قبله لا نفترض شيئا (لا غياب مخترع).");
+                    int? off = r.Info.ClockOffsetMinutes;
+                    if (off.HasValue && Math.Abs(off.Value) >= rules.ClockWarnMinutes)
+                        preview.Messages.Add("L'horloge de « " + DoorName(p.C, r.SourceKey) + " » a " + Math.Abs(off.Value) + " minutes d'écart avec l'ordinateur : les heures lues peuvent être décalées. Vous pouvez la régler avec le bouton « Mettre l'heure à jour ». / ساعة « "
+                            + DoorName(p.C, r.SourceKey) + " » تختلف بـ " + Math.Abs(off.Value) + " دقيقة عن الحاسوب: قد تكون الساعات المقروءة منزاحة. يمكنك ضبطها بزر « ضبط الساعة ».");
+                }
+                if (unmatched > 0)
+                    preview.Messages.Add(unmatched + " utilisateur(s) de la pointeuse ne sont pas encore reliés : leurs pointages ne vont nulle part tant que vous ne les reliez pas (étape « Correspondances »). / "
+                        + unmatched + " مستخدم(ين) في الجهاز غير مربوطين بعد: بصماتهم لا تذهب إلى أي مكان حتى تربطهم (خطوة « المطابقة »).");
+            }
+
+            // The day context of each employee.
+            foreach (long emp in p.PunchesOf.Keys.ToList().Concat(doorUsers.Values.SelectMany(m => m.Values)).Distinct())
+            {
+                if (!p.ById.TryGetValue(emp, out Employee e)) continue;
+                DateTime? cov = null;
+                foreach (var kv in doorUsers.Where(d => d.Value.ContainsValue(emp)))
+                    if (coverage.TryGetValue(kv.Key, out DateTime c0) && (!cov.HasValue || c0 < cov.Value)) cov = c0;
+                p.Contexts[emp] = new PunchDays.DayContext
+                {
+                    Holidays = holidays,
+                    EmployedFrom = e.HireDate == default(DateTime) ? (DateTime?)null : e.HireDate.Date,
+                    EmployedTo = e.ExitDate?.Date,
+                    CoveredFrom = cov,
+                    LastDecidable = Today().AddDays(-1),
+                    OwnWorkDays = e.UsesOwnSchedule ? new[] { e.SchedSun, e.SchedMon, e.SchedTue, e.SchedWed, e.SchedThu, e.SchedFri, e.SchedSat } : null
+                };
+            }
+            return p;
+        }
+
+        public ClockImportPreview Preview(long companyId, IEnumerable<ClockReading> readings, DateTime from, DateTime to)
+        {
+            Require();
+            var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null).ToList();
+            var preview = new ClockImportPreview { CompanyId = companyId, From = from.Date, To = to.Date };
+            if (to.Date < from.Date) return preview;
+            var closed = new HashSet<int>(ClosedMonths(companyId).Select(m => m.Year * 12 + m.Month));
+
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                Plan p = Build(uow, companyId, list, from, to, preview);
+                List<long> emps = p.Contexts.Keys.ToList();
+                var existing = uow.Attendance.GetByEmployeesAndDateRange(emps, from.Date, to.Date).Where(r => !r.IsDeleted)
+                                   .GroupBy(r => (r.EmployeeId, r.WorkDate.Date)).ToDictionary(g => g.Key, g => g.First());
+                var written = uow.TimeClock.GetWrittenDays(emps, from.Date, to.Date).ToDictionary(d => (d.EmployeeId, d.WorkDate.Date), d => d.Fingerprint);
+                bool anyClosed = false;
+
+                foreach (long emp in emps.OrderBy(id => NameOf(p.ById[id]), StringComparer.OrdinalIgnoreCase))
+                {
+                    PunchDays.DayContext ctx = p.Contexts[emp];
+                    foreach (var kv in existing.Where(x => x.Key.EmployeeId == emp && IsProtected(x.Value))) ctx.LeaveDays.Add(kv.Key.Item2);
+                    List<DayResult> days = PunchDays.Build(emp, p.PunchesOf.TryGetValue(emp, out var ps) ? ps : new List<DateTime>(), from, to, p.Versions, ctx);
+                    foreach (DayResult r in days)
+                    {
+                        existing.TryGetValue((emp, r.Date), out AttendanceRecord rec);
+                        var day = new PreviewDay
+                        {
+                            EmployeeId = emp,
+                            EmployeeName = NameOf(p.ById[emp]),
+                            Date = r.Date,
+                            Result = r,
+                            Existing = rec != null ? ValuesOf(rec) : null,
+                            ExistingFingerprint = rec != null ? ValuesOf(rec).Fingerprint() : null
+                        };
+                        Decide(day, rec, written.TryGetValue((emp, r.Date), out string fp) ? fp : null);
+                        if (day.Action != DayPlanAction.Nothing && day.Action != DayPlanAction.Protected && closed.Contains(r.Date.Year * 12 + r.Date.Month))
+                        {
+                            day.Action = DayPlanAction.ClosedMonth;
+                            anyClosed = true;
+                        }
+                        preview.Days.Add(day);
+                    }
+                }
+                if (anyClosed)
+                    preview.Messages.Add("Certains jours sont dans un mois clôturé : ils ne sont jamais modifiés. / بعض الأيام في شهر مغلق: لا تتغير أبدا.");
+            }
+            return preview;
+        }
+
+        private static void Decide(PreviewDay day, AttendanceRecord rec, string writtenFingerprint)
+        {
+            DayResult r = day.Result;
+            if (rec != null && IsProtected(rec))
+            {
+                day.Action = r.PunchCount > 0 ? DayPlanAction.Protected : DayPlanAction.Nothing;
+                return;
+            }
+            if (r.Finding == DayFinding.NotScheduled) { day.Action = DayPlanAction.Nothing; return; }
+            if (r.Finding == DayFinding.OnLeave) { day.Action = DayPlanAction.Protected; return; }
+            if (r.Finding == DayFinding.MissingPunch) { day.Action = DayPlanAction.ToSettle; day.Settle = SettleChoice.LeaveAsIs; return; }
+
+            day.Device = FromResult(r);
+            if (day.Device == null) { day.Action = DayPlanAction.Nothing; return; }
+            if (rec == null) { day.Action = DayPlanAction.New; return; }
+
+            string now = day.ExistingFingerprint;
+            if (now == day.Device.Fingerprint()) { day.Action = DayPlanAction.Nothing; return; }
+            if (writtenFingerprint != null && writtenFingerprint == now) { day.Action = DayPlanAction.Refresh; return; }
+            bool noTimes = day.Existing.CheckIn == null && day.Existing.CheckOut == null && string.IsNullOrWhiteSpace(day.Existing.Notes)
+                           && day.Existing.OvertimeHours == 0m && day.Existing.LateMinutes == 0;
+            if (noTimes && day.Existing.Status == AttendanceStatus.Present && PresentLike(day.Device.Status)) { day.Action = DayPlanAction.Complete; return; }
+            day.Action = DayPlanAction.Conflict;
+            day.UseDevice = false; // the person's day is kept unless the user chooses the device's, day by day
+        }
+
+        public Result<ImportOutcome> Commit(ClockImportPreview preview, IEnumerable<ClockReading> readings)
+        {
+            Require();
+            if (preview == null) return Result.Fail<ImportOutcome>("Aperçu manquant. / المعاينة ناقصة.");
+            var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null).ToList();
+            var closed = new HashSet<int>(ClosedMonths(preview.CompanyId).Select(m => m.Year * 12 + m.Month));
+            var outcome = new ImportOutcome();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.BeginTransaction();
+                try
+                {
+                    Plan p = Build(uow, preview.CompanyId, list, preview.From, preview.To, null);
+
+                    // 1. Our own record of the punches (the device keeps all of its own).
+                    outcome.PunchesRecorded = uow.TimeClock.AddPunches(preview.CompanyId, p.Pending);
+
+                    // 2. The automatic links become permanent (the user number is the link).
+                    foreach (MatchVerdict v in p.AutoLinks)
+                    {
+                        uow.TimeClock.SaveLink(new ClockLink
+                        {
+                            CompanyId = preview.CompanyId, SourceKey = p.DoorOf[v], UserNumber = (v.User.Number ?? "").Trim(),
+                            DeviceName = v.User.Name, Card = v.User.Card, EmployeeId = v.EmployeeId, ByUser = false,
+                            Level = (int)v.Level, Reason = v.Reason.ToString()
+                        });
+                        outcome.LinksSaved++;
+                    }
+
+                    // 3. The days, into the SAME attendance records the manual screen uses.
+                    foreach (PreviewDay d in preview.Days)
+                    {
+                        DayValues values = ValuesToWrite(d, p);
+                        if (values == null) continue;
+                        if (closed.Contains(d.Date.Year * 12 + d.Date.Month)) continue;
+                        AttendanceRecord now = uow.Attendance.GetByEmployeeAndDate(d.EmployeeId, d.Date);
+                        if (now != null && now.IsDeleted) now = null;
+                        string nowFp = now != null ? ValuesOf(now).Fingerprint() : null;
+                        if (nowFp != d.ExistingFingerprint || (now != null && IsProtected(now)))
+                        {
+                            outcome.SkippedChangedMeanwhile++; // someone changed the day since the preview: theirs is kept
+                            continue;
+                        }
+                        uow.Attendance.Upsert(new AttendanceRecord
+                        {
+                            EmployeeId = d.EmployeeId,
+                            WorkDate = d.Date,
+                            Status = values.Status,
+                            CheckIn = values.CheckIn,
+                            CheckOut = values.CheckOut,
+                            WorkedHours = values.WorkedHours,
+                            LateMinutes = values.LateMinutes,
+                            OvertimeHours = values.OvertimeHours,
+                            NightHours = values.NightHours,
+                            Notes = values.Notes
+                        });
+                        uow.TimeClock.SaveWrittenDay(new WrittenDay { EmployeeId = d.EmployeeId, WorkDate = d.Date, Fingerprint = values.Fingerprint() });
+                        outcome.DaysWritten++;
+                    }
+
+                    // 4. When each device was last read.
+                    foreach (ClockDevice dev in p.C.Devices.Where(x => list.Any(r => r.SourceKey == x.SourceKey && r.Problem == null)))
+                    {
+                        dev.LastReadUtc = DateTime.UtcNow;
+                        uow.TimeClock.SaveDevice(dev);
+                    }
+                    uow.AppSettings.Upsert(ImportedKey(preview.CompanyId), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", Inv));
+                    uow.Commit();
+                }
+                catch (Exception ex)
+                {
+                    try { uow.Rollback(); } catch (Exception) { }
+                    return Result.Fail<ImportOutcome>("L'import n'a pas été enregistré ; rien n'a changé. (" + ex.Message + ") / لم يُحفظ الاستيراد؛ لم يتغير شيء.");
+                }
+            }
+            Audit.Record("TimeClockImport", preview.CompanyId, AuditAction.Created,
+                "Import pointeuse " + preview.From.ToString("dd/MM/yyyy", Inv) + " – " + preview.To.ToString("dd/MM/yyyy", Inv)
+                + " : " + outcome.DaysWritten + " jour(s), " + outcome.PunchesRecorded + " pointage(s) nouveaux");
+            return Result.Ok(outcome);
+        }
+
+        /// <summary>What a preview day writes, or null for « nothing ».</summary>
+        private static DayValues ValuesToWrite(PreviewDay d, Plan p)
+        {
+            switch (d.Action)
+            {
+                case DayPlanAction.New:
+                case DayPlanAction.Refresh:
+                case DayPlanAction.Complete:
+                    return d.Device;
+                case DayPlanAction.Conflict:
+                    return d.UseDevice ? d.Device : null;
+                case DayPlanAction.ToSettle:
+                    return Settle(d, p);
+                default:
+                    return null;
+            }
+        }
+
+        private static DayValues Settle(PreviewDay d, Plan p)
+        {
+            string tag = TagNote + " Pointage manquant réglé / بصمة ناقصة سُوّيت";
+            switch (d.Settle)
+            {
+                case SettleChoice.Absent:
+                    return new DayValues { Status = AttendanceStatus.Absent, Notes = tag };
+                case SettleChoice.HalfDay:
+                    return new DayValues { Status = AttendanceStatus.HalfDay, CheckIn = d.Result.FirstPunch, Notes = tag };
+                case SettleChoice.PresentNormalDay:
+                {
+                    WeekSetup s = PunchDays.VersionFor(p.Versions, d.Date) ?? p.Versions.First();
+                    DayPlan plan = PunchDays.PlanFor(s, d.EmployeeId, d.Date, p.Contexts.TryGetValue(d.EmployeeId, out var c) ? c.OwnWorkDays : null);
+                    TimeSpan st = PunchDays.Parse(plan.Start) ?? new TimeSpan(8, 0, 0), en = PunchDays.Parse(plan.End) ?? new TimeSpan(17, 0, 0);
+                    double minutes = (en - st).TotalMinutes;
+                    if (minutes <= 0) minutes += 24 * 60;
+                    minutes -= plan.Split ? ((PunchDays.Parse(plan.SplitStart) ?? TimeSpan.Zero) - (PunchDays.Parse(plan.SplitEnd) ?? TimeSpan.Zero)).TotalMinutes : plan.BreakMinutes;
+                    return new DayValues
+                    {
+                        Status = AttendanceStatus.Present,
+                        CheckIn = d.Result.FirstPunch,
+                        WorkedHours = Math.Round((decimal)Math.Max(0, minutes) / 60m, 2),
+                        Notes = tag
+                    };
+                }
+                case SettleChoice.TypedTime:
+                {
+                    TimeSpan? typed = PunchDays.Parse(d.TypedTime), known = PunchDays.Parse(d.Result.FirstPunch);
+                    if (!typed.HasValue || !known.HasValue) return null;
+                    DateTime a = d.Date + known.Value, b = d.Date + typed.Value;
+                    if (b < a && (a - b).TotalHours > 12) b = b.AddDays(1); // a night shift's morning
+                    var ctx = p.Contexts.TryGetValue(d.EmployeeId, out var c0) ? c0 : new PunchDays.DayContext();
+                    var one = new PunchDays.DayContext
+                    {
+                        Holidays = ctx.Holidays, EmployedFrom = ctx.EmployedFrom, EmployedTo = ctx.EmployedTo,
+                        CoveredFrom = d.Date, LastDecidable = d.Date, OwnWorkDays = ctx.OwnWorkDays
+                    };
+                    DayResult r = PunchDays.Build(d.EmployeeId, new[] { a, b }, d.Date, d.Date, p.Versions, one).FirstOrDefault();
+                    DayValues v = r != null ? FromResult(r) : null;
+                    if (v != null) v.Notes = tag + " (" + d.TypedTime + ")";
+                    return v;
+                }
+                default:
+                    return null;
+            }
+        }
+
+        // ================================================================== settings (JSON in AppSettings)
+
+        private T Load<T>(string key) where T : class
+        {
+            using (IUnitOfWork uow = _uowFactory.Create()) return LoadSetting<T>(uow, key);
+        }
+
+        private void Save(string key, object value)
+        {
+            using (IUnitOfWork uow = _uowFactory.Create()) SaveSetting(uow, key, value);
+        }
+
+        private static T LoadSetting<T>(IUnitOfWork uow, string key) where T : class
+        {
+            AppSetting s = uow.AppSettings.Get(key);
+            if (s == null || string.IsNullOrWhiteSpace(s.SettingValue)) return null;
+            try { return JsonConvert.DeserializeObject<T>(s.SettingValue); }
+            catch (Exception) { return null; }
+        }
+
+        private static void SaveSetting(IUnitOfWork uow, string key, object value)
+        {
+            uow.AppSettings.Upsert(key, JsonConvert.SerializeObject(value));
+        }
+    }
+}

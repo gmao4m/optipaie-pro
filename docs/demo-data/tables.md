@@ -43,6 +43,8 @@ table with a `CompanyId` or `EmployeeId` column is not in this plan.
 | 32 | Companies | the demo company itself |
 | + | Candidates.HiredEmployeeId | a candidate of ANOTHER company recorded as hired as a demo employee keeps its record; only the dangling link is set to NULL |
 
+1.57.0 adds the fingerprint-device tables to the plan, before `AttendanceRecords`: `TimeClockDays` (demo employees), `TimeClockLinks` (`CompanyId = @c` or demo employees), `TimeClockPunches` and `TimeClockDevices` (`CompanyId = @c`).
+
 ## Settings adjusted
 
 | Setting | Change |

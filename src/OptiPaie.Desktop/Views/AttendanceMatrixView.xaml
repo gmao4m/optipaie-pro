@@ -97,6 +97,8 @@
                             VerticalContentAlignment="Center" ToolTip="{loc:Loc Att_Today_PickDate}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,0"
                         Content="{loc:Loc Att_CurrentMonth}" Command="{Binding Daily.TodayCommand}" />
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,0" Padding="12,0"
+                        Content="{loc:Loc Tc_TimeClockButton}" ToolTip="{loc:Loc Tc_TimeClockTip}" Command="{Binding TimeClockCommand}" />
                 <Button Style="{StaticResource PrimaryButton}" Height="34" Margin="10,0,0,0"
                         Content="{loc:Loc Att_Today_Reports}" Command="{Binding ReportsCommand}" />
             </StackPanel>

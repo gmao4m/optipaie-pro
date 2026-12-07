@@ -83,10 +83,14 @@ namespace OptiPaie.Services.ImportExport
 
         // ------------------------------------------------------------------ read
 
-        public ImportTable Read(string path)
+        public ImportTable Read(string path) => ReadFile(path);
+
+        /// <summary>The same reader without a service instance (1.57.0: the fingerprint-file import reuses it).</summary>
+        /// <param name="keepTime">Excel date cells keep their time of day (punch times). Off for the employee import.</param>
+        public static ImportTable ReadFile(string path, bool keepTime = false)
         {
             Guard.AgainstNull(path, nameof(path));
-            return IsCsv(path) ? ReadCsv(path) : ReadXlsx(path);
+            return IsCsv(path) ? ReadCsv(path) : ReadXlsx(path, keepTime);
         }
 
         private static bool IsCsv(string path) =>
@@ -436,7 +440,7 @@ namespace OptiPaie.Services.ImportExport
 
         // ------------------------------------------------------------------ xlsx (ClosedXML)
 
-        private static ImportTable ReadXlsx(string path)
+        private static ImportTable ReadXlsx(string path, bool keepTime = false)
         {
             using (var wb = new XLWorkbook(path))
             {
@@ -450,27 +454,35 @@ namespace OptiPaie.Services.ImportExport
                 int lastCol = used.LastColumn().ColumnNumber();
 
                 var headers = new List<string>();
-                for (int c = firstCol; c <= lastCol; c++) headers.Add(CellString(ws.Cell(firstRow, c)));
+                for (int c = firstCol; c <= lastCol; c++) headers.Add(CellString(ws.Cell(firstRow, c), keepTime));
 
                 var rows = new List<IReadOnlyList<string>>();
                 for (int r = firstRow + 1; r <= lastRow; r++)
                 {
                     var row = new List<string>();
-                    for (int c = firstCol; c <= lastCol; c++) row.Add(CellString(ws.Cell(r, c)));
+                    for (int c = firstCol; c <= lastCol; c++) row.Add(CellString(ws.Cell(r, c), keepTime));
                     rows.Add(row);
                 }
                 return new ImportTable(headers, rows);
             }
         }
 
-        private static string CellString(IXLCell cell)
+        private static string CellString(IXLCell cell, bool keepTime = false)
         {
             if (cell == null) return string.Empty;
             try
             {
                 switch (cell.DataType)
                 {
-                    case XLDataType.DateTime: return cell.GetDateTime().ToString("yyyy-MM-dd", Inv);
+                    case XLDataType.DateTime:
+                        if (keepTime)
+                        {
+                            DateTime d = cell.GetDateTime();
+                            if (d.Date <= new DateTime(1900, 1, 1)) return d.ToString("HH:mm:ss", Inv); // a time-only cell
+                            return d.TimeOfDay == TimeSpan.Zero ? d.ToString("yyyy-MM-dd", Inv) : d.ToString("yyyy-MM-dd HH:mm:ss", Inv);
+                        }
+                        return cell.GetDateTime().ToString("yyyy-MM-dd", Inv);
+                    case XLDataType.TimeSpan when keepTime: return new DateTime(2000, 1, 1).Add(cell.GetTimeSpan()).ToString("HH:mm:ss", Inv);
                     case XLDataType.Number: return cell.GetDouble().ToString(Inv);
                     case XLDataType.Boolean: return cell.GetBoolean() ? "Oui" : "Non";
                     default: return (cell.GetString() ?? string.Empty).Trim();
