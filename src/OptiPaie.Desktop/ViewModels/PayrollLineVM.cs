@@ -35,6 +35,14 @@ namespace OptiPaie.Desktop.ViewModels
         /// saved.
         /// </summary>
         public bool IsLoan { get; set; }
+
+        /// <summary>1.59.0: the advance/loan this line withholds (0 = none) - the line opens it.</summary>
+        public long LoanId { get; set; }
+
+        /// <summary>« échéance 2 sur 3 · voir l'avance › » under the label of a loan line.</summary>
+        public string LoanLinkText { get; set; }
+
+        public bool HasLoanLink => LoanId > 0;
         public long ElementId { get; set; }
         public bool IsGain { get; set; }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -79,6 +80,78 @@ namespace OptiPaie.Services
                 Audit.Record("Employee", employee.Id, AuditAction.Updated, "Employé modifié : " + NameOf(employee));
                 return Result.Ok();
             }
+        }
+
+        public Result SetWorkWeek(long companyId, IReadOnlyCollection<long> employeeIds, bool[] week)
+        {
+            AccessPolicy.Require(_access, Permission.EditEmployees);
+            if (employeeIds == null || employeeIds.Count == 0)
+                return Result.Fail("Choisissez au moins un employé. / اختر موظفًا واحدًا على الأقل.", "Employee_WeekNoneSelected");
+            if (week != null && (week.Length != 7 || !week.Any(d => d)))
+                return Result.Fail("Choisissez au moins un jour travaillé. / اختر يوم عمل واحدًا على الأقل.", "Employee_WeekNoDay");
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                CompanyWorkCalendar company = uow.WorkCalendar.GetByCompany(companyId) ?? new CompanyWorkCalendar { CompanyId = companyId };
+                bool sameAsCompany = week == null || Enumerable.Range(0, 7).All(i => week[i] == company.IsWorkDay((DayOfWeek)i));
+
+                var changed = new List<Employee>();
+                foreach (long id in employeeIds.Distinct())
+                {
+                    Employee e = uow.Employees.GetById(id);
+                    if (e == null || e.IsDeleted || e.CompanyId != companyId)
+                        return Result.Fail("Employé introuvable. / الموظف غير موجود.", ErrorCodes.NotFound);
+
+                    if (sameAsCompany)
+                    {
+                        if (!e.UsesOwnSchedule) continue;
+                        e.UsesOwnSchedule = false;
+                    }
+                    else
+                    {
+                        if (e.UsesOwnSchedule && e.SchedSun == week[0] && e.SchedMon == week[1] && e.SchedTue == week[2] && e.SchedWed == week[3]
+                            && e.SchedThu == week[4] && e.SchedFri == week[5] && e.SchedSat == week[6]) continue;
+                        e.UsesOwnSchedule = true;
+                        e.SchedSun = week[0]; e.SchedMon = week[1]; e.SchedTue = week[2]; e.SchedWed = week[3];
+                        e.SchedThu = week[4]; e.SchedFri = week[5]; e.SchedSat = week[6];
+                    }
+                    changed.Add(e);
+                }
+
+                if (changed.Count == 0) return Result.Ok();
+
+                uow.BeginTransaction();
+                try
+                {
+                    foreach (Employee e in changed) uow.Employees.Update(e);
+                    uow.Commit();
+                }
+                catch (ConcurrencyException)
+                {
+                    uow.Rollback();
+                    return Result.Fail(ConcurrencyException.UserMessage, ErrorCodes.Concurrency);
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+
+                foreach (Employee e in changed)
+                {
+                    Audit.Record("Employee", e.Id, AuditAction.Updated, "Semaine de travail : " + NameOf(e)
+                        + (e.UsesOwnSchedule ? " — " + WeekText(e) : " — comme l'entreprise"));
+                }
+                return Result.Ok();
+            }
+        }
+
+        private static string WeekText(Employee e)
+        {
+            var days = new List<string>();
+            if (e.SchedSun) days.Add("dim"); if (e.SchedMon) days.Add("lun"); if (e.SchedTue) days.Add("mar"); if (e.SchedWed) days.Add("mer");
+            if (e.SchedThu) days.Add("jeu"); if (e.SchedFri) days.Add("ven"); if (e.SchedSat) days.Add("sam");
+            return string.Join(" ", days);
         }
 
         public Result Delete(long id)

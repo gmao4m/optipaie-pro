@@ -136,7 +136,7 @@
                 <DataGridTemplateColumn x:Name="OnlineColumn" Header="{loc:Loc Online_Title}" Width="172">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsOnline, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <CheckBox IsChecked="{Binding IsOnline, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Loc Online_RowSwitch}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

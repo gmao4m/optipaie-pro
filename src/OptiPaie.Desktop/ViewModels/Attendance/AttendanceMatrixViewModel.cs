@@ -76,6 +76,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             EmployeeDetailCommand = new RelayCommand(p => OpenEmployeeDetail(p as MatrixRowViewModel));
             SettingsCommand = new RelayCommand(OpenSettings);
             WorkCalendarCommand = new RelayCommand(OpenWorkCalendar);
+            WorkWeeksCommand = new RelayCommand(OpenWorkWeeks, () => (_selectedCompany ?? _services.CompanyContext.Active) != null);
             RefreshCommand = new RelayCommand(Load);
             TodayCommand = new RelayCommand(GoToday);
         }
@@ -162,6 +163,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public ICommand EmployeeDetailCommand { get; }
         public ICommand SettingsCommand { get; }
         public ICommand WorkCalendarCommand { get; }
+
+        /// <summary>1.59.0 « Semaines de travail »: give several employees the same week in one action.</summary>
+        public ICommand WorkWeeksCommand { get; }
         public ICommand RefreshCommand { get; }
         public ICommand TodayCommand { get; }
 
@@ -241,6 +245,19 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Raise(nameof(SelectedDepartment));
         }
 
+        private CompanyWorkCalendar _calendar;
+
+        /// <summary>The company's working week (defaults when none was saved, or when it cannot be read).</summary>
+        public CompanyWorkCalendar CompanyCalendar()
+        {
+            try
+            {
+                if (_selectedCompany != null && _services.WorkCalendar != null) return _services.WorkCalendar.GetSettings(_selectedCompany.Id);
+            }
+            catch { /* advisory: the defaults below */ }
+            return new CompanyWorkCalendar();
+        }
+
         private void Load()
         {
             if (_loading) return;
@@ -268,6 +285,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 var byKey = records.ToDictionary(r => (r.EmployeeId, r.WorkDate.Day));
                 DateTime today = DateTime.Today;
 
+                // 1.59.0: a grey day is a day THIS employee does not work (his own week, else the company's),
+                // never a fixed Friday/Saturday - so nobody is shown « absent » on a day that is not his.
+                _calendar = CompanyCalendar();
+
                 foreach (Employee employee in employees)
                 {
                     if (!MatchesDepartment(employee)) continue;
@@ -276,7 +297,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     for (int day = 1; day <= DayCount; day++)
                     {
                         var date = new DateTime(_selectedYear, _selectedMonth, day);
-                        bool weekend = date.DayOfWeek == DayOfWeek.Friday || date.DayOfWeek == DayOfWeek.Saturday;
+                        bool weekend = !employee.WorksOn(date.DayOfWeek, _calendar);
                         bool future = date > today;
                         AttendanceStatus? status = null;
                         bool leaveLinked = false;
@@ -416,10 +437,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         {
             int employees = _allRows.Count;
             int workingDays = 0;
+            CompanyWorkCalendar cal = _calendar ?? new CompanyWorkCalendar();
             for (int day = 1; day <= DayCount; day++)
             {
                 var date = new DateTime(_selectedYear, _selectedMonth, day);
-                if (date.DayOfWeek != DayOfWeek.Friday && date.DayOfWeek != DayOfWeek.Saturday) workingDays++;
+                if (cal.IsWorkDay(date.DayOfWeek)) workingDays++;
             }
 
             int present = 0, absent = 0, late = 0, leave = 0, mission = 0;
@@ -463,10 +485,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             int possible = 0;
             foreach (MatrixRowViewModel row in _allRows)
             {
-                for (int d = 1; d <= DayCount; d++)
+                for (int d = 1; d <= DayCount && d <= row.Cells.Count; d++)
                 {
                     var date = new DateTime(_selectedYear, _selectedMonth, d);
-                    if (date.DayOfWeek == DayOfWeek.Friday || date.DayOfWeek == DayOfWeek.Saturday) continue;
+                    if (row.Cells[d - 1].IsWeekend) continue; // HIS rest day (1.59.0)
                     if (date.Date < row.HireDate.Date) continue;
                     if (row.ExitDate.HasValue && date.Date > row.ExitDate.Value.Date) continue;
                     possible++;
@@ -521,6 +543,19 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             App.ApplyFlowDirection(window);
             vm.RequestClose = ok => { try { window.DialogResult = ok; } catch { window.Close(); } };
             window.ShowDialog();
+        }
+
+        private void OpenWorkWeeks()
+        {
+            Company company = _selectedCompany ?? _services.CompanyContext.Active;
+            if (company == null) return;
+            var vm = new WorkWeeksViewModel(_services, company.Id);
+            var window = new OptiPaie.Desktop.Views.WorkWeeksWindow { DataContext = vm, Owner = Application.Current.MainWindow };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+            // Each one is now counted against his own week: the day list and the month redraw at once.
+            ReloadInPlace();
         }
 
         private void GoToday()

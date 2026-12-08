@@ -123,10 +123,15 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             int leading = (int)new DateTime(_year, _month, 1).DayOfWeek;
             for (int i = 0; i < leading; i++) Days.Add(new DetailDayViewModel(0, false, null, false));
 
+            // 1.59.0: grey = a day THIS employee does not work (his own week, else the company's).
+            Employee who = _services.Employees.Get(_employeeId);
+            CompanyWorkCalendar week = null;
+            try { if (who != null && _services.WorkCalendar != null) week = _services.WorkCalendar.GetSettings(who.CompanyId); } catch { /* defaults */ }
+            week = week ?? new CompanyWorkCalendar();
             for (int day = 1; day <= dayCount; day++)
             {
                 var date = new DateTime(_year, _month, day);
-                bool weekend = date.DayOfWeek == DayOfWeek.Friday || date.DayOfWeek == DayOfWeek.Saturday;
+                bool weekend = who != null ? !who.WorksOn(date.DayOfWeek, week) : !week.IsWorkDay(date.DayOfWeek);
                 AttendanceStatus? status = byDay.TryGetValue(day, out AttendanceRecord r) ? r.Status : (AttendanceStatus?)null;
                 Days.Add(new DetailDayViewModel(day, true, status, weekend));
             }

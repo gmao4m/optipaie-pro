@@ -84,7 +84,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             var records = _services.Attendance.GetCompanyMonth(company.Id, _selectedYear, _selectedMonth)
                 .GroupBy(r => r.EmployeeId)
-                .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.WorkDate.Day, r => r.Status));
+                .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.WorkDate.Day, r => r));
 
             var model = new AttendanceSheetModel
             {
@@ -109,7 +109,7 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (Employee e in _services.Employees.GetByCompany(company.Id)
                          .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase))
             {
-                records.TryGetValue(e.Id, out Dictionary<int, AttendanceStatus> byDay);
+                records.TryGetValue(e.Id, out Dictionary<int, AttendanceRecord> byDay);
                 var cells = new string[days];
                 for (int d = 1; d <= days; d++)
                 {
@@ -117,8 +117,11 @@ namespace OptiPaie.Desktop.ViewModels
                     // A rest day for THIS employee uses his own weekly pattern when set (a guard who works
                     // Friday is not blank on Fridays), otherwise the company calendar; holidays are rest for all.
                     bool rest = holidays.Contains(date.Date) || (cal != null && !e.WorksOn(date.DayOfWeek, cal));
-                    if (byDay != null && byDay.TryGetValue(d, out AttendanceStatus s))
-                        cells[d - 1] = AttendanceAppearance.Letter(s, false);
+                    if (byDay != null && byDay.TryGetValue(d, out AttendanceRecord rec)
+                        // 1.59.0: an « absent » on HIS rest day is no absence (the payroll ignores it too).
+                        && !(rest && (rec.Status == AttendanceStatus.Absent || rec.Status == AttendanceStatus.HalfDay)
+                             && (rec.Notes == null || !rec.Notes.StartsWith("[Congé]", StringComparison.Ordinal))))
+                        cells[d - 1] = AttendanceAppearance.Letter(rec.Status, false);
                     else
                         cells[d - 1] = rest ? string.Empty : "P"; // present by default on a work day
                 }

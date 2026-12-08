@@ -382,26 +382,26 @@ namespace OptiPaie.Desktop.ViewModels
             switch (access.State)
             {
                 case AccessState.Licensed:
-                    AccessStateText = "Sous licence — active";
+                    AccessStateText = OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_StateLicensed"];
                     break;
                 case AccessState.Trial:
-                    AccessStateText = "Essai gratuit (48 h) — " + trial.RemainingText + " restant · tous les modules";
+                    AccessStateText = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_StateTrial"], trial.RemainingText);
                     break;
                 case AccessState.TrialExpired:
-                    AccessStateText = "Essai expiré";
+                    AccessStateText = OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_StateTrialEnded"];
                     break;
                 case AccessState.Locked:
-                    AccessStateText = "Licence non utilisable (" + lic.ServerStatus + ")";
+                    AccessStateText = OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_StateLocked"];
                     break;
                 default:
-                    AccessStateText = "Non activé";
+                    AccessStateText = OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_StateNone"];
                     break;
             }
 
             CustomerText = licensed && !string.IsNullOrWhiteSpace(lic.CustomerName) ? lic.CustomerName : "—";
             LicenseTypeText = licensed
                 ? LicenseTypes.DisplayName(lic.Type)
-                : (trial.IsActive ? "Essai" : "—");
+                : (trial.IsActive ? OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_Trial"] : "—");
             LicenseKeyText = licensed ? Mask(lic.LicenseKey) : "—";
             ProductText = "OptiPaie PRO";
 
@@ -409,7 +409,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 ExpirationText = lic.ExpiresAtUtc.HasValue
                     ? lic.ExpiresAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy")
-                    : "Permanente";
+                    : OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_Permanent"];
                 ActivatedText = lic.ActivatedAtUtc.HasValue
                     ? lic.ActivatedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy")
                     : "—";
@@ -493,9 +493,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             if (_services.Update == null || !_services.Update.IsSupported)
             {
-                Dialogs.Info(
-                    "Les mises à jour automatiques s'activeront après l'installation via le programme d'installation officiel.\r\n\r\n" +
-                    "Version actuelle : " + current, "Mises à jour");
+                Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["UpdCheck_NotSupported"] + "\r\n\r\n"
+                    + string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["UpdCheck_Current"], current));
                 return;
             }
 
@@ -508,7 +507,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             else
             {
-                Dialogs.Info("Vous utilisez la dernière version (" + check.CurrentVersion + ").", "Mises à jour");
+                Dialogs.Info(string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["UpdCheck_UpToDate"], check.CurrentVersion));
             }
         }
 

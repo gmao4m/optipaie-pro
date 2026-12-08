@@ -418,13 +418,14 @@ namespace OptiPaie.Services
             {
                 List<AttendanceRecord> records =
                     uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)).ToList();
-                AttendanceSummary summary = Summarise(records, year, month);
-                summary.EmployeeId = employeeId;
                 Employee employee = uow.Employees.GetById(employeeId);
+                CompanyWorkCalendar calendar = employee != null ? CalendarOf(uow, employee.CompanyId) : null;
+                ISet<DateTime> holidays = employee != null ? HolidaysOf(uow, employee.CompanyId, year, month) : null;
+                AttendanceSummary summary = Summarise(records, year, month, OffDay(employee, calendar, holidays));
+                summary.EmployeeId = employeeId;
                 if (employee != null)
                 {
-                    AddUntouchedPresence(uow, summary, employee, records, year, month,
-                        CalendarOf(uow, employee.CompanyId), HolidaysOf(uow, employee.CompanyId, year, month));
+                    AddUntouchedPresence(uow, summary, employee, records, year, month, calendar, holidays);
                 }
                 return summary;
             }
@@ -453,7 +454,7 @@ namespace OptiPaie.Services
                         ? rows
                         : new List<AttendanceRecord>();
 
-                    AttendanceSummary summary = Summarise(forEmployee, year, month);
+                    AttendanceSummary summary = Summarise(forEmployee, year, month, OffDay(employee, calendar, holidays));
                     summary.EmployeeId = employee.Id;
                     summary.EmployeeName = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
                     AddUntouchedPresence(uow, summary, employee, forEmployee, year, month, calendar, holidays);
@@ -681,13 +682,43 @@ namespace OptiPaie.Services
             return set;
         }
 
-        private static AttendanceSummary Summarise(IEnumerable<AttendanceRecord> records, int year, int month)
+        /// <summary>
+        /// 1.59.0: the days this employee does NOT work - a rest day of HIS week (his own pattern, else the
+        /// company's) or a public holiday. Null when the employee is unknown (nothing is reclassified).
+        /// </summary>
+        private static Func<DateTime, bool> OffDay(Employee employee, CompanyWorkCalendar calendar, ISet<DateTime> holidays)
+        {
+            if (employee == null || calendar == null) return null;
+            return d => (holidays != null && holidays.Contains(d.Date)) || !employee.WorksOn(d.DayOfWeek, calendar);
+        }
+
+        /// <summary>
+        /// True when an absence typed by hand lies on a day the employee does not work: he never loses pay for a
+        /// day that is not his working day. A day written by an approved leave (« [Congé] ») keeps its own rule
+        /// (a CNAS leave counts calendar days), so it is never reclassified here.
+        /// </summary>
+        internal static bool IsOffDayAbsence(AttendanceRecord r, Func<DateTime, bool> offDay)
+        {
+            if (offDay == null || r == null) return false;
+            if (r.Status != AttendanceStatus.Absent && r.Status != AttendanceStatus.HalfDay) return false;
+            if (r.Notes != null && r.Notes.StartsWith("[Congé]", StringComparison.Ordinal)) return false;
+            return offDay(r.WorkDate.Date);
+        }
+
+        private static AttendanceSummary Summarise(IEnumerable<AttendanceRecord> records, int year, int month, Func<DateTime, bool> offDay = null)
         {
             var summary = new AttendanceSummary { Year = year, Month = month };
 
             foreach (AttendanceRecord r in records)
             {
                 summary.RecordedDays++;
+                if (IsOffDayAbsence(r, offDay))
+                {
+                    // Not his working day: shown as rest, never an absence, never a deduction.
+                    summary.RestDays++;
+                    summary.OffDayAbsencesIgnored++;
+                    continue;
+                }
                 if (r.Status == AttendanceStatus.RestWorked
                     || (r.Status == AttendanceStatus.Present && r.OvertimeHours > 0m && string.IsNullOrWhiteSpace(r.CheckIn)))
                 {

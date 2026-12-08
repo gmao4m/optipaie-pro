@@ -43,6 +43,9 @@ namespace OptiPaie.Desktop.Localization
             Refresh();
         }
 
+        /// <summary>True while the interface is in Arabic (right to left).</summary>
+        public bool IsRightToLeft => _localization != null && _localization.IsRightToLeft;
+
         /// <summary>The localized string for a key (falls back to the key when unresolved).</summary>
         public string this[string key] => _localization != null ? _localization.GetString(key) : key;
 

@@ -13,6 +13,14 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Validates and updates an employee.</summary>
         Result Update(Employee employee);
 
+        /// <summary>
+        /// 1.59.0 - gives the SAME working week to several employees in one action (one transaction, all or
+        /// nothing). <paramref name="week"/> is indexed by <see cref="System.DayOfWeek"/> (0 = Sunday … 6 =
+        /// Saturday); null = « comme l'entreprise » (the employee follows the company's week again). A week
+        /// identical to the company's is stored as « comme l'entreprise », so it keeps following it.
+        /// </summary>
+        Result SetWorkWeek(long companyId, System.Collections.Generic.IReadOnlyCollection<long> employeeIds, bool[] week);
+
         /// <summary>Soft-deletes an employee.</summary>
         Result Delete(long id);
 

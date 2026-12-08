@@ -1959,7 +1959,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_ScheduleText" xml:space="preserve"><value>{0} قسط — الأخير: {1} دج</value></data>
   <data name="Loan_PrincipalInvalidMsg" xml:space="preserve"><value>مبلغ القرض غير صالح.</value></data>
   <data name="Loan_InstallmentInvalidMsg" xml:space="preserve"><value>القسط الشهري غير صالح.</value></data>
-  <data name="Loan_DetailTitle" xml:space="preserve"><value>تفاصيل القرض</value></data>
+  <data name="Loan_DetailTitle" xml:space="preserve"><value>تفاصيل السلفة أو القرض</value></data>
   <data name="Asset_CountStatus" xml:space="preserve"><value>{0} عتاد · {1} مُسنَد</value></data>
   <data name="Common_NeedCompany" xml:space="preserve"><value>اختر مؤسسة أولاً.</value></data>
   <data name="Asset_Toast_Saved" xml:space="preserve"><value>تم حفظ العتاد.</value></data>
@@ -2595,4 +2595,64 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_ReportSaved" xml:space="preserve"><value>تم حفظ التقرير.</value></data>
   <data name="Tc_ReportNotSaved" xml:space="preserve"><value>تعذّر حفظ الملف في هذا المكان. اختر مجلدًا آخر.</value></data>
   <data name="Tc_ReportFileFilter" xml:space="preserve"><value>تقرير نصي (*.txt)</value></data>
+  <data name="Week_Button" xml:space="preserve"><value>أيام العمل لكل موظف</value></data>
+  <data name="Week_Title" xml:space="preserve"><value>أيام عمل كل موظف</value></data>
+  <data name="Week_Intro" xml:space="preserve"><value>كل موظف يعمل أيام عمل المؤسسة. اختر من يعمل بشكل مختلف، حدّد أيامه، ثم اضغط « تطبيق ». يوم راحته لا يُحسب غيابًا أبدًا.</value></data>
+  <data name="Week_CompanyWeek" xml:space="preserve"><value>أيام عمل المؤسسة: {0}</value></data>
+  <data name="Week_Counts" xml:space="preserve"><value>{0} موظف · {1} مثل المؤسسة · {2} بأيام خاصة بهم</value></data>
+  <data name="Week_Selected" xml:space="preserve"><value>{0} موظف محدد — الأيام التي يعملونها:</value></data>
+  <data name="Week_Apply" xml:space="preserve"><value>تطبيق على المحددين</value></data>
+  <data name="Week_BackToCompany" xml:space="preserve"><value>مثل المؤسسة</value></data>
+  <data name="Week_TickAll" xml:space="preserve"><value>تحديد الكل</value></data>
+  <data name="Week_TickNone" xml:space="preserve"><value>إلغاء التحديد</value></data>
+  <data name="Week_TickOwn" xml:space="preserve"><value>تحديد أصحاب الأيام الخاصة</value></data>
+  <data name="Week_Own" xml:space="preserve"><value>أيام خاصة به</value></data>
+  <data name="Week_LikeCompany" xml:space="preserve"><value>مثل المؤسسة</value></data>
+  <data name="Week_Saved" xml:space="preserve"><value>تم الحفظ: {0} موظف يعملون الآن {1}.</value></data>
+  <data name="Week_SavedCompany" xml:space="preserve"><value>تم الحفظ: {0} موظف عادوا إلى أيام عمل المؤسسة.</value></data>
+  <data name="Employee_WeekNoneSelected" xml:space="preserve"><value>اختر موظفًا واحدًا على الأقل.</value></data>
+  <data name="Employee_WeekNoDay" xml:space="preserve"><value>اختر يوم عمل واحدًا على الأقل.</value></data>
+  <data name="Att_Today_RestPill" xml:space="preserve"><value>راحة</value></data>
+  <data name="Att_Today_RestHoliday" xml:space="preserve"><value>عطلة رسمية</value></data>
+  <data name="Att_Today_RestCount" xml:space="preserve"><value>في راحة:</value></data>
+  <data name="Att_Today_GoToday" xml:space="preserve"><value>اليوم</value></data>
+  <data name="Att_WorkCalendarButton" xml:space="preserve"><value>تقويم العمل</value></data>
+  <data name="LoanPlan_InstalmentOf" xml:space="preserve"><value>القسط {0} من {1}</value></data>
+  <data name="LoanPlan_NoOfCount" xml:space="preserve"><value>{0} من {1}</value></data>
+  <data name="LoanPlan_WillBeWithheld" xml:space="preserve"><value>يُقتطع من أجرة {0}</value></data>
+  <data name="LoanPlan_StillOwed" xml:space="preserve"><value>المتبقي: {0}</value></data>
+  <data name="LoanPlan_Granted" xml:space="preserve"><value>البداية {0}</value></data>
+  <data name="LoanPlan_NextHeader" xml:space="preserve"><value>الاقتطاع القادم</value></data>
+  <data name="LoanPlan_CalculatePay" xml:space="preserve"><value>احسب راتبه</value></data>
+  <data name="LoanPlan_SeeAdvance" xml:space="preserve"><value>عرض السلفة ›</value></data>
+  <data name="LoanPlan_InPayslip" xml:space="preserve"><value>أجرة {0}: السلفة داخل كشف الراتب ({1} دج). راجع ثم « معاينة » أو « طباعة ».</value></data>
+  <data name="LoanPlan_NotInPayslip" xml:space="preserve"><value>أجرة {0}: لا شيء يُقتطع هذا الشهر لهذه السلفة.</value></data>
+  <data name="LoanPlan_NoPayrollAccess" xml:space="preserve"><value>دورك لا يسمح بفتح الأجور.</value></data>
+  <data name="LoanPlan_PayslipHeader" xml:space="preserve"><value>أجرة شهر</value></data>
+  <data name="LoanPlan_InstalmentHeader" xml:space="preserve"><value>القسط</value></data>
+  <data name="LoanPlan_BalanceHeader" xml:space="preserve"><value>المتبقي بعده</value></data>
+  <data name="LoanPlan_StateWithheld" xml:space="preserve"><value>اقتُطع من الأجرة</value></data>
+  <data name="LoanPlan_StateByHand" xml:space="preserve"><value>سُدّد يدويًا</value></data>
+  <data name="LoanPlan_StateDeferred" xml:space="preserve"><value>أُجّل إلى الشهر الموالي</value></data>
+  <data name="LoanPlan_StateToCome" xml:space="preserve"><value>قادم</value></data>
+  <data name="Online_NeedOption" xml:space="preserve"><value>العمل بعدة مستخدمين أونلاين خيار في رخصتك، غير مفعّل هنا بعد. هل استلمت مفتاحًا لهذا الخيار؟ (إن لم يكن، اطلبه من مزوّدك.)</value></data>
+  <data name="Online_NeedOptionEnded" xml:space="preserve"><value>انتهى اشتراك « المستخدمون أونلاين ». هل استلمت مفتاحًا جديدًا؟ (إن لم يكن، اطلبه من مزوّدك.)</value></data>
+  <data name="Payroll_SavedStatus" xml:space="preserve"><value>تم حفظ الأجرة</value></data>
+  <data name="Payroll_AttendanceChecked" xml:space="preserve"><value>تم التحقق من الحضور: لا شيء يستدعي الانتباه</value></data>
+  <data name="Payroll_SavedDialog" xml:space="preserve"><value>تم حفظ الأجرة في الأرشيف.</value></data>
+  <data name="Batch_ResultCounts" xml:space="preserve"><value>{0} ناجح · {1} متجاوَز · {2} فاشل</value></data>
+  <data name="UpdCheck_Checking" xml:space="preserve"><value>جارٍ البحث عن نسخة جديدة…</value></data>
+  <data name="UpdCheck_NotSupported" xml:space="preserve"><value>التحديث التلقائي يعمل بعد التثبيت عبر المُثبِّت الرسمي.</value></data>
+  <data name="UpdCheck_Available" xml:space="preserve"><value>يتوفر تحديث جديد: {0}</value></data>
+  <data name="UpdCheck_UpToDate" xml:space="preserve"><value>نسختك محدّثة ({0}).</value></data>
+  <data name="UpdCheck_Failed" xml:space="preserve"><value>تعذّر التحقق من التحديثات — تحقّق من اتصالك بالإنترنت.</value></data>
+  <data name="Online_RowSwitch" xml:space="preserve"><value>مستخدم أونلاين</value></data>
+  <data name="UpdCheck_Current" xml:space="preserve"><value>النسخة الحالية: {0}</value></data>
+  <data name="Lic_StateLicensed" xml:space="preserve"><value>مرخّص — مفعّل</value></data>
+  <data name="Lic_StateTrial" xml:space="preserve"><value>تجربة مجانية — بقي {0} · كل الوحدات</value></data>
+  <data name="Lic_StateTrialEnded" xml:space="preserve"><value>انتهت التجربة</value></data>
+  <data name="Lic_StateLocked" xml:space="preserve"><value>الرخصة غير صالحة للاستعمال — اتصل بمزوّدك</value></data>
+  <data name="Lic_StateNone" xml:space="preserve"><value>غير مفعّل</value></data>
+  <data name="Lic_Permanent" xml:space="preserve"><value>دائمة</value></data>
+  <data name="Lic_Trial" xml:space="preserve"><value>تجربة</value></data>
 </root>

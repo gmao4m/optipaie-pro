@@ -111,6 +111,8 @@ namespace OptiPaie.Desktop.Views
             Grid.Columns.Add(TextColumn(L("Employee_Poste"), "Position", 190));
             Grid.FrozenColumnCount = 4;
 
+            // 1.59.0: the column is tinted on the COMPANY's rest days (each cell still follows its employee).
+            _companyWeek = _vm.CompanyCalendar();
             for (int day = 1; day <= _vm.DayCount; day++)
             {
                 Grid.Columns.Add(DayColumn(day));
@@ -155,10 +157,12 @@ namespace OptiPaie.Desktop.Views
 
         // -- one colour column per day ----------------------------------------
 
+        private OptiPaie.Core.Entities.CompanyWorkCalendar _companyWeek;
+
         private DataGridTemplateColumn DayColumn(int day)
         {
             var date = new DateTime(_vm.SelectedYear, _vm.SelectedMonth, day);
-            bool weekend = date.DayOfWeek == DayOfWeek.Friday || date.DayOfWeek == DayOfWeek.Saturday;
+            bool weekend = !(_companyWeek ?? new OptiPaie.Core.Entities.CompanyWorkCalendar()).IsWorkDay(date.DayOfWeek);
             int index = day - 1;
 
             return new DataGridTemplateColumn

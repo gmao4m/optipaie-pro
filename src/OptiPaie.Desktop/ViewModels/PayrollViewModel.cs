@@ -69,6 +69,51 @@ namespace OptiPaie.Desktop.ViewModels
             BatchCommand = new RelayCommand(OpenBatch);
             PrimesCommand = new RelayCommand(OpenPrimes);
             MonthCloseCommand = new RelayCommand(OpenMonthClose);
+            OpenLoanCommand = new RelayCommand(p => OpenLoan(p as PayrollLineVM));
+        }
+
+        /// <summary>1.59.0: the advance line of the worksheet opens the advance with its whole schedule.</summary>
+        public ICommand OpenLoanCommand { get; }
+
+        private void OpenLoan(PayrollLineVM line)
+        {
+            if (line == null || line.LoanId <= 0) return;
+            string name = SelectedEmployee == null ? string.Empty : (SelectedEmployee.LastNameFr + " " + SelectedEmployee.FirstNameFr).Trim();
+            var vm = new LoanDetailViewModel(_services, line.LoanId, name);
+            var window = new OptiPaie.Desktop.Views.LoanDetailWindow { DataContext = vm, Owner = System.Windows.Application.Current.MainWindow };
+            OptiPaie.Desktop.App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+
+            // A repayment by hand changes what this month withholds.
+            ReloadLoanLines();
+            Recompute();
+        }
+
+        /// <summary>
+        /// 1.59.0 « Calculer sa paie » from the advances list: this employee's worksheet for that month,
+        /// with the advance line inside, ready to preview and print. Nothing is saved here.
+        /// </summary>
+        public bool OpenFor(long employeeId, int year, int month, long loanId)
+        {
+            Employee target = Employees.FirstOrDefault(e => e.Id == employeeId);
+            if (target == null) return false;
+
+            if (!Years.Contains(year)) { Years.Add(year); Years.Sort(); Raise(nameof(Years)); }
+            _selectedYear = year;
+            _selectedMonth = month;
+            Raise(nameof(SelectedYear));
+            Raise(nameof(SelectedMonth));
+
+            if (ReferenceEquals(target, _selectedEmployee)) LoadWorksheet();
+            else SelectedEmployee = target;
+
+            PayrollLineVM line = Lines.FirstOrDefault(l => l.IsLoan && l.LoanId == loanId);
+            Status = line != null
+                ? string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["LoanPlan_InPayslip"],
+                    LoanPlan.MonthName(year, month), LoanPlan.Money(line.Amount))
+                : string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["LoanPlan_NotInPayslip"], LoanPlan.MonthName(year, month));
+            return true;
         }
 
         /// <summary>« Clôture du mois »: the month-end papers from the payslips already saved (read-only).</summary>
@@ -255,10 +300,14 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (OptiPaie.Core.Dtos.LoanDue due in _services.Loans.GetMonthlyDue(SelectedEmployee.Id, SelectedYear, SelectedMonth))
             {
                 if (due.Due <= 0m) continue;
+                int count = LoanPlan.Count(_services.Loans.GetSchedule(due.LoanId));
                 Lines.Add(new PayrollLineVM(Recompute)
                 {
                     IsManual = true,
                     IsLoan = true,
+                    LoanId = due.LoanId,
+                    LoanLinkText = (due.InstallmentNo > 0 && count > 0 ? LoanPlan.InstalmentOf(due.InstallmentNo, Math.Max(count, due.InstallmentNo)) + "  ·  " : string.Empty)
+                        + OptiPaie.Desktop.Localization.TranslationSource.Instance["LoanPlan_SeeAdvance"],
                     IsGain = false,
                     Rubrique = due.Type == LoanType.Advance
                         ? OptiPaie.Core.Payroll.LoanLines.AdvanceLabel
@@ -679,9 +728,9 @@ namespace OptiPaie.Desktop.ViewModels
             // When the run went straight through (nothing worth reviewing), tell the user the
             // attendance check still happened and found nothing to flag.
             Status = reviewed
-                ? "Paie enregistrée"
-                : "Paie enregistrée  ·  Présence vérifiée : rien à signaler · تم التحقق من الحضور: لا شيء يستدعي الانتباه";
-            Dialogs.Info("La paie a été enregistrée dans l'archive." + loanNote);
+                ? OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedStatus"]
+                : OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedStatus"] + "  ·  " + OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_AttendanceChecked"];
+            Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedDialog"] + loanNote);
         }
 
         /// <summary>

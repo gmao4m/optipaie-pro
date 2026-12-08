@@ -92,9 +92,19 @@ namespace OptiPaie.Desktop.ViewModels
             + (S.Carry > 0m ? "  ·  " + string.Format(Fr, L("Profile_LoanCarry"), S.Carry.ToString("N2", Fr)) : string.Empty);
 
         /// <summary>The next payroll month that will take an instalment.</summary>
-        public string NextText => S.NextYear.HasValue && S.NextMonth.HasValue
-            ? string.Format(Fr, L("Profile_LoanNext"), Fr.DateTimeFormat.GetMonthName(S.NextMonth.Value) + " " + S.NextYear.Value)
-            : L("Profile_LoanNoNext");
+        public string NextText
+        {
+            get
+            {
+                // 1.59.0: « échéance 2 sur 3 · sera retenu sur la paie de janvier 2027 », from the schedule.
+                LoanScheduleLine next = S.Status == LoanStatus.Active ? LoanPlan.Next(Schedule) : null;
+                if (next != null)
+                    return LoanPlan.InstalmentOf(next.InstallmentNo, LoanPlan.Count(Schedule)) + "  ·  " + LoanPlan.WillBeWithheld(next.Year, next.Month);
+                return S.NextYear.HasValue && S.NextMonth.HasValue
+                    ? string.Format(Fr, L("Profile_LoanNext"), LoanPlan.MonthName(S.NextYear.Value, S.NextMonth.Value))
+                    : L("Profile_LoanNoNext");
+            }
+        }
 
         /// <summary>The schedule month by month: ✓ = withheld, ✋ = repaid by hand, then the months to come.</summary>
         public string ScheduleText
@@ -108,12 +118,12 @@ namespace OptiPaie.Desktop.ViewModels
                     if (l.Deferred)
                     {
                         // 1.50.0: a month the employer postponed - « 12/2026 reportée 10 000 ».
-                        parts.Add("⏸ " + l.Month.ToString("00") + "/" + l.Year + " " + L("Batch_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr));
+                        parts.Add("⏸ " + LoanPlan.MonthName(l.Year, l.Month) + " " + L("Batch_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr));
                         continue;
                     }
 
                     string mark = l.Done ? (l.ByHand ? "✋ " : "✓ ") : string.Empty;
-                    parts.Add(mark + l.Month.ToString("00") + "/" + l.Year + " " + l.Amount.ToString("N0", Fr)
+                    parts.Add(mark + LoanPlan.MonthName(l.Year, l.Month) + " " + l.Amount.ToString("N0", Fr)
                         + (l.Postponed > 0m ? " (" + L("Profile_LoanPostponed") + " " + l.Postponed.ToString("N0", Fr) + ")" : string.Empty));
                 }
 
@@ -249,6 +259,7 @@ namespace OptiPaie.Desktop.ViewModels
             GoAttendanceCommand = new RelayCommand(() => Go(ModuleKeys.Attendance));
             GoLeaveCommand = new RelayCommand(() => Go(ModuleKeys.Leave));
             GoLoansCommand = new RelayCommand(() => Go(ModuleKeys.Loans));
+            OpenLoanCommand = new RelayCommand(p => OpenLoan(p as ProfileLoanRow));
             GoAssetsCommand = new RelayCommand(() => Go(ModuleKeys.Assets));
             GoTrainingCommand = new RelayCommand(() => Go(ModuleKeys.Training));
             GoPerformanceCommand = new RelayCommand(() => Go(ModuleKeys.Performance));
@@ -310,6 +321,23 @@ namespace OptiPaie.Desktop.ViewModels
         public bool HasPerformance => HasReview || HasEvaluations || HasBehaviors;
 
         public ICommand EditCommand { get; }
+
+        /// <summary>1.59.0: an advance on the card opens with its whole schedule.</summary>
+        public ICommand OpenLoanCommand { get; }
+
+        private void OpenLoan(ProfileLoanRow row)
+        {
+            if (row == null) return;
+            var vm = new LoanDetailViewModel(_services, row.S.LoanId, FullName);
+            var window = new OptiPaie.Desktop.Views.LoanDetailWindow { DataContext = vm, Owner = System.Windows.Application.Current.MainWindow };
+            foreach (System.Windows.Window w in System.Windows.Application.Current.Windows)
+            {
+                if (w.IsActive) { window.Owner = w; break; }
+            }
+            OptiPaie.Desktop.App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+        }
         public ICommand ExportCommand { get; }
         public ICommand ReopenPayslipCommand { get; }
         public ICommand GoContractsCommand { get; }

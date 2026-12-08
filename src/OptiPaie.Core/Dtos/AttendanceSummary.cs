@@ -31,6 +31,10 @@ namespace OptiPaie.Core.Dtos
         public decimal HolidayDays { get; set; }
         public decimal RestDays { get; set; }
 
+        /// <summary>1.59.0: absences typed on a day the employee does not work (his rest day, a holiday) - counted
+        /// as rest, never deducted. Shown so nobody wonders where the absence went.</summary>
+        public int OffDayAbsencesIgnored { get; set; }
+
         /// <summary>Justified absence days — recorded, but do NOT reduce pay.</summary>
         public decimal JustifiedAbsenceDays { get; set; }
 

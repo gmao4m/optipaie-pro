@@ -1,6 +1,7 @@
 <Window x:Class="OptiPaie.Desktop.Views.ActivationWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
         Title="OptiPaie PRO — Bienvenue"
         Width="480" SizeToContent="Height" MaxHeight="720" ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
@@ -194,7 +195,7 @@
 
                 <!-- Check for updates — always available, including on the sign-in screen. -->
                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,20,0,12" />
-                <Button Content="التحقق من التحديثات" Command="{Binding CheckUpdatesCommand}" IsEnabled="{Binding IsNotBusy}"
+                <Button Content="{loc:Loc Login_CheckUpdates}" Command="{Binding CheckUpdatesCommand}" IsEnabled="{Binding IsNotBusy}"
                         Style="{StaticResource SecondaryButton}" Height="38" HorizontalAlignment="Center" Padding="20,0" />
                 <TextBlock Text="{Binding UpdateMessage}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"
                            FontSize="12.5" Foreground="{DynamicResource TextSecondary}"

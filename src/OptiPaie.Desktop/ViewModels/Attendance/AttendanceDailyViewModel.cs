@@ -120,6 +120,16 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>True on a rest day / holiday row: the hours are the day's worked hours (paid at that day's rate).</summary>
         public bool IsSpecialDay { get; set; }
 
+        /// <summary>1.59.0: he does not work this day (his own week, or a holiday): the row shows « Repos » - never
+        /// absent, never blank - and only the hours button (worked anyway = paid as rest-day hours).</summary>
+        public bool IsRest { get; set; }
+
+        /// <summary>« Repos » or « Jour férié », in the interface language.</summary>
+        public string RestLabel { get; set; } = string.Empty;
+
+        /// <summary>The status chips are only for a working day.</summary>
+        public bool ShowChips => !IsRest;
+
         /// <summary>Raised with (hours, night hours) when the user confirms the popup.</summary>
         public event Action<decimal, decimal> HoursSaved;
 
@@ -222,15 +232,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             TodayCommand = new RelayCommand(() => Date = DateTime.Today);
         }
 
-        public ObservableCollection<DailyRowViewModel> Rows { get; } = new ObservableCollection<DailyRowViewModel>();
-
         /// <summary>
-        /// On a rest day or a public holiday: everyone NOT expected that day, each with one "hours" button
-        /// (a guard who works the Friday or the Aïd). The day is otherwise left empty — nothing to enter.
+        /// Everyone employed that day, in ONE list (1.59.0): the people expected at work with their status chips,
+        /// then the people who do not work that day (their own week, or a holiday) as « Repos », each with one
+        /// "hours" button - a person who came anyway is paid at the rest-day / holiday rate. Nobody is hidden.
         /// </summary>
-        public ObservableCollection<DailyRowViewModel> SpecialRows { get; } = new ObservableCollection<DailyRowViewModel>();
-
-        public bool HasSpecialRows => SpecialRows.Count > 0;
+        public ObservableCollection<DailyRowViewModel> Rows { get; } = new ObservableCollection<DailyRowViewModel>();
         public ObservableCollection<LegendItemViewModel> Legend { get; } = new ObservableCollection<LegendItemViewModel>();
 
         public DateTime Date
@@ -248,7 +255,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     ? CultureInfo.GetCultureInfo("ar-DZ")
                     : CultureInfo.GetCultureInfo("fr-FR");
                 string t = Date.ToString("dddd d MMMM yyyy", c);
-                return c.TextInfo.ToTitleCase(t);
+                // French writes « Samedi 5 décembre 2026 »: only the first letter is a capital (ToTitleCase made « Décembre »).
+                return t.Length == 0 ? t : char.ToUpper(t[0], c) + t.Substring(1);
             }
         }
 
@@ -260,7 +268,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// today). Distinguishes "no employees at all" (empty state) from "a rest day" (banner).</summary>
         public bool HasEmployees { get => _hasEmployees; private set => Set(ref _hasEmployees, value); }
 
-        /// <summary>True when there is a list to show (at least one employee is expected today).</summary>
+        /// <summary>True when there is a list to show (at least one employee employed that day).</summary>
         public bool HasRows => Rows.Count > 0;
 
         public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
@@ -275,7 +283,6 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public void Load()
         {
             Rows.Clear();
-            SpecialRows.Clear();
 
             Company company = _services.CompanyContext.Active;
             HasCompany = company != null;
@@ -283,7 +290,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             {
                 HasEmployees = false;
                 IsRestDay = false; RestDayText = string.Empty;
-                Raise(nameof(HasRows)); Raise(nameof(HasSpecialRows)); Recompute();
+                Raise(nameof(HasRows)); Recompute();
                 return;
             }
 
@@ -314,6 +321,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
             HasEmployees = employees.Count > 0;
+            var rest = new List<DailyRowViewModel>();
 
             foreach (Employee e in employees)
             {
@@ -327,11 +335,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
                 if (!expected)
                 {
-                    // Not expected today (rest day / holiday): one "hours" button, nothing else.
+                    // Not his working day (his week, or a holiday): « Repos » + one "hours" button, nothing else.
                     var special = new DailyRowViewModel(e.Id, name, dept, AttendanceStatus.Rest,
                         Array.Empty<AttendanceStatus>(), Array.Empty<AttendanceStatus>())
                     {
                         IsSpecialDay = true,
+                        IsRest = true,
+                        RestLabel = isHoliday ? L("Att_Today_RestHoliday") : L("Att_Today_RestPill"),
                         RateParts = cal == null ? Array.Empty<string>() : new[]
                         {
                             L("Att_Hours_PaidAt"),
@@ -341,7 +351,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     special.SetHours(rec != null && rec.Status == AttendanceStatus.RestWorked
                         ? (rec.WorkedHours > 0m ? rec.WorkedHours : StandardHours()) : 0m);
                     special.HoursSaved += (h, n) => SaveHours(special, h, n);
-                    SpecialRows.Add(special);
+                    rest.Add(special);
                     continue;
                 }
 
@@ -363,9 +373,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 Rows.Add(row);
             }
 
+            // The people at rest come after the people at work, in the same list.
+            bool nobodyExpected = Rows.Count == 0;
+            foreach (DailyRowViewModel r in rest) Rows.Add(r);
+
             // Banner only when nobody is expected today: a holiday, or a company rest day with no one
-            // scheduled. When at least one person is scheduled, the list is shown and there is no banner.
-            if (Rows.Count == 0 && HasEmployees)
+            // scheduled. The list stays visible under it (everyone « Repos », the hours button on each).
+            if (nobodyExpected && HasEmployees)
             {
                 IsRestDay = true;
                 if (isHoliday)
@@ -385,10 +399,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 RestDayText = string.Empty;
             }
 
-            if (!IsRestDay) SpecialRows.Clear(); // the list of everyone is for rest days / holidays only
-
             Raise(nameof(HasRows));
-            Raise(nameof(HasSpecialRows));
             Recompute();
         }
 
@@ -445,16 +456,18 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private void Recompute()
         {
-            int present = Rows.Count(r => r.Status == AttendanceStatus.Present);
-            int absent = Rows.Count(r => r.Status == AttendanceStatus.Absent);
-            int leave = Rows.Count(r => r.Status == AttendanceStatus.Leave || r.Status == AttendanceStatus.JustifiedAbsence);
-            int half = Rows.Count(r => r.Status == AttendanceStatus.HalfDay);
+            int present = Rows.Count(r => !r.IsRest && r.Status == AttendanceStatus.Present);
+            int absent = Rows.Count(r => !r.IsRest && r.Status == AttendanceStatus.Absent);
+            int leave = Rows.Count(r => !r.IsRest && (r.Status == AttendanceStatus.Leave || r.Status == AttendanceStatus.JustifiedAbsence));
+            int half = Rows.Count(r => !r.IsRest && r.Status == AttendanceStatus.HalfDay);
+            int rest = Rows.Count(r => r.IsRest);
 
             SummaryLine = string.Format("{0} {1}   ·   {2} {3}   ·   {4} {5}   ·   {6} {7}",
                 L("Att_Today_Present"), present,
                 L("Att_Today_Absent"), absent,
                 L("Att_Today_Leave"), leave,
-                L("Att_Today_Half"), half);
+                L("Att_Today_Half"), half)
+                + (rest > 0 ? string.Format("   ·   {0} {1}", L("Att_Today_RestCount"), rest) : string.Empty);
         }
     }
 }

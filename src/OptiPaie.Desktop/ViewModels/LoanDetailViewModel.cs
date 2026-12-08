@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Globalization;
 using System.Windows.Input;
 using OptiPaie.Core.Dtos;
@@ -24,6 +26,33 @@ namespace OptiPaie.Desktop.ViewModels
         public string Period => Repayment.Month.ToString("00", CultureInfo.InvariantCulture) + "/" + Repayment.Year;
         public string AmountText => Repayment.Amount.ToString("N2", CultureInfo.GetCultureInfo("fr-FR"));
         public string Source => OptiPaie.Desktop.Localization.TranslationSource.Instance[Repayment.IsManual ? "Loan_SourceManual" : "Loan_SourcePayroll"];
+    }
+
+    /// <summary>
+    /// 1.59.0: one month of the advance - which payslip, which instalment, how much, done or to come, what is
+    /// left after it. A month repaid by hand or withheld carries its repayment, so it can still be removed.
+    /// </summary>
+    public sealed class ScheduleRowViewModel
+    {
+        public ScheduleRowViewModel(LoanScheduleLine line, int count, LoanRepayment repayment)
+        {
+            Line = line;
+            Repayment = repayment;
+            MonthText = LoanPlan.MonthName(line.Year, line.Month);
+            InstalmentText = line.Deferred ? "—" : string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["LoanPlan_NoOfCount"], line.InstallmentNo, count);
+            AmountText = line.Deferred ? LoanPlan.Money(line.Postponed) : LoanPlan.Money(line.Amount);
+            StateText = LoanPlan.State(line);
+            BalanceText = LoanPlan.Money(line.BalanceAfter);
+        }
+
+        public LoanScheduleLine Line { get; }
+        public LoanRepayment Repayment { get; }
+        public string MonthText { get; }
+        public string InstalmentText { get; }
+        public string AmountText { get; }
+        public string StateText { get; }
+        public string BalanceText { get; }
+        public bool IsDone => Line.Done;
     }
 
     /// <summary>
@@ -70,6 +99,26 @@ namespace OptiPaie.Desktop.ViewModels
         public string EmployeeName { get; }
 
         public ObservableCollection<RepaymentRowViewModel> Repayments { get; } = new ObservableCollection<RepaymentRowViewModel>();
+
+        /// <summary>1.59.0: the whole schedule, month by month (withheld, then to come).</summary>
+        public ObservableCollection<ScheduleRowViewModel> Schedule { get; } = new ObservableCollection<ScheduleRowViewModel>();
+
+        private ScheduleRowViewModel _selectedLine;
+
+        /// <summary>The selected month; a done month selects its repayment so it can be removed.</summary>
+        public ScheduleRowViewModel SelectedLine
+        {
+            get => _selectedLine;
+            set
+            {
+                if (!Set(ref _selectedLine, value)) return;
+                SelectedRepayment = value?.Repayment != null ? Repayments.FirstOrDefault(r => r.Id == value.Repayment.Id) : null;
+            }
+        }
+
+        /// <summary>« Prochaine retenue : paie de janvier 2027 - échéance 2 sur 3 ».</summary>
+        private string _nextText = string.Empty;
+        public string NextText { get => _nextText; private set => Set(ref _nextText, value); }
         public ObservableCollection<int> Years { get; } = new ObservableCollection<int>();
         public ObservableCollection<MonthOption> Months { get; } = new ObservableCollection<MonthOption>();
 
@@ -110,10 +159,27 @@ namespace OptiPaie.Desktop.ViewModels
             StatusText = LoanLabels.Status(loan.Status);
 
             Repayments.Clear();
-            foreach (LoanRepayment repayment in _services.Loans.GetRepayments(_loanId))
+            List<LoanRepayment> repayments = _services.Loans.GetRepayments(_loanId).ToList();
+            foreach (LoanRepayment repayment in repayments)
             {
                 Repayments.Add(new RepaymentRowViewModel(repayment));
             }
+
+            Schedule.Clear();
+            IReadOnlyList<LoanScheduleLine> lines = _services.Loans.GetSchedule(_loanId);
+            int count = LoanPlan.Count(lines);
+            foreach (LoanScheduleLine line in lines)
+            {
+                LoanRepayment match = line.Done && !line.Deferred
+                    ? repayments.FirstOrDefault(r => r.Year == line.Year && r.Month == line.Month)
+                    : null;
+                Schedule.Add(new ScheduleRowViewModel(line, count, match));
+            }
+
+            LoanScheduleLine next = loan.Status == OptiPaie.Core.Enums.LoanStatus.Active ? LoanPlan.Next(lines) : null;
+            NextText = next != null
+                ? LoanPlan.WillBeWithheld(next.Year, next.Month) + "  ·  " + LoanPlan.InstalmentOf(next.InstallmentNo, count) + "  ·  " + LoanPlan.Money(next.Amount)
+                : StatusText;
 
             StatusMessage = string.Format(L("Loan_RemainingInstallments"), summary.RemainingInstallments);
         }

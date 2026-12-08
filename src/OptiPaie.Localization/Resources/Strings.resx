@@ -1959,7 +1959,7 @@
   <data name="Loan_ScheduleText" xml:space="preserve"><value>{0} mensualité(s) — dernière : {1} DA</value></data>
   <data name="Loan_PrincipalInvalidMsg" xml:space="preserve"><value>Montant du prêt invalide.</value></data>
   <data name="Loan_InstallmentInvalidMsg" xml:space="preserve"><value>Mensualité invalide.</value></data>
-  <data name="Loan_DetailTitle" xml:space="preserve"><value>Détail du prêt</value></data>
+  <data name="Loan_DetailTitle" xml:space="preserve"><value>Avance ou prêt — détail</value></data>
   <data name="Asset_CountStatus" xml:space="preserve"><value>{0} matériel(s) · {1} attribué(s)</value></data>
   <data name="Common_NeedCompany" xml:space="preserve"><value>Sélectionnez d'abord une entreprise.</value></data>
   <data name="Asset_Toast_Saved" xml:space="preserve"><value>Matériel enregistré.</value></data>
@@ -2595,4 +2595,64 @@ Continuer ?</value></data>
   <data name="Tc_ReportSaved" xml:space="preserve"><value>Rapport enregistré.</value></data>
   <data name="Tc_ReportNotSaved" xml:space="preserve"><value>Le fichier n'a pas pu être enregistré à cet endroit. Choisissez un autre dossier.</value></data>
   <data name="Tc_ReportFileFilter" xml:space="preserve"><value>Rapport texte (*.txt)</value></data>
+  <data name="Week_Button" xml:space="preserve"><value>Semaines de travail</value></data>
+  <data name="Week_Title" xml:space="preserve"><value>Semaine de travail de chaque employé</value></data>
+  <data name="Week_Intro" xml:space="preserve"><value>Chaque employé travaille la semaine de l'entreprise. Cochez ceux qui travaillent autrement, choisissez leurs jours, puis « Appliquer ». Leur jour de repos n'est jamais compté comme une absence.</value></data>
+  <data name="Week_CompanyWeek" xml:space="preserve"><value>Semaine de l'entreprise : {0}</value></data>
+  <data name="Week_Counts" xml:space="preserve"><value>{0} employés · {1} comme l'entreprise · {2} avec leur propre semaine</value></data>
+  <data name="Week_Selected" xml:space="preserve"><value>{0} employé(s) coché(s) — jours à leur donner :</value></data>
+  <data name="Week_Apply" xml:space="preserve"><value>Appliquer aux cochés</value></data>
+  <data name="Week_BackToCompany" xml:space="preserve"><value>Comme l'entreprise</value></data>
+  <data name="Week_TickAll" xml:space="preserve"><value>Tout cocher</value></data>
+  <data name="Week_TickNone" xml:space="preserve"><value>Tout décocher</value></data>
+  <data name="Week_TickOwn" xml:space="preserve"><value>Cocher ceux qui ont leur semaine</value></data>
+  <data name="Week_Own" xml:space="preserve"><value>Sa propre semaine</value></data>
+  <data name="Week_LikeCompany" xml:space="preserve"><value>Comme l'entreprise</value></data>
+  <data name="Week_Saved" xml:space="preserve"><value>Enregistré : {0} employé(s) travaillent désormais {1}.</value></data>
+  <data name="Week_SavedCompany" xml:space="preserve"><value>Enregistré : {0} employé(s) reprennent la semaine de l'entreprise.</value></data>
+  <data name="Employee_WeekNoneSelected" xml:space="preserve"><value>Cochez au moins un employé.</value></data>
+  <data name="Employee_WeekNoDay" xml:space="preserve"><value>Choisissez au moins un jour travaillé.</value></data>
+  <data name="Att_Today_RestPill" xml:space="preserve"><value>Repos</value></data>
+  <data name="Att_Today_RestHoliday" xml:space="preserve"><value>Jour férié</value></data>
+  <data name="Att_Today_RestCount" xml:space="preserve"><value>En repos :</value></data>
+  <data name="Att_Today_GoToday" xml:space="preserve"><value>Aujourd'hui</value></data>
+  <data name="Att_WorkCalendarButton" xml:space="preserve"><value>Calendrier de travail</value></data>
+  <data name="LoanPlan_InstalmentOf" xml:space="preserve"><value>échéance {0} sur {1}</value></data>
+  <data name="LoanPlan_NoOfCount" xml:space="preserve"><value>{0} sur {1}</value></data>
+  <data name="LoanPlan_WillBeWithheld" xml:space="preserve"><value>sera retenu sur la paie de {0}</value></data>
+  <data name="LoanPlan_StillOwed" xml:space="preserve"><value>reste dû : {0}</value></data>
+  <data name="LoanPlan_Granted" xml:space="preserve"><value>début {0}</value></data>
+  <data name="LoanPlan_NextHeader" xml:space="preserve"><value>Prochaine retenue</value></data>
+  <data name="LoanPlan_CalculatePay" xml:space="preserve"><value>Calculer sa paie</value></data>
+  <data name="LoanPlan_SeeAdvance" xml:space="preserve"><value>voir l'avance ›</value></data>
+  <data name="LoanPlan_InPayslip" xml:space="preserve"><value>Paie de {0} : l'avance est dans la fiche ({1} DA). Vérifiez, puis « Aperçu » ou « Imprimer ».</value></data>
+  <data name="LoanPlan_NotInPayslip" xml:space="preserve"><value>Paie de {0} : rien n'est à retenir ce mois-ci pour cette avance.</value></data>
+  <data name="LoanPlan_NoPayrollAccess" xml:space="preserve"><value>Votre rôle ne permet pas d'ouvrir la paie.</value></data>
+  <data name="LoanPlan_PayslipHeader" xml:space="preserve"><value>Paie de</value></data>
+  <data name="LoanPlan_InstalmentHeader" xml:space="preserve"><value>Échéance</value></data>
+  <data name="LoanPlan_BalanceHeader" xml:space="preserve"><value>Reste dû après</value></data>
+  <data name="LoanPlan_StateWithheld" xml:space="preserve"><value>Retenu sur la paie</value></data>
+  <data name="LoanPlan_StateByHand" xml:space="preserve"><value>Remboursé à la main</value></data>
+  <data name="LoanPlan_StateDeferred" xml:space="preserve"><value>Reporté au mois suivant</value></data>
+  <data name="LoanPlan_StateToCome" xml:space="preserve"><value>À venir</value></data>
+  <data name="Online_NeedOption" xml:space="preserve"><value>Travailler à plusieurs en ligne est une option de votre licence, pas encore activée ici. Avez-vous reçu une clé pour cette option ? (Sinon, demandez-la à votre fournisseur.)</value></data>
+  <data name="Online_NeedOptionEnded" xml:space="preserve"><value>Votre abonnement « Utilisateurs en ligne » est terminé. Avez-vous reçu une nouvelle clé ? (Sinon, demandez-la à votre fournisseur.)</value></data>
+  <data name="Payroll_SavedStatus" xml:space="preserve"><value>Paie enregistrée</value></data>
+  <data name="Payroll_AttendanceChecked" xml:space="preserve"><value>Présence vérifiée : rien à signaler</value></data>
+  <data name="Payroll_SavedDialog" xml:space="preserve"><value>La paie a été enregistrée dans l'archive.</value></data>
+  <data name="Batch_ResultCounts" xml:space="preserve"><value>{0} réussi(s) · {1} ignoré(s) · {2} échoué(s)</value></data>
+  <data name="UpdCheck_Checking" xml:space="preserve"><value>Recherche d'une nouvelle version…</value></data>
+  <data name="UpdCheck_NotSupported" xml:space="preserve"><value>La mise à jour automatique fonctionne après l'installation par le programme d'installation officiel.</value></data>
+  <data name="UpdCheck_Available" xml:space="preserve"><value>Une nouvelle version est disponible : {0}</value></data>
+  <data name="UpdCheck_UpToDate" xml:space="preserve"><value>Votre version est à jour ({0}).</value></data>
+  <data name="UpdCheck_Failed" xml:space="preserve"><value>Vérification impossible — vérifiez votre connexion Internet.</value></data>
+  <data name="Online_RowSwitch" xml:space="preserve"><value>Utilisateur en ligne</value></data>
+  <data name="UpdCheck_Current" xml:space="preserve"><value>Version actuelle : {0}</value></data>
+  <data name="Lic_StateLicensed" xml:space="preserve"><value>Sous licence — active</value></data>
+  <data name="Lic_StateTrial" xml:space="preserve"><value>Essai gratuit — {0} restant · tous les modules</value></data>
+  <data name="Lic_StateTrialEnded" xml:space="preserve"><value>Essai terminé</value></data>
+  <data name="Lic_StateLocked" xml:space="preserve"><value>Licence non utilisable — contactez votre fournisseur</value></data>
+  <data name="Lic_StateNone" xml:space="preserve"><value>Non activé</value></data>
+  <data name="Lic_Permanent" xml:space="preserve"><value>Permanente</value></data>
+  <data name="Lic_Trial" xml:space="preserve"><value>Essai</value></data>
 </root>

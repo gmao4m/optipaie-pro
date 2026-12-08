@@ -11,9 +11,16 @@ namespace OptiPaie.Desktop.Common
         /// to the journal instead of showing it to the client.</summary>
         public static OptiPaie.Common.Logging.ILogger Logger { get; set; }
 
+        /// <summary>1.59.0: one title in both languages (it used to be « Confirmation », « Erreur » or the old name).</summary>
+        private const string Caption = "OptiPaie PRO";
+
+        /// <summary>1.59.0: an Arabic sentence reads from the right.</summary>
+        private static MessageBoxOptions Reading => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft
+            ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None;
+
         public static void Error(string message)
         {
-            MessageBox.Show(message, "Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
         }
 
         /// <summary>
@@ -27,7 +34,7 @@ namespace OptiPaie.Desktop.Common
         public static void Busy(OptiPaie.Core.Online.SectionBusyException busy)
         {
             CrashLog.Breadcrumb("Save not made: " + busy.Reason);
-            MessageBox.Show(busy.Message, "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(busy.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
             ((Application.Current?.MainWindow)?.DataContext as OptiPaie.Desktop.Shell.ShellViewModel)?.ShowCurrentData();
         }
 
@@ -61,18 +68,18 @@ namespace OptiPaie.Desktop.Common
             catch
             {
                 // The rich dialog must never itself swallow the error — fall back to a plain box.
-                MessageBox.Show(businessMessage, "Erreur", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(businessMessage, Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
             }
         }
 
-        public static void Info(string message, string caption = "OptiPaie DZ")
+        public static void Info(string message, string caption = Caption)
         {
-            MessageBox.Show(message, caption, MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(message, caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
         }
 
         public static bool Confirm(string message)
         {
-            return MessageBox.Show(message, "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            return MessageBox.Show(message, Caption, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, Reading) == MessageBoxResult.Yes;
         }
 
         /// <summary>

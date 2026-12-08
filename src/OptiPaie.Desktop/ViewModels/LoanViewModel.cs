@@ -22,13 +22,39 @@ namespace OptiPaie.Desktop.ViewModels
     {
         private readonly HashSet<int> _repaidPeriods;
 
-        public LoanRowViewModel(Loan loan, LoanSummary summary, string employeeName, HashSet<int> repaidPeriods = null)
+        public LoanRowViewModel(Loan loan, LoanSummary summary, string employeeName, HashSet<int> repaidPeriods = null,
+            IReadOnlyList<LoanScheduleLine> schedule = null)
         {
             Loan = loan;
             Summary = summary;
             EmployeeName = employeeName;
             _repaidPeriods = repaidPeriods ?? new HashSet<int>();
+            Schedule = schedule ?? new List<LoanScheduleLine>();
+            NextLine = loan.Status == LoanStatus.Active ? LoanPlan.Next(Schedule) : null;
         }
+
+        /// <summary>The loan month by month (withheld, then to come) - 1.59.0.</summary>
+        public IReadOnlyList<LoanScheduleLine> Schedule { get; }
+
+        /// <summary>The instalment the next payslip will withhold, or null (finished, paused, cancelled).</summary>
+        public LoanScheduleLine NextLine { get; }
+
+        /// <summary>True when a payslip is still to withhold something: the « Calculer sa paie » button shows.</summary>
+        public bool HasNext => NextLine != null;
+
+        /// <summary>« Avance sur salaire · accordée 11/2026 ».</summary>
+        public string SubText => TypeLabel + "  ·  " + string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["LoanPlan_Granted"], StartText);
+
+        /// <summary>« échéance 2 sur 3 · 5 000,00 » - or the state when nothing is to come.</summary>
+        public string NextText => NextLine != null
+            ? LoanPlan.InstalmentOf(NextLine.InstallmentNo, LoanPlan.Count(Schedule)) + "  ·  " + LoanPlan.Money(NextLine.Amount)
+            : StatusLabel;
+
+        /// <summary>« sera retenu sur la paie de janvier 2027 ».</summary>
+        public string NextPayText => NextLine != null ? LoanPlan.WillBeWithheld(NextLine.Year, NextLine.Month) : string.Empty;
+
+        /// <summary>« reste dû : 10 000,00 ».</summary>
+        public string StillOwedText => LoanPlan.StillOwed(Summary.Outstanding);
 
         public Loan Loan { get; }
         public LoanSummary Summary { get; }
@@ -129,9 +155,17 @@ namespace OptiPaie.Desktop.ViewModels
         private MonthOption _selectedMonth;
         private int _selectedYear = DateTime.Today.Year;
 
-        public LoanViewModel(AppServices services)
+        private readonly Func<long, int, int, long, bool> _openPayslip;
+
+        public LoanViewModel(AppServices services) : this(services, null) { }
+
+        /// <param name="openPayslip">1.59.0: opens the payroll worksheet of (employee, year, month) with the advance in it;
+        /// false when the role may not open the payroll.</param>
+        public LoanViewModel(AppServices services, Func<long, int, int, long, bool> openPayslip)
         {
             _services = services;
+            _openPayslip = openPayslip;
+            CalculatePayCommand = new RelayCommand(p => CalculatePay(p as LoanRowViewModel), p => _openPayslip != null && (p as LoanRowViewModel)?.HasNext == true);
 
             NewCommand = new RelayCommand(New);
             EditCommand = new RelayCommand(Edit, () => _selectedLoan != null);
@@ -205,6 +239,18 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand CancelCommand { get; }
         public ICommand DeleteCommand { get; }
         public ICommand ReportCommand { get; }
+
+        /// <summary>« Calculer sa paie »: the employee's payslip of the month the next instalment lands in.</summary>
+        public ICommand CalculatePayCommand { get; }
+
+        private void CalculatePay(LoanRowViewModel row)
+        {
+            if (row?.NextLine == null || _openPayslip == null) return;
+            if (!_openPayslip(row.Loan.EmployeeId, row.NextLine.Year, row.NextLine.Month, row.Id))
+            {
+                Dialogs.Info(L("LoanPlan_NoPayrollAccess"));
+            }
+        }
 
         // -- « Minimum que l'employé garde toujours » (1.49.0) ---------------------
         private string _floorPercentText = string.Empty;
@@ -296,7 +342,7 @@ namespace OptiPaie.Desktop.ViewModels
                 }
 
                 _employeeNames.TryGetValue(loan.EmployeeId, out string name);
-                _allRows.Add(new LoanRowViewModel(loan, summary, name ?? "—", repaidPeriods));
+                _allRows.Add(new LoanRowViewModel(loan, summary, name ?? "—", repaidPeriods, _services.Loans.GetSchedule(loan.Id)));
             }
 
             RebuildEmployeeFilter();

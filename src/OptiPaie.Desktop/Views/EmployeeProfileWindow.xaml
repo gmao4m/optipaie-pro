@@ -226,11 +226,15 @@
                                                 <StackPanel Grid.Column="0">
                                                     <TextBlock Style="{StaticResource RowNum}" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding OutstandingText}" />
                                                     <TextBlock Style="{StaticResource RowMuted}" FontSize="11">
-                                                        <Run Text="{Binding TypeLabel, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{loc:Loc Loan_Installment}" /><Run Text=" " /><Run Text="{Binding InstallmentText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" /><Run Text="  ·  " /><Run Text="{Binding RemainingText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
+                                                        <Run Text="{Binding TypeLabel, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{loc:Loc Loan_Installment}" /><Run Text=" " /><Run Text="{Binding InstallmentText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
                                                     </TextBlock>
                                                     <TextBlock Style="{StaticResource RowMuted}" FontSize="11" TextWrapping="Wrap" Text="{Binding TotalsText}" />
                                                     <TextBlock Style="{StaticResource RowMuted}" FontSize="11" TextWrapping="Wrap" Text="{Binding NextText}" />
                                                     <TextBlock Style="{StaticResource RowMuted}" FontSize="11" TextWrapping="Wrap" Text="{Binding ScheduleText}" />
+                                                    <Button Style="{StaticResource Link}" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                            Content="{loc:Loc LoanPlan_SeeAdvance}"
+                                                            Command="{Binding DataContext.OpenLoanCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}" />
                                                 </StackPanel>
                                                 <Border Grid.Column="1" Style="{StaticResource StatusPill}"><TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" /></Border>
                                             </Grid>

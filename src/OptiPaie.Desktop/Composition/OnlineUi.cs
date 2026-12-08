@@ -217,6 +217,9 @@ namespace OptiPaie.Desktop.Composition
                 try { await s.OnlineHost.TurnOn(userId); }
                 catch (OnlineRefusedException ex) when (ex.Code == "module_inactive" || ex.Code == "subscription_ended")
                 {
+                    // 1.59.0: first one clear sentence - it is an option of the licence - then, only if he has one, the key.
+                    Mouse.OverrideCursor = null;
+                    if (!Dialogs.Confirm(L(ex.Code == "subscription_ended" ? "Online_NeedOptionEnded" : "Online_NeedOption"))) return;
                     if (await Subscribe(s)) await s.OnlineHost.TurnOn(userId);
                 }
             }) && s.OnlineHost.Users.Any(u => u.UserId == userId);

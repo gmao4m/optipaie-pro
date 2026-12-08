@@ -192,7 +192,13 @@ namespace OptiPaie.Desktop.Shell
             };
             OptiPaie.Desktop.App.ApplyFlowDirection(window);
             viewModel.RequestClose = () => window.Close();
-            window.ShowDialog();
+
+            // 1.59.0: a PC that joins, is approved or leaves shows on the open window at once (it used to wait for a reopen).
+            var host = _services.OnlineHost;
+            Action<bool> changed = _ => window.Dispatcher.BeginInvoke(new Action(() => { if (window.IsVisible) viewModel.Refresh(); }));
+            if (host != null) host.Changed += changed;
+            try { window.ShowDialog(); }
+            finally { if (host != null) host.Changed -= changed; }
         }
 
         private void ToggleTheme()
@@ -402,6 +408,17 @@ namespace OptiPaie.Desktop.Shell
             }
         }
 
+        /// <summary>
+        /// 1.59.0 « Calculer sa paie »: go to the payroll and open (employee, month) with the advance inside.
+        /// False when the role may not open the payroll (it is never forced open).
+        /// </summary>
+        public bool OpenPayslipFor(long employeeId, int year, int month, long loanId)
+        {
+            if (!CanShow("payroll")) return false;
+            Navigate("payroll");
+            return ReferenceEquals(Current, _payroll) && _payroll != null && _payroll.OpenFor(employeeId, year, month, loanId);
+        }
+
         private void Navigate(string key)
         {
             // A screen must never open without an active company — that would show an empty or
@@ -546,7 +563,7 @@ namespace OptiPaie.Desktop.Shell
 
                 if (string.Equals(key, ModuleKeys.Loans, StringComparison.Ordinal))
                 {
-                    return _loans ?? (_loans = new LoanViewModel(_services));
+                    return _loans ?? (_loans = new LoanViewModel(_services, OpenPayslipFor));
                 }
 
                 if (string.Equals(key, ModuleKeys.Contracts, StringComparison.Ordinal))

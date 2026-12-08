@@ -511,10 +511,10 @@ namespace OptiPaie.Desktop.ViewModels
                 .Where(x => x.Outcome != BatchOutcome.Succeeded)
                 .GroupBy(Reason)
                 .Select(g => g.Count() + " × " + g.Key));
-            StatusMessage = string.Format(Fr, "{0} réussi(s) · {1} ignoré(s) · {2} échoué(s)",
+            StatusMessage = string.Format(Fr, L("Batch_ResultCounts"),
                 result.Succeeded, result.Skipped, result.Failed)
                 + (string.IsNullOrEmpty(reasons) ? string.Empty : "  ·  " + string.Format(Fr, L("Batch_ResultReasons"), reasons))
-                + (reviewed ? string.Empty : "  ·  Présence vérifiée : rien à signaler · تم التحقق من الحضور: لا شيء يستدعي الانتباه");
+                + (reviewed ? string.Empty : "  ·  " + L("Payroll_AttendanceChecked"));
             RaiseResults();
         }
 

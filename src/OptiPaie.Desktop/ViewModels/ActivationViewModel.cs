@@ -303,12 +303,12 @@ namespace OptiPaie.Desktop.ViewModels
         /// </summary>
         private async void CheckUpdates()
         {
-            UpdateMessage = "جارٍ التحقق من التحديثات…";
+            UpdateMessage = U("UpdCheck_Checking");
             try
             {
                 if (_services.Update == null || !_services.Update.IsSupported)
                 {
-                    UpdateMessage = "التحديث التلقائي يعمل بعد التثبيت عبر المُثبِّت الرسمي.";
+                    UpdateMessage = U("UpdCheck_NotSupported");
                     return;
                 }
 
@@ -318,20 +318,22 @@ namespace OptiPaie.Desktop.ViewModels
                 if (check.UpdateAvailable)
                 {
                     string url = ReleasesUrl();
-                    UpdateMessage = "يتوفر تحديث جديد: " + check.LatestVersion +
+                    UpdateMessage = string.Format(U("UpdCheck_Available"), check.LatestVersion) +
                         (string.IsNullOrEmpty(url) ? string.Empty : "  —  " + url);
                 }
                 else
                 {
-                    UpdateMessage = "نسختك محدّثة (" + check.CurrentVersion + ").";
+                    UpdateMessage = string.Format(U("UpdCheck_UpToDate"), check.CurrentVersion);
                 }
             }
             catch (Exception ex)
             {
                 _services.Logger.Warn("Update check (login screen) failed: " + ex.Message);
-                UpdateMessage = "تعذّر التحقق من التحديثات — تحقّق من اتصالك بالإنترنت.";
+                UpdateMessage = U("UpdCheck_Failed");
             }
         }
+
+        private static string U(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
 
         private static string ReleasesUrl()
         {

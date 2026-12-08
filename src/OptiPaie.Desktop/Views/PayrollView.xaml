@@ -115,8 +115,24 @@
                     <DataGridTemplateColumn Header="{loc:Loc Payroll_Col_Label}" Width="*">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding RubriqueDisplay}" VerticalAlignment="Center" Margin="8,0,8,0"
-                                           FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                <DockPanel VerticalAlignment="Center" LastChildFill="False">
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding RubriqueDisplay}" VerticalAlignment="Center" Margin="8,0,8,0"
+                                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                    <!-- 1.59.0: the advance line opens the advance with its whole schedule. -->
+                                    <Button DockPanel.Dock="Left" Cursor="Hand" Padding="0" Margin="4,0" VerticalAlignment="Center"
+                                            Background="Transparent" BorderThickness="0" Focusable="False"
+                                            Visibility="{Binding HasLoanLink, Converter={StaticResource BoolToVis}}"
+                                            AutomationProperties.Name="{Binding LoanLinkText}"
+                                            Command="{Binding DataContext.OpenLoanCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <TextBlock Text="{Binding LoanLinkText}" FontSize="11.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource BrandText}" TextDecorations="Underline" />
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DockPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                         <DataGridTemplateColumn.CellEditingTemplate>
