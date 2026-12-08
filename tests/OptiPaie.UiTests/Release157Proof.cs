@@ -395,6 +395,7 @@ namespace OptiPaie.UiTests
             rtb.Render(w);
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(rtb));
             using (var fs = new FileStream(Path.Combine(_img, name + ".png"), FileMode.Create)) enc.Save(fs);
+            w.DataContext = null; // 1.58.0: closing a real window cancels its device calls; a snapshot window must not
             w.Close();
             Log("image " + name + ".png");
         }

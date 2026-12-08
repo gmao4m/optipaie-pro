@@ -28,7 +28,11 @@ namespace OptiPaie.Core.TimeClock
         /// <summary>The device is protected by a communication code we do not have (or the code is wrong).</summary>
         NeedsCode = 3,
         /// <summary>The device answered something we do not understand.</summary>
-        Strange = 4
+        Strange = 4,
+        /// <summary>1.58.0 — the device took too long; the attempt was abandoned cleanly.</summary>
+        TimedOut = 5,
+        /// <summary>1.58.0 — a different device answers at the linked device's address (another serial number).</summary>
+        OtherDevice = 6
     }
 
     /// <summary>One device found by the network search, or one linked device read just now.</summary>
@@ -86,6 +90,8 @@ namespace OptiPaie.Core.TimeClock
         /// <summary>A plain sentence when something went wrong (never an error code).</summary>
         public string Problem { get; set; }
         public bool Ok => Info.Reach == ClockReach.Ok && Problem == null;
+        /// <summary>1.58.0 — the technical report of the attempt that produced this reading (never shown to the customer).</summary>
+        public DeviceReport Report { get; set; }
     }
 
     // ------------------------------------------------------------------ matching

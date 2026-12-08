@@ -62,9 +62,15 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             LinkCommand = new RelayCommand(p => Link(p as FoundDevice), p => p is FoundDevice f && !f.Linked);
             ReadCommand = new RelayCommand(p => _ = ReadAsync(p as LinkedDevice), p => !Busy);
             ReadAllCommand = new RelayCommand(() => _ = ReadAllAsync(), () => !Busy && Devices.Count > 0);
-            SetClockCommand = new RelayCommand(p => SetClock(p as LinkedDevice), p => !Busy);
+            SetClockCommand = new RelayCommand(p => _ = SetClockAsync(p as LinkedDevice), p => !Busy);
             RemoveCommand = new RelayCommand(p => Remove(p as LinkedDevice));
             FileCommand = new RelayCommand(OpenFile, () => !Busy);
+            SendReportCommand = new RelayCommand(() => _ = SendReportAsync(), () => ConsentPending && !_sending);
+            NoThanksCommand = new RelayCommand(NoThanks, () => ConsentPending);
+            CopyReportCommand = new RelayCommand(CopyReport, () => _attemptReport?.SavedText != null);
+            SaveReportCommand = new RelayCommand(SaveReport, () => _attemptReport?.SavedText != null);
+            ContinueCommand = new RelayCommand(() => Step = 1, () => AttemptCanContinue);
+            RetryCommand = new RelayCommand(Retry, () => !Busy && _retry != null);
             ApplyMappingCommand = new RelayCommand(ApplyMapping, () => PendingFile != null);
             CancelMappingCommand = new RelayCommand(() => PendingFile = null);
 
@@ -103,6 +109,26 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public void Start()
         {
             if (Devices.Count == 0) _ = SearchAsync();
+        }
+
+        /// <summary>
+        /// 1.58.0 — the window is closing: every device call still running is cancelled at once (its line is
+        /// closed). The window never waits for a device.
+        /// </summary>
+        public void Cancel()
+        {
+            _closed = true;
+            try { _life.Cancel(); } catch (Exception) { }
+        }
+
+        private readonly CancellationTokenSource _life = new CancellationTokenSource();
+        private volatile bool _closed;
+
+        /// <summary>1.58.0 — runs device work off the main thread. Whatever happens there, nothing reaches the screen as an error.</summary>
+        private static async Task<T> OffThread<T>(Func<T> work, Func<T> onError)
+        {
+            try { return await Task.Run(work).ConfigureAwait(true); }
+            catch (Exception) { return onError(); }
         }
 
         // ------------------------------------------------------------------ steps
@@ -170,39 +196,52 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private async Task SearchAsync()
         {
+            if (Busy) return;
             Busy = true;
             Status = L("Tc_Searching");
             Found.Clear();
             _searched = false;
             Raise(nameof(NothingFound));
-            List<ClockInfo> found;
-            try { found = await Task.Run(() => _clock.Search(_companyId, CancellationToken.None)); }
-            catch (Exception) { found = new List<ClockInfo>(); }
-            foreach (ClockInfo i in found) Found.Add(new FoundDevice(i, this) { Linked = Devices.Any(d => d.Matches(i)) });
+            SearchOutcome s = await OffThread(() => _clock.SearchReported(_companyId, _life.Token), () => new SearchOutcome());
+            if (_closed) return;
+            foreach (ClockInfo i in s.Found ?? new List<ClockInfo>()) Found.Add(new FoundDevice(i, this) { Linked = Devices.Any(d => d.Matches(i)) });
             _searched = true;
             Busy = false;
             Status = Found.Count == 0 ? L("Tc_NothingFoundTitle") : string.Format(L("Tc_FoundCount"), Found.Count);
             Raise(nameof(NothingFound));
+            if (Found.Count > 0)
+                ShowAttempt(s.Report, true, string.Format(L("Tc_FoundCount"), Found.Count), L("Tc_Res_FoundNext"), null);
+            else
+                ShowAttempt(s.Report, false, L("Tc_Res_FailTitle"), L(s.Problem != null ? "Tc_Why_Slow" : "Tc_Why_Nothing"), () => _ = SearchAsync());
         }
 
         private async Task ProbeAsync()
         {
+            if (Busy) return;
             int port = int.TryParse(TypedPort, out int p) && p > 0 ? p : 4370;
             int code = int.TryParse(TypedCode, out int c) ? c : 0;
-            string address = TypedAddress.Trim();
+            string address = (TypedAddress ?? string.Empty).Trim();
             Busy = true;
             Status = L("Tc_Trying");
-            ClockInfo info = await Task.Run(() => _clock.Probe(address, port, code));
+            ClockReading r = await OffThread(() => _clock.ProbeReported(_companyId, address, port, code, _life.Token),
+                                             () => new ClockReading { Info = { Address = address, Port = port, Reach = ClockReach.Strange }, Problem = ZkClock.Plain.Strange });
+            if (_closed) return;
             Busy = false;
+            ClockInfo info = r.Info;
             var f = new FoundDevice(info, this) { Linked = Devices.Any(d => d.Matches(info)), CommKey = code };
-            if (info.Reach == ClockReach.Unreachable)
+            if (info.Reach == ClockReach.Unreachable || info.Reach == ClockReach.TimedOut || info.Reach == ClockReach.Strange)
             {
-                Status = One(ZkClock.Plain.Unreachable);
+                Status = One(r.Problem ?? ZkClock.Plain.Unreachable);
+                ShowAttempt(r.Report, false, L("Tc_Res_FailTitle"), Why(r), () => _ = ProbeAsync());
                 return;
             }
             Found.Insert(0, f);
             Raise(nameof(NothingFound));
             Status = f.StateText;
+            if (info.Reach == ClockReach.Ok)
+                ShowAttempt(r.Report, true, string.Format(L("Tc_Res_ProbeTitle"), f.Model), L("Tc_Res_LinkNext"), null);
+            else
+                ShowAttempt(r.Report, false, L("Tc_Res_FailTitle"), Why(r), () => _ = ProbeAsync());
         }
 
         private void Link(FoundDevice f)
@@ -225,21 +264,31 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private async Task ReadAllAsync()
         {
-            foreach (LinkedDevice d in Devices.ToList()) await ReadAsync(d);
+            foreach (LinkedDevice d in Devices.ToList())
+            {
+                if (_closed) return;
+                await ReadAsync(d);
+            }
         }
 
-        /// <summary>Connect for a second, read, let go — on a background thread.</summary>
+        /// <summary>Connect for a second, read, let go — on a background thread, under a hard time limit.</summary>
         private async Task ReadAsync(LinkedDevice d)
         {
-            if (d == null) return;
+            if (d == null || Busy) return;
             Busy = true;
             Status = string.Format(L("Tc_Reading"), d.Name);
-            ClockReading r = await Task.Run(() => _clock.ReadDevice(d.Device));
+            ClockReading r = await OffThread(() => _clock.ReadDeviceReported(_companyId, d.Device, _life.Token),
+                                             () => new ClockReading { Info = { Reach = ClockReach.Strange }, Problem = ZkClock.Plain.Interrupted, SourceKey = d.Device.SourceKey });
+            if (_closed) return;
             Busy = false;
-            AddReading(new ReadingItem(r, d.Name, this));
+            if (r.Problem == null) AddReading(new ReadingItem(r, d.Name, this));
             d.LastResult = r.Problem == null ? string.Format(L("Tc_ReadOk"), r.Users.Count, r.Punches.Count) : One(r.Problem);
             d.ClockOffsetMinutes = r.Info.ClockOffsetMinutes;
             Status = d.LastResult;
+            if (r.Problem == null)
+                ShowAttempt(r.Report, true, string.Format(L("Tc_Res_ReadTitle"), r.Users.Count, r.Punches.Count), L("Tc_Res_ReadNext"), null, canContinue: true);
+            else
+                ShowAttempt(r.Report, false, L("Tc_Res_FailTitle"), Why(r), () => _ = ReadAsync(d));
         }
 
         private void AddReading(ReadingItem item)
@@ -252,13 +301,169 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             CommandManager.InvalidateRequerySuggested();
         }
 
-        private void SetClock(LinkedDevice d)
+        private async Task SetClockAsync(LinkedDevice d)
         {
-            if (d == null || !Dialogs.Confirm(L("Tc_SetClockConfirm"))) return;
-            Result r = _clock.SetDeviceClock(d.Device);
-            if (r.IsFailure) { Dialogs.Error(One(r.Error)); return; }
+            if (d == null || Busy || !Dialogs.Confirm(L("Tc_SetClockConfirm"))) return;
+            Busy = true;
+            Status = L("Tc_Trying");
+            ClockCallOutcome o = await OffThread(() => _clock.SetDeviceClockReported(_companyId, d.Device, _life.Token),
+                                                 () => new ClockCallOutcome { Result = Result.Fail(ZkClock.Plain.Strange) });
+            if (_closed) return;
+            Busy = false;
+            if (o.Result.IsFailure)
+            {
+                Status = One(o.Result.Error);
+                ShowAttempt(o.Report, false, L("Tc_Res_FailTitle"), WhyText(o.Result.Error), () => _ = SetClockAsync(d));
+                return;
+            }
             d.ClockOffsetMinutes = 0;
             Status = L("Tc_ClockSet");
+            ShowAttempt(o.Report, true, L("Tc_ClockSet"), L("Tc_Res_ClockNext"), null);
+        }
+
+        // ------------------------------------------------------------------ 1.58.0 — after every attempt
+
+        private DeviceReport _attemptReport;
+        private Action _retry;
+        private bool _sending;
+        private bool _hasAttempt, _attemptWorked, _consentPending, _attemptCanContinue, _attemptShowsCauses;
+        private string _attemptTitle, _attemptText, _sendNote;
+        private readonly HashSet<string> _answered = new HashSet<string>();
+
+        public bool HasAttempt { get => _hasAttempt; private set => Set(ref _hasAttempt, value); }
+        public bool AttemptWorked { get => _attemptWorked; private set { Set(ref _attemptWorked, value); Raise(nameof(AttemptFailed)); } }
+        public bool AttemptFailed => HasAttempt && !AttemptWorked;
+        public string AttemptTitle { get => _attemptTitle; private set => Set(ref _attemptTitle, value); }
+        public string AttemptText { get => _attemptText; private set => Set(ref _attemptText, value); }
+        public bool AttemptShowsCauses { get => _attemptShowsCauses; private set => Set(ref _attemptShowsCauses, value); }
+        public bool AttemptCanContinue { get => _attemptCanContinue; private set => Set(ref _attemptCanContinue, value); }
+        public bool ConsentPending { get => _consentPending; private set => Set(ref _consentPending, value); }
+        public string SendNote { get => _sendNote; private set { Set(ref _sendNote, value); Raise(nameof(HasSendNote)); } }
+        public bool HasSendNote => !string.IsNullOrEmpty(SendNote);
+        public bool HasReport => _attemptReport?.SavedText != null;
+
+        /// <summary>The technical report of the last attempt (tests and the screenshot harness read it).</summary>
+        public DeviceReport AttemptReport => _attemptReport;
+
+        public ICommand SendReportCommand { get; }
+        public ICommand NoThanksCommand { get; }
+        public ICommand CopyReportCommand { get; }
+        public ICommand SaveReportCommand { get; }
+        public ICommand ContinueCommand { get; }
+        public ICommand RetryCommand { get; }
+
+        /// <summary>One short screen in the customer's language; the USB route is always on it (in the XAML).</summary>
+        private void ShowAttempt(DeviceReport report, bool worked, string title, string text, Action retry, bool canContinue = false)
+        {
+            _attemptReport = report;
+            _retry = worked ? null : retry;
+            HasAttempt = true;
+            AttemptWorked = worked;
+            AttemptTitle = title;
+            AttemptText = text;
+            AttemptShowsCauses = !worked;
+            AttemptCanContinue = worked && canContinue;
+            ConsentPending = report?.SavedText != null && !_answered.Contains(report.Id);
+            SendNote = null;
+            Raise(nameof(AttemptFailed));
+            Raise(nameof(HasReport));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        /// <summary>« What we think happened », in plain words (never a code).</summary>
+        private string Why(ClockReading r)
+        {
+            if (r == null) return L("Tc_Why_Strange");
+            switch (r.Info.Reach)
+            {
+                case ClockReach.Unreachable: return L("Tc_Why_Unreachable");
+                case ClockReach.Busy: return L("Tc_Why_Busy");
+                case ClockReach.NeedsCode: return L("Tc_Why_Code");
+                case ClockReach.TimedOut: return L("Tc_Why_Slow");
+                case ClockReach.OtherDevice: return L("Tc_Why_Other");
+                case ClockReach.Ok: return r.Problem == ZkClock.Plain.Interrupted ? L("Tc_Why_Cut") : WhyText(r.Problem);
+                default: return L("Tc_Why_Strange");
+            }
+        }
+
+        private string WhyText(string problem)
+        {
+            if (problem == ZkClock.Plain.Unreachable) return L("Tc_Why_Unreachable");
+            if (problem == ZkClock.Plain.Busy) return L("Tc_Why_Busy");
+            if (problem == ZkClock.Plain.NeedsCode) return L("Tc_Why_Code");
+            if (problem == ZkClock.Plain.TimedOut) return L("Tc_Why_Slow");
+            if (problem == ZkClock.Plain.Interrupted) return L("Tc_Why_Cut");
+            if (problem == ZkClock.Plain.OtherDevice) return L("Tc_Why_Other");
+            return L("Tc_Why_Strange");
+        }
+
+        private void Retry()
+        {
+            Action again = _retry;
+            if (again == null) return;
+            again();
+        }
+
+        private async Task SendReportAsync()
+        {
+            DeviceReport report = _attemptReport;
+            if (report == null || _answered.Contains(report.Id)) return;
+            _answered.Add(report.Id);
+            ConsentPending = false;
+            _sending = true;
+            SendNote = L("Tc_ReportSending");
+            bool sent = false;
+            OptiPaie.Services.TimeClock.DeviceReportSender sender = _services.DeviceReportSender;
+            if (sender != null)
+            {
+                try { sent = await sender.SendAsync(report, report.SavedText, _life.Token).ConfigureAwait(true); }
+                catch (Exception) { sent = false; }
+            }
+            _sending = false;
+            if (_closed) return;
+            if (ReferenceEquals(report, _attemptReport)) SendNote = L(sent ? "Tc_ReportSent" : "Tc_ReportNotSent");
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void NoThanks()
+        {
+            if (_attemptReport != null) _answered.Add(_attemptReport.Id);
+            ConsentPending = false;
+            SendNote = L("Tc_ReportKept");
+        }
+
+        private void CopyReport()
+        {
+            if (_attemptReport?.SavedText == null) return;
+            try
+            {
+                Clipboard.SetText(_attemptReport.SavedText);
+                SendNote = L("Tc_ReportCopied");
+            }
+            catch (Exception)
+            {
+                // The clipboard can be held by another program for a moment: the « save » button still works.
+            }
+        }
+
+        private void SaveReport()
+        {
+            if (_attemptReport?.SavedText == null) return;
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                FileName = "rapport-pointeuse-" + _attemptReport.StartedUtc.ToLocalTime().ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".txt",
+                Filter = L("Tc_ReportFileFilter") + "|*.txt"
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                System.IO.File.WriteAllText(dlg.FileName, _attemptReport.SavedText, new System.Text.UTF8Encoding(false));
+                SendNote = L("Tc_ReportSaved");
+            }
+            catch (Exception)
+            {
+                SendNote = L("Tc_ReportNotSaved");
+            }
         }
 
         // ------------------------------------------------------------------ files (USB)
@@ -288,10 +493,26 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>Reads a USB / exported file (public: the screenshot harness calls it with a sample).</summary>
         public void ReadFile(string path)
         {
-            ClockFiles.Result f = _clock.ReadFile(_companyId, path);
+            _ = ReadFileAsync(path);
+        }
+
+        /// <summary>1.58.0 — read off the main thread; a file not understood says what, on the result screen.</summary>
+        public async Task ReadFileAsync(string path)
+        {
+            if (Busy) return;
+            Busy = true;
+            ClockFiles.Result f = await OffThread(() => _clock.ReadFileReported(_companyId, path), () =>
+            {
+                var none = new ClockFiles.Result();
+                none.NotUnderstood.Add("Le fichier ne peut pas être ouvert. / لا يمكن فتح الملف.");
+                return none;
+            });
+            Busy = false;
+            if (_closed) return;
             if (f.NotUnderstood.Count > 0 && !f.NeedsMapping)
             {
-                Dialogs.Error(L("Tc_FileNotUnderstood") + Environment.NewLine + One(string.Join(Environment.NewLine, f.NotUnderstood)));
+                ShowAttempt(f.Reading.Report, false, L("Tc_FileNotUnderstood"), One(string.Join(Environment.NewLine, f.NotUnderstood)), null);
+                AttemptShowsCauses = false;
                 return;
             }
             if (f.NeedsMapping)
@@ -307,6 +528,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             }
             AddReading(new ReadingItem(f.Reading, System.IO.Path.GetFileName(path), this));
             Status = string.Format(L("Tc_ReadOk"), f.Reading.Users.Count, f.Reading.Punches.Count);
+            ShowAttempt(f.Reading.Report, true, string.Format(L("Tc_Res_ReadTitle"), f.Reading.Users.Count, f.Reading.Punches.Count), L("Tc_Res_ReadNext"), null, canContinue: true);
         }
 
         private string _pendingFileName;

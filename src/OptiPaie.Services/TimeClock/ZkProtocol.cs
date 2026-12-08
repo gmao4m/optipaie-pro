@@ -13,6 +13,13 @@ namespace OptiPaie.Services.TimeClock
     /// The checksum covers the header carrying the PREVIOUS reply number while the packet carries the
     /// next one — the convention a real customer terminal answered to (the other one it ignored).
     /// </summary>
+    /// <summary>1.58.0 — the two ways a packet's checksum is made (see <see cref="ZkProtocol.Build(ushort, ushort, ushort, byte[], ZkFraming, out ushort)"/>).</summary>
+    public enum ZkFraming
+    {
+        ChecksumBeforeCount = 0,
+        ChecksumAfterCount = 1
+    }
+
     public static class ZkProtocol
     {
         public const ushort CmdConnect = 1000;
@@ -80,16 +87,25 @@ namespace OptiPaie.Services.TimeClock
 
         /// <summary>Builds one packet (without the TCP prefix). Returns the reply number it carries.</summary>
         public static byte[] Build(ushort command, ushort session, ushort previousReply, byte[] data, out ushort sentReply)
+            => Build(command, session, previousReply, data, ZkFraming.ChecksumBeforeCount, out sentReply);
+
+        /// <summary>
+        /// 1.58.0 — builds one packet in either of the two framings seen in the field:
+        /// <see cref="ZkFraming.ChecksumBeforeCount"/> (the checksum covers the header carrying the previous
+        /// reply number — the one a real customer terminal answered to) or <see cref="ZkFraming.ChecksumAfterCount"/>
+        /// (the checksum covers the header carrying the number the packet itself carries).
+        /// </summary>
+        public static byte[] Build(ushort command, ushort session, ushort previousReply, byte[] data, ZkFraming framing, out ushort sentReply)
         {
             data = data ?? new byte[0];
             var buf = new byte[8 + data.Length];
+            sentReply = NextReply(previousReply);
             WriteU16(buf, 0, command);
             WriteU16(buf, 2, 0);
             WriteU16(buf, 4, session);
-            WriteU16(buf, 6, previousReply);
+            WriteU16(buf, 6, framing == ZkFraming.ChecksumAfterCount ? sentReply : previousReply);
             Buffer.BlockCopy(data, 0, buf, 8, data.Length);
             ushort checksum = Checksum(buf, buf.Length);
-            sentReply = NextReply(previousReply);
             WriteU16(buf, 2, checksum);
             WriteU16(buf, 6, sentReply);
             return buf;
@@ -121,7 +137,10 @@ namespace OptiPaie.Services.TimeClock
         }
 
         /// <summary>True when the packet's checksum was made the way <see cref="Build"/> makes it.</summary>
-        public static bool ChecksumValid(byte[] payload)
+        public static bool ChecksumValid(byte[] payload) => ChecksumValid(payload, ZkFraming.ChecksumBeforeCount);
+
+        /// <summary>True when the packet's checksum was made in <paramref name="framing"/>.</summary>
+        public static bool ChecksumValid(byte[] payload, ZkFraming framing)
         {
             if (payload == null || payload.Length < 8) return false;
             var copy = (byte[])payload.Clone();
@@ -129,8 +148,36 @@ namespace OptiPaie.Services.TimeClock
             ushort claimed = ReadU16(copy, 2);
             ushort previous = sent == 0 ? (ushort)(ReplyMax - 1) : (ushort)(sent - 1);
             WriteU16(copy, 2, 0);
-            WriteU16(copy, 6, previous);
+            WriteU16(copy, 6, framing == ZkFraming.ChecksumAfterCount ? sent : previous);
             return Checksum(copy, copy.Length) == claimed;
+        }
+
+        /// <summary>A short, readable name of a command (for the technical report only).</summary>
+        public static string CommandName(ushort c)
+        {
+            switch (c)
+            {
+                case CmdConnect: return "CONNECT";
+                case CmdExit: return "EXIT";
+                case CmdAckOk: return "ACK_OK";
+                case CmdAckError: return "ACK_ERROR";
+                case CmdAckData: return "ACK_DATA";
+                case CmdAckUnauth: return "ACK_UNAUTH";
+                case CmdPrepareData: return "PREPARE_DATA";
+                case CmdData: return "DATA";
+                case CmdFreeData: return "FREE_DATA";
+                case CmdBufferRequest: return "BUFFER_REQUEST";
+                case CmdBufferChunk: return "BUFFER_CHUNK";
+                case CmdUserRead: return "USER_READ";
+                case CmdOptionsRead: return "OPTIONS_READ";
+                case CmdLogRead: return "LOG_READ";
+                case CmdSizes: return "SIZES";
+                case CmdGetTime: return "GET_TIME";
+                case CmdSetTime: return "SET_TIME";
+                case CmdGetVersion: return "GET_VERSION";
+                case CmdAuth: return "AUTH";
+                default: return "CMD_" + c;
+            }
         }
 
         public static byte[] TcpWrap(byte[] payload)

@@ -15,6 +15,7 @@ namespace OptiPaie.Admin.Shell
         private UpdatesViewModel _updates;
         private ReportsViewModel _reports;
         private AuditViewModel _audit;
+        private DeviceReportsViewModel _deviceReports;
 
         public ShellViewModel()
         {
@@ -36,6 +37,7 @@ namespace OptiPaie.Admin.Shell
                 case "updates": Current = _updates ?? (_updates = new UpdatesViewModel()); break;
                 case "reports": Current = _reports ?? (_reports = new ReportsViewModel()); break;
                 case "audit": Current = _audit ?? (_audit = new AuditViewModel()); break;
+                case "devicereports": Current = _deviceReports ?? (_deviceReports = new DeviceReportsViewModel()); break;
                 default: key = "dashboard"; Current = _dashboard ?? (_dashboard = new DashboardViewModel()); break;
             }
 

@@ -2444,7 +2444,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Users" xml:space="preserve"><value>الأشخاص المسجلون:</value></data>
   <data name="Tc_Link" xml:space="preserve"><value>ربط</value></data>
   <data name="Tc_Linked" xml:space="preserve"><value>تم ربط الجهاز. سيُعثر عليه تلقائيًا في المرة القادمة.</value></data>
-  <data name="Tc_Searching" xml:space="preserve"><value>جارٍ البحث عن الأجهزة في الشبكة…</value></data>
+  <data name="Tc_Searching" xml:space="preserve"><value>جارٍ البحث…</value></data>
   <data name="Tc_FoundCount" xml:space="preserve"><value>تم العثور على {0} جهاز.</value></data>
   <data name="Tc_NothingFoundTitle" xml:space="preserve"><value>لم يُعثر على أي جهاز. هناك ثلاثة أسباب ممكنة:</value></data>
   <data name="Tc_Cause1" xml:space="preserve"><value>1. الجهاز غير متصل بالشبكة (الكابل مفصول، أو الواي فاي مقطوع، أو الجهاز مطفأ) ← استعمل مفتاح USB.</value></data>
@@ -2456,7 +2456,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Code" xml:space="preserve"><value>الرمز:</value></data>
   <data name="Tc_CodeHint" xml:space="preserve"><value>اترك 0 إذا لم يضع أحد رمزًا على الجهاز.</value></data>
   <data name="Tc_Try" xml:space="preserve"><value>تجربة</value></data>
-  <data name="Tc_Trying" xml:space="preserve"><value>جارٍ محاولة الاتصال…</value></data>
+  <data name="Tc_Trying" xml:space="preserve"><value>جارٍ البحث…</value></data>
   <data name="Tc_StateFree" xml:space="preserve"><value>متاح</value></data>
   <data name="Tc_StateBusy" xml:space="preserve"><value>مشغول ببرنامج آخر — أعد المحاولة بعد دقيقة</value></data>
   <data name="Tc_StateCode" xml:space="preserve"><value>يطلب رمزًا</value></data>
@@ -2564,4 +2564,35 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>شهر مُغلق: يبقى</value></data>
   <data name="Tc_Action_ToSettle" xml:space="preserve"><value>تسجيل ناقص: للتسوية</value></data>
   <data name="Tc_EarlyShort" xml:space="preserve"><value>(خروج مبكر)</value></data>
+  <data name="Tc_Res_FoundNext" xml:space="preserve"><value>اختر جهاز البصمة من القائمة، ثم اضغط « ربط ».</value></data>
+  <data name="Tc_Res_ReadTitle" xml:space="preserve"><value>تمت قراءة {0} شخصًا و{1} تسجيل حضور</value></data>
+  <data name="Tc_Res_ReadNext" xml:space="preserve"><value>راجع المطابقات أدناه، ثم اضغط « متابعة ».</value></data>
+  <data name="Tc_Res_ProbeTitle" xml:space="preserve"><value>تم العثور على جهاز البصمة: {0}</value></data>
+  <data name="Tc_Res_LinkNext" xml:space="preserve"><value>اضغط « ربط » لحفظه، ثم « قراءة » لجلب تسجيلات الحضور.</value></data>
+  <data name="Tc_Res_ClockNext" xml:space="preserve"><value>أصبحت ساعة جهاز البصمة مطابقة لساعة هذا الحاسوب.</value></data>
+  <data name="Tc_Res_FailTitle" xml:space="preserve"><value>تعذّرت قراءة جهاز البصمة</value></data>
+  <data name="Tc_Why_Unreachable" xml:space="preserve"><value>ما نعتقده: جهاز البصمة لا يجيب على هذا العنوان — فهو مطفأ، أو غير موصول بالشبكة، أو على شبكة أخرى.</value></data>
+  <data name="Tc_Why_Busy" xml:space="preserve"><value>ما نعتقده: برنامج آخر يستعمل جهاز البصمة الآن.</value></data>
+  <data name="Tc_Why_Code" xml:space="preserve"><value>ما نعتقده: جهاز البصمة يطلب رمز اتصال. اكتبه (قائمة « الاتصال » في الجهاز) ثم أعد المحاولة.</value></data>
+  <data name="Tc_Why_Strange" xml:space="preserve"><value>ما نعتقده: أجاب جهاز البصمة بطريقة لا نفهمها بعد. سيساعدنا التقرير أدناه على إضافتها.</value></data>
+  <data name="Tc_Why_Slow" xml:space="preserve"><value>ما نعتقده: تأخّر جهاز البصمة كثيرًا في الإجابة، فتوقفنا عن الانتظار.</value></data>
+  <data name="Tc_Why_Other" xml:space="preserve"><value>ما نعتقده: أجاب على هذا العنوان جهاز آخر، وليس جهاز بصمة.</value></data>
+  <data name="Tc_Why_Cut" xml:space="preserve"><value>ما نعتقده: انقطع الاتصال أثناء القراءة. لم يُحفظ شيء، ويمكنك إعادة المحاولة.</value></data>
+  <data name="Tc_Why_Nothing" xml:space="preserve"><value>ما نعتقده: لا يظهر أي جهاز بصمة على شبكة هذا الحاسوب.</value></data>
+  <data name="Tc_CausesTitle" xml:space="preserve"><value>الأسباب الثلاثة الأكثر شيوعًا، وما العمل:</value></data>
+  <data name="Tc_Continue" xml:space="preserve"><value>متابعة</value></data>
+  <data name="Tc_UseUsb" xml:space="preserve"><value>المرور عبر مفتاح USB</value></data>
+  <data name="Tc_ReportAsk" xml:space="preserve"><value>إرسال هذا التقرير التقني إلى الدعم؟ لا يحتوي على أي بيانات تخص موظفيك.</value></data>
+  <data name="Tc_ReportSend" xml:space="preserve"><value>إرسال</value></data>
+  <data name="Tc_ReportNo" xml:space="preserve"><value>لا، شكرًا</value></data>
+  <data name="Tc_ReportCopy" xml:space="preserve"><value>نسخ التقرير</value></data>
+  <data name="Tc_ReportSave" xml:space="preserve"><value>حفظ التقرير…</value></data>
+  <data name="Tc_ReportSending" xml:space="preserve"><value>جارٍ الإرسال…</value></data>
+  <data name="Tc_ReportSent" xml:space="preserve"><value>تم إرسال التقرير إلى الدعم. شكرًا.</value></data>
+  <data name="Tc_ReportNotSent" xml:space="preserve"><value>تعذّر إرسال التقرير. يبقى محفوظًا على هذا الحاسوب، ويمكنك نسخه أو حفظه لإرساله عبر واتساب.</value></data>
+  <data name="Tc_ReportKept" xml:space="preserve"><value>حسنًا، لن يُرسل شيء. يبقى التقرير محفوظًا على هذا الحاسوب.</value></data>
+  <data name="Tc_ReportCopied" xml:space="preserve"><value>تم نسخ التقرير. يمكنك لصقه في واتساب.</value></data>
+  <data name="Tc_ReportSaved" xml:space="preserve"><value>تم حفظ التقرير.</value></data>
+  <data name="Tc_ReportNotSaved" xml:space="preserve"><value>تعذّر حفظ الملف في هذا المكان. اختر مجلدًا آخر.</value></data>
+  <data name="Tc_ReportFileFilter" xml:space="preserve"><value>تقرير نصي (*.txt)</value></data>
 </root>

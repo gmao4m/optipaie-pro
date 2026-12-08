@@ -127,3 +127,46 @@ namespace OptiPaie.Admin.Api
     }
 
 }
+
+namespace OptiPaie.Admin.Api
+{
+    /// <summary>1.58.0 — one fingerprint-device report a customer chose to send (admin_device_reports RPC).</summary>
+    public sealed class DeviceReportRow
+    {
+        [JsonProperty("id")] public long Id { get; set; }
+        [JsonProperty("report_id")] public string ReportId { get; set; }
+        [JsonProperty("received_at")] public string ReceivedAt { get; set; }
+        [JsonProperty("company_name")] public string CompanyName { get; set; }
+        [JsonProperty("license_key")] public string LicenseKey { get; set; }
+        [JsonProperty("device_id")] public string DeviceId { get; set; }
+        [JsonProperty("app_version")] public string AppVersion { get; set; }
+        [JsonProperty("kind")] public string Kind { get; set; }
+        [JsonProperty("worked")] public bool Worked { get; set; }
+        [JsonProperty("outcome")] public string Outcome { get; set; }
+        [JsonProperty("model")] public string Model { get; set; }
+        [JsonProperty("variant")] public string Variant { get; set; }
+        [JsonProperty("report")] public Newtonsoft.Json.Linq.JToken Report { get; set; }
+
+        [JsonIgnore] public string ReceivedDisplay => Dates.DateTime(ReceivedAt);
+        [JsonIgnore] public string WorkedDisplay => Worked ? "✔ Réussi" : "✖ Échec";
+        [JsonIgnore] public string ModelDisplay => string.IsNullOrEmpty(Model) ? "(modèle inconnu)" : Model;
+        [JsonIgnore] public string VariantDisplay => string.IsNullOrEmpty(Variant) ? "—" : Variant;
+        [JsonIgnore] public string CustomerDisplay => string.IsNullOrEmpty(CompanyName) ? "(sans licence)" : CompanyName;
+        [JsonIgnore] public string KindDisplay
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case "search": return "Recherche";
+                    case "address": return "Adresse tapée";
+                    case "read": return "Lecture";
+                    case "clock": return "Mise à l'heure";
+                    case "file": return "Fichier USB";
+                    default: return Kind ?? "—";
+                }
+            }
+        }
+        [JsonIgnore] public string Detail => Report == null ? string.Empty : Report.ToString(Formatting.Indented);
+    }
+}

@@ -2,7 +2,9 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Diagnostics;
 using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using OptiPaie.Core.Auditing;
 using OptiPaie.Core.Entities;
@@ -27,6 +29,13 @@ namespace OptiPaie.Services.TimeClock
         Result RemoveDevice(long deviceId);
         ClockReading ReadDevice(ClockDevice device);
         Result SetDeviceClock(ClockDevice device);
+
+        // 1.58.0 — the same, bounded by a hard time limit, never throwing, each with its technical report
+        SearchOutcome SearchReported(long companyId, CancellationToken token);
+        ClockReading ProbeReported(long companyId, string address, int port, int commKey, CancellationToken token);
+        ClockReading ReadDeviceReported(long companyId, ClockDevice device, CancellationToken token);
+        ClockCallOutcome SetDeviceClockReported(long companyId, ClockDevice device, CancellationToken token);
+        ClockFiles.Result ReadFileReported(long companyId, string path);
 
         // files
         ClockFiles.Result ReadFile(long companyId, string path);
@@ -81,6 +90,21 @@ namespace OptiPaie.Services.TimeClock
 
         /// <summary>Tests: the simulator listens on its own port.</summary>
         public int SearchPort { get; set; } = 4370;
+
+        /// <summary>1.58.0 — where every technical report is kept on this PC (tests use a temporary folder).</summary>
+        public DeviceReportStore ReportStore { get; set; } = new DeviceReportStore();
+
+        /// <summary>1.58.0 — the hard limits: past them the attempt is abandoned cleanly, whatever the device does.</summary>
+        public int HardLimitSearchMs { get; set; } = 60000;
+        public int HardLimitProbeMs { get; set; } = 35000;
+        public int HardLimitReadMs { get; set; } = 150000;
+        public int HardLimitClockMs { get; set; } = 20000;
+
+        /// <summary>1.58.0 — the most time the first attempt (every variant in turn) may take.</summary>
+        public int VariantBudgetMs { get; set; } = 30000;
+
+        /// <summary>1.58.0 — how long one answer is waited for.</summary>
+        public int AnswerTimeoutMs { get; set; } = 2500;
 
         private void Require() => AccessPolicy.Require(_access, Permission.ManageAttendance);
 
@@ -181,6 +205,399 @@ namespace OptiPaie.Services.TimeClock
             }
             Audit.Record("TimeClockDevice", device.Id, AuditAction.Updated, "Horloge de la pointeuse mise à l'heure (bouton) : " + device.Display);
             return Result.Ok();
+        }
+
+        // ================================================================== 1.58.0 — bounded, reported attempts
+
+        private static string VariantKey(long companyId) => "timeclock.variant." + companyId;
+
+        private Dictionary<string, string> Variants(long companyId)
+            => Load<Dictionary<string, string>>(VariantKey(companyId)) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The variant that worked last time for this device (by its key, then by its address).</summary>
+        private static ClockVariants.Variant RememberedIn(Dictionary<string, string> map, string sourceKey, string address)
+        {
+            if (map == null) return null;
+            if (sourceKey != null && map.TryGetValue(sourceKey, out string id)) return ClockVariants.Find(id);
+            if (address != null && map.TryGetValue("ip:" + address.Trim(), out id)) return ClockVariants.Find(id);
+            return null;
+        }
+
+        private void Remember(long companyId, ClockVariants.Variant v, params string[] keys)
+        {
+            if (v == null) return;
+            try
+            {
+                Dictionary<string, string> map = Variants(companyId);
+                bool changed = false;
+                foreach (string k in keys.Where(k => !string.IsNullOrWhiteSpace(k)))
+                {
+                    if (map.TryGetValue(k, out string old) && old == v.Id) continue;
+                    map[k] = v.Id;
+                    changed = true;
+                }
+                if (changed) Save(VariantKey(companyId), map);
+            }
+            catch (Exception)
+            {
+                // Remembering is a convenience: never a reason to fail.
+            }
+        }
+
+        /// <summary>
+        /// Runs device work on its own thread under a HARD time limit. Past it the work is cancelled (its lines are
+        /// closed) and abandoned; the caller gets <paramref name="onTimeout"/>. Nothing ever escapes.
+        /// </summary>
+        private static T Bounded<T>(Func<CancellationToken, T> work, int hardMs, CancellationToken outer, Func<T> onTimeout, Func<Exception, T> onError, Action<Task> afterTimeout = null)
+        {
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(outer);
+            Task<T> task;
+            try
+            {
+                task = Task.Factory.StartNew(() => work(cts.Token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                task.ContinueWith(t => { var _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+            }
+            catch (Exception ex)
+            {
+                return onError(ex);
+            }
+            bool done;
+            try { done = task.Wait(Math.Max(1000, hardMs), outer); }
+            catch (OperationCanceledException) { done = false; }
+            catch (AggregateException) { done = true; }
+            if (!done)
+            {
+                try { cts.Cancel(); } catch (Exception) { }
+                // A short grace so the abandoned work stops writing into the report before it is read.
+                try { task.Wait(1500); } catch (Exception) { }
+                afterTimeout?.Invoke(task);
+                return onTimeout();
+            }
+            if (task.IsFaulted) return onError(task.Exception?.GetBaseException());
+            return task.Result;
+        }
+
+        /// <summary>Names the report must never contain: every name the device gave and every employee's name (used only to mask).</summary>
+        private List<string> ScrubList(long companyId, IEnumerable<ClockReading> readings)
+        {
+            var names = new List<string>();
+            foreach (ClockReading r in readings ?? Enumerable.Empty<ClockReading>())
+            {
+                if (r == null) continue;
+                names.AddRange(r.Users.Select(u => u.Name));
+            }
+            try
+            {
+                using (IUnitOfWork uow = _uowFactory.Create())
+                {
+                    foreach (Employee e in uow.Employees.GetByCompany(companyId, includeInactive: true))
+                    {
+                        names.Add(e.LastNameFr);
+                        names.Add(e.FirstNameFr);
+                        names.Add(e.LastNameAr);
+                        names.Add(e.FirstNameAr);
+                    }
+                    Company c = uow.Companies.GetById(companyId);
+                    if (c != null) { names.Add(c.NameFr); names.Add(c.NameAr); names.Add(c.ManagerName); }
+                }
+            }
+            catch (Exception) { }
+            return names.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        }
+
+        /// <summary>Closes the report: total time, text (cleaned and scrubbed), saved on this PC. Never throws.</summary>
+        private void Close(long companyId, DeviceReport report, Stopwatch sw, IEnumerable<ClockReading> readings)
+        {
+            try
+            {
+                report.TotalMs = sw.ElapsedMilliseconds;
+                report.Errors = report.Errors.Select(DeviceReports.Clean).ToList();
+                report.SavedText = DeviceReports.ToText(report, ScrubList(companyId, readings));
+                report.SavedPath = ReportStore?.Save(report, report.SavedText);
+            }
+            catch (Exception ex)
+            {
+                report.SavedText = report.SavedText ?? "{ \"kind\": \"" + report.Kind + "\", \"error\": \"" + ex.GetType().Name + "\" }";
+            }
+        }
+
+        private static ClockReading Abandoned(string address, int port, string problem, ClockReach reach)
+        {
+            var r = new ClockReading { Problem = problem, SourceKey = "ip:" + address };
+            r.Info.Address = address;
+            r.Info.Port = port;
+            r.Info.Reach = reach;
+            return r;
+        }
+
+        public SearchOutcome SearchReported(long companyId, CancellationToken token)
+        {
+            Require();
+            var sw = Stopwatch.StartNew();
+            var report = DeviceReports.New("search");
+            var outcome = new SearchOutcome { Report = report };
+            IReadOnlyList<ClockDevice> known = GetDevices(companyId);
+            Dictionary<string, string> map = Variants(companyId);
+            outcome.Found = Bounded(t =>
+                {
+                    var o = new ClockDiscovery.Options { OnlyKnown = SearchOnlyKnown, Port = SearchPort, Report = report, BudgetMs = Math.Max(5000, HardLimitSearchMs - 15000) };
+                    o.Known.AddRange(known.Select(d => d.Address).Where(a => !string.IsNullOrWhiteSpace(a)));
+                    o.CommKeyFor = a => known.FirstOrDefault(d => d.Address == a)?.CommKey ?? 0;
+                    o.RememberedFor = a => RememberedIn(map, known.FirstOrDefault(d => d.Address == a)?.SourceKey, a);
+                    return ClockDiscovery.Search(o, t);
+                },
+                HardLimitSearchMs, token,
+                () =>
+                {
+                    report.Errors.Add("search: hard limit " + HardLimitSearchMs + " ms reached" + (token.IsCancellationRequested ? " (window closed)" : string.Empty) + ", abandoned");
+                    outcome.Problem = token.IsCancellationRequested ? null : ZkClock.Plain.TimedOut;
+                    return new List<ClockInfo>();
+                },
+                ex =>
+                {
+                    report.Errors.Add(DeviceReports.Error("search", ex));
+                    return new List<ClockInfo>();
+                }) ?? new List<ClockInfo>();
+            report.DevicesFound = outcome.Found.Count;
+            report.Worked = outcome.Found.Count > 0;
+            report.Outcome = token.IsCancellationRequested ? "cancelled" : outcome.Found.Count > 0 ? "found" : outcome.Problem != null ? "timed_out" : "nothing_found";
+            if (outcome.Found.Count == 1)
+            {
+                ClockInfo i = outcome.Found[0];
+                report.Address = i.Address; report.Port = i.Port; report.Model = i.Model; report.Firmware = i.Firmware; report.Serial = i.SerialNumber;
+                report.UsersOnDevice = i.UserCount; report.PunchesOnDevice = i.PunchCount; report.ClockOffsetMinutes = i.ClockOffsetMinutes;
+            }
+            foreach (ClockInfo i in outcome.Found)
+            {
+                string line = known.FirstOrDefault(d => d.Address == i.Address)?.SourceKey;
+                ClockVariants.Variant worked = i.Reach == ClockReach.Ok ? ClockVariants.All.FirstOrDefault(v => v.Udp == i.Udp && v.Set == ZkCommandSet.Buffered && report.Steps.Any(s => s.Address == i.Address + ":" + i.Port && s.Variant == v.Line && s.Result.StartsWith("ok", StringComparison.Ordinal))) : null;
+                if (worked != null)
+                {
+                    // Only the connection part is known from a search; the command set is learned on the first read.
+                    ClockVariants.Variant had = RememberedIn(map, line, i.Address);
+                    if (had == null || had.Line != worked.Line) Remember(companyId, worked, "ip:" + i.Address);
+                    report.Succeeded = report.Succeeded ?? worked.Line;
+                }
+            }
+            Close(companyId, report, sw, null);
+            return outcome;
+        }
+
+        public ClockReading ProbeReported(long companyId, string address, int port, int commKey, CancellationToken token)
+        {
+            Require();
+            var sw = Stopwatch.StartNew();
+            var report = DeviceReports.New("address");
+            address = (address ?? string.Empty).Trim();
+            port = port > 0 ? port : 4370;
+            report.Address = address;
+            report.Port = port;
+            ClockVariants.Variant remembered = RememberedIn(Variants(companyId), null, address);
+            ClockVariants.Attempt a = Bounded(t => ClockVariants.Reach(address, port, commKey, remembered, identifyOnly: true, report: report, token: t,
+                                                                       totalBudgetMs: VariantBudgetMs, answerTimeoutMs: AnswerTimeoutMs),
+                HardLimitProbeMs, token,
+                () =>
+                {
+                    report.Errors.Add("address: hard limit " + HardLimitProbeMs + " ms reached, abandoned");
+                    return new ClockVariants.Attempt { Reading = Abandoned(address, port, ZkClock.Plain.TimedOut, ClockReach.TimedOut) };
+                },
+                ex =>
+                {
+                    report.Errors.Add(DeviceReports.Error("address", ex));
+                    return new ClockVariants.Attempt { Reading = Abandoned(address, port, ZkClock.Plain.Strange, ClockReach.Strange) };
+                });
+            ClockReading r = a.Reading;
+            r.Info.Address = address;
+            r.Info.Port = port;
+            if (a.Succeeded != null)
+            {
+                r.Info.Udp = a.Succeeded.Udp;
+                Remember(companyId, a.Succeeded, "ip:" + address);
+            }
+            DeviceReports.Describe(report, r);
+            report.Succeeded = a.Succeeded?.Line;
+            r.Report = report;
+            Close(companyId, report, sw, new[] { r });
+            return r;
+        }
+
+        public ClockReading ReadDeviceReported(long companyId, ClockDevice device, CancellationToken token)
+        {
+            Require();
+            var sw = Stopwatch.StartNew();
+            var report = DeviceReports.New("read");
+            report.Address = device?.Address;
+            report.Port = device?.Port;
+            if (device == null || string.IsNullOrWhiteSpace(device.Address))
+            {
+                ClockReading none = Abandoned(device?.Address ?? string.Empty, device?.Port ?? 4370, ZkClock.Plain.Unreachable, ClockReach.Unreachable);
+                report.Outcome = "unreachable";
+                report.Errors.Add("read: the linked device has no address");
+                none.Report = report;
+                Close(companyId, report, sw, null);
+                return none;
+            }
+            ClockVariants.Variant remembered = RememberedIn(Variants(companyId), device.SourceKey, device.Address);
+            if (remembered == null && device.Udp) remembered = ClockVariants.All.First(v => v.Udp);
+            ClockVariants.Attempt a = Bounded(t => ClockVariants.Reach(device.Address, device.Port, device.CommKey, remembered, identifyOnly: false, report: report, token: t,
+                                                                       totalBudgetMs: Math.Max(VariantBudgetMs, HardLimitReadMs - 10000), answerTimeoutMs: AnswerTimeoutMs),
+                HardLimitReadMs, token,
+                () =>
+                {
+                    report.Errors.Add("read: hard limit " + HardLimitReadMs + " ms reached" + (token.IsCancellationRequested ? " (window closed)" : string.Empty) + ", abandoned");
+                    return new ClockVariants.Attempt { Reading = Abandoned(device.Address, device.Port, ZkClock.Plain.TimedOut, ClockReach.TimedOut) };
+                },
+                ex =>
+                {
+                    report.Errors.Add(DeviceReports.Error("read", ex));
+                    return new ClockVariants.Attempt { Reading = Abandoned(device.Address, device.Port, ZkClock.Plain.Interrupted, ClockReach.Strange) };
+                });
+            ClockReading r = a.Reading;
+
+            // Another device answering at this address: nothing is read from it.
+            if (r.Info.Reach == ClockReach.Ok && !string.IsNullOrWhiteSpace(device.SerialNumber) && !string.IsNullOrWhiteSpace(r.Info.SerialNumber)
+                && !string.Equals(device.SerialNumber.Trim(), r.Info.SerialNumber.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                var other = new ClockReading { SourceKey = device.SourceKey, Problem = ZkClock.Plain.OtherDevice };
+                other.Info.Address = r.Info.Address;
+                other.Info.Port = r.Info.Port;
+                other.Info.Model = r.Info.Model;
+                other.Info.Firmware = r.Info.Firmware;
+                other.Info.SerialNumber = r.Info.SerialNumber;
+                other.Info.Reach = ClockReach.OtherDevice;
+                report.Errors.Add("read: serial number differs from the linked device (expected " + Mask(device.SerialNumber) + ")");
+                DeviceReports.Describe(report, other);
+                report.UsersRead = null;
+                report.PunchesRead = null;
+                report.Outcome = "other_device";
+                other.Report = report;
+                Close(companyId, report, sw, new[] { r });
+                return other;
+            }
+
+            r.SourceKey = device.SourceKey;
+            if (a.Succeeded != null && r.Ok)
+            {
+                Remember(companyId, a.Succeeded, device.SourceKey, "ip:" + device.Address);
+                if (a.Succeeded.Udp != device.Udp)
+                {
+                    try
+                    {
+                        using (IUnitOfWork uow = _uowFactory.Create())
+                        {
+                            ClockDevice d = uow.TimeClock.GetDevice(device.Id);
+                            if (d != null) { d.Udp = a.Succeeded.Udp; uow.TimeClock.SaveDevice(d); device.Udp = d.Udp; }
+                        }
+                    }
+                    catch (Exception) { }
+                }
+            }
+            DeviceReports.Describe(report, r);
+            r.Report = report;
+            Close(companyId, report, sw, new[] { r });
+            return r;
+        }
+
+        private static string Mask(string serial)
+            => string.IsNullOrEmpty(serial) ? serial : serial.Substring(0, Math.Min(4, serial.Length)) + "…(" + serial.Length + ")";
+
+        public ClockCallOutcome SetDeviceClockReported(long companyId, ClockDevice device, CancellationToken token)
+        {
+            Require();
+            var sw = Stopwatch.StartNew();
+            var report = DeviceReports.New("clock");
+            report.Address = device?.Address;
+            report.Port = device?.Port;
+            var outcome = new ClockCallOutcome { Report = report };
+            if (device == null || string.IsNullOrWhiteSpace(device.Address))
+            {
+                outcome.Result = Result.Fail(ZkClock.Plain.Unreachable);
+                report.Outcome = "unreachable";
+                Close(companyId, report, sw, null);
+                return outcome;
+            }
+            ClockVariants.Variant v = RememberedIn(Variants(companyId), device.SourceKey, device.Address)
+                                      ?? (device.Udp ? ClockVariants.All.First(x => x.Udp) : ClockVariants.All[0]);
+            var step = new DeviceReportStep { Variant = v.Line, Address = device.Address + ":" + device.Port };
+            report.Steps.Add(step);
+            outcome.Result = Bounded(t =>
+                {
+                    var stepWatch = Stopwatch.StartNew();
+                    using (var c = new ZkClock(device.Address, device.Port, device.CommKey, v.Udp, AnswerTimeoutMs, v.Framing, v.Set, t, Math.Max(3000, HardLimitClockMs - 2000)))
+                    {
+                        try
+                        {
+                            ClockReach reach = c.Connect(out string problem);
+                            if (reach != ClockReach.Ok)
+                            {
+                                step.Result = reach.ToString().ToLowerInvariant();
+                                report.Outcome = DeviceReports.OutcomeOf(new ClockReading { Info = { Reach = reach } });
+                                return Result.Fail(problem);
+                            }
+                            ClockInfo info = c.ReadInfo();
+                            report.Model = info.Model; report.Firmware = info.Firmware; report.Serial = info.SerialNumber;
+                            report.ClockOffsetMinutes = info.ClockOffsetMinutes;
+                            bool ok = c.SetClock(DateTime.Now, customerPressedTheButton: true);
+                            step.Result = ok ? "ok" : "clock_refused";
+                            report.Outcome = ok ? "ok" : "strange";
+                            return ok ? Result.Ok() : Result.Fail(ZkClock.Plain.Strange);
+                        }
+                        finally
+                        {
+                            c.Disconnect();
+                            step.Exchanges = c.Trace.ToList();
+                            step.Ms = stepWatch.ElapsedMilliseconds;
+                        }
+                    }
+                },
+                HardLimitClockMs, token,
+                () =>
+                {
+                    report.Errors.Add("clock: hard limit " + HardLimitClockMs + " ms reached, abandoned");
+                    report.Outcome = "timed_out";
+                    return Result.Fail(ZkClock.Plain.TimedOut);
+                },
+                ex =>
+                {
+                    report.Errors.Add(DeviceReports.Error("clock", ex));
+                    report.Outcome = "strange";
+                    return Result.Fail(ZkClock.Plain.Strange);
+                });
+            report.Worked = outcome.Result.IsSuccess;
+            if (report.Worked)
+            {
+                report.Succeeded = v.Line;
+                Audit.Record("TimeClockDevice", device.Id, AuditAction.Updated, "Horloge de la pointeuse mise à l'heure (bouton) : " + device.Display);
+            }
+            Close(companyId, report, sw, null);
+            return outcome;
+        }
+
+        public ClockFiles.Result ReadFileReported(long companyId, string path)
+        {
+            Require();
+            var sw = Stopwatch.StartNew();
+            var report = DeviceReports.New("file");
+            ClockFiles.Result f;
+            try
+            {
+                f = ReadFile(companyId, path);
+            }
+            catch (Exception ex)
+            {
+                report.Errors.Add(DeviceReports.Error("file", ex));
+                f = new ClockFiles.Result();
+                f.NotUnderstood.Add("Le fichier ne peut pas être ouvert. / لا يمكن فتح الملف.");
+            }
+            report.File = DeviceReports.FileFacts(path, f);
+            if (f.Reading.Punches.Count > 0 || f.Reading.Users.Count > 0) DeviceReports.Describe(report, f.Reading);
+            report.Outcome = f.NotUnderstood.Count > 0 && !f.NeedsMapping ? "file_not_understood" : f.NeedsMapping ? "file_needs_columns" : "ok";
+            report.Worked = report.Outcome == "ok";
+            report.Address = null;
+            report.Port = null;
+            f.Reading.Report = report;
+            Close(companyId, report, sw, new[] { f.Reading });
+            return f;
         }
 
         // ================================================================== files

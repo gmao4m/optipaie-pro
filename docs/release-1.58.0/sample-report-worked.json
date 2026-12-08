@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "839376f8c21c4addb25f5f17b7beac05",
+  "startedUtc": "2026-12-08T01:40:11Z",
+  "totalMs": 119,
+  "kind": "read",
+  "outcome": "ok",
+  "worked": true,
+  "programVersion": "1.58.0+3b8ccd713bbeae2702f2289d9a07126d3130c6d1",
+  "windowsVersion": "Windows 10 Enterprise 26H2 build 26300 x64",
+  "address": "127.0.0.1",
+  "port": 52230,
+  "model": "MB360",
+  "firmware": "Ver 6.60 Sim 2026",
+  "serial": "CKUH204560123",
+  "steps": [
+    {
+      "variant": "tcp/checksum-before/buffered",
+      "address": "127.0.0.1:52230",
+      "result": "ok (buffered) (remembered)",
+      "ms": 22,
+      "exchanges": [
+        "open tcp 52230 → accepted 0 ms",
+        "CONNECT → ACK_OK 0 B 1 ms [s=3216 r=0]",
+        "OPTIONS_READ ~DeviceName → ACK_OK 18 B 0 ms [s=3216 r=1 hex=7e4465766963654e616d653d4d4233363000]",
+        "OPTIONS_READ ~SerialNumber → ACK_OK 28 B 0 ms [s=3216 r=2 hex=7e53657269616c4e756d6265723d434b554832303435363031323300]",
+        "GET_VERSION → ACK_OK 18 B 0 ms [s=3216 r=3 hex=56657220362e36302053696d203230323600]",
+        "SIZES → ACK_OK 92 B 1 ms [s=3216 r=4 hex=000000000000000000000000000000000400000000000000040000000000000014000000000000000000000000000000…]",
+        "GET_TIME → ACK_OK 4 B 0 ms [s=3216 r=5 hex=8b1b9a33]",
+        "BUFFER_REQUEST USER_READ → ACK_OK 9 B 1 ms [s=3216 r=6 hex=002401000000000000]",
+        "BUFFER_CHUNK 0+292 → PREPARE_DATA 4 B 7 ms",
+        "FREE_DATA → ACK_OK 0 B 0 ms [s=3216 r=8]",
+        "users → 4 records of 72 B",
+        "BUFFER_REQUEST LOG_READ → ACK_OK 9 B 2 ms [s=3216 r=9 hex=002403000000000000]",
+        "BUFFER_CHUNK 0+804 → PREPARE_DATA 4 B 0 ms",
+        "FREE_DATA → ACK_OK 0 B 0 ms [s=3216 r=11]",
+        "punches → 20 records of 40 B",
+        "EXIT → ACK_OK 0 B 1 ms [s=3216 r=12]"
+      ]
+    }
+  ],
+  "succeeded": "tcp/checksum-before/buffered",
+  "usedRemembered": true,
+  "usersOnDevice": 4,
+  "punchesOnDevice": 20,
+  "usersRead": 4,
+  "punchesRead": 20,
+  "firstPunch": "2026-11-02 07:55",
+  "lastPunch": "2026-11-06 07:58",
+  "clockOffsetMinutes": 0,
+  "names": {
+    "latin": 4,
+    "arabic": 0,
+    "unreadable": 0,
+    "empty": 0,
+    "samples": [
+      "BE·12",
+      "HA·13",
+      "ME·13",
+      "BO·14"
+    ]
+  },
+  "errors": []
+}

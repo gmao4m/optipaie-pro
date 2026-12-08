@@ -17,9 +17,13 @@ namespace OptiPaie.Tests
     /// so this is what « proven against a simulator » means). It behaves like the terminal the customer met:
     ///   * it accepts only <see cref="MaxSessions"/> sessions; a further client gets the line but NO answer
     ///     (exactly what happened while H-ATTENDENCE held the real device);
-    ///   * it ignores packets whose checksum is not made the reference way (the real device did);
+    ///   * it ignores packets whose checksum is not made its way (the real device did);
     ///   * it can demand a communication code (ACK_UNAUTH, then CMD_AUTH);
     ///   * it refuses (and records) every command that would delete or change something.
+    ///
+    /// 1.58.0 — it can also misbehave in every way we could think of (<see cref="Misbehave"/>), accept only the
+    /// other framing (<see cref="Framing"/>), know only the older plain commands (<see cref="Buffered"/> = false),
+    /// or speak only UDP (<see cref="UdpOnly"/>).
     /// </summary>
     public sealed class ZkSimulator : IDisposable
     {
@@ -38,18 +42,58 @@ namespace OptiPaie.Tests
             public byte State;
         }
 
+        /// <summary>1.58.0 — the ways a device can misbehave.</summary>
+        public enum Misbehaviour
+        {
+            None,
+            /// <summary>Accepts the line, reads everything, answers nothing, ever.</summary>
+            Silence,
+            /// <summary>Accepts the line and closes it at once.</summary>
+            CloseAtOnce,
+            /// <summary>Answers the hello with the start of a packet, then nothing.</summary>
+            HalfReply,
+            /// <summary>Answers the hello with bytes that are not the protocol.</summary>
+            Garbage,
+            /// <summary>Answers the hello after <see cref="LateBy"/> (90 seconds by default).</summary>
+            LateReply,
+            /// <summary>Behaves, then drops the line in the middle of sending the users.</summary>
+            DropMidRead,
+            /// <summary>Behaves, but every answer trickles one byte at a time.</summary>
+            SlowDrip,
+            /// <summary>Behaves, then sends data packets for ever when the users are asked for.</summary>
+            EndlessData
+        }
+
         private readonly TcpListener _listener;
+        private readonly UdpClient _udp;
         private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private int _sessions;
         private readonly Random _random = new Random(1957);
 
-        public ZkSimulator(int port = 0)
+        public ZkSimulator(int port = 0) : this(port, udpOnly: false) { }
+
+        private ZkSimulator(int port, bool udpOnly)
         {
-            _listener = new TcpListener(IPAddress.Loopback, port);
-            _listener.Start();
-            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-            Task.Run(AcceptLoop);
+            if (udpOnly)
+            {
+                var probe = new TcpListener(IPAddress.Loopback, port);
+                probe.Start();
+                Port = ((IPEndPoint)probe.LocalEndpoint).Port;
+                probe.Stop();
+                _udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, Port));
+                Task.Run(UdpLoop);
+            }
+            else
+            {
+                _listener = new TcpListener(IPAddress.Loopback, port);
+                _listener.Start();
+                Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+                Task.Run(AcceptLoop);
+            }
         }
+
+        /// <summary>1.58.0 — an old device that speaks only UDP (nothing listens on TCP at its port).</summary>
+        public static ZkSimulator UdpOnly() => new ZkSimulator(0, udpOnly: true);
 
         public int Port { get; }
         public string Model { get; set; } = "MB360";
@@ -63,6 +107,15 @@ namespace OptiPaie.Tests
         public List<User> Users { get; } = new List<User>();
         public List<Punch> Punches { get; } = new List<Punch>();
 
+        /// <summary>1.58.0 — how the device misbehaves (None: it behaves).</summary>
+        public Misbehaviour Misbehave { get; set; }
+        /// <summary>1.58.0 — how late a <see cref="Misbehaviour.LateReply"/> comes.</summary>
+        public TimeSpan LateBy { get; set; } = TimeSpan.FromSeconds(90);
+        /// <summary>1.58.0 — the only framing this device accepts.</summary>
+        public ZkFraming Framing { get; set; } = ZkFraming.ChecksumBeforeCount;
+        /// <summary>1.58.0 — false: an older firmware that knows only the plain user / log commands.</summary>
+        public bool Buffered { get; set; } = true;
+
         /// <summary>Every command received, in order (all clients).</summary>
         public ConcurrentQueue<ushort> Received { get; } = new ConcurrentQueue<ushort>();
         /// <summary>Commands refused because they would delete or change something.</summary>
@@ -70,7 +123,11 @@ namespace OptiPaie.Tests
         public int BadChecksums;
         public int SilentConnects;
         public int ClockWrites;
+        public int Connections;
         public int ActiveSessions => _sessions;
+        private int _openLines;
+        /// <summary>1.58.0 — TCP lines currently open from a client (whatever the device answers on them).</summary>
+        public int OpenLines => _openLines;
 
         public void AddUser(string number, string name, string card = null)
         {
@@ -82,6 +139,63 @@ namespace OptiPaie.Tests
             Punches.Add(new Punch { Number = number, Time = time, State = state });
         }
 
+        // ------------------------------------------------------------------ one session's state
+
+        private sealed class Session
+        {
+            public bool HoldsSlot;
+            public ushort Id;
+            public bool Authed;
+            public byte[] Buffer;
+        }
+
+        /// <summary>Where answers go: a TCP stream (with its magic prefix) or a UDP peer.</summary>
+        private interface IWire
+        {
+            void Write(byte[] packet);
+            void Raw(byte[] bytes);
+            void Close();
+        }
+
+        private sealed class TcpWire : IWire
+        {
+            private readonly NetworkStream _s;
+            private readonly TcpClient _c;
+            private readonly ZkSimulator _sim;
+            public TcpWire(TcpClient c, NetworkStream s, ZkSimulator sim) { _c = c; _s = s; _sim = sim; }
+
+            public void Write(byte[] packet)
+            {
+                byte[] wire = ZkProtocol.TcpWrap(packet);
+                if (_sim.Misbehave == Misbehaviour.SlowDrip)
+                {
+                    foreach (byte b in wire)
+                    {
+                        if (_sim._stop.IsCancellationRequested) return;
+                        lock (_s) _s.WriteByte(b);
+                        Thread.Sleep(400);
+                    }
+                    return;
+                }
+                lock (_s) _s.Write(wire, 0, wire.Length);
+            }
+
+            public void Raw(byte[] bytes) { lock (_s) _s.Write(bytes, 0, bytes.Length); }
+            public void Close() { try { _c.Close(); } catch { } }
+        }
+
+        private sealed class UdpWire : IWire
+        {
+            private readonly UdpClient _u;
+            private readonly IPEndPoint _peer;
+            public UdpWire(UdpClient u, IPEndPoint peer) { _u = u; _peer = peer; }
+            public void Write(byte[] packet) { _u.Send(packet, packet.Length, _peer); }
+            public void Raw(byte[] bytes) { _u.Send(bytes, bytes.Length, _peer); }
+            public void Close() { }
+        }
+
+        // ------------------------------------------------------------------ TCP
+
         private async Task AcceptLoop()
         {
             while (!_stop.IsCancellationRequested)
@@ -89,111 +203,27 @@ namespace OptiPaie.Tests
                 TcpClient c;
                 try { c = await _listener.AcceptTcpClientAsync().ConfigureAwait(false); }
                 catch { return; }
+                Interlocked.Increment(ref Connections);
                 _ = Task.Run(() => Serve(c));
             }
         }
 
         private void Serve(TcpClient client)
         {
-            bool holdsSlot = false;
-            ushort session = 0;
-            bool authed = false;
-            byte[] buffer = null;
+            var state = new Session();
+            Interlocked.Increment(ref _openLines);
             try
             {
                 using (client)
                 {
                     NetworkStream s = client.GetStream();
+                    var wire = new TcpWire(client, s, this);
+                    if (Misbehave == Misbehaviour.CloseAtOnce) { client.Close(); return; }
                     while (!_stop.IsCancellationRequested)
                     {
                         byte[] payload = ReadFrame(s);
                         if (payload == null) return;
-                        if (!ZkProtocol.ChecksumValid(payload)) { Interlocked.Increment(ref BadChecksums); continue; }
-                        ZkProtocol.Packet p = ZkProtocol.Parse(payload);
-                        Received.Enqueue(p.Command);
-
-                        if (p.Command == ZkProtocol.CmdConnect)
-                        {
-                            if (!holdsSlot)
-                            {
-                                if (Interlocked.Increment(ref _sessions) > MaxSessions)
-                                {
-                                    Interlocked.Decrement(ref _sessions);
-                                    Interlocked.Increment(ref SilentConnects);
-                                    continue; // the line is open, but the device does not answer
-                                }
-                                holdsSlot = true;
-                            }
-                            session = (ushort)_random.Next(1000, 60000);
-                            authed = CommKey == 0;
-                            Send(s, authed ? ZkProtocol.CmdAckOk : ZkProtocol.CmdAckUnauth, session, p.Reply, null);
-                            continue;
-                        }
-                        if (!holdsSlot) continue;
-
-                        if (p.Command == ZkProtocol.CmdAuth)
-                        {
-                            byte[] want = ZkProtocol.CommKey(CommKey, session);
-                            authed = p.Data.Length >= 4 && want.SequenceEqual(p.Data.Take(4));
-                            Send(s, authed ? ZkProtocol.CmdAckOk : ZkProtocol.CmdAckUnauth, session, p.Reply, null);
-                            continue;
-                        }
-                        if (!authed) { Send(s, ZkProtocol.CmdAckUnauth, session, p.Reply, null); continue; }
-
-                        switch (p.Command)
-                        {
-                            case ZkProtocol.CmdExit:
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, null);
-                                return;
-                            case ZkProtocol.CmdOptionsRead:
-                                string key = Encoding.ASCII.GetString(p.Data).TrimEnd('\0');
-                                string val = key == "~DeviceName" ? Model : key == "~SerialNumber" ? Serial : null;
-                                if (val == null) Send(s, ZkProtocol.CmdAckError, session, p.Reply, null);
-                                else Send(s, ZkProtocol.CmdAckOk, session, p.Reply, Encoding.ASCII.GetBytes(key + "=" + val + "\0"));
-                                break;
-                            case ZkProtocol.CmdGetVersion:
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, Encoding.ASCII.GetBytes("Ver 6.60 Sim 2026\0"));
-                                break;
-                            case ZkProtocol.CmdSizes:
-                                var sizes = new byte[92];
-                                lock (Users) { ZkProtocol.WriteI32(sizes, 16, Users.Count); ZkProtocol.WriteI32(sizes, 24, Users.Count); }
-                                lock (Punches) ZkProtocol.WriteI32(sizes, 32, Punches.Count);
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, sizes);
-                                break;
-                            case ZkProtocol.CmdGetTime:
-                                var t = new byte[4];
-                                ZkProtocol.WriteI32(t, 0, (int)ZkProtocol.EncodeTime(DateTime.Now + ClockOffset));
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, t);
-                                break;
-                            case ZkProtocol.CmdSetTime:
-                                Interlocked.Increment(ref ClockWrites);
-                                ClockOffset = ZkProtocol.DecodeTime(ZkProtocol.ReadU32(p.Data, 0)) - DateTime.Now;
-                                if (Math.Abs(ClockOffset.TotalSeconds) < 5) ClockOffset = TimeSpan.Zero;
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, null);
-                                break;
-                            case ZkProtocol.CmdBufferRequest:
-                                ushort what = ZkProtocol.ReadU16(p.Data, 1);
-                                buffer = what == ZkProtocol.CmdUserRead ? UserBlob() : what == ZkProtocol.CmdLogRead ? PunchBlob() : null;
-                                if (buffer == null) { Send(s, ZkProtocol.CmdAckError, session, p.Reply, null); break; }
-                                var info = new byte[9];
-                                ZkProtocol.WriteI32(info, 1, buffer.Length);
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, info);
-                                break;
-                            case ZkProtocol.CmdBufferChunk:
-                                int start = ZkProtocol.ReadI32(p.Data, 0), len = ZkProtocol.ReadI32(p.Data, 4);
-                                if (buffer == null || start < 0 || start + len > buffer.Length) { Send(s, ZkProtocol.CmdAckError, session, p.Reply, null); break; }
-                                SendData(s, session, p.Reply, buffer.Skip(start).Take(len).ToArray());
-                                break;
-                            case ZkProtocol.CmdFreeData:
-                                buffer = null;
-                                Send(s, ZkProtocol.CmdAckOk, session, p.Reply, null);
-                                break;
-                            default:
-                                // Clear logs, delete user, write a setting, disable the device, restart…: refused.
-                                Refused.Enqueue(p.Command);
-                                Send(s, ZkProtocol.CmdAckError, session, p.Reply, null);
-                                break;
-                        }
+                        if (!Handle(state, payload, wire)) return;
                     }
                 }
             }
@@ -203,20 +233,179 @@ namespace OptiPaie.Tests
             }
             finally
             {
-                if (holdsSlot) Interlocked.Decrement(ref _sessions);
+                Interlocked.Decrement(ref _openLines);
+                if (state.HoldsSlot) Interlocked.Decrement(ref _sessions);
             }
         }
 
-        /// <summary>« Prepare N bytes », the data in two packets (like a real device splitting), then « OK ».</summary>
-        private static void SendData(NetworkStream s, ushort session, ushort reply, byte[] data)
+        // ------------------------------------------------------------------ UDP (each peer = one session)
+
+        private readonly ConcurrentDictionary<string, Session> _udpSessions = new ConcurrentDictionary<string, Session>();
+
+        private async Task UdpLoop()
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                UdpReceiveResult r;
+                try { r = await _udp.ReceiveAsync().ConfigureAwait(false); }
+                catch { if (_stop.IsCancellationRequested) return; continue; }
+                Session state = _udpSessions.GetOrAdd(r.RemoteEndPoint.ToString(), _ => new Session());
+                try
+                {
+                    if (!Handle(state, r.Buffer, new UdpWire(_udp, r.RemoteEndPoint)))
+                    {
+                        if (state.HoldsSlot) { state.HoldsSlot = false; Interlocked.Decrement(ref _sessions); }
+                        _udpSessions.TryRemove(r.RemoteEndPoint.ToString(), out Session _);
+                    }
+                }
+                catch { }
+            }
+        }
+
+        // ------------------------------------------------------------------ the device's behaviour
+
+        /// <summary>Handles one packet. False: the session is over.</summary>
+        private bool Handle(Session st, byte[] payload, IWire w)
+        {
+            if (!ZkProtocol.ChecksumValid(payload, Framing)) { Interlocked.Increment(ref BadChecksums); return true; }
+            ZkProtocol.Packet p = ZkProtocol.Parse(payload);
+            Received.Enqueue(p.Command);
+
+            if (p.Command == ZkProtocol.CmdConnect)
+            {
+                switch (Misbehave)
+                {
+                    case Misbehaviour.Silence:
+                        return true;
+                    case Misbehaviour.HalfReply:
+                        w.Raw(new byte[] { 0x50, 0x50, 0x82, 0x7D, 16, 0, 0, 0, 0xD0, 0x07 });
+                        return true;
+                    case Misbehaviour.Garbage:
+                        w.Raw(Encoding.ASCII.GetBytes("HTTP/1.1 400 Bad Request\r\n\r\n<html>nope</html>"));
+                        return true;
+                    case Misbehaviour.LateReply:
+                        try { Task.Delay(LateBy, _stop.Token).Wait(); } catch { return false; }
+                        break;
+                }
+                if (!st.HoldsSlot)
+                {
+                    if (Interlocked.Increment(ref _sessions) > MaxSessions)
+                    {
+                        Interlocked.Decrement(ref _sessions);
+                        Interlocked.Increment(ref SilentConnects);
+                        return true; // the line is open, but the device does not answer
+                    }
+                    st.HoldsSlot = true;
+                }
+                lock (_random) st.Id = (ushort)_random.Next(1000, 60000);
+                st.Authed = CommKey == 0;
+                Send(w, st.Authed ? ZkProtocol.CmdAckOk : ZkProtocol.CmdAckUnauth, st.Id, p.Reply, null);
+                return true;
+            }
+            if (!st.HoldsSlot) return true;
+
+            if (p.Command == ZkProtocol.CmdAuth)
+            {
+                byte[] want = ZkProtocol.CommKey(CommKey, st.Id);
+                st.Authed = p.Data.Length >= 4 && want.SequenceEqual(p.Data.Take(4));
+                Send(w, st.Authed ? ZkProtocol.CmdAckOk : ZkProtocol.CmdAckUnauth, st.Id, p.Reply, null);
+                return true;
+            }
+            if (!st.Authed) { Send(w, ZkProtocol.CmdAckUnauth, st.Id, p.Reply, null); return true; }
+
+            switch (p.Command)
+            {
+                case ZkProtocol.CmdExit:
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, null);
+                    return false;
+                case ZkProtocol.CmdOptionsRead:
+                    string key = Encoding.ASCII.GetString(p.Data).TrimEnd('\0');
+                    string val = key == "~DeviceName" ? Model : key == "~SerialNumber" ? Serial : null;
+                    if (val == null) Send(w, ZkProtocol.CmdAckError, st.Id, p.Reply, null);
+                    else Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, Encoding.ASCII.GetBytes(key + "=" + val + "\0"));
+                    break;
+                case ZkProtocol.CmdGetVersion:
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, Encoding.ASCII.GetBytes("Ver 6.60 Sim 2026\0"));
+                    break;
+                case ZkProtocol.CmdSizes:
+                    var sizes = new byte[92];
+                    lock (Users) { ZkProtocol.WriteI32(sizes, 16, Users.Count); ZkProtocol.WriteI32(sizes, 24, Users.Count); }
+                    lock (Punches) ZkProtocol.WriteI32(sizes, 32, Punches.Count);
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, sizes);
+                    break;
+                case ZkProtocol.CmdGetTime:
+                    var t = new byte[4];
+                    ZkProtocol.WriteI32(t, 0, (int)ZkProtocol.EncodeTime(DateTime.Now + ClockOffset));
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, t);
+                    break;
+                case ZkProtocol.CmdSetTime:
+                    Interlocked.Increment(ref ClockWrites);
+                    ClockOffset = ZkProtocol.DecodeTime(ZkProtocol.ReadU32(p.Data, 0)) - DateTime.Now;
+                    if (Math.Abs(ClockOffset.TotalSeconds) < 5) ClockOffset = TimeSpan.Zero;
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, null);
+                    break;
+                case ZkProtocol.CmdBufferRequest:
+                    if (!Buffered) { Send(w, ZkProtocol.CmdAckError, st.Id, p.Reply, null); break; }
+                    ushort what = ZkProtocol.ReadU16(p.Data, 1);
+                    st.Buffer = what == ZkProtocol.CmdUserRead ? UserBlob() : what == ZkProtocol.CmdLogRead ? PunchBlob() : null;
+                    if (st.Buffer == null) { Send(w, ZkProtocol.CmdAckError, st.Id, p.Reply, null); break; }
+                    var info = new byte[9];
+                    ZkProtocol.WriteI32(info, 1, st.Buffer.Length);
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, info);
+                    break;
+                case ZkProtocol.CmdBufferChunk:
+                    int start = ZkProtocol.ReadI32(p.Data, 0), len = ZkProtocol.ReadI32(p.Data, 4);
+                    if (st.Buffer == null || start < 0 || start + len > st.Buffer.Length) { Send(w, ZkProtocol.CmdAckError, st.Id, p.Reply, null); break; }
+                    if (!SendData(w, st.Id, p.Reply, st.Buffer.Skip(start).Take(len).ToArray())) return false;
+                    break;
+                case ZkProtocol.CmdFreeData:
+                    st.Buffer = null;
+                    Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, null);
+                    break;
+                case ZkProtocol.CmdUserRead:
+                    if (Buffered) goto default; // a newer firmware here: plain table commands are not part of its set
+                    if (!SendData(w, st.Id, p.Reply, UserBlob())) return false;
+                    break;
+                case ZkProtocol.CmdLogRead:
+                    if (Buffered) goto default;
+                    if (!SendData(w, st.Id, p.Reply, PunchBlob())) return false;
+                    break;
+                default:
+                    // Clear logs, delete user, write a setting, disable the device, restart…: refused.
+                    if (p.Command != ZkProtocol.CmdUserRead && p.Command != ZkProtocol.CmdLogRead) Refused.Enqueue(p.Command);
+                    Send(w, ZkProtocol.CmdAckError, st.Id, p.Reply, null);
+                    break;
+            }
+            return true;
+        }
+
+        /// <summary>« Prepare N bytes », the data in two packets (like a real device splitting), then « OK ». False: the line was dropped.</summary>
+        private bool SendData(IWire w, ushort session, ushort reply, byte[] data)
         {
             var prep = new byte[4];
             ZkProtocol.WriteI32(prep, 0, data.Length);
-            Send(s, ZkProtocol.CmdPrepareData, session, reply, prep);
+            Send(w, ZkProtocol.CmdPrepareData, session, reply, prep);
             int half = data.Length / 2;
-            Send(s, ZkProtocol.CmdData, session, reply, data.Take(half).ToArray());
-            Send(s, ZkProtocol.CmdData, session, reply, data.Skip(half).ToArray());
-            Send(s, ZkProtocol.CmdAckOk, session, reply, null);
+            if (Misbehave == Misbehaviour.DropMidRead)
+            {
+                Send(w, ZkProtocol.CmdData, session, reply, data.Take(half).ToArray());
+                w.Close();
+                return false;
+            }
+            if (Misbehave == Misbehaviour.EndlessData)
+            {
+                var chunk = new byte[512];
+                while (!_stop.IsCancellationRequested)
+                {
+                    try { Send(w, ZkProtocol.CmdData, session, reply, chunk); }
+                    catch { return false; }
+                }
+                return false;
+            }
+            Send(w, ZkProtocol.CmdData, session, reply, data.Take(half).ToArray());
+            Send(w, ZkProtocol.CmdData, session, reply, data.Skip(half).ToArray());
+            Send(w, ZkProtocol.CmdAckOk, session, reply, null);
+            return true;
         }
 
         private byte[] UserBlob()
@@ -300,7 +489,7 @@ namespace OptiPaie.Tests
             Buffer.BlockCopy(b, 0, r, o, Math.Min(len - 1, b.Length));
         }
 
-        private static void Send(NetworkStream s, ushort cmd, ushort session, ushort reply, byte[] data)
+        private static void Send(IWire w, ushort cmd, ushort session, ushort reply, byte[] data)
         {
             data = data ?? new byte[0];
             var buf = new byte[8 + data.Length];
@@ -309,8 +498,7 @@ namespace OptiPaie.Tests
             ZkProtocol.WriteU16(buf, 6, reply);
             Buffer.BlockCopy(data, 0, buf, 8, data.Length);
             ZkProtocol.WriteU16(buf, 2, ZkProtocol.Checksum(buf, buf.Length));
-            byte[] wire = ZkProtocol.TcpWrap(buf);
-            lock (s) s.Write(wire, 0, wire.Length);
+            w.Write(buf);
         }
 
         private static byte[] ReadFrame(NetworkStream s)
@@ -338,7 +526,8 @@ namespace OptiPaie.Tests
         public void Dispose()
         {
             _stop.Cancel();
-            try { _listener.Stop(); } catch { }
+            try { _listener?.Stop(); } catch { }
+            try { _udp?.Close(); } catch { }
         }
 
         // ------------------------------------------------------------------ « the other program »
@@ -353,7 +542,7 @@ namespace OptiPaie.Tests
 
             public OtherProgram(int port, int commKey = 0)
             {
-                _clock = new ZkClock("127.0.0.1", port, commKey);
+                _clock = new ZkClock("127.0.0.1", port, commKey, budgetMs: 600000);
                 Reach = _clock.Connect(out string _);
             }
 

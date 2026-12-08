@@ -1,0 +1,21 @@
+Temporary database: C:\Users\PC\AppData\Local\Temp\optipaie-158-39fac5c66c8749dc821ea8938794dc47\optipaie.db
+Linked + read while it behaves: 4 personnes et 20 pointages lus — variant tcp/checksum-before/buffered
+image 01-worked-fr.png
+image 02-silence-fr.png
+silence: back in 939 ms, window heartbeat worst gap 116 ms; report outcome « busy », 1 steps; customer reads « Ce que nous pensons : un autre programme utilise la pointeuse en ce moment. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 03-half-reply-fr.png
+half-reply: back in 2554 ms, window heartbeat worst gap 113 ms; report outcome « strange », 8 steps; customer reads « Ce que nous pensons : la pointeuse a répondu d'une façon que nous ne comprenons pas encore. Le rapport ci-dessous nous aidera à l'ajouter. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 04-garbage-fr.png
+garbage: back in 937 ms, window heartbeat worst gap 123 ms; report outcome « strange », 8 steps; customer reads « Ce que nous pensons : la pointeuse a répondu d'une façon que nous ne comprenons pas encore. Le rapport ci-dessous nous aidera à l'ajouter. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 05-reply-after-90s-fr.png
+reply-after-90s: back in 979 ms, window heartbeat worst gap 104 ms; report outcome « busy », 1 steps; customer reads « Ce que nous pensons : un autre programme utilise la pointeuse en ce moment. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 06-dropped-mid-read-fr.png
+dropped-mid-read: back in 942 ms, window heartbeat worst gap 81 ms; report outcome « interrupted », 8 steps; customer reads « Ce que nous pensons : la liaison a été coupée pendant la lecture. Rien n'a été enregistré ; vous pouvez recommencer. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 07-different-device-fr.png
+different-device: back in 91 ms, window heartbeat worst gap 0 ms; report outcome « other_device », 1 steps; customer reads « Ce que nous pensons : un autre appareil a répondu à cette adresse, pas une pointeuse. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+image 08-nothing-listening-fr.png
+nothing-listening: back in 859 ms, window heartbeat worst gap 81 ms; report outcome « unreachable », 1 steps; customer reads « Ce que nous pensons : la pointeuse ne répond pas à cette adresse — elle est éteinte, débranchée du réseau, ou sur un autre réseau. »; send refused → said once; USB file then read: 3 personnes et 3 pointages lus.
+Closed while the device was silent: the line was let go after 56 ms (the device would have been waited on for up to 120 s).
+image 20-failed-ar.png
+image 21-usb-worked-ar.png
+Reports saved on this PC (temporary folder): 19; POSTs received by the fake support server: 7

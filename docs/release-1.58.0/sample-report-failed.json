@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "id": "1f8eb6659d8e4676b2962223f6732d86",
+  "startedUtc": "2026-12-08T01:40:16Z",
+  "totalMs": 2446,
+  "kind": "read",
+  "outcome": "strange",
+  "worked": false,
+  "programVersion": "1.58.0+3b8ccd713bbeae2702f2289d9a07126d3130c6d1",
+  "windowsVersion": "Windows 10 Enterprise 26H2 build 26300 x64",
+  "address": "127.0.0.1",
+  "port": 52230,
+  "steps": [
+    {
+      "variant": "tcp/checksum-before/buffered",
+      "address": "127.0.0.1:52230",
+      "result": "half_answer (remembered)",
+      "ms": 811,
+      "exchanges": [
+        "open tcp 52230 → accepted 1 ms",
+        "CONNECT → partial 809 ms"
+      ]
+    },
+    {
+      "variant": "tcp/checksum-before/plain",
+      "address": "127.0.0.1:52230",
+      "result": "half_answer",
+      "ms": 801,
+      "exchanges": [
+        "open tcp 52230 → accepted 0 ms",
+        "CONNECT → partial 801 ms"
+      ]
+    },
+    {
+      "variant": "tcp/checksum-after/buffered",
+      "address": "127.0.0.1:52230",
+      "result": "silent",
+      "ms": 805,
+      "exchanges": [
+        "open tcp 52230 → accepted 1 ms",
+        "CONNECT → silence 803 ms"
+      ]
+    },
+    {
+      "variant": "tcp/checksum-after/plain",
+      "address": "127.0.0.1:52230",
+      "result": "skipped (same connection: silent)",
+      "ms": 0,
+      "exchanges": []
+    },
+    {
+      "variant": "udp/checksum-before/buffered",
+      "address": "127.0.0.1:52230",
+      "result": "refused",
+      "ms": 13,
+      "exchanges": [
+        "open udp 52230",
+        "CONNECT → closed 10 ms"
+      ]
+    },
+    {
+      "variant": "udp/checksum-before/plain",
+      "address": "127.0.0.1:52230",
+      "result": "skipped (same connection: refused)",
+      "ms": 0,
+      "exchanges": []
+    },
+    {
+      "variant": "udp/checksum-after/buffered",
+      "address": "127.0.0.1:52230",
+      "result": "refused",
+      "ms": 0,
+      "exchanges": [
+        "open udp 52230",
+        "CONNECT → closed 0 ms"
+      ]
+    },
+    {
+      "variant": "udp/checksum-after/plain",
+      "address": "127.0.0.1:52230",
+      "result": "skipped (same connection: refused)",
+      "ms": 0,
+      "exchanges": []
+    }
+  ],
+  "usedRemembered": false,
+  "errors": []
+}

@@ -44,11 +44,82 @@
             </StackPanel>
         </StackPanel>
 
-        <TextBlock Grid.Row="2" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding Status}" />
+        <StackPanel Grid.Row="2" Margin="0,10,0,0" Orientation="Horizontal">
+            <ProgressBar Width="90" Height="6" Margin="0,0,10,0" VerticalAlignment="Center" IsIndeterminate="{Binding Busy}"
+                         Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
+            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" Text="{Binding Status}" />
+        </StackPanel>
 
         <!-- ===================== 1. DEVICES ===================== -->
         <ScrollViewer Grid.Row="3" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsDevices, Converter={StaticResource BoolToVis}}">
             <StackPanel>
+                <!-- 1.58.0 — after every attempt: what happened in plain words, the USB route always, the technical report -->
+                <Border Padding="14" Margin="0,0,0,12" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Border}"
+                        Visibility="{Binding HasAttempt, Converter={StaticResource BoolToVis}}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource StatusPendingSoft}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding AttemptWorked}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource StatusSuccessSoft}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding AttemptTitle}" />
+                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding AttemptText}" />
+
+                        <!-- It did not work: the three causes and the three answers -->
+                        <StackPanel Margin="0,10,0,0" Visibility="{Binding AttemptShowsCauses, Converter={StaticResource BoolToVis}}">
+                            <TextBlock FontWeight="SemiBold" Text="{loc:Loc Tc_CausesTitle}" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause1}" />
+                                <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
+                                <TextBlock Grid.Row="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause2}" />
+                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3,0,3" Content="{loc:Loc Tc_Retry}" Command="{Binding RetryCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="2" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause3}" />
+                                <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_TypeAddress}" Command="{Binding ShowAddressCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Always: the USB route, one click -->
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="14,0" Margin="0,0,8,0" Content="{loc:Loc Tc_Continue}" Command="{Binding ContinueCommand}"
+                                    Visibility="{Binding AttemptCanContinue, Converter={StaticResource BoolToVis}}" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="14,0" Margin="0,0,8,0" Content="{loc:Loc Tc_UseUsb}" Command="{Binding FileCommand}" />
+                        </WrapPanel>
+
+                        <!-- The technical report: always kept on this PC; sent only if the customer says so -->
+                        <Border Margin="0,12,0,0" Padding="10" CornerRadius="8" Background="{DynamicResource Canvas}" Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" Text="{loc:Loc Tc_ReportAsk}" Visibility="{Binding ConsentPending, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding SendNote}" Visibility="{Binding HasSendNote, Converter={StaticResource BoolToVis}}" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" Height="30" Padding="14,0" Margin="0,0,8,4" Content="{loc:Loc Tc_ReportSend}" Command="{Binding SendReportCommand}"
+                                            Visibility="{Binding ConsentPending, Converter={StaticResource BoolToVis}}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="14,0" Margin="0,0,8,4" Content="{loc:Loc Tc_ReportNo}" Command="{Binding NoThanksCommand}"
+                                            Visibility="{Binding ConsentPending, Converter={StaticResource BoolToVis}}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Margin="0,0,8,4" Content="{loc:Loc Tc_ReportCopy}" Command="{Binding CopyReportCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Margin="0,0,8,4" Content="{loc:Loc Tc_ReportSave}" Command="{Binding SaveReportCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}" Padding="14">
                     <StackPanel>
                         <Grid>
@@ -122,34 +193,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-
-                        <!-- Nothing found: exactly three causes, three answers -->
-                        <Border Margin="0,10,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}"
-                                Visibility="{Binding NothingFound, Converter={StaticResource BoolToVis}}">
-                            <StackPanel>
-                                <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" Text="{loc:Loc Tc_NothingFoundTitle}" />
-                                <Grid Margin="0,8,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause1}" />
-                                    <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
-                                    <TextBlock Grid.Row="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause2}" />
-                                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3,0,3" Content="{loc:Loc Tc_Retry}" Command="{Binding SearchCommand}" />
-                                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_FromUsb}" Command="{Binding FileCommand}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Row="2" TextWrapping="Wrap" VerticalAlignment="Center" Text="{loc:Loc Tc_Cause3}" />
-                                    <Button Grid.Row="2" Grid.Column="1" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0" Margin="8,3" Content="{loc:Loc Tc_TypeAddress}" Command="{Binding ShowAddressCommand}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
 
                         <!-- Typing the address: the fallback only -->
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding ShowAddress, Converter={StaticResource BoolToVis}}">

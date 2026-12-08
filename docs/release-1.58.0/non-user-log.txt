@@ -1,0 +1,5 @@
+Sockets of this process before: TCP    127.0.0.1:58322        0.0.0.0:0              LISTENING       28028 | TCP    127.0.0.1:58323        0.0.0.0:0              LISTENING       28028 | TCP    127.0.0.1:60048        127.0.0.1:52615        ESTABLISHED     28028
+Sockets of this process after start + attendance screen: TCP    127.0.0.1:58322        0.0.0.0:0              LISTENING       28028 | TCP    127.0.0.1:58323        0.0.0.0:0              LISTENING       28028 | TCP    127.0.0.1:60048        127.0.0.1:52615        ESTABLISHED     28028
+Fingerprint tables for this company: 0 rows; import flag: False
+Device reports written: 0 (this run's folder), this PC's report folder 0 → 0 files
+Report sender in a test host: none (nothing can be sent)

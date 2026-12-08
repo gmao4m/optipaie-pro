@@ -249,6 +249,9 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>1.57.0, the fingerprint device (« Lier une pointeuse »): idle until the button is pressed.</summary>
         public OptiPaie.Services.TimeClock.ITimeClockService TimeClock { get; set; }
 
+        /// <summary>1.58.0 — sends ONE device report to the support, only when the customer presses « Envoyer ».</summary>
+        public OptiPaie.Services.TimeClock.DeviceReportSender DeviceReportSender { get; set; }
+
         /// <summary>1.54.0, the online option: the administrator's side (idle while the option is off)...</summary>
         public OptiPaie.Services.Online.OnlineHost OnlineHost { get; set; }
 

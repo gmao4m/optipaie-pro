@@ -97,6 +97,13 @@ namespace OptiPaie.Desktop.Composition
             }
         }
 
+        /// <summary>1.58.0 — the « device-report » function sits beside the activation function (same base).</summary>
+        private static string DeviceReportUrl(string activateUrl)
+        {
+            int slash = (activateUrl ?? string.Empty).LastIndexOf('/');
+            return slash > 0 ? activateUrl.Substring(0, slash) + "/device-report" : string.Empty;
+        }
+
         private static bool IsDefaultDataDirectory(string dataDirectory)
         {
             try
@@ -342,7 +349,20 @@ namespace OptiPaie.Desktop.Composition
             // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
             appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService);
             // 1.57.0: built here, but it opens no socket and reads nothing until the user presses « Lier une pointeuse ».
-            appServices.TimeClock = new OptiPaie.Services.TimeClock.TimeClockService(unitOfWorkFactory, appServices.MonthClose, attendanceService, access) { Audit = auditService };
+            appServices.TimeClock = new OptiPaie.Services.TimeClock.TimeClockService(unitOfWorkFactory, appServices.MonthClose, attendanceService, access)
+            {
+                Audit = auditService,
+                // 1.58.0 — a test host keeps its device reports beside its temporary database, never in this PC's folder.
+                ReportStore = new OptiPaie.Services.TimeClock.DeviceReportStore(IsTestHost ? System.IO.Path.Combine(configuration.DataDirectory, "device-reports") : null)
+            };
+            // 1.58.0 — the device report goes to the licence server's « device-report » function, and only when the
+            // customer presses « Envoyer » (nothing is sent otherwise; a test host sends nothing at all).
+            if (!IsTestHost)
+            {
+                appServices.DeviceReportSender = new OptiPaie.Services.TimeClock.DeviceReportSender(
+                    DeviceReportUrl(licensingOptions.ActivateUrl), licensingOptions.AnonKey,
+                    () => licensingService.Current?.LicenseKey, () => deviceIdentity.GetDeviceId());
+            }
             // 1.52.0: the dashboard reads the saved payslips (never today's base salaries) and the calendar.
             dashboardService.MonthClose = appServices.MonthClose;
             dashboardService.WorkCalendar = workCalendarService;

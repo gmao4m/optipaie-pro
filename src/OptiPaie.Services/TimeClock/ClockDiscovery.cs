@@ -34,12 +34,20 @@ namespace OptiPaie.Services.TimeClock
             /// <summary>Tests: search only <see cref="Known"/>, not the PC's networks.</summary>
             public bool OnlyKnown { get; set; }
             public Func<string, int> CommKeyFor { get; set; } = a => 0;
+            /// <summary>1.58.0 — the variant remembered for an address (null: try them all).</summary>
+            public Func<string, ClockVariants.Variant> RememberedFor { get; set; } = a => null;
+            /// <summary>1.58.0 — every host looked at and every variant tried goes here (may be null).</summary>
+            public DeviceReport Report { get; set; }
+            /// <summary>1.58.0 — the most time the whole search may take.</summary>
+            public int BudgetMs { get; set; } = 40000;
         }
 
         /// <summary>The search, start to end. Never throws; an empty list means nothing answered.</summary>
         public static List<ClockInfo> Search(Options options, CancellationToken token = default(CancellationToken))
         {
             options = options ?? new Options();
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Func<bool> late = () => token.IsCancellationRequested || watch.ElapsedMilliseconds > options.BudgetMs;
             var candidates = new List<string>();
             candidates.AddRange(options.Known.Where(a => !string.IsNullOrWhiteSpace(a)));
             if (!options.OnlyKnown)
@@ -65,32 +73,53 @@ namespace OptiPaie.Services.TimeClock
                 try { Task.WaitAll(tasks, token); } catch (Exception) { }
             }
 
-            // 2. Ask each one who it is, one second each, then let go.
+            if (options.Report != null)
+            {
+                options.Report.Steps.Add(new DeviceReportStep
+                {
+                    Variant = "knock tcp " + options.Port,
+                    Result = candidates.Count + " addresses looked at, " + open.Count + " opened",
+                    Ms = watch.ElapsedMilliseconds
+                });
+            }
+
+            // 2. Ask each one who it is (every connection variant in turn, a few seconds at most), then let go.
             var found = new List<ClockInfo>();
             foreach (string host in open.Distinct().OrderBy(Order))
             {
-                if (token.IsCancellationRequested) break;
-                ClockReading r = ZkClock.ReadAll(host, options.Port, options.CommKeyFor(host), false, withUsers: false, withPunches: false, timeoutMs: 2500);
-                ClockInfo info = r.Info;
+                if (late())
+                {
+                    // Still listed: the port opened, so a device IS there.
+                    found.Add(new ClockInfo { Address = host, Port = options.Port, Reach = ClockReach.Busy });
+                    continue;
+                }
+                ClockVariants.Attempt a = ClockVariants.Reach(host, options.Port, options.CommKeyFor(host), options.RememberedFor(host),
+                                                              identifyOnly: true, report: options.Report, token: token,
+                                                              totalBudgetMs: Math.Max(3000, Math.Min(15000, options.BudgetMs - (int)watch.ElapsedMilliseconds)));
+                ClockInfo info = a.Reading.Info;
                 info.Address = host;
                 info.Port = options.Port;
-                if (info.Reach == ClockReach.Unreachable) info.Reach = ClockReach.Busy; // the port opened: it IS there
+                if (info.Reach == ClockReach.Unreachable || info.Reach == ClockReach.TimedOut) info.Reach = ClockReach.Busy; // the port opened: it IS there
+                if (a.Succeeded != null) info.Udp = a.Succeeded.Udp;
                 found.Add(info);
             }
 
-            // 3. Old devices speak only UDP: a short UDP hello to the rest.
-            if (options.TryUdp && !token.IsCancellationRequested)
+            // 3. Old devices speak only UDP: a short UDP hello (both framings) to the rest.
+            if (options.TryUdp && !late())
             {
                 var rest = candidates.Except(open).ToList();
                 foreach (string host in UdpResponders(rest, options.Port, 1200))
                 {
-                    ClockReading r = ZkClock.ReadAll(host, options.Port, options.CommKeyFor(host), true, withUsers: false, withPunches: false, timeoutMs: 2000);
-                    if (r.Info.Reach == ClockReach.Unreachable) continue;
-                    r.Info.Address = host;
-                    r.Info.Udp = true;
-                    found.Add(r.Info);
+                    if (late()) break;
+                    ClockVariants.Attempt a = ClockVariants.Reach(host, options.Port, options.CommKeyFor(host), options.RememberedFor(host),
+                                                                  identifyOnly: true, report: options.Report, token: token, totalBudgetMs: 10000);
+                    if (a.Reading.Info.Reach == ClockReach.Unreachable) continue;
+                    a.Reading.Info.Address = host;
+                    if (a.Succeeded != null) a.Reading.Info.Udp = a.Succeeded.Udp;
+                    found.Add(a.Reading.Info);
                 }
             }
+            if (options.Report != null) options.Report.DevicesFound = found.Count;
             return found;
         }
 
@@ -117,10 +146,12 @@ namespace OptiPaie.Services.TimeClock
             {
                 using (var udp = new UdpClient(0))
                 {
-                    byte[] hello = ZkProtocol.Build(ZkProtocol.CmdConnect, 0, ZkProtocol.ReplyMax - 1, null, out ushort _);
+                    byte[] hello = ZkProtocol.Build(ZkProtocol.CmdConnect, 0, ZkProtocol.ReplyMax - 1, null, ZkFraming.ChecksumBeforeCount, out ushort _);
+                    byte[] helloB = ZkProtocol.Build(ZkProtocol.CmdConnect, 0, ZkProtocol.ReplyMax - 1, null, ZkFraming.ChecksumAfterCount, out ushort _);
                     foreach (string h in hosts)
                     {
                         try { udp.Send(hello, hello.Length, new IPEndPoint(IPAddress.Parse(h), port)); } catch (Exception) { }
+                        try { udp.Send(helloB, helloB.Length, new IPEndPoint(IPAddress.Parse(h), port)); } catch (Exception) { }
                     }
                     DateTime until = DateTime.UtcNow.AddMilliseconds(waitMs);
                     while (DateTime.UtcNow < until)

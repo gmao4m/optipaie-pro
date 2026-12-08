@@ -2444,7 +2444,7 @@ Continuer ?</value></data>
   <data name="Tc_Users" xml:space="preserve"><value>Personnes enregistrées :</value></data>
   <data name="Tc_Link" xml:space="preserve"><value>Lier</value></data>
   <data name="Tc_Linked" xml:space="preserve"><value>Pointeuse liée. Elle sera retrouvée automatiquement la prochaine fois.</value></data>
-  <data name="Tc_Searching" xml:space="preserve"><value>Recherche des pointeuses sur le réseau…</value></data>
+  <data name="Tc_Searching" xml:space="preserve"><value>Recherche en cours…</value></data>
   <data name="Tc_FoundCount" xml:space="preserve"><value>{0} pointeuse(s) trouvée(s).</value></data>
   <data name="Tc_NothingFoundTitle" xml:space="preserve"><value>Aucune pointeuse trouvée. Il y a trois raisons possibles :</value></data>
   <data name="Tc_Cause1" xml:space="preserve"><value>1. La pointeuse n'est pas sur le réseau (câble débranché, Wi-Fi coupé ou appareil éteint) → passez par la clé USB.</value></data>
@@ -2456,7 +2456,7 @@ Continuer ?</value></data>
   <data name="Tc_Code" xml:space="preserve"><value>Code :</value></data>
   <data name="Tc_CodeHint" xml:space="preserve"><value>Laissez 0 si personne n'a mis de code sur la pointeuse.</value></data>
   <data name="Tc_Try" xml:space="preserve"><value>Essayer</value></data>
-  <data name="Tc_Trying" xml:space="preserve"><value>Essai de connexion…</value></data>
+  <data name="Tc_Trying" xml:space="preserve"><value>Recherche en cours…</value></data>
   <data name="Tc_StateFree" xml:space="preserve"><value>Disponible</value></data>
   <data name="Tc_StateBusy" xml:space="preserve"><value>Occupée par un autre programme — réessayez dans une minute</value></data>
   <data name="Tc_StateCode" xml:space="preserve"><value>Un code est demandé</value></data>
@@ -2564,4 +2564,35 @@ Continuer ?</value></data>
   <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>Mois clôturé : gardé</value></data>
   <data name="Tc_Action_ToSettle" xml:space="preserve"><value>Pointage manquant : à régler</value></data>
   <data name="Tc_EarlyShort" xml:space="preserve"><value>(départ)</value></data>
+  <data name="Tc_Res_FoundNext" xml:space="preserve"><value>Choisissez la pointeuse dans la liste, puis appuyez sur « Lier ».</value></data>
+  <data name="Tc_Res_ReadTitle" xml:space="preserve"><value>{0} personnes et {1} pointages lus</value></data>
+  <data name="Tc_Res_ReadNext" xml:space="preserve"><value>Vérifiez les rapprochements ci-dessous, puis appuyez sur « Continuer ».</value></data>
+  <data name="Tc_Res_ProbeTitle" xml:space="preserve"><value>Pointeuse trouvée : {0}</value></data>
+  <data name="Tc_Res_LinkNext" xml:space="preserve"><value>Appuyez sur « Lier » pour l'enregistrer, puis sur « Lire » pour récupérer les pointages.</value></data>
+  <data name="Tc_Res_ClockNext" xml:space="preserve"><value>L'heure de la pointeuse est maintenant celle de cet ordinateur.</value></data>
+  <data name="Tc_Res_FailTitle" xml:space="preserve"><value>La pointeuse n'a pas pu être lue</value></data>
+  <data name="Tc_Why_Unreachable" xml:space="preserve"><value>Ce que nous pensons : la pointeuse ne répond pas à cette adresse — elle est éteinte, débranchée du réseau, ou sur un autre réseau.</value></data>
+  <data name="Tc_Why_Busy" xml:space="preserve"><value>Ce que nous pensons : un autre programme utilise la pointeuse en ce moment.</value></data>
+  <data name="Tc_Why_Code" xml:space="preserve"><value>Ce que nous pensons : la pointeuse demande un code de communication. Tapez-le (menu « Communication » de la pointeuse) puis réessayez.</value></data>
+  <data name="Tc_Why_Strange" xml:space="preserve"><value>Ce que nous pensons : la pointeuse a répondu d'une façon que nous ne comprenons pas encore. Le rapport ci-dessous nous aidera à l'ajouter.</value></data>
+  <data name="Tc_Why_Slow" xml:space="preserve"><value>Ce que nous pensons : la pointeuse a mis trop de temps à répondre ; nous avons arrêté d'attendre.</value></data>
+  <data name="Tc_Why_Other" xml:space="preserve"><value>Ce que nous pensons : un autre appareil a répondu à cette adresse, pas une pointeuse.</value></data>
+  <data name="Tc_Why_Cut" xml:space="preserve"><value>Ce que nous pensons : la liaison a été coupée pendant la lecture. Rien n'a été enregistré ; vous pouvez recommencer.</value></data>
+  <data name="Tc_Why_Nothing" xml:space="preserve"><value>Ce que nous pensons : aucune pointeuse n'est visible sur le réseau de cet ordinateur.</value></data>
+  <data name="Tc_CausesTitle" xml:space="preserve"><value>Les 3 causes les plus courantes, et quoi faire :</value></data>
+  <data name="Tc_Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Tc_UseUsb" xml:space="preserve"><value>Passer par la clé USB</value></data>
+  <data name="Tc_ReportAsk" xml:space="preserve"><value>Envoyer ce rapport technique au support ? Il ne contient aucune donnée de vos employés.</value></data>
+  <data name="Tc_ReportSend" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="Tc_ReportNo" xml:space="preserve"><value>Non merci</value></data>
+  <data name="Tc_ReportCopy" xml:space="preserve"><value>Copier le rapport</value></data>
+  <data name="Tc_ReportSave" xml:space="preserve"><value>Enregistrer le rapport…</value></data>
+  <data name="Tc_ReportSending" xml:space="preserve"><value>Envoi en cours…</value></data>
+  <data name="Tc_ReportSent" xml:space="preserve"><value>Rapport envoyé au support. Merci.</value></data>
+  <data name="Tc_ReportNotSent" xml:space="preserve"><value>Le rapport n'a pas pu partir. Il reste enregistré sur cet ordinateur ; vous pouvez le copier ou l'enregistrer pour l'envoyer par WhatsApp.</value></data>
+  <data name="Tc_ReportKept" xml:space="preserve"><value>D'accord, rien n'est envoyé. Le rapport reste enregistré sur cet ordinateur.</value></data>
+  <data name="Tc_ReportCopied" xml:space="preserve"><value>Rapport copié. Vous pouvez le coller dans WhatsApp.</value></data>
+  <data name="Tc_ReportSaved" xml:space="preserve"><value>Rapport enregistré.</value></data>
+  <data name="Tc_ReportNotSaved" xml:space="preserve"><value>Le fichier n'a pas pu être enregistré à cet endroit. Choisissez un autre dossier.</value></data>
+  <data name="Tc_ReportFileFilter" xml:space="preserve"><value>Rapport texte (*.txt)</value></data>
 </root>

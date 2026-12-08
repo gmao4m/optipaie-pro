@@ -13,6 +13,7 @@
         <DataTemplate DataType="{x:Type vm:UpdatesViewModel}"><views:UpdatesView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AuditViewModel}"><views:AuditView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DeviceReportsViewModel}"><views:DeviceReportsView /></DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -42,6 +43,7 @@
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="⬆️  Mises à jour" Command="{Binding NavigateCommand}" CommandParameter="updates" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="📈  Rapports" Command="{Binding NavigateCommand}" CommandParameter="reports" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="📜  Journal d'audit" Command="{Binding NavigateCommand}" CommandParameter="audit" />
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="🖐  Rapports pointeuses" Command="{Binding NavigateCommand}" CommandParameter="devicereports" />
                 </StackPanel>
             </DockPanel>
         </Border>
