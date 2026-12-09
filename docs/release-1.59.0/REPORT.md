@@ -83,3 +83,47 @@ Not fixed (named):
 - The same month on two copies: identical, and identical to 1.54 / 1.55 (18 succeeded, 2 skipped, 0 failed; brut 1 066 000,00, net 820 215,71).
 - Money balance: same as before (GRANTED − DEDUCTED − REMAINING − WRITTEN OFF = 0,00).
 - 22 reference payslips: `recompute-159final.txt` fingerprint a350e98843f82777…, unchanged.
+
+## 6. A closed month never changes (proof on a copy)
+
+Case: the company works Sunday to Thursday. AMRANI does not work Saturday; an « absent » was typed on his Saturday
+7 November 2026. CHERIF works Saturday (his own week) and was absent the same Saturday (control). DJABRI: no absence.
+
+| | November, closed on 1.58.0 | Same November reprinted on 1.59.0 | December run on 1.58.0 | December run on 1.59.0 |
+|---|---|---|---|---|
+| AMRANI (absent on his rest day) | 33 091,83 (1 day removed) | 33 091,83, PDF byte-identical | 33 125,45 (1 day removed) | **34 128,00** (nothing removed) |
+| CHERIF (absent on his working day) | 33 091,83 | 33 091,83, PDF byte-identical | 33 125,45 | 33 125,45 |
+| DJABRI (no absence) | 34 128,00 | 34 128,00, PDF byte-identical | 34 128,00 | 34 128,00 |
+
+- Old build = the published 1.58.0 program; new build = the 1.59.0 program from the final installer, opened on the same data folder.
+- 6 payslip PDFs (3 people × French and Arabic): byte-identical between 1.58.0 and 1.59.0 once the print time written inside
+  every PDF is fixed. Two prints on the same 1.58.0, a minute apart, already differ in exactly that print time (4 bytes).
+- The stored rows of the three November payslips (payslip, lines, leave lines, loan movements): identical before and after.
+- Running November again on 1.59.0 keeps the three payslips as already issued.
+- A reprint only reads the saved payslip (`FicheService.FromPayslip`); the new rule lives in the attendance count used by a new
+  calculation. Only the two deliberate actions recalculate a saved month: « refaire » with Oui, and « Corriger » in the Archive.
+- Files: `closed-month/` (outputs and the three scripts).
+
+## 7. The arithmetic of two figures (January 2026, base salary 40 000, company settings left at their defaults)
+
+**33 125,45: works Saturday, missed one Saturday**
+
+1. Divisor = 31, the number of days in January. Setting « Base de proratisation d'un mois partiel » (Calendrier de travail), default « Jours du mois »;
+   the other choices are « Trentièmes fixes » (÷ 30) and « Jours ouvrables ». No legal text fixes this divisor: it is a company setting.
+2. Value of one day = 40 000 ÷ 31 = 1 290,32. Gross removed = 1 × 1 290,32.
+3. Gross = 40 000 − 1 290,32 = 38 709,68.
+4. CNAS 9 % × 38 709,68 = 3 483,87.
+5. Taxable = 38 709,68 − 3 483,87 = 35 225,81, counted as 35 220 (down to 10 DA).
+6. IRG scale: (35 220 − 20 000) × 23 % = 3 500,60.
+7. Reduction 40 % of 3 500,60 = 1 400,24 (between 1 000 and 1 500). IRG = 2 100,36. Taxable above 35 000: no smoothing.
+8. Net = 38 709,68 − 3 483,87 − 2 100,36 = **33 125,45**.
+
+**36 715,21: worked 8 hours on his own rest day (Saturday 24)**
+
+1. Hourly rate = 40 000 ÷ 173,33 = 230,77. 173,33 = 40 hours a week × 52 ÷ 12 (legal week of 40 hours). Setting « Heures par mois » (Calendrier de travail).
+2. Multiplier = +100 % (× 2), so 461,54 an hour. Setting « Travail le jour de repos » (Calendrier de travail); 100 is only the starting value.
+   No reliable source fixing it was found (the law sets overtime at no less than +50 %); to be confirmed by the accountant.
+3. Line = 8 h × 461,54 = 3 692,32, subject to CNAS and IRG.
+4. Gross = 40 000 + 3 692,32 = 43 692,32. CNAS 9 % = 3 932,31. Taxable = 39 760,01, counted as 39 760.
+5. IRG scale: (39 760 − 20 000) × 23 % = 4 544,80. Reduction 40 % = 1 817,92, capped at 1 500. IRG = 3 044,80.
+6. Net = 43 692,32 − 3 932,31 − 3 044,80 = **36 715,21**.

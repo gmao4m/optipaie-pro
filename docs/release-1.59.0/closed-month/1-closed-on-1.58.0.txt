@@ -1,0 +1,15 @@
+BUILD|1.58.0.0|1.58.0+f6749f456e8b64ab7ac470d68dc883d1f6d711ee
+WEEK|company works Mon True Tue True Wed True Thu True Fri False Sat False Sun True|basis MonthDays
+ok CHERIF works Saturday
+ok AMRANI absent Saturday 7/11 (NOT his working day)
+ok CHERIF absent Saturday 7/11 (his working day)
+CLOSE|November 2026|succeeded 3|failed 0
+SLIP|AMRANI|id 23|jours 29.0/30|brut 38666.67|cnas 3480.00|imposable 35186.67|irg 2094.84|net 33091.83|Absence non rémunérée=1333.33(1.0); Salaire de base=40000.00
+PDF|nov-AMRANI-fr-old158|fixed-clock sha 8E02F534A8C46ADB|program export sha (clock masked) 976811C5C609593F|size 424122
+PDF|nov-AMRANI-ar-old158|fixed-clock sha F0752C93957BE880|program export sha (clock masked) 8C261B229F7FBFD6|size 472560
+SLIP|CHERIF|id 24|jours 29.0/30|brut 38666.67|cnas 3480.00|imposable 35186.67|irg 2094.84|net 33091.83|Absence non rémunérée=1333.33(1.0); Salaire de base=40000.00
+PDF|nov-CHERIF-fr-old158|fixed-clock sha 50FAC3BA02A02AFB|program export sha (clock masked) 4377E686E60C2710|size 424139
+PDF|nov-CHERIF-ar-old158|fixed-clock sha 0143D0EB71CCF275|program export sha (clock masked) FB5C5D9F600605E8|size 472573
+SLIP|DJABRI|id 25|jours 30/30|brut 40000.00|cnas 3600.00|imposable 36400.00|irg 2272.00|net 34128.00|Salaire de base=40000.00
+PDF|nov-DJABRI-fr-old158|fixed-clock sha BB31B76CE7237B47|program export sha (clock masked) 347C7BE521E3FCF5|size 423965
+PDF|nov-DJABRI-ar-old158|fixed-clock sha F3CEA7303E70C46F|program export sha (clock masked) 25D883B9DA9AB5B8|size 472239
