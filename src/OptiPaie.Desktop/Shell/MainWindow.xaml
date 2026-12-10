@@ -1,4 +1,4 @@
-<Window x:Class="OptiPaie.Desktop.Shell.MainWindow"
+﻿<Window x:Class="OptiPaie.Desktop.Shell.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:OptiPaie.Desktop.ViewModels"
@@ -200,6 +200,12 @@
             <!-- Top bar -->
             <Border Grid.Row="0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                 <Grid>
+                    <!-- 1.61.1: three columns, so a long online line never runs under the company name -->
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <!-- Global company selector: the single, always-visible active-company
                          switch every module reads from. Shows the active company's logo + name. -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0">
@@ -228,10 +234,9 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
-                        <!-- 1.54.0: online users only - the time of the data shown -->
-                        <TextBlock Text="{Binding OnlineLine}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12"
-                                   MaxWidth="460" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
+                    <!-- 1.54.0: online users only - the time of the data shown (1.61.1: in the free middle column, cut with « … » if it must) -->
+                    <TextBlock Grid.Column="1" Text="{Binding OnlineLine}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,14,0" FontSize="12"
+                                   AutomationProperties.AutomationId="OnlineLine" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
                                    Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -247,6 +252,7 @@
                             </TextBlock.Style>
                         </TextBlock>
 
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0">
                         <!-- Signed-in user (only when login is enforced) -->
                         <Border Background="{DynamicResource BrandSoft}" CornerRadius="7" Padding="10,4" Margin="0,0,12,0"
                                 VerticalAlignment="Center"

@@ -2681,4 +2681,12 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Lic_StateNone" xml:space="preserve"><value>غير مفعّل</value></data>
   <data name="Lic_Permanent" xml:space="preserve"><value>دائمة</value></data>
   <data name="Lic_Trial" xml:space="preserve"><value>تجربة</value></data>
+  <data name="Pwd_MemberChoose" xml:space="preserve"><value>اختر كلمة مرور لفتح OptiPaie PRO على هذا الجهاز (10 أحرف على الأقل). تبقى على هذا الجهاز: المدير لن يراها أبدًا.</value></data>
+  <data name="Pwd_MemberReset" xml:space="preserve"><value>أعاد المدير تعيين كلمة مرورك. اختر كلمة مرور جديدة (10 أحرف على الأقل): هو لن يعرفها.</value></data>
+  <data name="Pwd_Quit" xml:space="preserve"><value>خروج</value></data>
+  <data name="Pwd_SignInTitle" xml:space="preserve"><value>فتح OptiPaie PRO</value></data>
+  <data name="Pwd_SignInFor" xml:space="preserve"><value>كلمة مرور {0}</value></data>
+  <data name="Pwd_SignIn" xml:space="preserve"><value>فتح</value></data>
+  <data name="Pwd_Wrong" xml:space="preserve"><value>كلمة المرور غير صحيحة.</value></data>
+  <data name="Pwd_Forgot" xml:space="preserve"><value>نسيت كلمة المرور؟ اطلب من المدير: « المستخدمون » ← « إعادة تعيين كلمة المرور ». ستختار كلمة جديدة هنا عند الفتح القادم.</value></data>
 </root>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
@@ -66,6 +66,12 @@ namespace OptiPaie.Services.Online
         public long LeftList { get; set; }
         /// <summary>The server may hold another list than <see cref="Left"/> (the connection was cut): it is sent again.</summary>
         public bool LeftAgain { get; set; }
+
+        /// <summary>1.61.1: his own password for this PC (salted PBKDF2-SHA256). Only here: the administrator never sees it.</summary>
+        public string PwdSalt { get; set; }
+        public string PwdHash { get; set; }
+        /// <summary>The office's reset stamp when he chose it: a newer one with « à changer » means the administrator reset it.</summary>
+        public string PwdStamp { get; set; }
     }
 
     /// <summary>The two small files of the option. They are never in the database: the database is copied to the users.</summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -240,6 +240,13 @@ namespace OptiPaie.Desktop
                 }
 
                 OnlineUi.StartMember(Services, OnlineClosed);
+                if (!MemberPasswordOk())
+                {
+                    CrashLog.Breadcrumb("online user did not open with his password -> exit");
+                    Shutdown();
+                    return;
+                }
+
                 if (!EnsureCompanySelected())
                 {
                     Shutdown();
@@ -255,6 +262,33 @@ namespace OptiPaie.Desktop
                 MessageBox.Show(StartupErrorText(), "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown(-1);
             }
+        }
+
+        /// <summary>
+        /// 1.61.1 — an online user's PC opens only with HIS password, kept on this PC (never at the office). The first time,
+        /// and after the administrator pressed « Réinitialiser le mot de passe », he chooses one (the old one is not asked).
+        /// The line runs first for a few seconds so that a reset made while this PC was off is already here.
+        /// </summary>
+        private bool MemberPasswordOk()
+        {
+            OptiPaie.Services.Online.OnlineMember member = Services.OnlineMember;
+            DateTime until = DateTime.UtcNow.AddSeconds(6);
+            while (!member.UpToDate && DateTime.UtcNow < until) System.Threading.Thread.Sleep(100);
+
+            Core.Entities.User me = Services.Users.Get(member.UserId) ?? Services.Session.Current;
+            string name = string.IsNullOrWhiteSpace(me.FullName) ? me.Username : me.FullName;
+            var step = OptiPaie.Services.Online.OnlineMember.NextPasswordStep(member.HasOwnPassword, member.OwnPasswordStamp, me.MustChangePassword, me.Salt);
+            if (step == OptiPaie.Services.Online.OnlineMember.PasswordStep.SignIn)
+            {
+                var signIn = new MemberSignInWindow(member, name);
+                ApplyFlowDirection(signIn);
+                return signIn.ShowDialog() == true;
+            }
+
+            var choose = new ChangePasswordWindow(member, me.Salt, choose: true,
+                afterReset: step == OptiPaie.Services.Online.OnlineMember.PasswordStep.ChooseAfterReset);
+            ApplyFlowDirection(choose);
+            return choose.ShowDialog() == true;
         }
 
         /// <summary>The administrator ended the access: the copy is deleted from this PC.</summary>

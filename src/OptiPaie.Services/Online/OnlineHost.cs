@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -609,6 +609,13 @@ namespace OptiPaie.Services.Online
             if ((long)m["rev"] > _rev) _rev = (long)m["rev"] + 1;
             string device = (string)m["deviceHash"];
             if ((string)m["status"] == "active" && u.Device == null) u.Device = device; // the program stopped just after the « allow »
+            if ((string)m["status"] == "active" && u.Asking != null && u.Asking == u.Device)
+            {
+                // 1.61.1: his join, already allowed, was read again after a restart: he is connected, not « pas encore connecté »
+                u.Asking = u.Asked = null;
+                Save();
+                Changed?.Invoke(false);
+            }
             if ((string)m["status"] != "waiting" || device == null || u.Asking != device || u.Asked == device || Approve == null) return;
             u.Asked = device;
             Run(u, async () =>
@@ -667,7 +674,7 @@ namespace OptiPaie.Services.Online
             if ((string)m["type"] == "join")
             {
                 u.Pc = (string)m["pc"];
-                u.Asking = (string)m["device"];
+                if (u.Device == null || (string)m["device"] != u.Device) u.Asking = (string)m["device"]; // 1.61.1: the PC already allowed is not asking again
             }
             else if ((string)m["type"] == "left")
             {

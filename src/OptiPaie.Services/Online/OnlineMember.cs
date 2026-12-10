@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -86,6 +86,58 @@ namespace OptiPaie.Services.Online
         }
 
         public long UserId => _file.UserId;
+
+        // ------------------------------------------------------------------ 1.61.1: his own password on this PC
+
+        /// <summary>What his PC asks before it opens.</summary>
+        public enum PasswordStep { SignIn, Choose, ChooseAfterReset }
+
+        /// <summary>
+        /// The one rule: no password yet → he chooses one; the office reset it (« à changer » and a stamp he has not
+        /// answered) → he chooses a new one, the old one is not asked; otherwise → he signs in with it.
+        /// </summary>
+        public static PasswordStep NextPasswordStep(bool hasOwn, string answeredStamp, bool mustChange, string officeStamp)
+        {
+            if (!hasOwn) return PasswordStep.Choose;
+            if (mustChange && !string.IsNullOrEmpty(officeStamp) && !string.Equals(officeStamp, answeredStamp ?? string.Empty, StringComparison.Ordinal))
+                return PasswordStep.ChooseAfterReset;
+            return PasswordStep.SignIn;
+        }
+
+        public const int OwnPasswordMinLength = 10;
+        private const int OwnPasswordIterations = 600000;
+
+        public bool HasOwnPassword => !string.IsNullOrEmpty(_file.PwdHash);
+        public string OwnPasswordStamp => _file.PwdStamp;
+
+        public bool CheckOwnPassword(string password)
+        {
+            string salt, hash;
+            lock (_file) { salt = _file.PwdSalt; hash = _file.PwdHash; }
+            if (string.IsNullOrEmpty(hash) || string.IsNullOrEmpty(password)) return false;
+            byte[] want = Convert.FromBase64String(hash);
+            byte[] got = Derive(password, Convert.FromBase64String(salt), want.Length);
+            int diff = want.Length ^ got.Length;
+            for (int i = 0; i < want.Length && i < got.Length; i++) diff |= want[i] ^ got[i];
+            return diff == 0;
+        }
+
+        /// <summary>Keeps a new password (and the office stamp it answers). Nothing leaves this PC.</summary>
+        public void SetOwnPassword(string password, string officeStamp)
+        {
+            if (string.IsNullOrEmpty(password) || password.Length < OwnPasswordMinLength) throw new ArgumentException("too short");
+            byte[] salt = new byte[16];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(salt);
+            string hash = Convert.ToBase64String(Derive(password, salt, 32));
+            lock (_file) { _file.PwdSalt = Convert.ToBase64String(salt); _file.PwdHash = hash; _file.PwdStamp = officeStamp ?? string.Empty; }
+            Save();
+        }
+
+        private static byte[] Derive(string password, byte[] salt, int length)
+        {
+            using (var k = new System.Security.Cryptography.Rfc2898DeriveBytes(password, salt, OwnPasswordIterations, System.Security.Cryptography.HashAlgorithmName.SHA256))
+                return k.GetBytes(length);
+        }
         public int? MaxCompanies => _file.MaxCompanies;
 
         /// <summary>What he sees is the data of this moment.</summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data.SQLite;
 using System.IO;
@@ -35,7 +35,9 @@ namespace OptiPaie.Data.Online
                     Empty("LicenseState", "LicenseModules", "TrialState", "BackupRecords");
                     foreach (string key in Strings(to, "SELECT SettingKey FROM AppSettings").Where(ReplicaChanges.IsLocalSetting))
                         Run(to, "DELETE FROM AppSettings WHERE SettingKey=@k", key);
-                    Run(to, "UPDATE Users SET PasswordHash='', Salt=''");
+                    // 1.61.1: the salt is replaced by a short fingerprint of it ("R" + 16 hex): it changes only when the office sets
+                    // a password (creation, « Réinitialiser le mot de passe »), so his PC knows it must ask him for a new one of his own.
+                    StampUsers(to);
 
                     if (!AccessPolicy.CanSeeSalary(role))
                     {
@@ -151,6 +153,37 @@ namespace OptiPaie.Data.Online
         {
             using (var m = new MemoryStream())
             using (var z = new GZipStream(new MemoryStream(data), CompressionMode.Decompress)) { z.CopyTo(m); return m.ToArray(); }
+        }
+
+        /// <summary>1.61.1: no password hash leaves the office; each salt becomes its reset stamp.</summary>
+        private static void StampUsers(SQLiteConnection c)
+        {
+            var rows = new List<KeyValuePair<long, string>>();
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT Id, Salt FROM Users";
+                using (SQLiteDataReader r = q.ExecuteReader())
+                    while (r.Read()) rows.Add(new KeyValuePair<long, string>(r.GetInt64(0), r.IsDBNull(1) ? null : r.GetString(1)));
+            }
+            foreach (KeyValuePair<long, string> row in rows)
+                using (SQLiteCommand u = c.CreateCommand())
+                {
+                    u.CommandText = "UPDATE Users SET PasswordHash='', Salt=@s WHERE Id=@id";
+                    u.Parameters.AddWithValue("@s", ResetStamp(row.Value));
+                    u.Parameters.AddWithValue("@id", row.Key);
+                    u.ExecuteNonQuery();
+                }
+        }
+
+        /// <summary>1.61.1: a fingerprint of the office salt; empty when there is no password at the office.</summary>
+        public static string ResetStamp(string salt)
+        {
+            if (string.IsNullOrEmpty(salt)) return string.Empty;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                byte[] h = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(salt));
+                return "R" + BitConverter.ToString(h, 0, 8).Replace("-", string.Empty);
+            }
         }
 
         private static void Run(SQLiteConnection c, string sql, string k = null)

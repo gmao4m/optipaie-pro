@@ -2681,4 +2681,12 @@ Continuer ?</value></data>
   <data name="Lic_StateNone" xml:space="preserve"><value>Non activé</value></data>
   <data name="Lic_Permanent" xml:space="preserve"><value>Permanente</value></data>
   <data name="Lic_Trial" xml:space="preserve"><value>Essai</value></data>
+  <data name="Pwd_MemberChoose" xml:space="preserve"><value>Choisissez votre mot de passe pour ouvrir OptiPaie PRO sur ce PC (au moins 10 caractères). Il reste sur ce PC : l'administrateur ne le verra jamais.</value></data>
+  <data name="Pwd_MemberReset" xml:space="preserve"><value>L'administrateur a réinitialisé votre mot de passe. Choisissez-en un nouveau (au moins 10 caractères) : lui ne le connaîtra pas.</value></data>
+  <data name="Pwd_Quit" xml:space="preserve"><value>Quitter</value></data>
+  <data name="Pwd_SignInTitle" xml:space="preserve"><value>Ouvrir OptiPaie PRO</value></data>
+  <data name="Pwd_SignInFor" xml:space="preserve"><value>Mot de passe de {0}</value></data>
+  <data name="Pwd_SignIn" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="Pwd_Wrong" xml:space="preserve"><value>Mot de passe incorrect.</value></data>
+  <data name="Pwd_Forgot" xml:space="preserve"><value>Mot de passe oublié ? Demandez à l'administrateur : « Utilisateurs » → « Réinitialiser le mot de passe ». Vous en choisirez un nouveau ici, à la prochaine ouverture.</value></data>
 </root>

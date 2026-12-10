@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -166,7 +166,7 @@ namespace OptiPaie.Desktop.Shell
         public bool CanSignOut => _services.CustomerAccount.HasAccount || _services.Users.IsLoginRequired();
 
         /// <summary>1.61.0: a user who signed in with his own name and password (not the owner, not an online PC).</summary>
-        public bool CanChangeOwnPassword => _services.Session?.Current != null && _services.OnlineMember == null;
+        public bool CanChangeOwnPassword => _services.Session?.Current != null; // 1.61.1: an online user too (his PC's own password)
 
         /// <summary>1.61.0 « Changer mon mot de passe ».</summary>
         public ICommand ChangeOwnPasswordCommand { get; }
@@ -175,7 +175,9 @@ namespace OptiPaie.Desktop.Shell
         {
             OptiPaie.Core.Entities.User me = _services.Session?.Current;
             if (me == null) return;
-            var window = new OptiPaie.Desktop.Views.ChangePasswordWindow(_services, me.Id, forced: false) { Owner = Application.Current.MainWindow };
+            var window = _services.OnlineMember != null
+                ? new OptiPaie.Desktop.Views.ChangePasswordWindow(_services.OnlineMember, null, choose: false, afterReset: false) { Owner = Application.Current.MainWindow }
+                : new OptiPaie.Desktop.Views.ChangePasswordWindow(_services, me.Id, forced: false) { Owner = Application.Current.MainWindow };
             OptiPaie.Desktop.App.ApplyFlowDirection(window);
             if (window.ShowDialog() == true) OptiPaie.Desktop.Common.Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Pwd_Done"]);
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -342,6 +342,72 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public async Task His_own_password_stays_on_his_PC_and_an_office_reset_asks_him_for_a_new_one()
+        {
+            // 1.61.1: no password hash leaves the office; his PC keeps its own; « Réinitialiser le mot de passe » reaches it.
+            long id = User("Karim", UserRole.Hr);
+            var users = new UserService(_uow, new SettingsService(_uow), AccessContext.Unrestricted);
+            Assert.That(users.ChangePassword(id, "Initial-du-bureau", mustChangePassword: true).IsSuccess);
+            string Salt(SqliteConnectionFactory f) { using (IUnitOfWork w = new UnitOfWorkFactory(f).Create()) return w.Users.GetById(id).Salt; }
+            User Copy(SqliteConnectionFactory f) { using (IUnitOfWork w = new UnitOfWorkFactory(f).Create()) return w.Users.GetById(id); }
+
+            OnlineUser k = await _host.TurnOn(id);
+            Pc p = await Join(k, "PC-K");
+            string stamp1;
+            try
+            {
+                User mine = Copy(p.Db);
+                Assert.That(mine.PasswordHash, Is.Empty, "the office password hash never travels");
+                Assert.That(mine.Salt, Is.EqualTo(ReplicaCopy.ResetStamp(Salt(_admin))).And.Not.EqualTo(Salt(_admin)), "only a fingerprint of the salt");
+                stamp1 = mine.Salt;
+                Assert.That(OnlineMember.NextPasswordStep(p.Link.HasOwnPassword, p.Link.OwnPasswordStamp, mine.MustChangePassword, mine.Salt),
+                    Is.EqualTo(OnlineMember.PasswordStep.Choose), "first opening: he chooses his own");
+                Assert.Throws<ArgumentException>(() => p.Link.SetOwnPassword("court", stamp1), "at least 10 characters");
+                p.Link.SetOwnPassword("Karim-chez-lui-1", stamp1);
+                Assert.That(p.Link.CheckOwnPassword("Karim-chez-lui-1"), Is.True);
+                Assert.That(p.Link.CheckOwnPassword("Initial-du-bureau"), Is.False, "the administrator's one does not open his PC");
+                Assert.That(p.Link.CheckOwnPassword(""), Is.False);
+            }
+            finally { p.Dispose(); }
+
+            Assert.That(File.ReadAllText(OnlineFile.Member(p.Dir)), Does.Not.Contain("Karim-chez-lui-1"), "only a salted hash is kept");
+            Assert.That(Salt(_admin), Is.Not.EqualTo(stamp1).And.Not.Contain("Karim"), "nothing of it at the office");
+
+            p = Open("PC-K"); // the PC is opened again
+            try
+            {
+                Assert.That(p.Link.CheckOwnPassword("Karim-chez-lui-1"), Is.True, "kept on his PC");
+                User mine = Copy(p.Db);
+                Assert.That(OnlineMember.NextPasswordStep(p.Link.HasOwnPassword, p.Link.OwnPasswordStamp, mine.MustChangePassword, mine.Salt),
+                    Is.EqualTo(OnlineMember.PasswordStep.SignIn), "« à changer » from the creation is already answered");
+
+                // He forgot it: the administrator presses « Réinitialiser le mot de passe ».
+                Assert.That(users.ChangePassword(id, "Temporaire-2026", mustChangePassword: true).IsSuccess);
+                await Until(() => Copy(p.Db).Salt != stamp1, "the reset reaches his PC");
+                mine = Copy(p.Db);
+                Assert.That(mine.PasswordHash, Is.Empty);
+                Assert.That(OnlineMember.NextPasswordStep(p.Link.HasOwnPassword, p.Link.OwnPasswordStamp, mine.MustChangePassword, mine.Salt),
+                    Is.EqualTo(OnlineMember.PasswordStep.ChooseAfterReset), "next opening: a new one, the old one is not asked");
+                p.Link.SetOwnPassword("Nouveau-mot-2026", mine.Salt);
+                Assert.That(p.Link.CheckOwnPassword("Karim-chez-lui-1"), Is.False);
+                Assert.That(p.Link.CheckOwnPassword("Nouveau-mot-2026"), Is.True);
+                Assert.That(OnlineMember.NextPasswordStep(p.Link.HasOwnPassword, p.Link.OwnPasswordStamp, mine.MustChangePassword, mine.Salt),
+                    Is.EqualTo(OnlineMember.PasswordStep.SignIn), "asked once, not at every opening");
+
+                // Anything else about him that changes at the office (his role, his name) does not ask him again.
+                using (IUnitOfWork w = _uow.Create()) { User u = w.Users.GetById(id); u.FullName = "Karim B."; w.Users.Update(u); }
+                await Until(() => Copy(p.Db).FullName == "Karim B.", "the name change arrives");
+                mine = Copy(p.Db);
+                Assert.That(OnlineMember.NextPasswordStep(p.Link.HasOwnPassword, p.Link.OwnPasswordStamp, mine.MustChangePassword, mine.Salt),
+                    Is.EqualTo(OnlineMember.PasswordStep.SignIn));
+            }
+            finally { p.Dispose(); }
+
+            OnlineMember.Forget(p.Dir); // « Retirer l'accès »: his copy and his password go together
+            Assert.That(File.Exists(OnlineFile.Member(p.Dir)), Is.False);
+        }
+
+        [Test]
         public async Task Switched_off_nothing_is_written_and_nothing_is_sent()
         {
             int before = (int)(await Control("{}"))["calls"];
@@ -369,6 +435,18 @@ namespace OptiPaie.Tests
                 Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("employees")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
                 (_host = NewHost()).Start();
                 await Until(() => p.Link.Connected, "and back as soon as he opens it again");
+
+                // 1.61.1: in the users screen he is still « connected », never « pas encore connecté » again after a restart
+                for (int i = 0; i < 2; i++)
+                {
+                    _host.Dispose();
+                    (_host = NewHost()).Start();
+                    await Until(() => p.Link.Connected, "back after restart " + (i + 2));
+                    await Task.Delay(1500); // the mailbox and the members' list are read again
+                    OnlineUser again = _host.Users.Single(x => x.UserId == u.UserId);
+                    Assert.That(again.Asking, Is.Null, "his PC, already allowed, is not asking to join again");
+                    Assert.That(again.Pc, Is.Not.Null.And.Not.Empty, "his PC is named");
+                }
             }
         }
 
@@ -558,6 +636,9 @@ namespace OptiPaie.Tests
                 _host.Retry(); // the slow check, now
                 await Until(() => _host.Problem == "subscription_ended", "the administrator is informed", 60);
                 await Until(() => !p.Link.Connected, "and the online user is on his own");
+                await Until(() => p.Link.Ended == "subscription_ended", "he reads why (not « the office is closed »)", 20);
+                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("AFTER-END-USER"))).Reason, Is.EqualTo(SectionBusyReason.Ended));
+                await Task.Delay(6000); // his PC looked at the server again
                 Assert.That(Save(_host.BeforeWrite, _employees, Emp("AFTER-END")).IsSuccess);
                 Assert.That(Sees(p.Db, "BENALI"));
                 Assert.That(p.Closed, Is.False);

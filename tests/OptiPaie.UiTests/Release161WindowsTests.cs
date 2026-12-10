@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Threading;
@@ -107,6 +107,89 @@ namespace OptiPaie.UiTests
             Assert.That(_s.Users.Authenticate("leila", "Donne-par-admin1").IsFailure, Is.True, "the administrator's one no longer does");
             Assert.That(_s.Users.Get(id).MustChangePassword, Is.False);
             Assert.That(fresh.Password, Is.Empty, "nothing stays in the fields");
+        }
+
+        private sealed class PlainCipher : OptiPaie.Core.Licensing.ILocalCipher
+        {
+            public string Protect(string s) => s;
+            public string Unprotect(string s) => s;
+        }
+
+        /// <summary>An online user's PC (no server needed: only his own password is used here).</summary>
+        private OptiPaie.Services.Online.OnlineMember Member()
+        {
+            string dir = Path.Combine(_dir, "pc-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(OptiPaie.Services.Online.OnlineFile.Folder(dir));
+            var file = new OptiPaie.Services.Online.MemberFile { Code = OptiPaie.Services.Online.OnlineCode.New().Text, UserId = 7 };
+            var db = new OptiPaie.Data.Context.SqliteConnectionFactory(Path.Combine(dir, "x.db"));
+            using (System.Data.SQLite.SQLiteConnection c = db.CreateOpenConnection()) new OptiPaie.Data.Migrations.MigrationRunner(c).Run();
+            return new OptiPaie.Services.Online.OnlineMember(new OptiPaie.Services.Online.OnlineServer("http://127.0.0.1:9", "k"), file, dir, "PC",
+                db, new PlainCipher(), OptiPaie.Common.Logging.NullLogger.Instance);
+        }
+
+        private static void Press(Window w, string handler)
+        {
+            MethodInfo m = w.GetType().GetMethod(handler, BindingFlags.NonPublic | BindingFlags.Instance);
+            try { m.Invoke(w, new object[] { null, null }); }
+            catch (TargetInvocationException ex) when (ex.InnerException is InvalidOperationException) { /* DialogResult on a window not shown as a dialog */ }
+        }
+
+        private static void Pump(int ms)
+        {
+            DateTime end = DateTime.UtcNow.AddMilliseconds(ms);
+            while (DateTime.UtcNow < end)
+            {
+                var f = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => f.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(f);
+                Thread.Sleep(20);
+            }
+        }
+
+        [TestCase("fr")]
+        [TestCase("ar")]
+        public void On_his_PC_he_chooses_his_own_password_then_opens_with_it(string lang)
+        {
+            // 1.61.1: first opening (or after an office reset): he chooses one, the old one is not asked.
+            _s.Localization.SetLanguage(lang);
+            OptiPaie.Services.Online.OnlineMember me = Member();
+            var choose = new ChangePasswordWindow(me, "R1", choose: true, afterReset: false);
+            Assert.That(Find<TextBlock>(choose, "IntroText").Text, Is.EqualTo(TranslationSource.Instance["Pwd_MemberChoose"]));
+            Assert.That(Find<PasswordBox>(choose, "CurrentBox").Visibility, Is.EqualTo(Visibility.Collapsed), "no current password to give");
+            Assert.That(Find<Button>(choose, "CancelButton").Content, Is.EqualTo(TranslationSource.Instance["Pwd_Quit"]));
+            Find<PasswordBox>(choose, "NewBox").Password = "court"; Find<PasswordBox>(choose, "ConfirmBox").Password = "court";
+            Press(choose, "Save_Click");
+            Assert.That(Find<TextBlock>(choose, "ErrorText").Text, Is.EqualTo(TranslationSource.Instance["User_PasswordTooShort"]));
+            Find<PasswordBox>(choose, "NewBox").Password = "Karim-chez-lui-1"; Find<PasswordBox>(choose, "ConfirmBox").Password = "Karim-chez-lui-1";
+            Press(choose, "Save_Click");
+            Assert.That(me.CheckOwnPassword("Karim-chez-lui-1"), Is.True);
+            Assert.That(me.OwnPasswordStamp, Is.EqualTo("R1"));
+
+            Assert.That(Find<TextBlock>(new ChangePasswordWindow(me, "R2", choose: true, afterReset: true), "IntroText").Text, Is.EqualTo(TranslationSource.Instance["Pwd_MemberReset"]));
+
+            // Every later opening: his password, a clear sentence when it is wrong.
+            var signIn = new MemberSignInWindow(me, "Karim Benali");
+            Assert.That(Find<TextBlock>(signIn, "WhoText").Text, Is.EqualTo(string.Format(TranslationSource.Instance["Pwd_SignInFor"], "Karim Benali")));
+            Find<PasswordBox>(signIn, "PasswordBox").Password = "faux-faux-faux";
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+            Press(signIn, "Open_Click");
+            for (int i = 0; i < 100 && string.IsNullOrEmpty(Find<TextBlock>(signIn, "ErrorText").Text); i++) Pump(100);
+            Assert.That(Find<TextBlock>(signIn, "ErrorText").Text, Is.EqualTo(TranslationSource.Instance["Pwd_Wrong"]));
+            Assert.That(Find<PasswordBox>(signIn, "PasswordBox").Password, Is.Empty);
+
+            // From his menu: the current one first.
+            var change = new ChangePasswordWindow(me, null, choose: false, afterReset: false);
+            Assert.That(Find<PasswordBox>(change, "CurrentBox").Visibility, Is.EqualTo(Visibility.Visible));
+            Find<PasswordBox>(change, "CurrentBox").Password = "faux-faux-faux";
+            Find<PasswordBox>(change, "NewBox").Password = "Encore-un-autre-2"; Find<PasswordBox>(change, "ConfirmBox").Password = "Encore-un-autre-2";
+            Press(change, "Save_Click");
+            Assert.That(Find<TextBlock>(change, "ErrorText").Text, Is.EqualTo(TranslationSource.Instance["User_WrongCurrentPassword"]));
+            Find<PasswordBox>(change, "CurrentBox").Password = "Karim-chez-lui-1";
+            Find<PasswordBox>(change, "NewBox").Password = "Encore-un-autre-2"; Find<PasswordBox>(change, "ConfirmBox").Password = "Encore-un-autre-2";
+            Press(change, "Save_Click");
+            Assert.That(me.CheckOwnPassword("Encore-un-autre-2"), Is.True);
+            Assert.That(me.CheckOwnPassword("Karim-chez-lui-1"), Is.False);
+            Assert.That(me.OwnPasswordStamp, Is.EqualTo("R1"), "changing it himself keeps the stamp: no extra question");
         }
     }
 }
