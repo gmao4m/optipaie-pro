@@ -1,0 +1,13 @@
+Live licence server, read-only check after deleting the test licence, 2026-12-10 20:40 UTC.
+
+Deleted (test only, nothing else): licence « TEST CLAUDE 1.61.0 (a supprimer) » with its 11 module rows, 1 device,
+2 keys and 1 online workspace (removed with it), plus its own 14 activation log lines.
+
+Fingerprints now (same query as 01-server-1.61.0.txt):
+licenses(key,status,expiry,type,devices,companies) 823 66dc54f1b2344895c2503ac5dc52837f
+license_modules(enabled,expiry,seats)               7610 e048c099f486ddfe68f448fdcbcf9e0a
+devices(active)                                     107 9c02d6018e0eea2b958078d6333759be
+activation_keys                                     1   a0b7c272e1ebc5acc020b3ad72cb65a0
+active licences 108 · online workspaces 0
+
+= identical to 00-baseline.txt (taken 15:25 UTC, before any 1.61.0 work). No customer licence was changed.

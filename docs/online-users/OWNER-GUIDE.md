@@ -23,14 +23,14 @@ The customer's own program **never stops** because of anything on this page: onl
 ## 3. Add places (in the middle of the year)
 
 1. Click the customer's line → « Nouveau total » (for example 3) → **« Ajouter des places »** → confirm.
-2. Done on the server at once: same end date, the users he already has stay. He types nothing; his program sees it at its next check (a few minutes).
+2. Done on the server at once: same end date, the users he already has stay. He types nothing; his program sees it within 15 minutes, or at once if he closes and reopens it.
 3. The confirmation shows the pro-rata price of the extra places for the days left.
 
 ## 4. Suspend (not paid) / resume
 
 1. Click the customer's line → **« Suspendre (non-paiement) »** → confirm.
 2. His online users stop syncing. His program, his licence and all his data keep working offline, forever.
-3. Paid: same button, now **« Reprendre »**. His users go on by themselves, without a new code.
+3. Paid: same button, now **« Reprendre »**. His users go on by themselves, without a new code: his program notices within 15 minutes (4 min 11 s in the test), or at once if he reopens it.
 
 ## What the screen shows
 
@@ -38,3 +38,8 @@ The customer's own program **never stops** because of anything on this page: onl
 - Orange warnings at the top (and on « Tableau de bord ») only when there is something to say: subscriptions ending within 30 days, ended, suspended — click a name to open him.
 - For the selected customer: his online PCs (place, state, last connection, size of his copy) and his history.
 - One grey line: this month's server calls and storage, the server cost in dinars, and what is charged.
+
+## Do not
+
+- Do not delete a customer's online row in the database by hand: the number of places is stored on that row and is lost with it.
+  Use « Suspendre » instead.
