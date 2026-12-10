@@ -7,8 +7,15 @@ namespace OptiPaie.Desktop.Views
         {
             InitializeComponent();
             DataContextChanged += (s, e) =>
-                OnlineColumn.Visibility = (DataContext as ViewModels.UsersViewModel)?.CanBeOnline == true
+            {
+                var vm = DataContext as ViewModels.UsersViewModel;
+                OnlineColumn.Visibility = vm?.CanBeOnline == true
                     ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+                if (vm == null) return;
+                // 1.60.0: the password is read from the field at the moment « Ajouter » / « Réinitialiser » is pressed.
+                vm.PasswordAccessor = () => NewPasswordBox.Password;
+                vm.ClearPassword = () => NewPasswordBox.Clear();
+            };
         }
     }
 }

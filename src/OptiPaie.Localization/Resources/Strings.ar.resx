@@ -543,6 +543,11 @@
   <data name="Users_ToggleActive" xml:space="preserve"><value>تفعيل / تعطيل</value></data>
   <data name="Users_ResetPassword" xml:space="preserve"><value>إعادة تعيين كلمة المرور</value></data>
   <data name="Users_ResetPasswordHint" xml:space="preserve"><value>اختر مستخدماً ثم أدخل كلمة المرور الجديدة في حقل «كلمة المرور الأولية».</value></data>
+  <data name="Users_WindowTitle" xml:space="preserve"><value>OptiPaie PRO — المستخدمون والوصول</value></data>
+  <data name="Users_Created" xml:space="preserve"><value>تمّ إنشاء المستخدم.</value></data>
+  <data name="Users_DeleteConfirm" xml:space="preserve"><value>حذف هذا المستخدم؟</value></data>
+  <data name="Users_LoginOn" xml:space="preserve"><value>تمّ تفعيل تسجيل الدخول — يسري عند التشغيل القادم.</value></data>
+  <data name="Users_LoginOff" xml:space="preserve"><value>تمّ إلغاء تسجيل الدخول.</value></data>
   <data name="Users_PasswordReset" xml:space="preserve"><value>تمت إعادة تعيين كلمة المرور.</value></data>
   <data name="Users_CountSuffix" xml:space="preserve"><value>مستخدم</value></data>
   <data name="State_Active" xml:space="preserve"><value>نشط</value></data>
@@ -1128,7 +1133,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
 
   <!-- User service errors -->
   <data name="User_UsernameRequired" xml:space="preserve"><value>اسم المستخدم مطلوب.</value></data>
-  <data name="User_PasswordTooShort" xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على 4 أحرف على الأقل.</value></data>
+  <data name="User_PasswordTooShort" xml:space="preserve"><value>يجب أن تحتوي كلمة المرور على 10 أحرف على الأقل.</value></data>
   <data name="User_UsernameExists" xml:space="preserve"><value>اسم المستخدم موجود بالفعل.</value></data>
   <data name="User_NotFound" xml:space="preserve"><value>المستخدم غير موجود.</value></data>
   <data name="User_LastAdmin" xml:space="preserve"><value>يلزم وجود مسؤول نشط واحد على الأقل.</value></data>

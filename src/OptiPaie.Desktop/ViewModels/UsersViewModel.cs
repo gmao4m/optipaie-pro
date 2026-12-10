@@ -71,7 +71,6 @@ namespace OptiPaie.Desktop.ViewModels
         private UserRowViewModel _selected;
         private string _newUsername = string.Empty;
         private string _newFullName = string.Empty;
-        private string _newPassword = string.Empty;
         private string _newDepartment = string.Empty;
         private RoleOption _newRole;
         private string _statusMessage = string.Empty;
@@ -85,7 +84,11 @@ namespace OptiPaie.Desktop.ViewModels
             Roles.Add(new RoleOption(UserRole.Payroll, L("Role_Payroll")));
             Roles.Add(new RoleOption(UserRole.Accountant, L("Role_Accountant")));
             Roles.Add(new RoleOption(UserRole.ReadOnly, L("Role_ReadOnly")));
-            _newRole = Roles[0];
+            // 1.60.0: only the owner may create an administrator. An administrator who signed in got a form that
+            // started on « Administrateur » and was refused every time; for him the form starts on the next role.
+            OptiPaie.Core.Security.IAccessContext who = services.Authorization;
+            bool owner = who == null || !who.IsEnforced || who.IsOwner;
+            _newRole = owner ? Roles[0] : Roles[1];
 
             AddCommand = new RelayCommand(Add);
             DeleteCommand = new RelayCommand(Delete, () => _selected != null);
@@ -105,7 +108,17 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string NewUsername { get => _newUsername; set => Set(ref _newUsername, value); }
         public string NewFullName { get => _newFullName; set => Set(ref _newFullName, value); }
-        public string NewPassword { get => _newPassword; set => Set(ref _newPassword, value); }
+        /// <summary>
+        /// 1.60.0: the password is read from the field itself at the moment the button is pressed (set by the window).
+        /// Before, a bound copy was used; it was never filled (the helper only started listening after a change from
+        /// its empty start), so every new user and every reset was refused as « too short ».
+        /// </summary>
+        public System.Func<string> PasswordAccessor { get; set; }
+
+        /// <summary>Empties the password field after a successful save (set by the window).</summary>
+        public System.Action ClearPassword { get; set; }
+
+        private string TypedPassword() => PasswordAccessor?.Invoke() ?? string.Empty;
         public string NewDepartment { get => _newDepartment; set => Set(ref _newDepartment, value); }
         public RoleOption NewRole { get => _newRole; set => Set(ref _newRole, value); }
 
@@ -124,7 +137,7 @@ namespace OptiPaie.Desktop.ViewModels
                 }
                 _services.Users.SetLoginEnabled(value);
                 Raise(nameof(LoginEnabled));
-                StatusMessage = value ? "Connexion activée — effective au prochain démarrage." : "Connexion désactivée.";
+                StatusMessage = L(value ? "Users_LoginOn" : "Users_LoginOff");
             }
         }
 
@@ -218,17 +231,18 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Add()
         {
-            Result<long> r = _services.Users.Create(_newUsername, _newFullName, _newPassword, _newRole.Value, _newDepartment);
+            Result<long> r = _services.Users.Create(_newUsername, _newFullName, TypedPassword(), _newRole.Value, _newDepartment);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
 
-            NewUsername = NewFullName = NewPassword = NewDepartment = string.Empty;
+            NewUsername = NewFullName = NewDepartment = string.Empty;
+            ClearPassword?.Invoke();
             Refresh();
-            StatusMessage = "Utilisateur créé.";
+            StatusMessage = L("Users_Created");
         }
 
         private void Delete()
         {
-            if (!Dialogs.Confirm("Supprimer cet utilisateur ?")) return;
+            if (!Dialogs.Confirm(L("Users_DeleteConfirm"))) return;
             Result r = _services.Users.Delete(_selected.Id);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
             Refresh(); // an online user's access ends with his account, at the next connection at the latest
@@ -247,17 +261,18 @@ namespace OptiPaie.Desktop.ViewModels
         private void ResetPassword()
         {
             // Reuses the "initial password" field as the new password for the selected user.
-            if (string.IsNullOrWhiteSpace(_newPassword))
+            string typed = TypedPassword();
+            if (string.IsNullOrEmpty(typed))
             {
                 Dialogs.Info(L("Users_ResetPasswordHint"));
                 return;
             }
 
             // Administrator reset: the user must replace this temporary password at next login.
-            Result r = _services.Users.ChangePassword(_selected.Id, _newPassword, mustChangePassword: true);
+            Result r = _services.Users.ChangePassword(_selected.Id, typed, mustChangePassword: true);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
 
-            NewPassword = string.Empty;
+            ClearPassword?.Invoke();
             StatusMessage = L("Users_PasswordReset");
         }
     }

@@ -543,6 +543,11 @@
   <data name="Users_ToggleActive" xml:space="preserve"><value>Activer / Désactiver</value></data>
   <data name="Users_ResetPassword" xml:space="preserve"><value>Réinitialiser le mot de passe</value></data>
   <data name="Users_ResetPasswordHint" xml:space="preserve"><value>Sélectionnez un utilisateur, puis saisissez le nouveau mot de passe dans le champ « Mot de passe initial ».</value></data>
+  <data name="Users_WindowTitle" xml:space="preserve"><value>OptiPaie PRO — Utilisateurs &amp; accès</value></data>
+  <data name="Users_Created" xml:space="preserve"><value>Utilisateur créé.</value></data>
+  <data name="Users_DeleteConfirm" xml:space="preserve"><value>Supprimer cet utilisateur ?</value></data>
+  <data name="Users_LoginOn" xml:space="preserve"><value>Connexion activée — effective au prochain démarrage.</value></data>
+  <data name="Users_LoginOff" xml:space="preserve"><value>Connexion désactivée.</value></data>
   <data name="Users_PasswordReset" xml:space="preserve"><value>Mot de passe réinitialisé.</value></data>
   <data name="Users_CountSuffix" xml:space="preserve"><value>utilisateur(s)</value></data>
   <data name="State_Active" xml:space="preserve"><value>Actif</value></data>
@@ -1128,7 +1133,7 @@
 
   <!-- User service errors -->
   <data name="User_UsernameRequired" xml:space="preserve"><value>Le nom d'utilisateur est requis.</value></data>
-  <data name="User_PasswordTooShort" xml:space="preserve"><value>Le mot de passe doit contenir au moins 4 caractères.</value></data>
+  <data name="User_PasswordTooShort" xml:space="preserve"><value>Le mot de passe doit contenir au moins 10 caractères.</value></data>
   <data name="User_UsernameExists" xml:space="preserve"><value>Ce nom d'utilisateur existe déjà.</value></data>
   <data name="User_NotFound" xml:space="preserve"><value>Utilisateur introuvable.</value></data>
   <data name="User_LastAdmin" xml:space="preserve"><value>Au moins un administrateur actif est requis.</value></data>
