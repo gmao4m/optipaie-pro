@@ -173,7 +173,14 @@ namespace OptiPaie.Desktop.ViewModels
             Raise(nameof(SubscriptionEnded));
             Raise(nameof(SeatsLine));
             Raise(nameof(ShowSubscription));
+            Raise(nameof(OnlineRows));
+            Raise(nameof(HasOnlineRows));
         }
+
+        /// <summary>1.61.0: the online users and their codes, in a card ABOVE the list (it used to open under the last row).</summary>
+        public System.Collections.Generic.List<UserRowViewModel> OnlineRows => Users.Where(u => u.IsOnline).ToList();
+
+        public bool HasOnlineRows => CanBeOnline && Users.Any(u => u.IsOnline);
 
         // ------------------------------------------------------------------ 1.54.0, online users
 
@@ -200,7 +207,15 @@ namespace OptiPaie.Desktop.ViewModels
 
         public async void SetOnline(UserRowViewModel row, bool on)
         {
-            if (on) await OnlineUi.TurnOn(_services, row.Id);
+            if (on)
+            {
+                // 1.61.0: the code opens at once in its own window, large, with « Copier »: it is the one thing he needs.
+                if (await OnlineUi.TurnOn(_services, row.Id))
+                {
+                    OptiPaie.Services.Online.OnlineUser u = _services.OnlineHost?.Users.FirstOrDefault(x => x.UserId == row.Id);
+                    if (u != null) Dialogs.ShowJoinCode(string.IsNullOrWhiteSpace(row.FullName) ? row.Username : row.FullName, u.Code);
+                }
+            }
             else if (Dialogs.Confirm(string.Format(L("Online_RevokeAsk"), row.Username)))
                 await OnlineUi.Try(_services, () => _services.OnlineHost.Remove(row.Id));
             Refresh();
@@ -231,7 +246,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Add()
         {
-            Result<long> r = _services.Users.Create(_newUsername, _newFullName, TypedPassword(), _newRole.Value, _newDepartment);
+            Result<long> r = _services.Users.Create(_newUsername, _newFullName, TypedPassword(), _newRole.Value, _newDepartment, mustChangePassword: true); // 1.61.0: he chooses his own at first sign-in
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
 
             NewUsername = NewFullName = NewDepartment = string.Empty;

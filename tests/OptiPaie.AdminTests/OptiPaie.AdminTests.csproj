@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    OptiPaie.AdminTests (1.61.0) — the admin console's rules (online subscriptions: warnings, cost line) and an
+    [Explicit] harness that draws its screens against a LOCAL stand-in server. Nothing here signs in: the admin
+    session file in %LocalAppData% is never read, written or cleared (no SignIn / TryRestore / SignOut call).
+    Not in OptiPaie.sln on purpose: the release workflow is unchanged. Run:
+      dotnet test tests/OptiPaie.AdminTests/OptiPaie.AdminTests.csproj
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>OptiPaie.AdminTests</RootNamespace>
+    <AssemblyName>OptiPaie.AdminTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\OptiPaie.Tests\FaultHttpServer.cs" Link="FaultHttpServer.cs" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\OptiPaie.Admin\OptiPaie.Admin.csproj" />
+  </ItemGroup>
+
+</Project>

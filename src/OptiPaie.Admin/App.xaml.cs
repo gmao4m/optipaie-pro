@@ -13,6 +13,15 @@ namespace OptiPaie.Admin
         {
             base.OnStartup(e);
 
+            // 1.61.0: never start inside a test runner. A test that builds this Application and pumps the dispatcher
+            // would otherwise run the real start-up, which reads (and on failure deletes) the owner's saved session.
+            string process = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+            if (process.StartsWith("testhost", System.StringComparison.OrdinalIgnoreCase)
+                || process.StartsWith("nunit", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             // 1.56.0: the offline code tool can run with NO server and no sign-in, straight from the command line.
             if (e.Args.Length > 0 && e.Args[0].StartsWith("--offline-", System.StringComparison.Ordinal))
             {

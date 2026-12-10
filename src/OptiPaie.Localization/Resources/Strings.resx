@@ -543,12 +543,33 @@
   <data name="Users_ToggleActive" xml:space="preserve"><value>Activer / Désactiver</value></data>
   <data name="Users_ResetPassword" xml:space="preserve"><value>Réinitialiser le mot de passe</value></data>
   <data name="Users_ResetPasswordHint" xml:space="preserve"><value>Sélectionnez un utilisateur, puis saisissez le nouveau mot de passe dans le champ « Mot de passe initial ».</value></data>
+  <data name="Pwd_Title" xml:space="preserve"><value>Changer mon mot de passe</value></data>
+  <data name="Pwd_Intro" xml:space="preserve"><value>Choisissez un mot de passe que vous seul connaissez (au moins 10 caractères). L'administrateur ne le verra jamais.</value></data>
+  <data name="Pwd_Forced" xml:space="preserve"><value>Votre mot de passe a été donné par l'administrateur. Avant de continuer, choisissez le vôtre : lui ne le connaîtra pas.</value></data>
+  <data name="Pwd_Current" xml:space="preserve"><value>Mot de passe actuel</value></data>
+  <data name="Pwd_New" xml:space="preserve"><value>Nouveau mot de passe</value></data>
+  <data name="Pwd_Confirm" xml:space="preserve"><value>Confirmer le nouveau mot de passe</value></data>
+  <data name="Pwd_Mismatch" xml:space="preserve"><value>Les deux nouveaux mots de passe ne sont pas identiques.</value></data>
+  <data name="Pwd_Done" xml:space="preserve"><value>Votre mot de passe a été changé.</value></data>
+  <data name="Pwd_Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Shell_ChangePassword" xml:space="preserve"><value>Changer mon mot de passe</value></data>
+  <data name="User_WrongCurrentPassword" xml:space="preserve"><value>Le mot de passe actuel est incorrect.</value></data>
+  <data name="User_SamePassword" xml:space="preserve"><value>Le nouveau mot de passe doit être différent de l'actuel.</value></data>
+  <data name="Online_JoinAllow" xml:space="preserve"><value>Autoriser</value></data>
+  <data name="Online_JoinRefuse" xml:space="preserve"><value>Refuser</value></data>
+  <data name="Online_CodeTitle" xml:space="preserve"><value>Code de connexion</value></data>
+  <data name="Online_CodeFor" xml:space="preserve"><value>Code de connexion de {0}</value></data>
+  <data name="Online_CodeSteps" xml:space="preserve"><value>Envoyez ce code à {0}. Sur son PC, il installe OptiPaie PRO, choisit « Rejoindre une entreprise » au premier écran, puis tape ce code. Une question apparaîtra alors ici : répondez « Autoriser ».
+Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.</value></data>
+  <data name="Online_Copied" xml:space="preserve"><value>Copié ✓</value></data>
+  <data name="Online_CodesCard" xml:space="preserve"><value>Codes de connexion des utilisateurs en ligne</value></data>
+  <data name="Activation_Join" xml:space="preserve"><value>Rejoindre une entreprise · الانضمام إلى شركة</value></data>
   <data name="Users_WindowTitle" xml:space="preserve"><value>OptiPaie PRO — Utilisateurs &amp; accès</value></data>
-  <data name="Users_Created" xml:space="preserve"><value>Utilisateur créé.</value></data>
+  <data name="Users_Created" xml:space="preserve"><value>Utilisateur créé. À sa première connexion, il choisira son propre mot de passe.</value></data>
   <data name="Users_DeleteConfirm" xml:space="preserve"><value>Supprimer cet utilisateur ?</value></data>
   <data name="Users_LoginOn" xml:space="preserve"><value>Connexion activée — effective au prochain démarrage.</value></data>
   <data name="Users_LoginOff" xml:space="preserve"><value>Connexion désactivée.</value></data>
-  <data name="Users_PasswordReset" xml:space="preserve"><value>Mot de passe réinitialisé.</value></data>
+  <data name="Users_PasswordReset" xml:space="preserve"><value>Mot de passe réinitialisé. À sa prochaine connexion, il choisira le sien.</value></data>
   <data name="Users_CountSuffix" xml:space="preserve"><value>utilisateur(s)</value></data>
   <data name="State_Active" xml:space="preserve"><value>Actif</value></data>
   <data name="State_Inactive" xml:space="preserve"><value>Inactif</value></data>

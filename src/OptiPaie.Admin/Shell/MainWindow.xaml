@@ -14,6 +14,7 @@
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AuditViewModel}"><views:AuditView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:DeviceReportsViewModel}"><views:DeviceReportsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SubscriptionsViewModel}"><views:SubscriptionsView /></DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -36,9 +37,10 @@
                     <TextBlock Text="{Binding UserEmail}" Style="{StaticResource Caption}" Margin="12,0,0,4" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel>
+                <StackPanel x:Name="Nav">
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="📊  Tableau de bord" IsChecked="True" Command="{Binding NavigateCommand}" CommandParameter="dashboard" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="🔑  Licences" Command="{Binding NavigateCommand}" CommandParameter="licenses" />
+                    <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="🌐  Abonnements en ligne" Command="{Binding NavigateCommand}" CommandParameter="subscriptions" AutomationProperties.Name="Abonnements en ligne" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="💻  Appareils" Command="{Binding NavigateCommand}" CommandParameter="devices" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="⬆️  Mises à jour" Command="{Binding NavigateCommand}" CommandParameter="updates" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="📈  Rapports" Command="{Binding NavigateCommand}" CommandParameter="reports" />

@@ -165,5 +165,39 @@ namespace OptiPaie.Tests
             Assert.That(_users.Authenticate("u", "new12345678").IsSuccess, Is.True);
             Assert.That(_users.Authenticate("u", "old12345678").IsFailure, Is.True);
         }
+
+        /// <summary>1.61.0 « Changer mon mot de passe »: old, new, confirm; only he knows the new one.</summary>
+        [Test]
+        public void ChangeOwnPassword_needs_the_current_one_and_then_only_the_new_one_works()
+        {
+            long id = _users.Create("sara", "Sara", "Donne-par-admin1", UserRole.Payroll, null, mustChangePassword: true).Value;
+            Assert.That(_users.Get(id).MustChangePassword, Is.True, "a new user is asked to choose his own at first sign-in");
+
+            Result wrong = _users.ChangeOwnPassword(id, "pas-le-bon-123", "Le-mien-2026!");
+            Assert.That(wrong.ErrorCode, Is.EqualTo("User_WrongCurrentPassword"));
+            Assert.That(_users.ChangeOwnPassword(id, "Donne-par-admin1", "court").ErrorCode, Is.EqualTo("User_PasswordTooShort"));
+            Assert.That(_users.ChangeOwnPassword(id, "Donne-par-admin1", "Donne-par-admin1").ErrorCode, Is.EqualTo("User_SamePassword"));
+            Assert.That(_users.Authenticate("sara", "Donne-par-admin1").IsSuccess, Is.True, "refusals changed nothing");
+
+            Result ok = _users.ChangeOwnPassword(id, "Donne-par-admin1", "Le-mien-2026!");
+            Assert.That(ok.IsSuccess, Is.True, ok.Error);
+            Assert.That(_users.Authenticate("sara", "Le-mien-2026!").IsSuccess, Is.True);
+            Assert.That(_users.Authenticate("sara", "Donne-par-admin1").IsFailure, Is.True, "the administrator's password stops working");
+            Assert.That(_users.Get(id).MustChangePassword, Is.False, "no longer asked");
+            Assert.That(_users.Get(id).PasswordHash, Does.Not.Contain("Le-mien"), "never stored in clear");
+        }
+
+        /// <summary>1.61.0: after an administrator's reset, the user is asked again to choose his own.</summary>
+        [Test]
+        public void After_an_admin_reset_the_user_must_choose_his_own_again()
+        {
+            long id = _users.Create("karim", "Karim", "Premier-mdp-01", UserRole.Hr, null).Value;
+            Assert.That(_users.ChangeOwnPassword(id, "Premier-mdp-01", "Karim-secret-22").IsSuccess, Is.True);
+            Assert.That(_users.ChangePassword(id, "Reset-par-admin9", mustChangePassword: true).IsSuccess, Is.True);
+            Assert.That(_users.Get(id).MustChangePassword, Is.True);
+            Assert.That(_users.Authenticate("karim", "Reset-par-admin9").IsSuccess, Is.True);
+            Assert.That(_users.ChangeOwnPassword(id, "Reset-par-admin9", "Karim-nouveau-33").IsSuccess, Is.True);
+            Assert.That(_users.Get(id).MustChangePassword, Is.False);
+        }
     }
 }

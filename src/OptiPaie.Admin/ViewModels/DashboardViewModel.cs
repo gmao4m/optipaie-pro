@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using OptiPaie.Admin.Api;
 using OptiPaie.Admin.Common;
 using OptiPaie.Admin.Mvvm;
@@ -18,6 +19,11 @@ namespace OptiPaie.Admin.ViewModels
         public ObservableCollection<StatCard> Cards { get; } = new ObservableCollection<StatCard>();
         public ObservableCollection<AuditRow> Recent { get; } = new ObservableCollection<AuditRow>();
         public ObservableCollection<UpdateRow> LatestUpdates { get; } = new ObservableCollection<UpdateRow>();
+
+        /// <summary>1.61.0: online subscriptions ending / ended / suspended — only when there is something to say.</summary>
+        public ObservableCollection<OnlineAlert> OnlineAlerts { get; } = new ObservableCollection<OnlineAlert>();
+        public bool HasOnlineAlerts => OnlineAlerts.Count > 0;
+        public ICommand OpenSubscriptionCommand { get; } = new RelayCommand(p => Shell.ShellViewModel.Instance?.OpenSubscription((p as OnlineSubscriptionRow)?.LicenseKey));
 
         public override async void Load()
         {
@@ -41,6 +47,15 @@ namespace OptiPaie.Admin.ViewModels
                 {
                     Recent.Add(a);
                 }
+
+                OnlineAlerts.Clear();
+                try
+                {
+                    foreach (OnlineAlert a in OnlineText.Alerts(await App.Api.RpcAsync<OnlineSubscriptionRow[]>("admin_online_subscriptions", new { })))
+                        OnlineAlerts.Add(a);
+                }
+                catch (Exception) { /* server part not installed: no warning, the rest of the dashboard still loads */ }
+                Raise(nameof(HasOnlineAlerts));
 
                 LatestUpdates.Clear();
                 foreach (UpdateRow u in await App.Api.SelectAsync<UpdateRow>("updates", "select=*&order=published_at.desc&limit=5"))

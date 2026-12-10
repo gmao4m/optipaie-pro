@@ -92,9 +92,15 @@ namespace OptiPaie.Desktop.Composition
             h.Approve = async (name, pc) =>
             {
                 while (!s.Session.IsAdmin) await Task.Delay(2000).ConfigureAwait(false); // only an administrator answers
+                // 1.61.0: in the program's language, with the action named on the buttons; brought to the front so the
+                // administrator sees it even when the program is behind another window.
                 return await Application.Current.Dispatcher.InvokeAsync(() =>
-                    MessageBox.Show(string.Format(L("Online_JoinAsk"), name, pc), "OptiPaie PRO",
-                        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes).Task.ConfigureAwait(false);
+                {
+                    Window main = Application.Current.MainWindow;
+                    if (main != null && main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+                    main?.Activate();
+                    return Dialogs.Ask(string.Format(L("Online_JoinAsk"), name, pc), L("Online_JoinAllow"), L("Online_JoinRefuse"));
+                }).Task.ConfigureAwait(false);
             };
             h.Changed += Raise;
             WatchInput(s);

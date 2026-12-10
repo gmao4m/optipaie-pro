@@ -1,0 +1,28 @@
+Live licence server, 2026-12-10 ~15:45 UTC — the server part of 1.61.0 (admin console « Abonnements en ligne »).
+
+1. backend/supabase/migrations/0015_online_subscriptions.sql applied in the dashboard SQL editor.
+   The text sent was checked in the page against the file's checksum (sha256 without CR: eab2f29b…3ce4ca) before running.
+   It adds: table online_usage (calls/bytes per month), online_count() (service role only),
+   admin_online_subscriptions / admin_online_members / admin_online_set_seats / admin_online_suspend / admin_online_usage
+   (each refuses anyone not in admin_users). It changes no existing row.
+   Tested first on PGlite (Postgres 17): 41/41 checks (scratchpad sub-check.mjs), and the 08/12 security check 49 ok / 0 fail.
+
+2. Fingerprints right after, identical to 00-baseline.txt:
+   licenses 823 66dc54f1b2344895c2503ac5dc52837f · license_modules 7610 e048c099f486ddfe68f448fdcbcf9e0a
+   devices 107 9c02d6018e0eea2b958078d6333759be · activation_keys 1 a0b7c272e1ebc5acc020b3ad72cb65a0
+
+3. Live refusals: the anonymous key can execute none of the 6 functions (has_function_privilege = false);
+   a signed-in non-admin gets « 42501 not_allowed »; anon reading online_usage gets « permission denied ».
+
+4. Function « online »: one line added (online_count per call, inside try/catch: counting never breaks a request).
+   The deployed text was edited in the page; before = sha256 7d9ece14… (the 08/12 private version), after = ad6087b5…
+   = OptiPaie-PRO-private/licence-server-2026-12-10/functions/online/index.ts. Previous text kept next to it
+   (index.ts.live-before) — going back = deploying that file. « Verify JWT » still OFF, as before.
+   Check: one empty request {"op":"nothing"} -> 400 unknown_op in 1.7 s; online_usage = 2026-12 calls=1 bytes=16.
+
+Fingerprint query (re-run at the end):
+select string_agg(n||' '||c||' '||h, ' ; ') from (
+ select 'lic' n, count(*) c, md5(string_agg(concat_ws(',',l.id,l.license_key,l.status,l.expires_at,l.type,l.max_devices,l.max_companies,l.company_name),'|' order by l.id)) h from licenses l
+ union all select 'lm', count(*), md5(string_agg(concat_ws(',',x.license_id,x.module_key,x.enabled,x.expires_at,x.seats),'|' order by x.license_id, x.module_key)) from license_modules x
+ union all select 'dev', count(*), md5(string_agg(concat_ws(',',d.id,d.license_id,d.device_id,d.is_active),'|' order by d.id)) from devices d
+ union all select 'ak', count(*), md5(string_agg(concat_ws(',',k.id,k.status,k.seats,k.months),'|' order by k.id)) from activation_keys k) z;

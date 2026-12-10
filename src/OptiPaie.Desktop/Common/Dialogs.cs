@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using OptiPaie.Desktop.ViewModels;
 using OptiPaie.Desktop.Views;
@@ -79,7 +80,37 @@ namespace OptiPaie.Desktop.Common
 
         public static bool Confirm(string message)
         {
-            return MessageBox.Show(message, Caption, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No, Reading) == MessageBoxResult.Yes;
+            var T = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+            return Ask(message, T["Common_Yes"], T["Common_No"]);
+        }
+
+        /// <summary>
+        /// 1.61.0: a question whose buttons are in the program's language (the Windows box said « Yes / No » in the
+        /// language of Windows). <paramref name="yes"/> / <paramref name="no"/> may name the action (« Autoriser »).
+        /// </summary>
+        public static bool Ask(string message, string yes, string no)
+        {
+            // A WPF window must be opened on the screen's thread (the system box it replaces worked from any thread).
+            System.Windows.Threading.Dispatcher ui = Application.Current?.Dispatcher;
+            if (ui != null && !ui.CheckAccess()) return ui.Invoke(() => Ask(message, yes, no));
+            Window owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+            var window = new ConfirmWindow(message, yes, no);
+            if (owner != null && owner.IsVisible) window.Owner = owner;
+            else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            App.ApplyFlowDirection(window);
+            return window.ShowDialog() == true;
+        }
+
+        /// <summary>1.61.0: an online user's joining code, large, with « Copier » and what to do with it.</summary>
+        public static void ShowJoinCode(string name, string code)
+        {
+            System.Windows.Threading.Dispatcher ui = Application.Current?.Dispatcher;
+            if (ui != null && !ui.CheckAccess()) { ui.Invoke(() => ShowJoinCode(name, code)); return; }
+            var window = new JoinCodeWindow(name, code);
+            Window owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+            if (owner != null && owner.IsVisible) window.Owner = owner;
+            App.ApplyFlowDirection(window);
+            window.ShowDialog();
         }
 
         /// <summary>

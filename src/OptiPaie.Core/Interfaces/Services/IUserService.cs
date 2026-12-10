@@ -29,6 +29,12 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         Result ChangePassword(long userId, string newPassword, bool mustChangePassword = false);
 
+        /// <summary>
+        /// 1.61.0: the signed-in user changes HIS OWN password: the current one is checked first, the new one must
+        /// differ from it, and the « must change at next sign-in » mark is cleared. Nobody else can do this for him.
+        /// </summary>
+        Result ChangeOwnPassword(long userId, string currentPassword, string newPassword);
+
         /// <summary>Soft-deletes a user (never the last active admin).</summary>
         Result Delete(long userId);
 

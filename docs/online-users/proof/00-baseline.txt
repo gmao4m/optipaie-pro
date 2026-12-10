@@ -1,0 +1,8 @@
+Live licence server, read-only, 2026-12-10 15:25 UTC (before any 1.61.0 work):
+licences 823 (active 108) · active devices 107 · online spaces 0 · online users 0 · online modules 1 (enabled 1) · activation keys 1 · customers 0
+Fingerprints of what an admin action could change:
+licenses(key,status,expiry,type,devices,companies) 823 66dc54f1b2344895c2503ac5dc52837f
+license_modules(enabled,expiry,seats)               7610 e048c099f486ddfe68f448fdcbcf9e0a
+devices(active)                                     107 9c02d6018e0eea2b958078d6333759be
+activation_keys                                     1   a0b7c272e1ebc5acc020b3ad72cb65a0
+The seat held by the test user « amina » was freed through the sandbox screen (« سحب الوصول ») just before: 0 online spaces remain.

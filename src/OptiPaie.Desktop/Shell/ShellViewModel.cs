@@ -72,6 +72,7 @@ namespace OptiPaie.Desktop.Shell
 
             OpenNotificationCommand = new RelayCommand(p => OpenNotification(p as OptiPaie.Core.Dtos.Notification));
             SignOutCommand = new RelayCommand(() => (Application.Current as OptiPaie.Desktop.App)?.SignOut());
+            ChangeOwnPasswordCommand = new RelayCommand(ChangeOwnPassword);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
             ManageUsersCommand = new RelayCommand(OpenUsers);
 
@@ -163,6 +164,21 @@ namespace OptiPaie.Desktop.Shell
         /// licensed install with neither, it is hidden (clicking it would be a no-op).
         /// </summary>
         public bool CanSignOut => _services.CustomerAccount.HasAccount || _services.Users.IsLoginRequired();
+
+        /// <summary>1.61.0: a user who signed in with his own name and password (not the owner, not an online PC).</summary>
+        public bool CanChangeOwnPassword => _services.Session?.Current != null && _services.OnlineMember == null;
+
+        /// <summary>1.61.0 « Changer mon mot de passe ».</summary>
+        public ICommand ChangeOwnPasswordCommand { get; }
+
+        private void ChangeOwnPassword()
+        {
+            OptiPaie.Core.Entities.User me = _services.Session?.Current;
+            if (me == null) return;
+            var window = new OptiPaie.Desktop.Views.ChangePasswordWindow(_services, me.Id, forced: false) { Owner = Application.Current.MainWindow };
+            OptiPaie.Desktop.App.ApplyFlowDirection(window);
+            if (window.ShowDialog() == true) OptiPaie.Desktop.Common.Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Pwd_Done"]);
+        }
 
         /// <summary>Header label for the signed-in user, e.g. "Nadia B. · Responsable".</summary>
         public string SessionUserText

@@ -801,6 +801,33 @@ namespace OptiPaie.Desktop
         /// </summary>
         private bool AuthenticateIfNeeded()
         {
+            // 1.61.0: after an administrator reset the user chooses his own password before anything opens. « Se
+            // déconnecter » in that window brings back the sign-in screen; nothing opens with the temporary one.
+            while (true)
+            {
+                if (!AuthenticateOnce()) return false;
+                if (OwnPasswordChosen()) return true;
+                Services.Session.Current = null;
+                try { Services.Settings.Set(LoginViewModel.RememberedUserKey, string.Empty); } catch { /* the sign-in screen comes back anyway */ }
+                CrashLog.Breadcrumb("forced password change not done -> back to sign-in");
+                if (!Services.Users.IsLoginRequired()) return true; // no sign-in on this PC: nothing to protect with a password
+            }
+        }
+
+        /// <summary>True unless the signed-in local user still has the password the administrator gave him and refused to choose his own.</summary>
+        private bool OwnPasswordChosen()
+        {
+            Core.Entities.User signedIn = Services.Session?.Current;
+            if (signedIn == null) return true;
+            Core.Entities.User now = Services.Users.Get(signedIn.Id);
+            if (now == null || !now.MustChangePassword) return true;
+            var window = new ChangePasswordWindow(Services, now.Id, forced: true);
+            ApplyFlowDirection(window);
+            return window.ShowDialog() == true;
+        }
+
+        private bool AuthenticateOnce()
+        {
             TryRestoreRememberedUser();
 
             ICustomerAccountService account = Services.CustomerAccount;

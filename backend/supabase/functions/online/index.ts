@@ -46,11 +46,16 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return preflight();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   let body: Row;
+  let size = 0;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    size = raw.length;
+    body = JSON.parse(raw);
   } catch {
     return json({ error: "invalid_request" }, 400);
   }
+  // 1.61.0: one count per call, for the admin console's « coût du mois » (private table online_usage). Never blocks.
+  try { await serviceClient().rpc("online_count", { p_bytes: size }); } catch (_e) { /* counting never breaks the request */ }
   try {
     const r = await handle(store(), body);
     return json(r.body, r.status);

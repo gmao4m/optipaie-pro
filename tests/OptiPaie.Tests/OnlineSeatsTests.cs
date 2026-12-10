@@ -216,6 +216,42 @@ namespace OptiPaie.Tests
             }
         }
 
+        /// <summary>
+        /// 1.61.0: « Ajouter des places » in the admin console changes the number of places on the server (same end
+        /// date; admin_online_set_seats). The customer at 1 place moves to 3 without losing the one he has, without typing
+        /// anything and without anybody joining again.
+        /// </summary>
+        [Test]
+        public async Task Adding_places_mid_term_keeps_the_end_date_and_the_user_he_has()
+        {
+            await EnterKey(1, 12);
+            OnlineUser u = await _host.TurnOn(User("Nadia", UserRole.Payroll));
+            DateTime? end = AlgiersDay(_host.Until);
+            Assert.That(end, Is.EqualTo(AlgiersToday.AddMonths(12)), "1 place for 12 months");
+            using (Pc p = await Join(u, "PC-NADIA"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                Assert.That(Assert.ThrowsAsync<OnlineRefusedException>(() => _host.TurnOn(User("Karim", UserRole.Hr))).Code, Is.EqualTo("too_many_users"), "1 place: a second is refused");
+
+                if (Real != null) Assert.Ignore("the real run goes through the admin console (docs/online-users/proof)");
+                await Control("{\"seats\":3}"); // what admin_online_set_seats does on the real server: seats only
+                await Check(() => _host.Seats == 3, "3 places now");
+                Assert.That(AlgiersDay(_host.Until), Is.EqualTo(end), "the end date did not move");
+                Assert.That(AlgiersDay(_host.Until), Is.EqualTo(AlgiersToday.AddMonths(12)));
+
+                Assert.That(_host.Users.Count, Is.EqualTo(1), "the user he had is still there");
+                await Until(() => p.Link.Connected, "she never had to join again", Real != null ? 60 : 20);
+                await Until(() => Saves(p.Link.BeforeWrite, p.Employees, "AFTER-PLACES"), "she works as before", Real != null ? 60 : 20);
+                await Until(() => Sees(_admin, "AFTER-PLACES"), "at the office");
+
+                await _host.TurnOn(User("Karim2", UserRole.Hr));
+                await _host.TurnOn(User("Lina", UserRole.Hr));
+                Assert.That(_host.Users.Count, Is.EqualTo(3));
+                Assert.That(Assert.ThrowsAsync<OnlineRefusedException>(() => _host.TurnOn(User("Fourth", UserRole.Hr))).Code, Is.EqualTo("too_many_users"));
+                Assert.That(await ServerAddRefusal(), Is.EqualTo("too_many_users"), "the server enforces 3");
+            }
+        }
+
         [Test]
         public async Task Renewed_for_fewer_users_the_last_one_waits_and_gets_his_place_back_without_joining_again()
         {

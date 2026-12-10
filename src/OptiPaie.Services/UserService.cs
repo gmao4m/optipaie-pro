@@ -190,6 +190,41 @@ namespace OptiPaie.Services
             }
         }
 
+        [OptiPaie.Core.Security.WriteGuardExempt("Self-service: the signed-in user changes his own password after proving he knows the current one; it touches only his own row.")]
+        public Result ChangeOwnPassword(long userId, string currentPassword, string newPassword)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                User existing = uow.Users.GetById(userId);
+                if (existing == null)
+                {
+                    return Result.Fail("Utilisateur introuvable.", "User_NotFound");
+                }
+
+                if (string.IsNullOrEmpty(currentPassword) || !Verify(currentPassword, existing.Salt, existing.PasswordHash))
+                {
+                    return Result.Fail("Le mot de passe actuel est incorrect.", "User_WrongCurrentPassword");
+                }
+
+                if (string.IsNullOrEmpty(newPassword) || newPassword.Length < MinPasswordLength)
+                {
+                    return Result.Fail(PasswordTooShortMessage, "User_PasswordTooShort");
+                }
+
+                if (string.Equals(newPassword, currentPassword, StringComparison.Ordinal))
+                {
+                    return Result.Fail("Le nouveau mot de passe doit être différent de l'actuel.", "User_SamePassword");
+                }
+
+                existing.Salt = NewSalt();
+                existing.PasswordHash = HashEncoded(newPassword, existing.Salt, CurrentIterations);
+                existing.MustChangePassword = false;
+                uow.Users.Update(existing);
+                Audit.Record("User", userId, AuditAction.Updated, "Mot de passe changé par l'utilisateur lui-même : " + existing.Username);
+                return Result.Ok();
+            }
+        }
+
         public Result Delete(long userId)
         {
             AccessPolicy.Require(_access, Permission.ManageUsers);

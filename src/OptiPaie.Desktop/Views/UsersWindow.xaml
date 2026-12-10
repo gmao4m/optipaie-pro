@@ -2,8 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
-        xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
-        Title="{loc:Loc Users_WindowTitle}" Height="620" Width="930"
+        Title="{loc:Loc Users_WindowTitle}" Height="680" Width="930"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource Canvas}">
     <Window.Resources>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
@@ -21,6 +20,7 @@
 
     <Grid Margin="24,20">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -95,8 +95,33 @@
             </StackPanel>
         </Border>
 
+        <!-- 1.61.0: the online users' codes, above the list, where they cannot be missed -->
+        <Border Grid.Row="3" Margin="0,14,0,0" Padding="14,10" CornerRadius="10" Background="{DynamicResource BrandSoft}"
+                BorderBrush="{DynamicResource Brand}" BorderThickness="1"
+                Visibility="{Binding HasOnlineRows, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{loc:Loc Online_CodesCard}" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding OnlineRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Left" Text="{Binding Username}" Width="130" VerticalAlignment="Center"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Height="28" Padding="12,0" FontSize="12"
+                                        Content="{loc:Loc Online_Copy}" Command="{Binding CopyCommand}" Margin="10,0,0,0" />
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding Pc}" Margin="10,0,0,0" />
+                                <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                         FontFamily="{StaticResource MonoFont}" FontSize="16" FontWeight="SemiBold" FlowDirection="LeftToRight"
+                                         Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
         <!-- User list -->
-        <DataGrid Grid.Row="3" Margin="0,14,0,0" ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}"
+        <DataGrid Grid.Row="4" Margin="0,14,0,0" ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}"
                   AutoGenerateColumns="False" HeadersVisibility="Column" IsReadOnly="True"
                   CanUserAddRows="False" CanUserResizeRows="False" GridLinesVisibility="All"
                   RowHeight="32" FontFamily="{StaticResource AppFont}" FontSize="12.5" Background="{DynamicResource Surface}"
@@ -109,14 +134,6 @@
                 <DataTemplate>
                     <StackPanel Margin="10,6,10,8" Visibility="{Binding IsOnline, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBox Text="{Binding Code, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
-                                     FontFamily="{StaticResource MonoFont}" FontSize="15" FontWeight="SemiBold" FlowDirection="LeftToRight"
-                                     Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                            <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5" Margin="8,0,16,0"
-                                    Content="{loc:Loc Online_Copy}" Command="{Binding CopyCommand}" />
-                            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding Pc}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                             <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5"
                                     Content="{loc:Loc Online_Reset}" Command="{Binding ResetCommand}" />
                             <Button Style="{StaticResource SecondaryButton}" Height="26" Padding="10,0" FontSize="11.5" Margin="8,0,0,0"
@@ -144,7 +161,7 @@
         </DataGrid>
 
         <!-- Actions -->
-        <Grid Grid.Row="4" Margin="0,14,0,0">
+        <Grid Grid.Row="5" Margin="0,14,0,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
