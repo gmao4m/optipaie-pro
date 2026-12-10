@@ -101,4 +101,17 @@ MSI built locally: `6f74a9b1…79bc94`, product version `1.60.0+9906a461…` (th
 
 ## 7. Publication
 
-(filled after publishing)
+- Commit `317bc7b` pushed to main → GitHub built and published release **v1.60.0** (run 48551801623, success).
+- Downloaded without signing in, into an empty folder (one network blip, retried):
+
+| File | Size | SHA-256 downloaded = published |
+|---|---|---|
+| OptiPaie-PRO-Setup.exe | 159 366 704 | `5e64f059…6409cda` = yes |
+| OptiPaie.PRO.msi | 23 683 072 | `48ee6f9e…f08548f` = yes |
+| OptiPaie-PRO-Update.exe | 38 077 821 | `8b884454…41e2dc3d` = yes |
+
+- The « latest » link gives the same Setup.exe (`5e64f059…`). The MSI inside the downloaded Setup.exe is byte-identical to the published MSI.
+- Product version of the downloaded program: `1.60.0+317bc7be…`.
+- **On that exact downloaded MSI:** nine upgrade paths 9 × ok (36 payslips kept, money 120 000 = 120 000), same month on two copies identical (and identical to 1.54/1.55), money balanced, 22 payslips `a350e988…` unchanged.
+- **On screen, on that exact downloaded build:** the administrator created « compta1 » with the typed password `Bilan-2026!` → « تمّ إنشاء المستخدم. » (screen 40).
+- Announced (Announce update, run 48555217136, success): `version.json` on main = 1.60.0. The public address the program reads (`raw.githubusercontent.com/gmao4m/optipaie-pro/main/version.json`) served 1.60.0 at 14:25:33, about 4 minutes after the announcement. The update link resolves to the 38 077 821-byte Update.exe.
