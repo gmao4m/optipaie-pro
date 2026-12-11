@@ -16,6 +16,13 @@
                 <TextBox x:Name="CodeText" AutomationProperties.AutomationId="JoinCode" IsReadOnly="True" BorderThickness="0" Background="Transparent"
                          FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" FlowDirection="LeftToRight"
                          Foreground="{DynamicResource TextPrimary}" HorizontalContentAlignment="Center" TextWrapping="Wrap" />
+                <!-- 1.62.0: the username beside the code -->
+                <StackPanel x:Name="UserPanel" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <TextBlock Text="{loc:Loc Online_CodeUser}" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                    <TextBox x:Name="UserText" AutomationProperties.AutomationId="JoinCodeUser" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                             FontFamily="{StaticResource MonoFont}" FontSize="18" FontWeight="SemiBold" FlowDirection="LeftToRight" Margin="6,0,0,0"
+                             Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                </StackPanel>
                 <Button x:Name="CopyButton" AutomationProperties.AutomationId="JoinCodeCopy" HorizontalAlignment="Center" Margin="0,12,0,0"
                         Style="{StaticResource PrimaryButton}" Height="38" MinWidth="104" Padding="16,0" Click="Copy_Click"
                         Content="{loc:Loc Online_Copy}" />

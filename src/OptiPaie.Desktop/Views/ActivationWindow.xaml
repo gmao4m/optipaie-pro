@@ -49,16 +49,11 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="28,22,28,24">
 
-                <!-- 1.54.0: an online user's PC; first, so that it shows on every screen size -->
-                <Button Content="{loc:Loc Welcome_Join}" AutomationProperties.AutomationId="JoinCompany" Command="{Binding JoinCommand}" IsEnabled="{Binding IsNotBusy}"
-                        Style="{StaticResource SecondaryButton}" Height="42" Margin="0,0,0,16"
-                        Visibility="{Binding ShowLicenseSection, Converter={StaticResource BoolToVis}}" />
-
                 <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,16" />
 
                 <!-- Email -->
                 <TextBlock Text="{loc:Loc Welcome_Email}" Style="{StaticResource Caption}" Margin="0,0,0,5" />
-                <TextBox FlowDirection="LeftToRight" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNotBusy}"
+                <TextBox FlowDirection="LeftToRight" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="Email" IsEnabled="{Binding IsNotBusy}"
                          Height="42" Padding="12,0" VerticalContentAlignment="Center"
                          Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource Surface}"
                          BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" />
@@ -67,7 +62,7 @@
 
                 <!-- Password -->
                 <TextBlock Text="{loc:Loc Login_Password}" Style="{StaticResource Caption}" Margin="0,12,0,5" />
-                <PasswordBox x:Name="PasswordBox" FlowDirection="LeftToRight" IsEnabled="{Binding IsNotBusy}" KeyDown="Password_KeyDown"
+                <PasswordBox x:Name="PasswordBox" AutomationProperties.AutomationId="Password" FlowDirection="LeftToRight" IsEnabled="{Binding IsNotBusy}" KeyDown="Password_KeyDown"
                              PasswordChanged="Password_Changed"
                              Height="42" Padding="12,0" VerticalContentAlignment="Center"
                              Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource Surface}"
@@ -78,7 +73,7 @@
                 <!-- Company (activate only) -->
                 <StackPanel Visibility="{Binding ShowCompanyField, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{loc:Loc Welcome_Company}" Style="{StaticResource Caption}" Margin="0,12,0,5" />
-                    <TextBox Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNotBusy}"
+                    <TextBox Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="Company" IsEnabled="{Binding IsNotBusy}"
                              Height="42" Padding="12,0" VerticalContentAlignment="Center"
                              Foreground="{DynamicResource TextPrimary}" Background="{DynamicResource Surface}"
                              BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" />
@@ -88,8 +83,8 @@
 
                 <!-- License key (activate only) -->
                 <StackPanel Visibility="{Binding ShowLicenseSection, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{loc:Loc Settings_LicenseKey}" Style="{StaticResource Caption}" Margin="0,12,0,5" />
-                    <TextBox x:Name="KeyBox" FlowDirection="LeftToRight"
+                    <TextBlock Text="{loc:Loc First_Key}" Style="{StaticResource Caption}" Margin="0,12,0,5" />
+                    <TextBox x:Name="KeyBox" AutomationProperties.AutomationId="Key" FlowDirection="LeftToRight"
                              Text="{Binding LicenseKey, UpdateSourceTrigger=PropertyChanged}"
                              TextChanged="KeyBox_TextChanged" IsEnabled="{Binding IsNotBusy}"
                              CharacterCasing="Upper" MaxLength="18"
@@ -100,6 +95,15 @@
                     <TextBlock Text="{Binding KeyHint}" Style="{StaticResource Caption}" Margin="2,6,0,0" />
                     <TextBlock Style="{StaticResource FieldError}" Text="{Binding KeyError}"
                                Visibility="{Binding KeyError, Converter={StaticResource NonEmptyToVis}}" />
+
+                    <!-- 1.62.0: reinstall on another PC: the backup brought from the old one (added) -->
+                    <StackPanel Margin="0,12,0,0" Visibility="{Binding IsReinstall, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{loc:Loc First_ReinstallHint}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                        <Button Content="{loc:Loc First_ChooseBackup}" Click="ChooseBackup_Click" AutomationProperties.AutomationId="ChooseBackup"
+                                IsEnabled="{Binding IsNotBusy}" Style="{StaticResource SecondaryButton}" Height="40" />
+                        <TextBlock Text="{Binding BackupText}" Style="{StaticResource Caption}" Margin="2,6,0,0"
+                                   Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
 
                     <!-- 1.56.0: activation with no server at all -->
                     <TextBlock HorizontalAlignment="Left" Margin="2,10,0,0"
@@ -131,8 +135,22 @@
                 </StackPanel>
 
                 <!-- Primary action (both modes) -->
-                <Button Content="{Binding PrimaryButtonText}" Click="Submit_Click" IsEnabled="{Binding IsNotBusy}"
-                        Style="{StaticResource PrimaryButton}" Height="46" Margin="0,18,0,0" />
+                <Button Content="{Binding PrimaryButtonText}" Click="Submit_Click" IsEnabled="{Binding IsNotBusy}" AutomationProperties.AutomationId="Submit"
+                        Style="{StaticResource PrimaryButton}" Height="48" FontSize="16" Margin="0,18,0,0" />
+
+                <!-- 1.62.0: the two other ways in, as small links under the main button (the join button MOVED here from the top) -->
+                <StackPanel Visibility="{Binding ShowLicenseSection, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
+                    <TextBlock HorizontalAlignment="Center">
+                        <Hyperlink Command="{Binding JoinCommand}" AutomationProperties.AutomationId="JoinCompany" Foreground="{DynamicResource BrandText}" TextDecorations="Underline">
+                            <Run Text="{loc:Loc Welcome_Join}" />
+                        </Hyperlink>
+                    </TextBlock>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="{Binding ShowReinstallLink, Converter={StaticResource BoolToVis}}">
+                        <Hyperlink Command="{Binding ReinstallCommand}" AutomationProperties.AutomationId="Reinstall" Foreground="{DynamicResource BrandText}" TextDecorations="Underline">
+                            <Run Text="{loc:Loc First_Reinstall}" />
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
 
                 <!-- Status banner (flow + server messages) -->
                 <Border Margin="0,14,0,0" CornerRadius="8" Padding="12,10"
@@ -184,7 +202,7 @@
                     <Border Style="{StaticResource Card}" Background="{DynamicResource SurfaceMuted}" Padding="16">
                         <StackPanel>
                             <TextBlock Text="{Binding TrialInfoText}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
-                            <Button Content="{Binding TrialButtonText}" Command="{Binding TrialCommand}"
+                            <Button Content="{Binding TrialButtonText}" Command="{Binding TrialCommand}" AutomationProperties.AutomationId="Trial"
                                     Style="{StaticResource SecondaryButton}" Height="42" Margin="0,14,0,0"
                                     Visibility="{Binding CanStartTrial, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>

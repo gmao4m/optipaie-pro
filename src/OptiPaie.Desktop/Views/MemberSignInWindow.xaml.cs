@@ -12,14 +12,31 @@ namespace OptiPaie.Desktop.Views
     public partial class MemberSignInWindow : Window
     {
         private readonly OnlineMember _member;
+        private readonly bool _given;
         private int _failures;
 
-        public MemberSignInWindow(OnlineMember member, string displayName)
+        public MemberSignInWindow(OnlineMember member, string displayName) : this(member, displayName, given: false) { }
+
+        /// <summary>
+        /// 1.62.0 — <paramref name="given"/>: his first sign-in on this PC (or the first after a reset): the USERNAME and the
+        /// PASSWORD the administrator gave him. Right after, he chooses his own password.
+        /// </summary>
+        public MemberSignInWindow(OnlineMember member, string displayName, bool given)
         {
             InitializeComponent();
             _member = member;
-            WhoText.Text = string.Format(L("Pwd_SignInFor"), displayName);
-            Loaded += (s, e) => PasswordBox.Focus();
+            _given = given;
+            if (given)
+            {
+                WhoText.Text = L("Pwd_GivenIntro");
+                UserPanel.Visibility = Visibility.Visible;
+                Loaded += (s, e) => UserBox.Focus();
+            }
+            else
+            {
+                WhoText.Text = string.Format(L("Pwd_SignInFor"), displayName);
+                Loaded += (s, e) => PasswordBox.Focus();
+            }
         }
 
         private static string L(string key) => TranslationSource.Instance[key];
@@ -28,10 +45,11 @@ namespace OptiPaie.Desktop.Views
         {
             string typed = PasswordBox.Password; // read at the click (see 1.60.0)
             OpenButton.IsEnabled = false;
-            bool ok = await System.Threading.Tasks.Task.Run(() => _member.CheckOwnPassword(typed));
+            string user = UserBox.Text;
+            bool ok = await System.Threading.Tasks.Task.Run(() => _given ? _member.CheckGivenPassword(user, typed) : _member.CheckOwnPassword(typed));
             if (ok) { PasswordBox.Clear(); DialogResult = true; return; }
             _failures++;
-            ErrorText.Text = L("Pwd_Wrong");
+            ErrorText.Text = L(_given ? "Pwd_GivenWrong" : "Pwd_Wrong");
             ErrorText.Visibility = Visibility.Visible;
             PasswordBox.Clear();
             await System.Threading.Tasks.Task.Delay(TimeSpan.FromSeconds(Math.Min(30, _failures < 3 ? 0 : 2 * (_failures - 2))));

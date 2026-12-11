@@ -448,6 +448,22 @@ namespace OptiPaie.Services.Online
             }
         }
 
+        /// <summary>
+        /// 1.62.0: the administrator set a new password for a user (« Réinitialiser le mot de passe »): a whole copy carries
+        /// the check of the new one, so that his PC asks for it before he chooses his own again.
+        /// </summary>
+        private void GivenChanged()
+        {
+            foreach (OnlineUser u in Users)
+            {
+                User x = Account(u);
+                if (x == null) continue;
+                string stamp = ReplicaCopy.ResetStamp(x.Salt);
+                if (u.GivenStamp == null) { u.GivenStamp = stamp; continue; } // known from now on
+                if (!string.Equals(stamp, u.GivenStamp, StringComparison.Ordinal)) { u.GivenStamp = stamp; u.NeedsCopy = true; }
+            }
+        }
+
         private string Name(OnlineUser u)
         {
             if (u == _me) return AdminName();
@@ -911,6 +927,7 @@ namespace OptiPaie.Services.Online
             {
                 if (_stop == null) return false;
                 bool changed = Version();
+                if (changed) GivenChanged();
                 foreach (IGrouping<UserRole, OnlineUser> role in Users.Where(Alive).GroupBy(x => x.Role))
                 {
                     List<OnlineUser> behind = role.Where(u => u.Sent != _rev && !u.NeedsCopy).ToList();
@@ -983,6 +1000,9 @@ namespace OptiPaie.Services.Online
                 u.Uploaded = rev = _rev;
                 u.Role = account.Role;
                 string path = NewCopy(account.Role, true);
+                // 1.62.0: only his copy carries what checks the username and password the administrator gave him.
+                ReplicaCopy.PutGiven(path, account.Username, account.Salt, account.PasswordHash);
+                u.GivenStamp = ReplicaCopy.ResetStamp(account.Salt);
                 try
                 {
                     packed = BitConverter.GetBytes(u.UserId).Concat(BitConverter.GetBytes(MaxCompanies() ?? -1))

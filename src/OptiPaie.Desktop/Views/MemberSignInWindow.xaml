@@ -8,7 +8,14 @@
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
     <StackPanel Margin="26,22">
         <TextBlock Text="OptiPaie PRO" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-        <TextBlock x:Name="WhoText" AutomationProperties.AutomationId="MemberWho" Style="{StaticResource Caption}" Margin="0,16,0,4" />
+        <TextBlock x:Name="WhoText" AutomationProperties.AutomationId="MemberWho" Style="{StaticResource Caption}" Margin="0,16,0,4" TextWrapping="Wrap" />
+        <!-- 1.62.0: the first time (and after a reset), the username the administrator gave him, above the password -->
+        <StackPanel x:Name="UserPanel" Visibility="Collapsed">
+            <TextBlock Text="{loc:Loc Login_Username}" Style="{StaticResource Caption}" Margin="0,6,0,4" />
+            <TextBox x:Name="UserBox" AutomationProperties.AutomationId="MemberUserBox" FlowDirection="LeftToRight" Height="38" Padding="10,0"
+                     VerticalContentAlignment="Center" Margin="0,0,0,10" />
+            <TextBlock Text="{loc:Loc Login_Password}" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+        </StackPanel>
         <PasswordBox x:Name="PasswordBox" AutomationProperties.AutomationId="MemberPasswordBox" Height="38" Padding="10,0" VerticalContentAlignment="Center" />
         <TextBlock x:Name="ErrorText" AutomationProperties.AutomationId="MemberSignInError" Foreground="{DynamicResource StatusDangerText}"
                    Margin="2,10,0,0" TextWrapping="Wrap" Visibility="Collapsed" />

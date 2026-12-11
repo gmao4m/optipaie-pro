@@ -26,6 +26,10 @@ namespace OptiPaie.Core.Licensing
         /// </summary>
         bool HasStoredLicense { get; }
 
+        /// <summary>1.62.0: the key kept on this PC (empty when none). Used only to let the owner prove he is the buyer
+        /// when he forgot his password; never shown, never sent.</summary>
+        string StoredLicenceKey { get; }
+
         /// <summary>Raised whenever <see cref="Current"/> changes (e.g. after a sync).</summary>
         event EventHandler Changed;
 

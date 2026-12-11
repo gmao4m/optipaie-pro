@@ -102,11 +102,11 @@ namespace OptiPaie.Desktop.Common
         }
 
         /// <summary>1.61.0: an online user's joining code, large, with « Copier » and what to do with it.</summary>
-        public static void ShowJoinCode(string name, string code)
+        public static void ShowJoinCode(string name, string code, string username = null)
         {
             System.Windows.Threading.Dispatcher ui = Application.Current?.Dispatcher;
-            if (ui != null && !ui.CheckAccess()) { ui.Invoke(() => ShowJoinCode(name, code)); return; }
-            var window = new JoinCodeWindow(name, code);
+            if (ui != null && !ui.CheckAccess()) { ui.Invoke(() => ShowJoinCode(name, code, username)); return; }
+            var window = new JoinCodeWindow(name, code, username);
             Window owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
             if (owner != null && owner.IsVisible) window.Owner = owner;
             App.ApplyFlowDirection(window);

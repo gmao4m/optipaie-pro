@@ -35,6 +35,13 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         Result ChangeOwnPassword(long userId, string currentPassword, string newPassword);
 
+        /// <summary>
+        /// 1.62.0, run ONCE per database: forgets every « must change at next sign-in » mark set before 1.62.0. Those
+        /// marks were written since 1.42.0 but never shown until 1.61.0, which then stopped customers at opening. An
+        /// update must not ask anything new (RULE 3). Returns how many users were concerned.
+        /// </summary>
+        int ForgetOldPasswordChangeRequests();
+
         /// <summary>Soft-deletes a user (never the last active admin).</summary>
         Result Delete(long userId);
 

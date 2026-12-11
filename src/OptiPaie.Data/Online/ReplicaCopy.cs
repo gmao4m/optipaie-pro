@@ -189,6 +189,56 @@ namespace OptiPaie.Data.Online
             using (var z = new GZipStream(new MemoryStream(data), CompressionMode.Decompress)) { z.CopyTo(m); return m.ToArray(); }
         }
 
+        /// <summary>
+        /// 1.62.0: the ONE user a whole copy is made for receives, inside it, what checks the username and password the
+        /// administrator gave him (sealed with his own joining code, like the whole copy). His PC takes it out at once.
+        /// </summary>
+        public const string GivenKey = "Online.Given";
+
+        public static void PutGiven(string path, string username, string salt, string hash)
+        {
+            if (string.IsNullOrEmpty(salt) || string.IsNullOrEmpty(hash)) return;
+            using (var c = new SQLiteConnection("Data Source=" + path + ";Version=3;Pooling=False;"))
+            {
+                c.Open();
+                using (SQLiteCommand q = c.CreateCommand())
+                {
+                    q.CommandText = "INSERT OR REPLACE INTO AppSettings (SettingKey, SettingValue, CreatedAtUtc) VALUES (@k, @v, @t)";
+                    q.Parameters.AddWithValue("@k", GivenKey);
+                    q.Parameters.AddWithValue("@v", (username ?? string.Empty) + "|" + salt + "|" + hash);
+                    q.Parameters.AddWithValue("@t", DateTime.UtcNow.ToString("o"));
+                    q.ExecuteNonQuery();
+                }
+            }
+        }
+
+        /// <summary>Reads and removes it: { username, salt, hash }, or null when the office sent none (an older version).</summary>
+        public static string[] TakeGiven(string path)
+        {
+            using (var c = new SQLiteConnection("Data Source=" + path + ";Version=3;Pooling=False;"))
+            {
+                c.Open();
+                string v;
+                using (SQLiteCommand q = c.CreateCommand())
+                {
+                    q.CommandText = "SELECT SettingValue FROM AppSettings WHERE SettingKey=@k";
+                    q.Parameters.AddWithValue("@k", GivenKey);
+                    v = q.ExecuteScalar() as string;
+                }
+                if (v == null) return null;
+                using (SQLiteCommand d = c.CreateCommand())
+                {
+                    d.CommandText = "DELETE FROM AppSettings WHERE SettingKey=@k";
+                    d.Parameters.AddWithValue("@k", GivenKey);
+                    d.ExecuteNonQuery();
+                }
+                // The username is never empty and never holds « | » (salt and hash are Base64): split on the LAST two.
+                int b = v.LastIndexOf('|'), a = b > 0 ? v.LastIndexOf('|', b - 1) : -1;
+                string[] parts = a > 0 ? new[] { v.Substring(0, a), v.Substring(a + 1, b - a - 1), v.Substring(b + 1) } : new string[0];
+                return parts.Length == 3 ? parts : null;
+            }
+        }
+
         /// <summary>1.61.1: no password hash leaves the office; each salt becomes its reset stamp.</summary>
         private static void StampUsers(SQLiteConnection c)
         {

@@ -225,6 +225,49 @@ namespace OptiPaie.Services
             }
         }
 
+        /// <summary>1.61.0 published (2026-12-10 17:18 UTC): the first version that asks « change your password » at opening.</summary>
+        public static readonly DateTime FirstVersionAskingAtOpeningUtc = new DateTime(2026, 12, 10, 17, 0, 0, DateTimeKind.Utc);
+
+        private static DateTime AsUtc(DateTime d) => d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : d;
+
+        [OptiPaie.Core.Security.WriteGuardExempt("1.62.0 one-time upgrade step run at startup before anyone signs in: it only clears the « must change password » mark set by older versions (never sets anything, never touches a password), so an update asks nothing new.")]
+        public int ForgetOldPasswordChangeRequests()
+        {
+            const string doneKey = "Auth.OldPasswordChangeRequestsForgotten";
+            int cleared = 0;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                AppSetting done = uow.AppSettings.Get(doneKey);
+                if (done != null && done.SettingValue == "1")
+                {
+                    return 0;
+                }
+
+                uow.BeginTransaction();
+
+                // Only marks written before 1.61.0 was published (the first version that asks at opening): a mark written
+                // since then is a real request (an administrator's reset) that 1.61.x already asks, and it is kept.
+                foreach (User u in uow.Users.GetAll().Where(x => x.MustChangePassword && AsUtc(x.UpdatedAtUtc ?? x.CreatedAtUtc) < FirstVersionAskingAtOpeningUtc).ToList())
+                {
+                    u.MustChangePassword = false;
+                    uow.Users.Update(u);
+                    cleared++;
+                }
+
+                uow.AppSettings.Upsert(doneKey, "1");
+                uow.Commit();
+            }
+
+            if (cleared > 0)
+            {
+                Audit.Record("User", 0, AuditAction.Updated,
+                    "Mise à jour 1.62.0 : demande de changement de mot de passe annulée pour " + cleared.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                    " utilisateur(s) (posée par une ancienne version, jamais montrée avant 1.61.0).");
+            }
+
+            return cleared;
+        }
+
         public Result Delete(long userId)
         {
             AccessPolicy.Require(_access, Permission.ManageUsers);
@@ -396,6 +439,9 @@ namespace OptiPaie.Services
             Decode(storedHash, out int iterations, out _);
             return iterations != CurrentIterations;
         }
+
+        /// <summary>1.62.0: checks a password against a stored salt + hash (the online user's PC checks the one the administrator gave him).</summary>
+        public static bool VerifyStored(string password, string saltBase64, string storedHash) => Verify(password, saltBase64, storedHash);
 
         private static bool Verify(string password, string saltBase64, string storedHash)
         {

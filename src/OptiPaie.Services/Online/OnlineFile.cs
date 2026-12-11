@@ -22,6 +22,8 @@ namespace OptiPaie.Services.Online
         public string Device { get; set; }
         /// <summary>The last message taken from the mailbox.</summary>
         public long LastMail { get; set; }
+        /// <summary>1.62.0: the reset stamp of the password whose check was last sent to him (a newer one sends a whole copy).</summary>
+        public string GivenStamp { get; set; }
 
         // Only while the program runs.
         internal OnlineCode Key;
@@ -72,6 +74,14 @@ namespace OptiPaie.Services.Online
         public string PwdHash { get; set; }
         /// <summary>The office's reset stamp when he chose it: a newer one with « à changer » means the administrator reset it.</summary>
         public string PwdStamp { get; set; }
+
+        /// <summary>
+        /// 1.62.0: what checks the username and password the administrator gave him (the office's salt and hash, never the
+        /// password). Used at his first sign-in on this PC (and after a reset); the salt and hash are removed once he chose his own.
+        /// </summary>
+        public string GivenUser { get; set; }
+        public string GivenSalt { get; set; }
+        public string GivenHash { get; set; }
     }
 
     /// <summary>The two small files of the option. They are never in the database: the database is copied to the users.</summary>

@@ -60,5 +60,12 @@ namespace OptiPaie.Core.Licensing
         /// guessing; every attempt (success or failure) is audited. Fully offline, no network.
         /// </summary>
         RecoveryResult RecoverWithCode(string code, string newPassword);
+
+        /// <summary>
+        /// 1.62.0 — the owner forgot his password AND has no recovery code: the licence key already kept on this PC
+        /// proves he is the buyer. Checked here only (no Internet, nothing re-activated, nothing asked of the server),
+        /// with the same attempt limit as the recovery code. On success the new password is set and he is signed in.
+        /// </summary>
+        RecoveryResult RecoverWithLicenceKey(string typedKey, string keptKey, string newPassword);
     }
 }

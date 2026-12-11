@@ -28,6 +28,16 @@ namespace OptiPaie.Desktop.Views
             (DataContext as ActivationViewModel)?.RefreshTexts();
         }
 
+        // 1.62.0: the backup brought from the old PC (reinstall).
+        private void ChooseBackup_Click(object sender, RoutedEventArgs e) => (DataContext as ActivationViewModel)?.ChooseBackup();
+
+        /// <summary>The file picker for that backup (wired by the program; tests give their own).</summary>
+        public static string PickBackup()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "OptiPaie (*.db)|*.db" };
+            return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
         // Keep the caret at the end while the key auto-formats (dashes inserted by the VM).
         private void KeyBox_TextChanged(object sender, TextChangedEventArgs e)
         {

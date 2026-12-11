@@ -136,7 +136,11 @@ namespace OptiPaie.Services.Online
             byte[] salt = new byte[16];
             using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create()) rng.GetBytes(salt);
             string hash = Convert.ToBase64String(Derive(password, salt, 32));
-            lock (_file) { _file.PwdSalt = Convert.ToBase64String(salt); _file.PwdHash = hash; _file.PwdStamp = officeStamp ?? string.Empty; }
+            lock (_file)
+            {
+                _file.PwdSalt = Convert.ToBase64String(salt); _file.PwdHash = hash; _file.PwdStamp = officeStamp ?? string.Empty;
+                _file.GivenSalt = _file.GivenHash = null; // 1.62.0: the administrator's password is not needed any more on this PC
+            }
             Save();
         }
 
@@ -145,6 +149,31 @@ namespace OptiPaie.Services.Online
             using (var k = new System.Security.Cryptography.Rfc2898DeriveBytes(password, salt, OwnPasswordIterations, System.Security.Cryptography.HashAlgorithmName.SHA256))
                 return k.GetBytes(length);
         }
+        /// <summary>
+        /// 1.62.0: true when this PC holds the check of the password the administrator set LAST (its stamp is the office's
+        /// one): he must then sign in with the username and password he was given before he chooses his own.
+        /// </summary>
+        public bool HasGivenPassword(string officeStamp)
+        {
+            string salt, hash;
+            lock (_file) { salt = _file.GivenSalt; hash = _file.GivenHash; }
+            return !string.IsNullOrEmpty(hash) && string.Equals(ReplicaCopy.ResetStamp(salt), officeStamp ?? string.Empty, StringComparison.Ordinal);
+        }
+
+        /// <summary>1.62.0: the username and the password the administrator gave him.</summary>
+        public bool CheckGivenPassword(string username, string password)
+        {
+            string user, salt, hash;
+            lock (_file) { user = _file.GivenUser; salt = _file.GivenSalt; hash = _file.GivenHash; }
+            if (string.IsNullOrEmpty(hash) || string.IsNullOrEmpty(password)) return false;
+            bool sameName = string.Equals((username ?? string.Empty).Trim(), (user ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
+            bool samePassword = OptiPaie.Services.UserService.VerifyStored(password, salt, hash);
+            return sameName && samePassword;
+        }
+
+        /// <summary>1.62.0: the username he was given (shown, never a secret).</summary>
+        public string GivenUsername { get { lock (_file) return _file.GivenUser; } }
+
         public int? MaxCompanies => _file.MaxCompanies;
 
         /// <summary>What he sees is the data of this moment.</summary>
@@ -252,12 +281,14 @@ namespace OptiPaie.Services.Online
             SQLiteConnection.ClearAllPools();
             foreach (string p in new[] { db, db + "-wal", db + "-shm" }) if (File.Exists(p)) File.Delete(p);
             File.WriteAllBytes(db, ReplicaCopy.Unpack(all.Skip(12).ToArray()));
+            string[] given = ReplicaCopy.TakeGiven(db); // 1.62.0: the check of the username and password he was given
             ReplicaCopy.KeepLook(Path.Combine(dataDirectory, AppConstants.DatabaseFileName), db); // 1.61.2: his language, not the default
             int max = BitConverter.ToInt32(all, 8);
             OnlineFile.Write(OnlineFile.Member(dataDirectory), new MemberFile
             {
                 Code = code.Text, UserId = BitConverter.ToInt64(all, 0), MaxCompanies = max < 0 ? (int?)null : max, Rev = rev,
-                AuditTop = ReplicaCopy.AuditTop(new SqliteConnectionFactory(db)), AsOfUtc = Time(rev)
+                AuditTop = ReplicaCopy.AuditTop(new SqliteConnectionFactory(db)), AsOfUtc = Time(rev),
+                GivenUser = given?[0], GivenSalt = given?[1], GivenHash = given?[2]
             }, cipher);
         }
 
@@ -771,8 +802,10 @@ namespace OptiPaie.Services.Online
             try
             {
                 File.WriteAllBytes(tmp, ReplicaCopy.Unpack(all.Skip(12).ToArray()));
+                string[] given = ReplicaCopy.TakeGiven(tmp); // 1.62.0: after a reset, the check of the new password
                 Update(() =>
                 {
+                    if (given != null) { _file.GivenUser = given[0]; _file.GivenSalt = given[1]; _file.GivenHash = given[2]; }
                     if (!Entered(new SqliteConnectionFactory(tmp), out List<string> not)) return; // what he left is not in it yet
                     if (ReplicaCopy.SchemaVersion(new SqliteConnectionFactory(tmp)) != _schema) return; // the programs must be updated first
                     SQLiteConnection.ClearAllPools();

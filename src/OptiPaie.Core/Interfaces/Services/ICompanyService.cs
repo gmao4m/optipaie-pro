@@ -10,6 +10,13 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Validates and creates a company, returning its new id.</summary>
         Result<long> Create(Company company);
 
+        /// <summary>
+        /// 1.62.0 — the first company of a brand-new PC, made from the name typed on the first screen. Only the name is
+        /// needed; the NIF and the other identifiers are filled in later in « Entreprise » (the company card still requires
+        /// the NIF when it is saved there). Same creation as <see cref="Create"/> otherwise.
+        /// </summary>
+        Result<long> CreateFromName(string name);
+
         /// <summary>Validates and updates a company.</summary>
         Result Update(Company company);
 

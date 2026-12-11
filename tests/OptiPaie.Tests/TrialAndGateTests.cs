@@ -338,6 +338,7 @@ namespace OptiPaie.Tests
             public LicenseSnapshot Current { get; }
             public string DeviceId => "TEST-DEVICE";
             public bool HasStoredLicense => Current != null && Current.IsActivated;
+            public string StoredLicenceKey => string.Empty;
             public event EventHandler Changed { add { } remove { } }
             public LicenseSnapshot Refresh() => Current;
             public Task<LicenseResult> ActivateAsync(string k, string c, string e, CancellationToken t) => throw new NotSupportedException();

@@ -164,6 +164,11 @@ namespace OptiPaie.Desktop
                 Services.ActivationState.MarkActivated();
             }
 
+            // 1.62.0 (RULE 3): « must change password » marks written by older versions and never shown before 1.61.0
+            // are forgotten once, so an update never stops anyone at opening with a question he was never asked.
+            try { Services.Users.ForgetOldPasswordChangeRequests(); }
+            catch (Exception ex) { CrashLog.Breadcrumb("old password-change marks not cleared: " + ex.Message); }
+
             // Activation gate: license checked only until the poste is activated; afterwards it
             // opens on the trusted marker and never re-asks for the license.
             if (!EnsureAccess())
@@ -283,6 +288,17 @@ namespace OptiPaie.Desktop
                 var signIn = new MemberSignInWindow(member, name);
                 ApplyFlowDirection(signIn);
                 return signIn.ShowDialog() == true;
+            }
+
+            // 1.62.0: FIRST the username and password the administrator gave him (when this PC holds their check: always
+            // with an office on 1.62.0 or later; an older office sends none, and he chooses his own as in 1.61).
+            DateTime wait = DateTime.UtcNow.AddSeconds(15);
+            while (!member.HasGivenPassword(me.Salt) && member.Connected && DateTime.UtcNow < wait) System.Threading.Thread.Sleep(200);
+            if (member.HasGivenPassword(me.Salt))
+            {
+                var given = new MemberSignInWindow(member, name, given: true);
+                ApplyFlowDirection(given);
+                if (given.ShowDialog() != true) return false;
             }
 
             var choose = new ChangePasswordWindow(member, me.Salt, choose: true,
@@ -848,9 +864,17 @@ namespace OptiPaie.Desktop
             }
         }
 
-        /// <summary>True unless the signed-in local user still has the password the administrator gave him and refused to choose his own.</summary>
+        /// <summary>1.62.0: true only while the user has just TYPED his password on the sign-in screen.</summary>
+        private bool _passwordTypedNow;
+
+        /// <summary>
+        /// True unless the signed-in local user still has the password the administrator gave him and refused to choose his own.
+        /// 1.62.0: asked ONLY right after he typed that password on the sign-in screen — never when the program reopens on
+        /// its own (« Rester connecté »), so an update never stops a customer at opening.
+        /// </summary>
         private bool OwnPasswordChosen()
         {
+            if (!_passwordTypedNow) return true;
             Core.Entities.User signedIn = Services.Session?.Current;
             if (signedIn == null) return true;
             Core.Entities.User now = Services.Users.Get(signedIn.Id);
@@ -862,6 +886,7 @@ namespace OptiPaie.Desktop
 
         private bool AuthenticateOnce()
         {
+            _passwordTypedNow = false;
             TryRestoreRememberedUser();
 
             ICustomerAccountService account = Services.CustomerAccount;
@@ -883,6 +908,9 @@ namespace OptiPaie.Desktop
                 ApplyFlowDirection(window);
                 viewModel.CloseRequested = ok => { try { window.DialogResult = ok; } catch { window.Close(); } };
                 window.ShowDialog();
+
+                // 1.62.0: the « choose your own password » question comes only right after a typed password.
+                _passwordTypedNow = viewModel.LocalUserTypedPassword;
 
                 if (IsAuthenticated())
                 {
@@ -984,7 +1012,7 @@ namespace OptiPaie.Desktop
             // An already-activated poste is never hard-blocked mid-session by a local
             // re-verification issue; server-confirmed expiry / revocation are surfaced by the
             // background sync, not by tearing the app down at runtime.
-            if (AccessDecision.MayOpen(Services.Access.Evaluate().CanUseApp, Services.ActivationState.IsActivated))
+            if (FirstScreenPolicy.Decide(ReadTraces()) == FirstScreen.None)
             {
                 return;
             }
@@ -1090,24 +1118,17 @@ namespace OptiPaie.Desktop
         /// </summary>
         private bool EnsureAccess()
         {
-            bool canUse = Services.Access.Evaluate().CanUseApp;
-            bool activated = Services.ActivationState.IsActivated;
-
-            // Open WITHOUT prompting when usable now OR already activated (the trusted marker):
-            // a transient LOCAL license-verification issue (device-id drift, unreadable cache)
-            // must never re-ask an already-activated poste for its license. Server-confirmed
-            // expiry / revocation are surfaced by the background sync, not blocked here.
-            if (AccessDecision.MayOpen(canUse, activated))
+            // 1.62.0 (RULE 1 + RULE 2): ANY trace of a past activation on this PC opens the program — the mark (in the
+            // database or its copy beside it), a stored licence, and, on a PC that never ran a trial, an account, an
+            // established owner or the customer's own company. The key is typed once in a lifetime.
+            FirstScreen screen = FirstScreenPolicy.Decide(ReadTraces());
+            if (screen == FirstScreen.None)
             {
-                if (canUse)
-                {
-                    Services.ActivationState.MarkActivated(); // confirm the marker while usable
-                }
-
+                Services.ActivationState.MarkActivated(); // confirm (or put back) the mark
                 return true;
             }
 
-            // Genuinely never activated (and no active trial) → activation is required.
+            CrashLog.Breadcrumb("first screen: " + screen);
             // Pre-fill the email from the local account so a returning customer never retypes it.
             string knownEmail = Services.CustomerAccount != null && Services.CustomerAccount.HasAccount
                 ? Services.CustomerAccount.Email
@@ -1115,11 +1136,34 @@ namespace OptiPaie.Desktop
             var viewModel = new ActivationViewModel(Services, ActivationMode.Activate, knownEmail);
             var activationWindow = new ActivationWindow { DataContext = viewModel };
             ApplyFlowDirection(activationWindow);
-            viewModel.CloseRequested = ok => activationWindow.DialogResult = ok;
+            viewModel.CloseRequested = ok => { try { activationWindow.DialogResult = ok; } catch { activationWindow.Close(); } };
+            bool restarting = false;
+            viewModel.PickBackupFile = ActivationWindow.PickBackup;
+            viewModel.RestartRequested = () =>
+            {
+                restarting = true; // the backup from the old PC was put back: open again on it
+                try { activationWindow.DialogResult = false; } catch { activationWindow.Close(); }
+                Restart();
+            };
             activationWindow.ShowDialog();
+            if (restarting) return false;
 
             // Activation may now have made the app usable and/or set the marker.
             return AccessDecision.MayOpen(Services.Access.Evaluate().CanUseApp, Services.ActivationState.IsActivated);
+        }
+
+        /// <summary>Reads, never writes, everything on disk that tells whether this PC was activated once. A reading problem counts as « yes ».</summary>
+        private InstallTraces ReadTraces()
+        {
+            var t = new InstallTraces();
+            try { t.CanUseNow = Services.Access.Evaluate().CanUseApp; } catch { t.CanUseNow = false; }
+            try { t.ActivatedMark = Services.ActivationState.IsActivated; } catch { t.ActivatedMark = true; }
+            try { t.StoredLicence = Services.Licensing.HasStoredLicense; } catch { t.StoredLicence = false; }
+            try { t.Account = Services.CustomerAccount != null && Services.CustomerAccount.HasAccount; } catch { t.Account = false; }
+            try { t.OwnerEstablished = Services.OwnerSetup != null && Services.OwnerSetup.IsOwnerEstablished; } catch { t.OwnerEstablished = false; }
+            try { t.OwnCompany = Services.Companies.GetAll().Any(c => !c.IsDemo); } catch { t.OwnCompany = true; }
+            try { t.TrialEverStarted = Services.Trial.GetStatus().HasStarted; } catch { t.TrialEverStarted = false; }
+            return t;
         }
 
         /// <summary>

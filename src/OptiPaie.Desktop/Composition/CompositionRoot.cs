@@ -262,7 +262,9 @@ namespace OptiPaie.Desktop.Composition
 
             // "Activated once" marker (plain settings flag). Lets the startup / reconnection
             // gate trust a prior activation and never re-ask a paying customer for the license.
-            IActivationState activationState = new ActivationState(settingsService);
+            // 1.62.0: the mark also lives next to licence.grant (same folders, same rule for a test/sandbox folder).
+            IActivationState activationState = new ActivationState(settingsService,
+                System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(grantPaths, g => Path.Combine(Path.GetDirectoryName(g), "activated.mark"))));
 
             // Auto-update. The release channel is injected; the service + metadata source are
             // provider-agnostic and unit-tested. Disabled gracefully (IsSupported=false) on

@@ -34,6 +34,23 @@ namespace OptiPaie.Services
                 return validation.ToFailure<long>();
             }
 
+            return Insert(company);
+        }
+
+        public Result<long> CreateFromName(string name)
+        {
+            AccessPolicy.Require(_access, Permission.ManageCompanies);
+            string n = (name ?? string.Empty).Trim();
+            if (n.Length == 0)
+            {
+                return Result.Fail<long>("Le nom de l'entreprise est obligatoire. / اسم المؤسسة إجباري.", ErrorCodes.CompanyNameRequired);
+            }
+
+            return Insert(new Company { NameFr = n, NameAr = n });
+        }
+
+        private Result<long> Insert(Company company)
+        {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 long id = uow.Companies.Insert(company);

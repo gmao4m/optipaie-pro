@@ -111,6 +111,22 @@ namespace OptiPaie.Services.Licensing
             get { lock (_gate) { return _deviceId; } }
         }
 
+        public string StoredLicenceKey
+        {
+            get
+            {
+                try
+                {
+                    StoredLicense stored = LoadDecrypted();
+                    return stored != null ? (stored.LicenseKey ?? string.Empty) : string.Empty;
+                }
+                catch
+                {
+                    return string.Empty;
+                }
+            }
+        }
+
         public bool HasStoredLicense
         {
             get

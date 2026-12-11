@@ -49,9 +49,9 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string Title => "استرجاع كلمة السرّ / Récupération du mot de passe";
         public string Intro =>
-            "أدخل رمز الاسترجاع المكوّن من 20 محرفًا وكلمة سرّ جديدة.\n" +
-            "Saisissez votre code de récupération (20 caractères) et un nouveau mot de passe.";
-        public string CodeLabel => "رمز الاسترجاع / Code de récupération";
+            "أدخل رمز الاسترجاع (20 حرفًا) أو مفتاح الترخيص (PAY-…) الذي استعملته على هذا الحاسوب، ثم كلمة سرّ جديدة.\n" +
+            "Saisissez votre code de récupération (20 caractères) ou votre clé (PAY-…) déjà utilisée sur cet ordinateur, puis un nouveau mot de passe.";
+        public string CodeLabel => "رمز الاسترجاع أو المفتاح / Code de récupération ou clé";
         public string PasswordLabel => "كلمة السرّ الجديدة (10 محارف على الأقلّ) / Nouveau mot de passe (10 car. min.)";
         public string ConfirmLabel => "تأكيد كلمة السرّ / Confirmer le mot de passe";
         public string RecoverButton => "استرجاع / Récupérer";
@@ -118,7 +118,10 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
-            RecoveryResult result = _services.CustomerAccount.RecoverWithCode(_code, password);
+            // 1.62.0: the box takes the recovery code OR the licence key (PAY-…) already kept on this PC.
+            RecoveryResult result = LooksLikeLicenceKey(_code)
+                ? _services.CustomerAccount.RecoverWithLicenceKey(_code, KeptLicenceKey(), password)
+                : _services.CustomerAccount.RecoverWithCode(_code, password);
             if (!result.Success)
             {
                 Fail(MessageFor(result.Failure));
@@ -129,6 +132,18 @@ namespace OptiPaie.Desktop.ViewModels
             StatusMessage = string.Empty;
             NewRecoveryCode = result.NewRecoveryCode;
             Step = 1; // show the fresh code
+        }
+
+        private static bool LooksLikeLicenceKey(string typed)
+        {
+            string t = (typed ?? string.Empty).Trim().ToUpperInvariant();
+            return t.StartsWith("PAY", StringComparison.Ordinal) || t.StartsWith("MOD", StringComparison.Ordinal);
+        }
+
+        private string KeptLicenceKey()
+        {
+            try { return _services.Licensing.StoredLicenceKey ?? string.Empty; }
+            catch { return string.Empty; }
         }
 
         private void ShowFallback()

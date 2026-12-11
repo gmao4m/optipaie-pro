@@ -58,7 +58,9 @@ namespace OptiPaie.Services.Licensing
         public bool HasAccount =>
             !string.IsNullOrWhiteSpace(Get(KeyEmail)) && !string.IsNullOrWhiteSpace(Get(KeySecret));
 
-        public bool IsSignedIn => HasAccount && Get(KeySignedIn) == "1";
+        // 1.62.0: only an explicit « Se déconnecter » ("0") asks for the password again. A missing or damaged value
+        // (lost setting, restored backup) keeps the customer signed in, as he was: recovered from disk, nothing asked.
+        public bool IsSignedIn => HasAccount && Get(KeySignedIn) != "0";
 
         public string Email => Get(KeyEmail) ?? string.Empty;
 
@@ -199,6 +201,56 @@ namespace OptiPaie.Services.Licensing
             Audit.Record("AccountRecovery", 0, AuditAction.StatusChanged,
                 "Mot de passe du compte propriétaire réinitialisé via le code de récupération.");
             _logger.Info("Owner password recovered via one-time code.");
+            return RecoveryResult.Ok(newCode);
+        }
+
+        public RecoveryResult RecoverWithLicenceKey(string typedKey, string keptKey, string newPassword)
+        {
+            if (!HasAccount || string.IsNullOrWhiteSpace(keptKey))
+            {
+                return RecoveryResult.Fail(RecoveryFailure.NoAccount);
+            }
+
+            DateTime now = DateTime.UtcNow;
+            if (TryGetLockUntil(out DateTime until) && now < until)
+            {
+                Audit.Record("AccountRecovery", 0, AuditAction.StatusChanged,
+                    "Tentative de récupération par la clé refusée (verrouillage temporaire).");
+                return RecoveryResult.Fail(RecoveryFailure.Locked);
+            }
+
+            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < MinPasswordLength)
+            {
+                return RecoveryResult.Fail(RecoveryFailure.WeakPassword);
+            }
+
+            string a = Normalize(typedKey ?? string.Empty);
+            string b = Normalize(keptKey);
+            int diff = a.Length ^ b.Length;
+            for (int i = 0; i < a.Length && i < b.Length; i++) diff |= a[i] ^ b[i];
+            if (a.Length == 0 || diff != 0)
+            {
+                int fails = ReadInt(KeyRecFails) + 1;
+                Set(KeyRecFails, fails.ToString(CultureInfo.InvariantCulture));
+                if (fails >= MaxRecoveryFails)
+                {
+                    Set(KeyRecLock, now.AddMinutes(RecoveryLockMinutes).ToString("o", CultureInfo.InvariantCulture));
+                    Set(KeyRecFails, "0");
+                }
+                Audit.Record("AccountRecovery", 0, AuditAction.StatusChanged,
+                    "Échec d'une tentative de récupération par la clé (clé différente de celle de ce poste).");
+                return RecoveryResult.Fail(RecoveryFailure.BadCode);
+            }
+
+            string pwdBlob = HashPassword(newPassword);
+            Set(KeySecret, _cipher.Protect(pwdBlob) ?? pwdBlob);
+            Set(KeyRecFails, "0");
+            Set(KeyRecLock, string.Empty);
+            string newCode = IssueRecoveryCode();
+            Set(KeySignedIn, "1");
+            Audit.Record("AccountRecovery", 0, AuditAction.StatusChanged,
+                "Mot de passe du compte propriétaire réinitialisé avec la clé de licence gardée sur ce poste.");
+            _logger.Info("Owner password recovered with the licence key kept on this PC.");
             return RecoveryResult.Ok(newCode);
         }
 

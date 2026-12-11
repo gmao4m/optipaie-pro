@@ -213,7 +213,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (await OnlineUi.TurnOn(_services, row.Id))
                 {
                     OptiPaie.Services.Online.OnlineUser u = _services.OnlineHost?.Users.FirstOrDefault(x => x.UserId == row.Id);
-                    if (u != null) Dialogs.ShowJoinCode(string.IsNullOrWhiteSpace(row.FullName) ? row.Username : row.FullName, u.Code);
+                    if (u != null) Dialogs.ShowJoinCode(string.IsNullOrWhiteSpace(row.FullName) ? row.Username : row.FullName, u.Code, row.Username);
                 }
             }
             else if (Dialogs.Confirm(string.Format(L("Online_RevokeAsk"), row.Username)))

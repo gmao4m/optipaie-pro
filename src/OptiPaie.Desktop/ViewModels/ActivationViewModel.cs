@@ -74,6 +74,43 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>1.56.0: opens the « code d'activation hors ligne » part of the screen.</summary>
         public ICommand ShowOfflineCommand { get; }
 
+        // ---- 1.62.0: « Je réinstalle sur un autre ordinateur » (ADDED; every field above is unchanged) -------------
+        private bool _isReinstall;
+        private string _backupPath;
+
+        /// <summary>Shows, under the key, the choice of the backup brought from the old PC.</summary>
+        public ICommand ReinstallCommand => _reinstallCommand ?? (_reinstallCommand = new RelayCommand(() => IsReinstall = true, () => !_isBusy));
+        private ICommand _reinstallCommand;
+
+        public bool IsReinstall
+        {
+            get => _isReinstall;
+            set { if (Set(ref _isReinstall, value)) Raise(nameof(ShowReinstallLink)); }
+        }
+
+        public bool ShowReinstallLink => IsActivateMode && !_isReinstall;
+
+        /// <summary>Opens the file picker (supplied by the host: a real dialog in the program, a stub in tests).</summary>
+        public Func<string> PickBackupFile { get; set; }
+
+        /// <summary>Raised after the old PC's backup was put back: the program opens again on it.</summary>
+        public Action RestartRequested { get; set; }
+
+        public string BackupText => string.IsNullOrEmpty(_backupPath)
+            ? string.Empty
+            : string.Format(U("First_BackupChosen"), System.IO.Path.GetFileName(_backupPath));
+
+        public bool HasBackup => !string.IsNullOrEmpty(_backupPath);
+
+        public void ChooseBackup()
+        {
+            string path = PickBackupFile?.Invoke();
+            if (string.IsNullOrWhiteSpace(path)) return;
+            _backupPath = path;
+            Raise(nameof(BackupText));
+            Raise(nameof(HasBackup));
+        }
+
         /// <summary>Raised to close the window; true = the user may now use the app.</summary>
         public Action<bool> CloseRequested { get; set; }
 
@@ -101,6 +138,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     Raise(nameof(IsActivateMode));
                     Raise(nameof(IsSignInMode));
+                    Raise(nameof(ShowReinstallLink));
                     Raise(nameof(ShowLicenseSection));
                     Raise(nameof(ShowCompanyField));
                     Raise(nameof(ShowSwitchToLicense));
@@ -269,6 +307,8 @@ namespace OptiPaie.Desktop.ViewModels
 
         private async void Join()
         {
+            // The link returns at once; the code window opens just after (an accessibility « click » must not wait on a window).
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
             string code = OptiPaie.Desktop.Common.Dialogs.PromptCode(U("Welcome_Join"), U("Welcome_JoinCode"));
             if (code == null) return;
             IsBusy = true;
@@ -519,6 +559,27 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             SetStatus(U("Welcome_Activated"), false);
+
+            // 1.62.0: a reinstall with the old PC's backup puts it back, then the program opens again on it.
+            if (HasBackup)
+            {
+                OptiPaie.Core.Primitives.Result restored;
+                try { restored = _services.Backup.Restore(_backupPath); }
+                catch (Exception ex) { restored = OptiPaie.Core.Primitives.Result.Fail(ex.Message); }
+
+                if (restored.IsSuccess)
+                {
+                    _services.Logger.Info("Reinstall: the old PC's backup was put back: " + System.IO.Path.GetFileName(_backupPath));
+                    if (RestartRequested != null) { RestartRequested(); return; }
+                }
+                else
+                {
+                    _services.Logger.Warn("Reinstall: backup not put back: " + restored.Error);
+                    System.Windows.MessageBox.Show(string.Format(U("First_RestoreFailed"), restored.Error), ProductName,
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                }
+            }
+
             CloseRequested?.Invoke(true);
         }
 

@@ -24,6 +24,9 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Settings key: the local username to auto-restore next launch ("remember me").</summary>
         public const string RememberedUserKey = "Auth.RememberedUser";
 
+        /// <summary>1.62.0: the last name typed on this screen (owner email or username), written back next time. Never a password.</summary>
+        public const string LastIdentifierKey = "Auth.LastIdentifier";
+
         private readonly AppServices _services;
         private readonly LoginCoordinator _coordinator;
 
@@ -39,26 +42,43 @@ namespace OptiPaie.Desktop.ViewModels
             _coordinator = new LoginCoordinator(services.CustomerAccount, services.Users);
             LoginCommand = new RelayCommand(Login);
             ForgotPasswordCommand = new RelayCommand(OpenRecovery);
-            UseLicenseCommand = new RelayCommand(RequestActivation);
             CheckUpdatesCommand = new RelayCommand(CheckUpdates);
 
-            // Pre-fill the last-used identifier for convenience (owner email or remembered user).
-            string remembered = _services.Settings.Get(RememberedUserKey, null);
-            if (!string.IsNullOrWhiteSpace(remembered)) _identifier = remembered;
+            UseLicenseCommand = new RelayCommand(RequestActivation);
+            // The name is remembered, only the password is typed: the last name used here, else the remembered
+            // user, else the owner's email.
+            string last = SafeGet(LastIdentifierKey);
+            string remembered = SafeGet(RememberedUserKey);
+            if (!string.IsNullOrWhiteSpace(last)) _identifier = last;
+            else if (!string.IsNullOrWhiteSpace(remembered)) _identifier = remembered;
             else if (services.CustomerAccount != null && services.CustomerAccount.HasAccount) _identifier = services.CustomerAccount.Email;
         }
+
+        private string SafeGet(string key)
+        {
+            try { return _services.Settings.Get(key, null); }
+            catch { return null; }
+        }
+
+        /// <summary>Raised after a refused password: the window empties the password box and puts the cursor back in it.</summary>
+        public event Action PasswordRejected;
+
+        /// <summary>True once a LOCAL user got in by typing his password here (not the owner, not a silent reopening).</summary>
+        public bool LocalUserTypedPassword { get; private set; }
+
+        /// <summary>1.62.0: the language is chosen on this screen too, and kept.</summary>
+        public void RefreshTexts()
+        {
+            if (IsError && !string.IsNullOrEmpty(_lastErrorKey)) StatusMessage = L(_lastErrorKey);
+        }
+
+        private string _lastErrorKey;
 
         /// <summary>Raised to close the window; true = signed in.</summary>
         public Action<bool> CloseRequested { get; set; }
 
         /// <summary>Supplied by the window to read the PasswordBox securely (never bound/stored).</summary>
         public Func<string> PasswordAccessor { get; set; }
-
-        /// <summary>
-        /// True when the user chose the « الدخول بمفتاح الترخيص » escape: the host should open the
-        /// activation screen so an owner who forgot their password can re-activate and regain access.
-        /// </summary>
-        public bool ActivationRequested { get; private set; }
 
         public string ProductName => "OptiPaie PRO";
 
@@ -71,15 +91,21 @@ namespace OptiPaie.Desktop.ViewModels
         public string UpdateMessage { get => _updateMessage; private set { if (Set(ref _updateMessage, value)) Raise(nameof(HasUpdateMessage)); } }
         public bool HasUpdateMessage => !string.IsNullOrEmpty(_updateMessage);
 
+        /// <summary>
+        /// True when the user chose the « الدخول بمفتاح الترخيص » escape: the host should open the
+        /// activation screen so an owner who forgot their password can re-activate and regain access.
+        /// </summary>
+        public bool ActivationRequested { get; private set; }
+
         /// <summary>Permanent affordances — always visible, never gated on a failed attempt.</summary>
         public bool ShowLicenseEscape => LoginScreenAffordances.LicenseKeyEscapeAlwaysVisible;
+
+        /// <summary>« الدخول بمفتاح الترخيص » — the always-visible escape to the activation screen.</summary>
+        public ICommand UseLicenseCommand { get; }
         public bool ShowUpdateCheck => LoginScreenAffordances.UpdateCheckAlwaysVisible;
 
         public ICommand LoginCommand { get; }
         public ICommand ForgotPasswordCommand { get; }
-
-        /// <summary>« الدخول بمفتاح الترخيص » — the always-visible escape to the activation screen.</summary>
-        public ICommand UseLicenseCommand { get; }
 
         /// <summary>« التحقق من التحديثات » — informational update check, offline-safe.</summary>
         public ICommand CheckUpdatesCommand { get; }
@@ -92,7 +118,9 @@ namespace OptiPaie.Desktop.ViewModels
             if (!outcome.Success)
             {
                 IsError = true;
-                StatusMessage = L(LoginMessageMap.KeyFor(outcome.Failure, IdentifierExists(_identifier)));
+                _lastErrorKey = LoginMessageMap.KeyFor(outcome.Failure, IdentifierExists(_identifier));
+                StatusMessage = L(_lastErrorKey);
+                PasswordRejected?.Invoke(); // one sentence, the field emptied, the cursor back in it
                 if (outcome.Failure == LoginFailure.Technical)
                 {
                     _services.Logger.Warn("Login failed with a technical error for identifier '" + (_identifier ?? string.Empty).Trim() + "'.");
@@ -112,6 +140,8 @@ namespace OptiPaie.Desktop.ViewModels
                 ? outcome.User.Username
                 : string.Empty;
             try { _services.Settings.Set(RememberedUserKey, toRemember); } catch { /* non-fatal */ }
+            try { _services.Settings.Set(LastIdentifierKey, (_identifier ?? string.Empty).Trim()); } catch { /* non-fatal */ }
+            LocalUserTypedPassword = outcome.Principal == LoginPrincipal.LocalUser;
 
             _services.Logger.Info("Sign-in succeeded (" + outcome.Principal + ").");
             CloseRequested?.Invoke(true);
@@ -124,6 +154,7 @@ namespace OptiPaie.Desktop.ViewModels
         /// </summary>
         private void OpenRecovery()
         {
+
             var vm = new RecoveryViewModel(_services);
             var window = new OptiPaie.Desktop.Views.RecoveryWindow { DataContext = vm };
             OptiPaie.Desktop.App.ApplyFlowDirection(window);
@@ -134,17 +165,6 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 CloseRequested?.Invoke(true);
             }
-        }
-
-        /// <summary>
-        /// The always-visible escape: close the login screen and ask the host to open the
-        /// activation screen. Lets an owner who forgot their password re-activate with the
-        /// license key and take back control — they are never locked out.
-        /// </summary>
-        private void RequestActivation()
-        {
-            ActivationRequested = true;
-            CloseRequested?.Invoke(false);
         }
 
         /// <summary>
@@ -217,5 +237,16 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private string L(string key) => _services.Localization.GetString(key);
+
+        /// <summary>
+        /// The always-visible escape: close the login screen and ask the host to open the
+        /// activation screen. Lets an owner who forgot their password re-activate with the
+        /// license key and take back control — they are never locked out.
+        /// </summary>
+        private void RequestActivation()
+        {
+            ActivationRequested = true;
+            CloseRequested?.Invoke(false);
+        }
     }
 }

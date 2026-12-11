@@ -516,7 +516,7 @@
   <data name="Login_IdentifierHint" xml:space="preserve"><value>المالك يدخل ببريده — المستخدمون يدخلون باسم المستخدم</value></data>
   <data name="Login_RememberMe" xml:space="preserve"><value>تذكّرني</value></data>
   <data name="Login_ForgotPassword" xml:space="preserve"><value>هل نسيت كلمة المرور؟</value></data>
-  <data name="Login_ForgotHelp" xml:space="preserve"><value>المستخدم المحلي: يطلب من المسؤول إعادة تعيين كلمة مروره.&#10;المالك: يستعمل مفتاح الترخيص للدخول (زر «الدخول بمفتاح الترخيص»).</value></data>
+  <data name="Login_ForgotHelp" xml:space="preserve"><value>المستخدم: اطلب من المسؤول إعادة تعيين كلمة السرّ.&#10;المالك: «نسيت كلمة السرّ؟» يقبل رمز الاسترجاع أو المفتاح الذي استُعمل على هذا الحاسوب.</value></data>
   <data name="Login_Err_NeedUsername" xml:space="preserve"><value>يجب إدخال البريد أو اسم المستخدم</value></data>
   <data name="Login_Err_NeedPassword" xml:space="preserve"><value>يجب إدخال كلمة المرور</value></data>
   <data name="Login_Err_BadCredentials" xml:space="preserve"><value>اسم المستخدم أو كلمة المرور غير صحيحة</value></data>
@@ -524,7 +524,7 @@
   <data name="Login_Err_WrongPassword" xml:space="preserve"><value>كلمة المرور غير صحيحة</value></data>
   <data name="Login_Err_Disabled" xml:space="preserve"><value>هذا الحساب معطّل</value></data>
   <data name="Login_Err_Technical" xml:space="preserve"><value>خطأ تقني — راجع سجل الأخطاء</value></data>
-  <data name="Login_UseLicenseKey" xml:space="preserve"><value>الدخول بمفتاح الترخيص</value></data>
+  <data name="Login_UseLicenseKey" xml:space="preserve"><value>الدخول بمفتاحي (وصلني عند الشراء)</value></data>
   <data name="Login_CheckUpdates" xml:space="preserve"><value>التحقق من التحديثات</value></data>
   <data name="Users_NeedAdminToEnable" xml:space="preserve"><value>أنشئ مسؤولاً نشطًا واحدًا على الأقل قبل تفعيل تسجيل الدخول.</value></data>
 
@@ -559,7 +559,7 @@
   <data name="Online_JoinRefuse" xml:space="preserve"><value>أرفض</value></data>
   <data name="Online_CodeTitle" xml:space="preserve"><value>رمز الانضمام</value></data>
   <data name="Online_CodeFor" xml:space="preserve"><value>رمز انضمام {0}</value></data>
-  <data name="Online_CodeSteps" xml:space="preserve"><value>أرسل هذا الرمز إلى {0}. على جهازه يثبّت OptiPaie PRO، ويختار « الانضمام إلى شركة » في الشاشة الأولى، ثم يكتب هذا الرمز. سيظهر عندك هنا سؤال: اضغط « أسمح ».
+  <data name="Online_CodeSteps" xml:space="preserve"><value>أعطِ {0} ثلاثة أشياء: هذا الرمز، واسم المستخدم ({1})، وكلمة السرّ التي أعطيتها له. على جهازه يثبّت OptiPaie PRO، ويضغط « عندي رمز من مديري » في الشاشة الأولى، ثم يكتب هذا الرمز. سيظهر عندك هنا سؤال: اضغط « أسمح ». بعدها يدخل باسم المستخدم وكلمة السرّ هذين، ثم يختار كلمة سرّه الخاصّة.
 يبقى هذا الرمز صالحًا ما دمت لم تسحب منه الوصول: لا ينتهي مع الوقت.</value></data>
   <data name="Online_Copied" xml:space="preserve"><value>تمّ النسخ ✓</value></data>
   <data name="Online_CodesCard" xml:space="preserve"><value>رموز انضمام المستخدمين أونلاين</value></data>
@@ -2691,20 +2691,20 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pwd_Forgot" xml:space="preserve"><value>نسيت كلمة المرور؟ اطلب من المدير: « المستخدمون » ← « إعادة تعيين كلمة المرور ». ستختار كلمة جديدة هنا عند الفتح القادم.</value></data>
   <data name="Welcome_Title" xml:space="preserve"><value>OptiPaie PRO — مرحباً</value></data>
   <data name="Welcome_Subtitle" xml:space="preserve"><value>تسيير الأجور والموارد البشرية</value></data>
-  <data name="Welcome_Activate" xml:space="preserve"><value>إنشاء حسابي والتفعيل</value></data>
+  <data name="Welcome_Activate" xml:space="preserve"><value>ابدأ</value></data>
   <data name="Welcome_SignIn" xml:space="preserve"><value>تسجيل الدخول</value></data>
-  <data name="Welcome_HintActivate" xml:space="preserve"><value>الاستعمال الأول: أنشئ حسابك وفعّل مفتاح الترخيص. يُطلب هذا مرّة واحدة فقط.</value></data>
+  <data name="Welcome_HintActivate" xml:space="preserve"><value>أوّل مرّة على هذا الحاسوب: بريدك الإلكتروني، كلمة سرّ، اسم مؤسستك، والمفتاح الذي وصلك عند الشراء. يُطلب مرّة واحدة فقط.</value></data>
   <data name="Welcome_HintSignIn" xml:space="preserve"><value>مرحباً بعودتك! سجّل الدخول ببريدك الإلكتروني وكلمة المرور.</value></data>
   <data name="Welcome_KeyHint" xml:space="preserve"><value>الشكل: PAY-XXXX-XXXX-XXXX</value></data>
   <data name="Welcome_TrialContinue" xml:space="preserve"><value>مواصلة التجربة</value></data>
   <data name="Welcome_TrialStart" xml:space="preserve"><value>بدء التجربة المجانية — 48 ساعة، كلّ الوحدات</value></data>
   <data name="Welcome_TrialActive" xml:space="preserve"><value>التجربة جارية — بقي {1} ساعة. كلّ الوحدات مفتوحة.</value></data>
-  <data name="Welcome_TrialExpired" xml:space="preserve"><value>انتهت تجربتك المجانية (48 ساعة). فعّل ترخيصاً للمواصلة.</value></data>
+  <data name="Welcome_TrialExpired" xml:space="preserve"><value>انتهت تجربتك المجانية (48 ساعة). اكتب مفتاحك (وصلك عند الشراء) للمتابعة.</value></data>
   <data name="Welcome_TrialOffer" xml:space="preserve"><value>أو جرّب OptiPaie PRO مجاناً لمدّة 48 ساعة، مع كلّ الوحدات.</value></data>
-  <data name="Welcome_Support" xml:space="preserve"><value>تحتاج مساعدة أو ترخيصاً؟ اتّصل بالدعم:</value></data>
+  <data name="Welcome_Support" xml:space="preserve"><value>تحتاج مساعدة أو مفتاحًا؟ اتصل بنا:</value></data>
   <data name="Welcome_Phone" xml:space="preserve"><value>الهاتف: </value></data>
   <data name="Welcome_EmailLine" xml:space="preserve"><value>البريد: </value></data>
-  <data name="Welcome_Join" xml:space="preserve"><value>الانضمام إلى شركة</value></data>
+  <data name="Welcome_Join" xml:space="preserve"><value>عندي رمز من مديري</value></data>
   <data name="Welcome_JoinCode" xml:space="preserve"><value>الرمز الذي أرسله لك المسؤول</value></data>
   <data name="Welcome_Connecting" xml:space="preserve"><value>جارٍ الاتصال…</value></data>
   <data name="Welcome_Waiting" xml:space="preserve"><value>في انتظار موافقة المسؤول…</value></data>
@@ -2712,33 +2712,61 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Welcome_NoInternet" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. أعد المحاولة.</value></data>
   <data name="Welcome_EmailRequired" xml:space="preserve"><value>أدخل بريدك الإلكتروني.</value></data>
   <data name="Welcome_PasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
-  <data name="Welcome_NoAccount" xml:space="preserve"><value>لا يوجد حساب بهذا البريد على هذا الجهاز.</value></data>
+  <data name="Welcome_NoAccount" xml:space="preserve"><value>هذا البريد الإلكتروني غير معروف على هذا الحاسوب.</value></data>
   <data name="Welcome_WrongLogin" xml:space="preserve"><value>بريد إلكتروني أو كلمة مرور خاطئة.</value></data>
   <data name="Welcome_TechError" xml:space="preserve"><value>حدث خطأ تقني غير متوقّع.</value></data>
-  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>جارٍ التفعيل بالرمز دون اتصال…</value></data>
-  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>رمز التفعيل غير مقبول: </value></data>
-  <data name="Welcome_Activating" xml:space="preserve"><value>جارٍ تفعيل الترخيص…</value></data>
-  <data name="Welcome_Activated" xml:space="preserve"><value>تمّ تفعيل الترخيص بنجاح. مرحباً!</value></data>
-  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>جارٍ إنشاء حسابك…</value></data>
-  <data name="Welcome_EmailTaken" xml:space="preserve"><value>لهذا البريد حساب من قبل. كلمة المرور خاطئة.</value></data>
-  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>انتهت فترة التجربة. يرجى تفعيل ترخيص.</value></data>
+  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>جارٍ الفتح بالرمز…</value></data>
+  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>هذا الرمز غير مقبول: </value></data>
+  <data name="Welcome_Activating" xml:space="preserve"><value>جارٍ التحقق من مفتاحك…</value></data>
+  <data name="Welcome_Activated" xml:space="preserve"><value>كلّ شيء جاهز. مرحبًا!</value></data>
+  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>جارٍ حفظ بريدك الإلكتروني…</value></data>
+  <data name="Welcome_EmailTaken" xml:space="preserve"><value>هذا البريد الإلكتروني مسجّل من قبل بكلمة سرّ أخرى. اكتب كلمة السرّ التي اخترتها أوّل مرّة.</value></data>
+  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>انتهت التجربة المجانية. اكتب مفتاحك للمتابعة.</value></data>
   <data name="Welcome_EmailInvalid" xml:space="preserve"><value>البريد الإلكتروني غير صالح.</value></data>
   <data name="Welcome_PasswordShort" xml:space="preserve"><value>كلمة المرور قصيرة جداً (6 محارف على الأقلّ).</value></data>
   <data name="Welcome_CompanyRequired" xml:space="preserve"><value>أدخل اسم مؤسّستك.</value></data>
-  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>مفتاح الترخيص ناقص (PAY-XXXX-XXXX-XXXX).</value></data>
-  <data name="Welcome_KeyRefused" xml:space="preserve"><value>مفتاح الترخيص غير صالح أو غير مقبول.</value></data>
-  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. التفعيل الأول يتطلّب اتصالاً.</value></data>
-  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>تعذّر تفعيل الترخيص.</value></data>
-  <data name="Welcome_Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
-  <data name="Welcome_Company" xml:space="preserve"><value>اسم المؤسّسة</value></data>
-  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>رمز التفعيل دون اتصال</value></data>
-  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>أرسل هذا المعرّف إلى المورّد؛ يُعيد لك رمزاً. لا حاجة إلى اتصال.</value></data>
+  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>المفتاح غير كامل. شكله: PAY-XXXX-XXXX-XXXX.</value></data>
+  <data name="Welcome_KeyRefused" xml:space="preserve"><value>هذا المفتاح غير مقبول. تحقّق منه، أو اتصل بنا.</value></data>
+  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>لا يوجد إنترنت. في المرّة الأولى يلزم الإنترنت للتحقق من المفتاح (أو استعمل رمز البائع).</value></data>
+  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>تعذّر فتح البرنامج بهذا المفتاح.</value></data>
+  <data name="Welcome_Email" xml:space="preserve"><value>بريدك الإلكتروني</value></data>
+  <data name="Welcome_Company" xml:space="preserve"><value>اسم مؤسستك</value></data>
+  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>دون إنترنت: رمز من البائع</value></data>
+  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>أرسل هذا الرقم إلى بائع OptiPaie؛ يُرسل لك رمزًا. لا حاجة إلى الإنترنت.</value></data>
   <data name="Welcome_DeviceId" xml:space="preserve"><value>معرّف هذا الجهاز</value></data>
-  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>الرمز المستلَم (الصقه كاملاً)</value></data>
-  <data name="Welcome_OfflineLink" xml:space="preserve"><value>لا يوجد إنترنت؟ فعّل برمز دون اتصال</value></data>
-  <data name="Welcome_UseKey" xml:space="preserve"><value>استعمال مفتاح ترخيص</value></data>
+  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>الرمز الذي وصلك (الصقه كاملاً)</value></data>
+  <data name="Welcome_OfflineLink" xml:space="preserve"><value>لا يوجد إنترنت؟ افتح برمز من البائع</value></data>
+  <data name="Welcome_UseKey" xml:space="preserve"><value>استعمال مفتاحي (وصلني عند الشراء)</value></data>
   <data name="Welcome_Or" xml:space="preserve"><value>أو</value></data>
   <data name="Welcome_TrialOver" xml:space="preserve"><value>انتهت التجربة</value></data>
   <data name="Online_TheAdmin" xml:space="preserve"><value>المسؤول</value></data>
   <data name="Online_AskOwnerName" xml:space="preserve"><value>اسمك كما سيقرؤه زملاؤك على أجهزتهم (مثلاً « محمد أمين »):</value></data>
+  <data name="First_Tagline" xml:space="preserve"><value>رواتب وعمّال مؤسستك في برنامج واحد. اضغط على «ابدأ».</value></data>
+  <data name="First_Start" xml:space="preserve"><value>ابدأ</value></data>
+  <data name="First_HaveCode" xml:space="preserve"><value>عندي رمز من مديري</value></data>
+  <data name="First_Reinstall" xml:space="preserve"><value>أعيد التثبيت على حاسوب آخر</value></data>
+  <data name="First_FormHint" xml:space="preserve"><value>ثلاث معلومات، مرّة واحدة فقط.</value></data>
+  <data name="First_ReinstallHint" xml:space="preserve"><value>اكتب نفس البريد الإلكتروني ونفس كلمة السرّ ونفس المفتاح الذي استعملته في الحاسوب القديم. إن كانت لديك نسختك الاحتياطية (ملف ‎.db) فاخترها: يرجع كلّ شيء كما كان.</value></data>
+  <data name="First_TrialOverHint" xml:space="preserve"><value>انتهت مدّة التجربة (48 ساعة). اكتب مفتاحك للمواصلة. لم يضع أيّ شيء.</value></data>
+  <data name="First_Name" xml:space="preserve"><value>اسمك</value></data>
+  <data name="First_Company" xml:space="preserve"><value>اسم مؤسستك</value></data>
+  <data name="First_Key" xml:space="preserve"><value>المفتاح (وصلك عند الشراء)</value></data>
+  <data name="First_KeyHint" xml:space="preserve"><value>شكله: PAY-AB12-CD34-EF56</value></data>
+  <data name="First_Open" xml:space="preserve"><value>افتح OptiPaie</value></data>
+  <data name="First_Opening" xml:space="preserve"><value>جارٍ الفتح…</value></data>
+  <data name="First_Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="First_NoKeyTrial" xml:space="preserve"><value>ليس لديك مفتاح بعد؟ جرّب مجّانًا لمدّة 48 ساعة</value></data>
+  <data name="First_CompanyRequired" xml:space="preserve"><value>اكتب اسم مؤسستك.</value></data>
+  <data name="First_KeyIncomplete" xml:space="preserve"><value>المفتاح غير كامل. شكله: PAY-AB12-CD34-EF56.</value></data>
+  <data name="First_KeyRefused" xml:space="preserve"><value>هذا المفتاح غير مقبول. تأكّد منه أو اتّصل بنا.</value></data>
+  <data name="First_KeyOtherPc" xml:space="preserve"><value>هذا المفتاح ما زال مرتبطًا بحاسوبك القديم. اتّصل بنا لنحرّره، ثمّ اضغط مرّة أخرى على «افتح OptiPaie».</value></data>
+  <data name="First_NoInternet" xml:space="preserve"><value>لا يوجد إنترنت. نحتاجه مرّة واحدة فقط، الآن. بعدها يعمل OptiPaie بدون إنترنت.</value></data>
+  <data name="First_ChooseBackup" xml:space="preserve"><value>اختيار النسخة الاحتياطية</value></data>
+  <data name="First_BackupChosen" xml:space="preserve"><value>النسخة المختارة: {0}</value></data>
+  <data name="First_RestoreFailed" xml:space="preserve"><value>المفتاح مقبول، لكن لم نتمكّن من استرجاع النسخة الاحتياطية ({0}). يمكنك استرجاعها من الإعدادات.</value></data>
+  <data name="Login_ForgotLocalUser" xml:space="preserve"><value>كلمة سرّك يتحكّم فيها المسؤول. اطلب منه إعادة تعيينها.</value></data>
+  <data name="First_RenewHint" xml:space="preserve"><value>اكتب المفتاح الجديد الذي وصلك. بياناتك لا تتغيّر.</value></data>
+  <data name="Pwd_GivenIntro" xml:space="preserve"><value>اكتب اسم المستخدم وكلمة السرّ اللذين أعطاك إيّاهما مديرك. بعدها مباشرة تختار كلمة سرّك الخاصّة.</value></data>
+  <data name="Pwd_GivenWrong" xml:space="preserve"><value>اسم المستخدم أو كلمة السرّ غير صحيح. اكتب اللذين أعطاك إيّاهما مديرك.</value></data>
+  <data name="Online_CodeUser" xml:space="preserve"><value>اسم المستخدم:</value></data>
 </root>

@@ -287,6 +287,7 @@ namespace OptiPaie.Tests
             public Result Update(User user) => throw new NotSupportedException();
             public Result ChangePassword(long userId, string newPassword, bool mustChangePassword = false) => throw new NotSupportedException();
             public Result ChangeOwnPassword(long userId, string currentPassword, string newPassword) => throw new NotSupportedException();
+            public int ForgetOldPasswordChangeRequests() => 0;
             public Result Delete(long userId) => throw new NotSupportedException();
             public User Get(long id) => throw new NotSupportedException();
             public System.Collections.Generic.IReadOnlyList<User> GetAll() => throw new NotSupportedException();

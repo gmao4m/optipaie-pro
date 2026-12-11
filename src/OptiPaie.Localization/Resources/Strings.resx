@@ -516,7 +516,7 @@
   <data name="Login_IdentifierHint" xml:space="preserve"><value>Le propriétaire se connecte avec son email — les utilisateurs avec leur nom d'utilisateur</value></data>
   <data name="Login_RememberMe" xml:space="preserve"><value>Rester connecté</value></data>
   <data name="Login_ForgotPassword" xml:space="preserve"><value>Mot de passe oublié ?</value></data>
-  <data name="Login_ForgotHelp" xml:space="preserve"><value>Utilisateur local : demandez à l'administrateur de réinitialiser votre mot de passe.&#10;Propriétaire : connectez-vous avec la clé de licence (bouton « Se connecter avec la clé de licence »).</value></data>
+  <data name="Login_ForgotHelp" xml:space="preserve"><value>Utilisateur : demandez à l'administrateur de réinitialiser votre mot de passe.&#10;Propriétaire : « Mot de passe oublié ? » accepte votre code de récupération ou la clé déjà utilisée sur cet ordinateur.</value></data>
   <data name="Login_Err_NeedUsername" xml:space="preserve"><value>Veuillez saisir l'email ou le nom d'utilisateur.</value></data>
   <data name="Login_Err_NeedPassword" xml:space="preserve"><value>Veuillez saisir le mot de passe.</value></data>
   <data name="Login_Err_BadCredentials" xml:space="preserve"><value>Identifiant ou mot de passe incorrect.</value></data>
@@ -524,7 +524,7 @@
   <data name="Login_Err_WrongPassword" xml:space="preserve"><value>Mot de passe incorrect.</value></data>
   <data name="Login_Err_Disabled" xml:space="preserve"><value>Ce compte est désactivé.</value></data>
   <data name="Login_Err_Technical" xml:space="preserve"><value>Erreur technique — consultez le journal des erreurs.</value></data>
-  <data name="Login_UseLicenseKey" xml:space="preserve"><value>Se connecter avec la clé de licence</value></data>
+  <data name="Login_UseLicenseKey" xml:space="preserve"><value>Entrer avec ma clé (reçue à l'achat)</value></data>
   <data name="Login_CheckUpdates" xml:space="preserve"><value>Vérifier les mises à jour</value></data>
   <data name="Users_NeedAdminToEnable" xml:space="preserve"><value>Créez au moins un administrateur actif avant d'activer la connexion.</value></data>
 
@@ -559,7 +559,7 @@
   <data name="Online_JoinRefuse" xml:space="preserve"><value>Refuser</value></data>
   <data name="Online_CodeTitle" xml:space="preserve"><value>Code de connexion</value></data>
   <data name="Online_CodeFor" xml:space="preserve"><value>Code de connexion de {0}</value></data>
-  <data name="Online_CodeSteps" xml:space="preserve"><value>Envoyez ce code à {0}. Sur son PC, il installe OptiPaie PRO, choisit « Rejoindre une entreprise » au premier écran, puis tape ce code. Une question apparaîtra alors ici : répondez « Autoriser ».
+  <data name="Online_CodeSteps" xml:space="preserve"><value>Donnez à {0} trois choses : ce code, son nom d'utilisateur ({1}) et le mot de passe que vous lui avez donné. Sur son PC, il installe OptiPaie PRO, clique sur « J'ai un code de mon responsable » au premier écran et tape ce code. Une question apparaîtra alors ici : répondez « Autoriser ». Ensuite il entre avec ce nom d'utilisateur et ce mot de passe, puis il choisit son propre mot de passe.
 Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.</value></data>
   <data name="Online_Copied" xml:space="preserve"><value>Copié ✓</value></data>
   <data name="Online_CodesCard" xml:space="preserve"><value>Codes de connexion des utilisateurs en ligne</value></data>
@@ -2691,20 +2691,20 @@ Continuer ?</value></data>
   <data name="Pwd_Forgot" xml:space="preserve"><value>Mot de passe oublié ? Demandez à l'administrateur : « Utilisateurs » → « Réinitialiser le mot de passe ». Vous en choisirez un nouveau ici, à la prochaine ouverture.</value></data>
   <data name="Welcome_Title" xml:space="preserve"><value>OptiPaie PRO — Bienvenue</value></data>
   <data name="Welcome_Subtitle" xml:space="preserve"><value>Gestion de la paie &amp; des RH</value></data>
-  <data name="Welcome_Activate" xml:space="preserve"><value>Créer mon compte et activer</value></data>
+  <data name="Welcome_Activate" xml:space="preserve"><value>Commencer</value></data>
   <data name="Welcome_SignIn" xml:space="preserve"><value>Se connecter</value></data>
-  <data name="Welcome_HintActivate" xml:space="preserve"><value>Première utilisation : créez votre compte et activez votre clé de licence. Ce sera demandé une seule fois.</value></data>
+  <data name="Welcome_HintActivate" xml:space="preserve"><value>Première fois sur cet ordinateur : votre e-mail, un mot de passe, le nom de votre entreprise et la clé reçue à l'achat. Demandé une seule fois.</value></data>
   <data name="Welcome_HintSignIn" xml:space="preserve"><value>Bon retour ! Connectez-vous avec votre email et votre mot de passe.</value></data>
   <data name="Welcome_KeyHint" xml:space="preserve"><value>Format : PAY-XXXX-XXXX-XXXX</value></data>
   <data name="Welcome_TrialContinue" xml:space="preserve"><value>Continuer l'essai</value></data>
   <data name="Welcome_TrialStart" xml:space="preserve"><value>Démarrer l'essai gratuit — 48 h, tous les modules</value></data>
   <data name="Welcome_TrialActive" xml:space="preserve"><value>Essai en cours — {0} restant. Tous les modules débloqués.</value></data>
-  <data name="Welcome_TrialExpired" xml:space="preserve"><value>Votre essai gratuit de 48 heures est terminé. Activez une licence pour continuer.</value></data>
+  <data name="Welcome_TrialExpired" xml:space="preserve"><value>Votre essai gratuit de 48 heures est terminé. Tapez votre clé (reçue à l'achat) pour continuer.</value></data>
   <data name="Welcome_TrialOffer" xml:space="preserve"><value>Ou évaluez OptiPaie PRO gratuitement pendant 48 heures, avec TOUS les modules.</value></data>
-  <data name="Welcome_Support" xml:space="preserve"><value>Besoin d'aide ou d'une licence ? Contactez le support :</value></data>
+  <data name="Welcome_Support" xml:space="preserve"><value>Besoin d'aide ou d'une clé ? Appelez-nous :</value></data>
   <data name="Welcome_Phone" xml:space="preserve"><value>Tél. : </value></data>
   <data name="Welcome_EmailLine" xml:space="preserve"><value>Email : </value></data>
-  <data name="Welcome_Join" xml:space="preserve"><value>Rejoindre une entreprise</value></data>
+  <data name="Welcome_Join" xml:space="preserve"><value>J'ai un code de mon responsable</value></data>
   <data name="Welcome_JoinCode" xml:space="preserve"><value>Le code reçu de l'administrateur</value></data>
   <data name="Welcome_Connecting" xml:space="preserve"><value>Connexion…</value></data>
   <data name="Welcome_Waiting" xml:space="preserve"><value>En attente de l'accord de l'administrateur…</value></data>
@@ -2712,33 +2712,61 @@ Continuer ?</value></data>
   <data name="Welcome_NoInternet" xml:space="preserve"><value>Pas de connexion Internet. Réessayez.</value></data>
   <data name="Welcome_EmailRequired" xml:space="preserve"><value>Saisissez votre adresse email.</value></data>
   <data name="Welcome_PasswordRequired" xml:space="preserve"><value>Saisissez votre mot de passe.</value></data>
-  <data name="Welcome_NoAccount" xml:space="preserve"><value>Aucun compte trouvé pour cet email sur ce poste.</value></data>
+  <data name="Welcome_NoAccount" xml:space="preserve"><value>Cet e-mail n'est pas connu sur cet ordinateur.</value></data>
   <data name="Welcome_WrongLogin" xml:space="preserve"><value>Email ou mot de passe incorrect.</value></data>
   <data name="Welcome_TechError" xml:space="preserve"><value>Une erreur technique inattendue est survenue.</value></data>
-  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>Activation avec le code hors ligne…</value></data>
-  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>Code d'activation refusé : </value></data>
-  <data name="Welcome_Activating" xml:space="preserve"><value>Activation de la licence…</value></data>
-  <data name="Welcome_Activated" xml:space="preserve"><value>Licence activée avec succès. Bienvenue !</value></data>
-  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>Création de votre compte…</value></data>
-  <data name="Welcome_EmailTaken" xml:space="preserve"><value>Cet email a déjà un compte. Mot de passe incorrect.</value></data>
-  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>La période d'essai est expirée. Veuillez activer une licence.</value></data>
+  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>Ouverture avec le code…</value></data>
+  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>Ce code n'est pas accepté : </value></data>
+  <data name="Welcome_Activating" xml:space="preserve"><value>Vérification de votre clé…</value></data>
+  <data name="Welcome_Activated" xml:space="preserve"><value>C'est prêt. Bienvenue !</value></data>
+  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>Enregistrement de votre e-mail…</value></data>
+  <data name="Welcome_EmailTaken" xml:space="preserve"><value>Cet e-mail est déjà enregistré avec un autre mot de passe. Tapez le mot de passe choisi la première fois.</value></data>
+  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>L'essai gratuit est terminé. Tapez votre clé pour continuer.</value></data>
   <data name="Welcome_EmailInvalid" xml:space="preserve"><value>Adresse email invalide.</value></data>
   <data name="Welcome_PasswordShort" xml:space="preserve"><value>Mot de passe trop court (au moins 6 caractères).</value></data>
   <data name="Welcome_CompanyRequired" xml:space="preserve"><value>Saisissez le nom de votre société.</value></data>
-  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>Clé de licence incomplète (PAY-XXXX-XXXX-XXXX).</value></data>
-  <data name="Welcome_KeyRefused" xml:space="preserve"><value>Clé de licence invalide ou refusée.</value></data>
-  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>Aucune connexion Internet — la première activation nécessite une connexion.</value></data>
-  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>L'activation a échoué.</value></data>
-  <data name="Welcome_Email" xml:space="preserve"><value>Adresse email</value></data>
-  <data name="Welcome_Company" xml:space="preserve"><value>Nom de la société</value></data>
-  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>Code d'activation hors ligne</value></data>
-  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>Envoyez cet identifiant à votre fournisseur ; il vous renvoie un code. Aucune connexion n'est nécessaire.</value></data>
+  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>La clé n'est pas complète. Elle ressemble à PAY-XXXX-XXXX-XXXX.</value></data>
+  <data name="Welcome_KeyRefused" xml:space="preserve"><value>Cette clé n'est pas acceptée. Vérifiez-la, ou appelez-nous.</value></data>
+  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>Pas d'Internet. La première fois, Internet est nécessaire pour vérifier la clé (ou utilisez le code de votre vendeur).</value></data>
+  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>Le programme n'a pas pu s'ouvrir avec cette clé.</value></data>
+  <data name="Welcome_Email" xml:space="preserve"><value>Votre adresse e-mail</value></data>
+  <data name="Welcome_Company" xml:space="preserve"><value>Nom de votre entreprise</value></data>
+  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>Sans Internet : un code de votre vendeur</value></data>
+  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>Envoyez ce numéro à votre vendeur OptiPaie ; il vous renvoie un code. Pas besoin d'Internet.</value></data>
   <data name="Welcome_DeviceId" xml:space="preserve"><value>Identifiant de ce poste</value></data>
-  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>Code reçu (collez-le en entier)</value></data>
-  <data name="Welcome_OfflineLink" xml:space="preserve"><value>Pas d'Internet ? Activer avec un code hors ligne</value></data>
-  <data name="Welcome_UseKey" xml:space="preserve"><value>Utiliser une clé de licence</value></data>
+  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>Le code reçu (collez-le en entier)</value></data>
+  <data name="Welcome_OfflineLink" xml:space="preserve"><value>Pas d'Internet ? Ouvrir avec un code de mon vendeur</value></data>
+  <data name="Welcome_UseKey" xml:space="preserve"><value>Utiliser ma clé (reçue à l'achat)</value></data>
   <data name="Welcome_Or" xml:space="preserve"><value>OU</value></data>
   <data name="Welcome_TrialOver" xml:space="preserve"><value>Essai terminé</value></data>
   <data name="Online_TheAdmin" xml:space="preserve"><value>L'administrateur</value></data>
   <data name="Online_AskOwnerName" xml:space="preserve"><value>Votre nom, tel que vos collègues le liront sur leur PC (ex. « Mohamed Amine ») :</value></data>
+  <data name="First_Tagline" xml:space="preserve"><value>La paie et le personnel de votre entreprise. Cliquez sur « Commencer ».</value></data>
+  <data name="First_Start" xml:space="preserve"><value>Commencer</value></data>
+  <data name="First_HaveCode" xml:space="preserve"><value>J'ai un code de mon responsable</value></data>
+  <data name="First_Reinstall" xml:space="preserve"><value>Je réinstalle sur un autre ordinateur</value></data>
+  <data name="First_FormHint" xml:space="preserve"><value>Trois renseignements, une seule fois.</value></data>
+  <data name="First_ReinstallHint" xml:space="preserve"><value>Tapez le même e-mail, le même mot de passe et la même clé que sur l'ancien ordinateur. Si vous avez votre sauvegarde (fichier .db), choisissez-la : tout revient comme avant.</value></data>
+  <data name="First_TrialOverHint" xml:space="preserve"><value>Les 48 heures d'essai sont finies. Tapez votre clé pour continuer. Rien n'est perdu.</value></data>
+  <data name="First_Name" xml:space="preserve"><value>Votre nom</value></data>
+  <data name="First_Company" xml:space="preserve"><value>Nom de votre entreprise</value></data>
+  <data name="First_Key" xml:space="preserve"><value>Votre clé (reçue à l'achat)</value></data>
+  <data name="First_KeyHint" xml:space="preserve"><value>Elle ressemble à : PAY-AB12-CD34-EF56</value></data>
+  <data name="First_Open" xml:space="preserve"><value>Ouvrir OptiPaie</value></data>
+  <data name="First_Opening" xml:space="preserve"><value>Ouverture…</value></data>
+  <data name="First_Back" xml:space="preserve"><value>Retour</value></data>
+  <data name="First_NoKeyTrial" xml:space="preserve"><value>Pas encore de clé ? Essayer gratuitement 48 heures</value></data>
+  <data name="First_CompanyRequired" xml:space="preserve"><value>Écrivez le nom de votre entreprise.</value></data>
+  <data name="First_KeyIncomplete" xml:space="preserve"><value>La clé n'est pas complète. Elle ressemble à PAY-AB12-CD34-EF56.</value></data>
+  <data name="First_KeyRefused" xml:space="preserve"><value>Cette clé n'est pas acceptée. Vérifiez-la ou appelez-nous.</value></data>
+  <data name="First_KeyOtherPc" xml:space="preserve"><value>Cette clé est encore liée à votre ancien ordinateur. Appelez-nous : nous la libérons, puis appuyez de nouveau sur « Ouvrir OptiPaie ».</value></data>
+  <data name="First_NoInternet" xml:space="preserve"><value>Pas d'Internet. Il faut Internet une seule fois, maintenant. Ensuite, OptiPaie marche sans Internet.</value></data>
+  <data name="First_ChooseBackup" xml:space="preserve"><value>Choisir ma sauvegarde</value></data>
+  <data name="First_BackupChosen" xml:space="preserve"><value>Sauvegarde choisie : {0}</value></data>
+  <data name="First_RestoreFailed" xml:space="preserve"><value>La clé est acceptée, mais la sauvegarde n'a pas pu être reprise ({0}). Vous pourrez la reprendre dans Paramètres.</value></data>
+  <data name="Login_ForgotLocalUser" xml:space="preserve"><value>Votre mot de passe est géré par l'administrateur. Demandez-lui de le réinitialiser.</value></data>
+  <data name="First_RenewHint" xml:space="preserve"><value>Tapez la nouvelle clé reçue. Vos données ne changent pas.</value></data>
+  <data name="Pwd_GivenIntro" xml:space="preserve"><value>Tapez le nom d'utilisateur et le mot de passe que votre responsable vous a donnés. Juste après, vous choisirez votre propre mot de passe.</value></data>
+  <data name="Pwd_GivenWrong" xml:space="preserve"><value>Nom d'utilisateur ou mot de passe incorrect. Tapez ceux que votre responsable vous a donnés.</value></data>
+  <data name="Online_CodeUser" xml:space="preserve"><value>Nom d'utilisateur :</value></data>
 </root>
