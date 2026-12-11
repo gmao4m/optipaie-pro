@@ -110,7 +110,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (m < 1 || m > 12) return m.ToString("00", CultureInfo.InvariantCulture);
             CultureInfo ci = _services.Localization.CurrentCulture;
             string name = ci.DateTimeFormat.GetMonthName(m);
-            return string.IsNullOrEmpty(name) ? name : char.ToUpper(name[0], ci) + name.Substring(1);
+            return OptiPaie.Desktop.Localization.UiMonths.Name(m, string.IsNullOrEmpty(name) ? name : char.ToUpper(name[0], ci) + name.Substring(1));
         }
     }
 }

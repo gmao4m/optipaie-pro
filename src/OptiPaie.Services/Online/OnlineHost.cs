@@ -314,6 +314,8 @@ namespace OptiPaie.Services.Online
         public void BeforeWrite(string section)
         {
             if (_stop == null || _taking) return;
+            // 1.61.2: the subscription ended: nobody else can write, so nobody else can hold anything. The office saves, always.
+            if (Problem != null) return;
             for (int again = 0; ; again++)
             {
                 OnlineUser busy, running;
@@ -406,7 +408,7 @@ namespace OptiPaie.Services.Online
         private bool Alive(OnlineUser u) => u == _me || u.Here;
 
         private OnlineUser Holder(string section) =>
-            section != null && _in.TryGetValue(section, out List<OnlineUser> l) ? l.FirstOrDefault(Alive) : null;
+            section != null && _in.TryGetValue(section, out List<OnlineUser> l) ? l.FirstOrDefault(u => Alive(u) && (u == _me || Allowed(u))) : null; // 1.61.2: a user outside the places holds nothing
 
         private bool MonthHeldFrom(OnlineUser u) =>
             _month != null && _month != u && (_month == _me || Alive(_month) && _monthUntil > DateTime.UtcNow);

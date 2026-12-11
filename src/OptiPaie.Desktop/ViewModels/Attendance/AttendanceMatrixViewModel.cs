@@ -53,7 +53,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             ReportsCommand = new RelayCommand(OpenReports);
             TimeClockCommand = new RelayCommand(OpenTimeClock, () => _services.TimeClock != null);
 
-            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
+            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
             for (int y = DateTime.Today.Year - 5; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
 
             foreach (AttendanceStatus s in AttendanceAppearance.Palette)

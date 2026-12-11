@@ -38,7 +38,7 @@ namespace OptiPaie.Desktop.ViewModels
             _selectedYear = year;
             _selectedMonth = month;
 
-            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
+            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
             for (int y = DateTime.Today.Year - 5; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
 
             SheetCommand = new RelayCommand(ExportSheet);

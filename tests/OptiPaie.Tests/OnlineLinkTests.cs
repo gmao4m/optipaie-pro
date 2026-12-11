@@ -342,6 +342,34 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public async Task A_PC_set_to_Arabic_opens_the_online_copy_in_Arabic()
+        {
+            // 1.61.2: the language chosen on his first screen is his own; the office's (French here) never travels.
+            using (SQLiteConnection c = _admin.CreateOpenConnection()) using (SQLiteCommand q = c.CreateCommand())
+            { q.CommandText = "INSERT OR REPLACE INTO AppSettings(SettingKey,SettingValue,CreatedAtUtc,UpdatedAtUtc) VALUES('LANGUAGE','fr',datetime('now'),datetime('now'))"; q.ExecuteNonQuery(); }
+            string dir = Path.Combine(_dir, "PC-AR");
+            Directory.CreateDirectory(dir);
+            var own = new SqliteConnectionFactory(Path.Combine(dir, "optipaie.db"));
+            using (SQLiteConnection c = own.CreateOpenConnection())
+            {
+                new MigrationRunner(c).Run();
+                using (SQLiteCommand q = c.CreateCommand())
+                {
+                    q.CommandText = "INSERT OR REPLACE INTO AppSettings(SettingKey,SettingValue,CreatedAtUtc,UpdatedAtUtc) VALUES('LANGUAGE','ar',datetime('now'),datetime('now')),('THEME','dark',datetime('now'),datetime('now'))";
+                    q.ExecuteNonQuery();
+                }
+            }
+            OnlineUser u = await _host.TurnOn(User("Amine", UserRole.Hr));
+            using (Pc p = await Join(u, "PC-AR"))
+            {
+                Assert.That(Count(p.Db, "SELECT COUNT(*) FROM AppSettings WHERE SettingKey='LANGUAGE' AND SettingValue='ar'"), Is.EqualTo(1), "opens in Arabic");
+                Assert.That(Count(p.Db, "SELECT COUNT(*) FROM AppSettings WHERE SettingKey='THEME' AND SettingValue='dark'"), Is.EqualTo(1), "and in his colours");
+            }
+            using (Pc q = await Join(await _host.TurnOn(User("Nadia", UserRole.Hr)), "PC-NEW"))
+                Assert.That(Count(q.Db, "SELECT COUNT(*) FROM AppSettings WHERE SettingKey='LANGUAGE'"), Is.Zero, "a PC with nothing of its own: the default, never the office's");
+        }
+
+        [Test]
         public async Task His_own_password_stays_on_his_PC_and_an_office_reset_asks_him_for_a_new_one()
         {
             // 1.61.1: no password hash leaves the office; his PC keeps its own; « Réinitialiser le mot de passe » reaches it.
@@ -641,6 +669,64 @@ namespace OptiPaie.Tests
                 await Task.Delay(6000); // his PC looked at the server again
                 Assert.That(Save(_host.BeforeWrite, _employees, Emp("AFTER-END")).IsSuccess);
                 Assert.That(Sees(p.Db, "BENALI"));
+                Assert.That(p.Closed, Is.False);
+            }
+        }
+
+        [Test]
+        public async Task A_PC_that_missed_the_end_notice_reads_the_truth_without_a_restart_and_the_office_always_saves()
+        {
+            OnlineUser u = await _host.TurnOn(User("Amine", UserRole.Hr));
+            using (Pc p = await Join(u, "PC-A"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                p.Link.Enter("employees");
+                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section");
+
+                // 1. The office simply closes, the subscription runs: « closed » is the truth, and the server says nothing else.
+                _host.Dispose();
+                await Until(() => !p.Link.Connected, "told the office closed", 5);
+                await Task.Delay(3000);
+                Assert.That(p.Link.Ended, Is.Null, "a closed office is not an ended subscription");
+                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("CLOSED-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                (_host = NewHost()).Start();
+                await Until(() => p.Link.Connected, "back");
+                p.Link.Enter("leave");
+                await Until(() => { try { return Save(_host.BeforeWrite, _employees, Emp("OFFICE-2")).IsSuccess; } catch (SectionBusyException) { return false; } }, "the office saves", 20);
+                p.Link.Enter("employees");
+                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section again");
+
+                // 2. The subscription ends and the office closes before its own check: the notice is never sent to his PC.
+                await Control("{\"subscription\":\"ended\"}");
+                _host.Dispose();
+                var sw = Stopwatch.StartNew();
+                await Until(() => p.Link.Ended == "subscription_ended", "he reads that the subscription ended, without a restart", 15);
+                TestContext.WriteLine("the missed end was read after " + sw.ElapsedMilliseconds + " ms");
+                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("ENDED-USER"))).Reason, Is.EqualTo(SectionBusyReason.Ended));
+
+                // 3. The office: closed program, ended subscription, his PC still « in » employees — it saves, at once, every time.
+                (_host = NewHost()).Start();
+                sw.Restart();
+                Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFICE-3")).IsSuccess, "the office saves right after opening");
+                _host.Retry();
+                await Until(() => _host.Problem == "subscription_ended", "the office learns it", 60);
+                Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFICE-4")).IsSuccess, "after learning it");
+                p.Link.Enter("leave");
+                p.Link.Enter("employees"); // his PC tries again: nothing reaches the office
+                await Task.Delay(2000);
+                Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFICE-5")).IsSuccess, "while his PC tries again");
+                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("ENDED-USER-2"))).Reason, Is.EqualTo(SectionBusyReason.Ended));
+                foreach (string n in new[] { "OFFICE-2", "OFFICE-3", "OFFICE-4", "OFFICE-5" }) Assert.That(Sees(_admin, n), n);
+                Assert.That(Sees(_admin, "ENDED-USER") || Sees(_admin, "CLOSED-USER"), Is.False, "nothing of his passed");
+                TestContext.WriteLine("the office's three saves took " + sw.ElapsedMilliseconds + " ms in all (with the wait for the check)");
+
+                // 4. Renewed: his PC goes on by itself, the office's save still goes.
+                await Control("{\"subscription\":\"on\"}");
+                _host.Retry();
+                await Until(() => p.Link.Ended == null && p.Link.Connected, "renewed: he goes on", 60);
+                await Until(() => _host.IsBusy("employees"), "the office sees him back in his section, without a new step from him", 20);
+                p.Link.Enter("leave"); // one at a time again, as always: once he leaves the section, the office saves
+                await Until(() => { try { return Save(_host.BeforeWrite, _employees, Emp("OFFICE-6")).IsSuccess; } catch (SectionBusyException) { return false; } }, "the office saves after the renewal", 20);
                 Assert.That(p.Closed, Is.False);
             }
         }

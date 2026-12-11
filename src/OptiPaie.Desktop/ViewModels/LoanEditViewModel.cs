@@ -50,7 +50,7 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (Employee employee in employees) Employees.Add(employee);
             foreach (LoanType type in Enum.GetValues(typeof(LoanType))) Types.Add(new LoanTypeOption(type));
             for (int y = DateTime.Today.Year - 2; y <= DateTime.Today.Year + 2; y++) Years.Add(y);
-            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
+            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
 
             if (existing != null)
             {

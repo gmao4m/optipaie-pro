@@ -898,7 +898,7 @@ namespace OptiPaie.Desktop.ViewModels
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             for (int m = 1; m <= 12; m++)
             {
-                MonthFilters.Add(new MonthFilterOption(m, fr.DateTimeFormat.GetMonthName(m)));
+                MonthFilters.Add(new MonthFilterOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, fr.DateTimeFormat.GetMonthName(m))));
             }
         }
 

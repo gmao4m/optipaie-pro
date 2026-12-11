@@ -13,6 +13,21 @@ namespace OptiPaie.Desktop.Views
             Closed += (s, e) => (DataContext as ViewModels.ActivationViewModel)?.Joining.Cancel();
         }
 
+        // 1.61.2: the first screen speaks the customer's language: one click, kept for every later screen and PC copy.
+        private void French_Click(object sender, RoutedEventArgs e) => SetLanguage(OptiPaie.Common.Constants.AppConstants.LanguageFrench);
+
+        private void Arabic_Click(object sender, RoutedEventArgs e) => SetLanguage(OptiPaie.Common.Constants.AppConstants.LanguageArabic);
+
+        private void SetLanguage(string code)
+        {
+            var services = App.Services;
+            if (services == null) return;
+            services.Settings.SetLanguage(code);
+            services.Localization.SetLanguage(code);
+            App.ApplyFlowDirection(this);
+            (DataContext as ActivationViewModel)?.RefreshTexts();
+        }
+
         // Keep the caret at the end while the key auto-formats (dashes inserted by the VM).
         private void KeyBox_TextChanged(object sender, TextChangedEventArgs e)
         {

@@ -81,7 +81,7 @@ namespace OptiPaie.Desktop.ViewModels
             EmployeeName = employeeName;
 
             for (int y = DateTime.Today.Year - 3; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
-            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
+            for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
             _manualYear = DateTime.Today.Year;
             _manualMonth = DateTime.Today.Month;
 

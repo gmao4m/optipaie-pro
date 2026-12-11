@@ -406,7 +406,7 @@ namespace OptiPaie.Desktop.ViewModels
             Months.Add(new MonthOption(0, L("Common_All")));
             for (int m = 1; m <= 12; m++)
             {
-                Months.Add(new MonthOption(m, Fr.DateTimeFormat.GetMonthName(m)));
+                Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
             }
             _selectedMonth = Months[0];
         }

@@ -77,8 +77,19 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Raised to close the window; true = the user may now use the app.</summary>
         public Action<bool> CloseRequested { get; set; }
 
+        /// <summary>1.61.2: after a language switch on this screen, every sentence is read again in the new language.</summary>
+        public void RefreshTexts()
+        {
+            foreach (string p in new[] { nameof(Subtitle), nameof(PrimaryButtonText), nameof(ModeHint), nameof(KeyHint),
+                nameof(TrialButtonText), nameof(TrialInfoText), nameof(SupportText) })
+                Raise(p);
+            ClearErrors();
+            SetStatus(string.Empty, false);
+            UpdateMessage = string.Empty;
+        }
+
         public string ProductName => "OptiPaie PRO";
-        public string Subtitle => "Gestion de la paie & des RH";
+        public string Subtitle => U("Welcome_Subtitle");
 
         // ---- mode -----------------------------------------------------------
         public ActivationMode Mode
@@ -112,11 +123,11 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>The "use my license key" escape shown in sign-in mode (e.g. forgotten local password).</summary>
         public bool ShowSwitchToLicense => IsSignInMode;
 
-        public string PrimaryButtonText => IsActivateMode ? "Créer mon compte et activer" : "Se connecter";
+        public string PrimaryButtonText => IsActivateMode ? U("Welcome_Activate") : U("Welcome_SignIn");
 
         public string ModeHint => IsActivateMode
-            ? "Première utilisation : créez votre compte et activez votre clé de licence. Ce sera demandé une seule fois."
-            : "Bon retour ! Connectez-vous avec votre email et votre mot de passe.";
+            ? U("Welcome_HintActivate")
+            : U("Welcome_HintSignIn");
 
         // ---- fields ---------------------------------------------------------
         public string Email
@@ -145,7 +156,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
         }
 
-        public string KeyHint => "Format : PAY-XXXX-XXXX-XXXX";
+        public string KeyHint => U("Welcome_KeyHint");
 
         // ---- 1.56.0: activation with NO server (a code made on the owner's own PC) ----
         private string _offlineCode = string.Empty;
@@ -217,15 +228,15 @@ namespace OptiPaie.Desktop.ViewModels
         public bool IsTrialExpired => _trial.IsExpired;
 
         public string TrialButtonText =>
-            _trial.IsActive ? "Continuer l'essai" : "Démarrer l'essai gratuit — 48 h, tous les modules";
+            _trial.IsActive ? U("Welcome_TrialContinue") : U("Welcome_TrialStart");
 
         public string TrialInfoText
         {
             get
             {
-                if (_trial.IsActive) return "Essai en cours — " + _trial.RemainingText + " restant. Tous les modules débloqués.";
-                if (_trial.IsExpired) return "Votre essai gratuit de 48 heures est terminé. Activez une licence pour continuer.";
-                return "Ou évaluez OptiPaie PRO gratuitement pendant 48 heures, avec TOUS les modules.";
+                if (_trial.IsActive) return string.Format(U("Welcome_TrialActive"), _trial.RemainingText, _trial.HoursRemaining);
+                if (_trial.IsExpired) return U("Welcome_TrialExpired");
+                return U("Welcome_TrialOffer");
             }
         }
 
@@ -236,8 +247,8 @@ namespace OptiPaie.Desktop.ViewModels
         {
             get
             {
-                string text = "Besoin d'aide ou d'une licence ? Contactez le support :" + Environment.NewLine + "Tél. : " + SupportPhone;
-                if (!string.IsNullOrWhiteSpace(SupportEmail)) text += Environment.NewLine + "Email : " + SupportEmail;
+                string text = U("Welcome_Support") + Environment.NewLine + U("Welcome_Phone") + SupportPhone;
+                if (!string.IsNullOrWhiteSpace(SupportEmail)) text += Environment.NewLine + U("Welcome_EmailLine") + SupportEmail;
                 return text;
             }
         }
@@ -258,10 +269,10 @@ namespace OptiPaie.Desktop.ViewModels
 
         private async void Join()
         {
-            string code = OptiPaie.Desktop.Common.Dialogs.Prompt("Rejoindre une entreprise · الانضمام إلى شركة", "Code · الرمز");
+            string code = OptiPaie.Desktop.Common.Dialogs.PromptCode(U("Welcome_Join"), U("Welcome_JoinCode"));
             if (code == null) return;
             IsBusy = true;
-            SetStatus("Connexion… · جارٍ الاتصال…", false);
+            SetStatus(U("Welcome_Connecting"), false);
             try
             {
                 LicensingOptions o = LicensingConfig.Build();
@@ -270,8 +281,8 @@ namespace OptiPaie.Desktop.ViewModels
                     new OptiPaie.Services.Online.OnlineServer(o.ActivateUrl, o.AnonKey), code, _services.DeviceIdentity.GetDeviceId(),
                     Environment.MachineName, _services.HomeDirectory, new DpapiLocalCipher(_services.Logger),
                     step => ui.BeginInvoke(new Action(() => SetStatus(step == "waiting"
-                        ? "En attente de l'accord de l'administrateur… · في انتظار موافقة المسؤول…"
-                        : "Réception des données… · جارٍ استلام البيانات…", false))),
+                        ? U("Welcome_Waiting")
+                        : U("Welcome_Receiving"), false))),
                     Joining.Token);
                 ((OptiPaie.Desktop.App)System.Windows.Application.Current).Restart();
             }
@@ -280,7 +291,7 @@ namespace OptiPaie.Desktop.ViewModels
             catch (Exception ex)
             {
                 _services.Logger.Warn("Join: " + ex.Message);
-                SetStatus("Pas de connexion Internet. Réessayez. · لا يوجد اتصال بالإنترنت. أعد المحاولة.", true);
+                SetStatus(U("Welcome_NoInternet"), true);
             }
             finally { IsBusy = false; }
         }
@@ -365,8 +376,8 @@ namespace OptiPaie.Desktop.ViewModels
         private void SignInLocally(string password)
         {
             bool ok = true;
-            if (string.IsNullOrWhiteSpace(_email)) { EmailError = "أدخل بريدك الإلكتروني. / Saisissez votre adresse email."; ok = false; }
-            if (string.IsNullOrEmpty(password)) { PasswordError = "أدخل كلمة المرور. / Saisissez votre mot de passe."; ok = false; }
+            if (string.IsNullOrWhiteSpace(_email)) { EmailError = U("Welcome_EmailRequired"); ok = false; }
+            if (string.IsNullOrEmpty(password)) { PasswordError = U("Welcome_PasswordRequired"); ok = false; }
             if (!ok)
             {
                 _services.Logger.Warn("Login blocked: required field empty (email='" + _email + "').");
@@ -380,7 +391,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (!string.IsNullOrEmpty(stored) &&
                     !string.Equals(_email.Trim(), stored, StringComparison.OrdinalIgnoreCase))
                 {
-                    EmailError = "لا يوجد حساب بهذا البريد على هذا الجهاز. / Aucun compte trouvé pour cet email.";
+                    EmailError = U("Welcome_NoAccount");
                     _services.Logger.Warn("Login failed: unknown email '" + _email.Trim() + "' on this machine.");
                     return;
                 }
@@ -392,13 +403,13 @@ namespace OptiPaie.Desktop.ViewModels
                     return;
                 }
 
-                PasswordError = "بريد إلكتروني أو كلمة مرور خاطئة. / Email ou mot de passe incorrect.";
+                PasswordError = U("Welcome_WrongLogin");
                 _services.Logger.Warn("Login failed: wrong password for '" + _email.Trim() + "'.");
             }
             catch (Exception ex)
             {
                 _services.Logger.Error("Login failed unexpectedly for '" + _email + "'.", ex);
-                SetStatus("حدث خطأ تقني غير متوقّع. / Une erreur technique inattendue est survenue.", true);
+                SetStatus(U("Welcome_TechError"), true);
             }
             finally
             {
@@ -420,20 +431,20 @@ namespace OptiPaie.Desktop.ViewModels
                 IsBusy = true;
                 try
                 {
-                    SetStatus("Activation avec le code hors ligne…", false);
+                    SetStatus(U("Welcome_OfflineActivating"), false);
                     LicenseResult offline = _services.Licensing.ActivateOffline(_offlineCode);
                     if (offline.IsSuccess)
                     {
                         CompleteActivation(password);
                         return;
                     }
-                    KeyError = "رمز التفعيل غير مقبول. / " + offline.Message;
+                    KeyError = U("Welcome_OfflineRefused") + offline.Message;
                     SetStatus(string.Empty, false);
                 }
                 catch (Exception ex)
                 {
                     _services.Logger.Error("Offline activation failed unexpectedly.", ex);
-                    SetStatus("Une erreur inattendue est survenue.", true);
+                    SetStatus(U("Welcome_TechError"), true);
                 }
                 finally
                 {
@@ -455,7 +466,7 @@ namespace OptiPaie.Desktop.ViewModels
                 }
 
                 // 2) Activate the license — the real gate.
-                SetStatus("Activation de la licence…", false);
+                SetStatus(U("Welcome_Activating"), false);
                 LicenseResult result = await _services.Licensing
                     .ActivateAsync(LicenseKeyFormatter.Canonical(_licenseKey), _company.Trim(), _email.Trim(), CancellationToken.None)
                     .ConfigureAwait(true);
@@ -482,7 +493,7 @@ namespace OptiPaie.Desktop.ViewModels
             catch (Exception ex)
             {
                 _services.Logger.Error("Activation flow failed unexpectedly.", ex);
-                SetStatus("Une erreur inattendue est survenue.", true);
+                SetStatus(U("Welcome_TechError"), true);
             }
             finally
             {
@@ -507,7 +518,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _services.Logger.Warn("Local account save failed (license is still active): " + ex.Message);
             }
 
-            SetStatus("Licence activée avec succès. Bienvenue !", false);
+            SetStatus(U("Welcome_Activated"), false);
             CloseRequested?.Invoke(true);
         }
 
@@ -515,15 +526,15 @@ namespace OptiPaie.Desktop.ViewModels
         {
             bool ok = true;
 
-            if (string.IsNullOrWhiteSpace(_email)) { EmailError = "Saisissez votre adresse email."; ok = false; }
-            else if (!LooksLikeEmail(_email)) { EmailError = "Adresse email invalide."; ok = false; }
+            if (string.IsNullOrWhiteSpace(_email)) { EmailError = U("Welcome_EmailRequired"); ok = false; }
+            else if (!LooksLikeEmail(_email)) { EmailError = U("Welcome_EmailInvalid"); ok = false; }
 
-            if (string.IsNullOrEmpty(password)) { PasswordError = "Saisissez votre mot de passe."; ok = false; }
-            else if (password.Length < 6) { PasswordError = "Mot de passe trop court (au moins 6 caractères)."; ok = false; }
+            if (string.IsNullOrEmpty(password)) { PasswordError = U("Welcome_PasswordRequired"); ok = false; }
+            else if (password.Length < 6) { PasswordError = U("Welcome_PasswordShort"); ok = false; }
 
-            if (string.IsNullOrWhiteSpace(_company)) { CompanyError = "Saisissez le nom de votre société."; ok = false; }
+            if (string.IsNullOrWhiteSpace(_company)) { CompanyError = U("Welcome_CompanyRequired"); ok = false; }
 
-            if (!UsesOfflineCode && !LicenseKeyFormatter.IsComplete(_licenseKey)) { KeyError = "Clé de licence incomplète (PAY-XXXX-XXXX-XXXX)."; ok = false; }
+            if (!UsesOfflineCode && !LicenseKeyFormatter.IsComplete(_licenseKey)) { KeyError = U("Welcome_KeyIncomplete"); ok = false; }
 
             return ok;
         }
@@ -535,7 +546,7 @@ namespace OptiPaie.Desktop.ViewModels
                 return AccountStep.Proceed; // no backend configured — local-only account is enough
             }
 
-            SetStatus("Création de votre compte…", false);
+            SetStatus(U("Welcome_CreatingAccount"), false);
             AuthResult ar = await _auth.SignUpAsync(_email.Trim(), password, _company.Trim(), CancellationToken.None).ConfigureAwait(true);
 
             switch (ar.Kind)
@@ -551,11 +562,11 @@ namespace OptiPaie.Desktop.ViewModels
                     return AccountStep.Proceed;
 
                 case AuthErrorKind.WeakPassword:
-                    PasswordError = "Mot de passe trop court (au moins 6 caractères).";
+                    PasswordError = U("Welcome_PasswordShort");
                     return AccountStep.Blocked;
 
                 case AuthErrorKind.InvalidEmail:
-                    EmailError = "Adresse email invalide.";
+                    EmailError = U("Welcome_EmailInvalid");
                     return AccountStep.Blocked;
 
                 case AuthErrorKind.AlreadyExists:
@@ -568,7 +579,7 @@ namespace OptiPaie.Desktop.ViewModels
                     }
                     if (si.Kind == AuthErrorKind.InvalidCredentials)
                     {
-                        PasswordError = "Cet email a déjà un compte. Mot de passe incorrect.";
+                        PasswordError = U("Welcome_EmailTaken");
                         return AccountStep.Blocked;
                     }
                     // Offline (or any other transport issue) here must NOT block: fall through
@@ -601,17 +612,15 @@ namespace OptiPaie.Desktop.ViewModels
                 case LicenseResultKind.WrongProduct:
                 case LicenseResultKind.UnknownProduct:
                     // Key/device problems belong under the license-key field.
-                    KeyError = "مفتاح الترخيص غير صالح أو غير مقبول. / " +
-                        (string.IsNullOrWhiteSpace(result.Message) ? "Clé de licence invalide." : result.Message);
+                    KeyError = U("Welcome_KeyRefused") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + result.Message);
                     break;
 
                 case LicenseResultKind.Offline:
-                    SetStatus("لا يوجد اتصال بالإنترنت. التفعيل الأول يتطلّب اتصالاً. / Aucune connexion Internet — l'activation nécessite une connexion.", true);
+                    SetStatus(U("Welcome_ActivateNoInternet"), true);
                     break;
 
                 default:
-                    SetStatus("تعذّر تفعيل الترخيص. / " +
-                        (string.IsNullOrWhiteSpace(result.Message) ? "L'activation a échoué." : result.Message), true);
+                    SetStatus(U("Welcome_ActivateFailed") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + result.Message), true);
                     break;
             }
         }
@@ -620,7 +629,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             TrialInfo info = _services.Trial.StartTrial();
             if (info.IsActive) { CloseRequested?.Invoke(true); return; }
-            SetStatus("La période d'essai est expirée. Veuillez activer une licence.", true);
+            SetStatus(U("Welcome_TrialExpiredStatus"), true);
         }
 
         private void ClearErrors()

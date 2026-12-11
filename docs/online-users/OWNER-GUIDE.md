@@ -41,5 +41,5 @@ The customer's own program **never stops** because of anything on this page: onl
 
 ## Do not
 
-- Do not delete a customer's online row in the database by hand: the number of places is stored on that row and is lost with it.
+- Since 1.61.2 the number of places and the end date are also kept in a second place on the server (`online_seats_kept`). If a customer's online row is deleted by hand and added back, it comes back with the same places and the same end date (proved on a test licence: 5 places → row deleted → row re-added with no places given → 5 places, same end date). Still, prefer the buttons of this page.
   Use « Suspendre » instead.

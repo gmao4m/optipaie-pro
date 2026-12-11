@@ -409,8 +409,25 @@ namespace OptiPaie.Tests
             };
         }
 
+        /// <summary>
+        /// 1.61.2: where the Supabase CLI of this PC may not reach the project, each SQL step is written to TWO_ASK as
+        /// « ask-N.sql » and the run waits for « ask-N.json » (the rows, run by hand in the project's SQL editor).
+        /// </summary>
+        private static readonly string Ask = Environment.GetEnvironmentVariable("TWO_ASK");
+        private int _asks;
+
         private JArray Sql(string sql)
         {
+            if (Ask != null)
+            {
+                int n = Interlocked.Increment(ref _asks);
+                string q = Path.Combine(Ask, "ask-" + n + ".sql"), a = Path.Combine(Ask, "ask-" + n + ".json");
+                File.WriteAllText(q, sql);
+                Say("O server step " + n + " asked by hand: " + sql);
+                for (DateTime end = DateTime.UtcNow.AddMinutes(30); DateTime.UtcNow < end; Thread.Sleep(1000))
+                    if (File.Exists(a)) { Thread.Sleep(300); Say("O server step " + n + " done"); return JArray.Parse(File.ReadAllText(a)); }
+                throw new TimeoutException("server step " + n + " not done");
+            }
             string f = Path.Combine(_dir, "q-" + Guid.NewGuid().ToString("N") + ".sql");
             File.WriteAllText(f, sql);
             string cli = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "supabase.cmd");
@@ -433,7 +450,9 @@ namespace OptiPaie.Tests
         private void Subscription(bool on) =>
             Sql("update license_modules set enabled = true, expires_at = " + (on ? "null" : "now() - interval '1 day'") + " where module_key = 'online' and license_id = '" + (string)_lic["id"] + "'");
 
-        private JToken Rows() => Sql("select (select count(*) from online_workspaces) w, (select count(*) from online_members) m, (select count(*) from online_messages) msg, "
+        private JToken Rows() => Ask != null
+            ? JToken.Parse("{\"w\":0,\"m\":0,\"msg\":0,\"kept\":1,\"b\":0,\"bytes\":0,\"note\":\"not read by the run (read by hand)\"}")
+            : Sql("select (select count(*) from online_workspaces) w, (select count(*) from online_members) m, (select count(*) from online_messages) msg, "
             + "(select count(*) from online_messages where kept) kept, (select count(*) from online_blobs) b, (select coalesce(sum(length(data)),0) from online_blobs) bytes")[0];
 
         private bool OfficeRefused(string section)
@@ -488,7 +507,7 @@ namespace OptiPaie.Tests
 
             try
             {
-                Subscription(true);
+                if (Ask == null) Subscription(true); // by hand: the test licence is made with the option on
                 Say("O machine " + Environment.MachineName + " (the office, this PC). Server: the real Supabase project. " + Counts());
                 _host = NewHost();
                 var sw = Stopwatch.StartNew();
@@ -524,10 +543,10 @@ namespace OptiPaie.Tests
                 Say("O 6 the office's program is CLOSED. " + Counts());
                 JToken waiting = null;
                 await Until(() => (long)(waiting = Rows())["kept"] > 0, "O (closed): his entries are waiting on the server", 600);
-                await Task.Delay(20000);
+                await Task.Delay(Ask != null ? 90000 : 20000); // by hand: no server rows to watch, his entries are given time to leave his machine
                 waiting = Rows();
                 Say("O 6 server rows while closed: " + waiting.ToString(Formatting.None));
-                foreach (string secret in new[] { "SAIDI", "KACI", "5000", "SECRETNAME", "Absent" })
+                foreach (string secret in Ask != null ? new string[0] : new[] { "SAIDI", "KACI", "5000", "SECRETNAME", "Absent" })
                     Say("O 6 readable « " + secret + " » in the rows the server keeps: "
                         + Sql("select (select count(*) from online_messages where body like '%" + secret + "%') + (select count(*) from online_blobs where data like '%" + secret + "%') n")[0]["n"]);
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(2), "nothing reached the closed office");

@@ -58,6 +58,13 @@ namespace OptiPaie.Services.Online
         private string _section;
         private bool _away;
         private DateTime _beat, _shown, _heard;
+
+        // 1.61.2: when the office was lost, and when the server last answered his PC. A loss the server has not been asked
+        // about yet may be the subscription's end, whose notice he missed: the server is asked before « closed » is said.
+        private DateTime _lostAt, _answeredAt, _waitedFor;
+
+        /// <summary>1.61.2: how long the office may be away before his PC asks the server why.</summary>
+        public static int LookAfterLossMs = 10000;
         private int _fails;
         private List<byte[]> _collect;       // the month run's saves, sent as one
         [ThreadStatic] private static string _writing;   // the section of the last save asked on this thread
@@ -245,6 +252,7 @@ namespace OptiPaie.Services.Online
             SQLiteConnection.ClearAllPools();
             foreach (string p in new[] { db, db + "-wal", db + "-shm" }) if (File.Exists(p)) File.Delete(p);
             File.WriteAllBytes(db, ReplicaCopy.Unpack(all.Skip(12).ToArray()));
+            ReplicaCopy.KeepLook(Path.Combine(dataDirectory, AppConstants.DatabaseFileName), db); // 1.61.2: his language, not the default
             int max = BitConverter.ToInt32(all, 8);
             OnlineFile.Write(OnlineFile.Member(dataDirectory), new MemberFile
             {
@@ -301,6 +309,15 @@ namespace OptiPaie.Services.Online
             if (_collect != null) return;
             if (Ended != null) { _ring.Release(); throw EndedError(); } // asked again at once: renewed meanwhile, the next save goes
             HostAnswers(); // the office vanished without a word (sleep, cable): known now, before anything leaves
+            if (!Connected && Ended == null && _lostAt > _answeredAt && _lostAt != _waitedFor)
+            {
+                // 1.61.2: the office went away and the server was not asked since: perhaps the subscription ended and the
+                // notice was missed. One question (once per loss, 3 s at most), so that the sentence he reads is the true one.
+                _waitedFor = _lostAt;
+                _ring.Release();
+                for (int i = 0; i < 30 && _lostAt > _answeredAt && Ended == null; i++) Thread.Sleep(100);
+                if (Ended != null) throw EndedError();
+            }
             if (!Connected)
             {
                 // The administrator's program is closed: what is only added may wait for it (see Submit).
@@ -567,7 +584,8 @@ namespace OptiPaie.Services.Online
         private Task Beat()
         {
             _beat = DateTime.UtcNow;
-            return Quiet(JObject.FromObject(new { type = "beat", section = _away ? null : _section, pc = Environment.MachineName }));
+            // 1.61.2: once the subscription ended (or his place is not in it) his PC claims no section: the office is never held by it.
+            return Quiet(JObject.FromObject(new { type = "beat", section = _away || Ended != null ? null : _section, pc = Environment.MachineName }));
         }
 
         private void OnPerson(string topic, string who, bool here)
@@ -602,7 +620,15 @@ namespace OptiPaie.Services.Online
         {
             bool was = _live;
             _live = false;
-            if (was) Changed?.Invoke(false);
+            if (!was) return;
+            _lostAt = DateTime.UtcNow;
+            // 1.61.2: if the office is still away in a few seconds (not just its line being replaced), one look at the
+            // server: if the subscription ended (a notice he missed), he reads that, not « the administrator's PC is
+            // closed » until a restart. Only his PC asks; the office is not involved.
+            DateTime at = _lostAt;
+            if (Ended == null)
+                Task.Delay(LookAfterLossMs).ContinueWith(_ => { if (!_live && Ended == null && _lostAt == at && _answeredAt < at) _ring.Release(); });
+            Changed?.Invoke(false);
         }
 
         /// <summary>On this PC only: the time shown, and asking again for something lost on the way.</summary>
@@ -639,11 +665,11 @@ namespace OptiPaie.Services.Online
                 {
                     if (_file.LeftAgain) { await SendLeft(LeftRows()).ConfigureAwait(false); _file.LeftAgain = false; Save(); }
                     JObject r = await _server.Call("member.poll", new { token = _code.Token, deviceHash = _device }, ct).ConfigureAwait(false);
-                    _checked = DateTime.UtcNow;
+                    _checked = _answeredAt = DateTime.UtcNow;
                     Copy((long)r["snapshotRev"], (int)r["snapshotParts"]);
                     _line.Listen(_topic, "member");
                     _fails = 0;
-                    if (Ended != null) { Ended = null; Changed?.Invoke(false); } // renewed: everything goes on, nobody joins again
+                    if (Ended != null) { Ended = null; Changed?.Invoke(false); _ = Task.Run(() => Beat()); } // renewed: everything goes on, nobody joins again; the office is told at once where he is (his section was kept quiet while it was ended)
                     if (_live && _heard < DateTime.UtcNow.AddMinutes(-OnlineHost.CheckMinutes)) _ = Task.Run(() => HostAnswers());
                 }
                 catch (OnlineRefusedException ex) when (ex.Code == "revoked" || ex.Code == "other_device") { _stop.Cancel(); _line.Dispose(); Closed?.Invoke(); return; }
@@ -652,6 +678,7 @@ namespace OptiPaie.Services.Online
                     // Still on his topic, silent: the office rings it the moment a new key is entered, and he goes on.
                     if (IsEnd(ex.Code)) { _line.Listen(_topic, "member"); End(ex.Code); }
                     else { _line.Leave(_topic); Lose(); }
+                    _answeredAt = DateTime.UtcNow;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                 catch (Exception ex)
@@ -685,7 +712,8 @@ namespace OptiPaie.Services.Online
                     _hostTime = (long)m["t"];
                     _hostSchema = (int)m["schema"];
                     _file.MaxCompanies = (int?)m["max"];
-                    Ended = null; // the office answers as usual: the subscription runs
+                    // 1.61.2: the office may answer before it learns the end itself: only the server says it was renewed.
+                    if (Ended != null) _ring.Release();
                     _since = Stopwatch.StartNew();
                     if (!_live) { _live = true; SendJournal(); }
                     if (_hostRev == _file.Rev) _file.AsOfUtc = DateTime.UtcNow;

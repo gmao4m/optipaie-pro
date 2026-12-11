@@ -120,6 +120,40 @@ namespace OptiPaie.Data.Online
             }
         }
 
+        /// <summary>
+        /// 1.61.2: the new online copy opens in the language (and colours) already chosen on this PC. The copy that
+        /// travels carries none of the office's own settings, so without this it opened in the default language.
+        /// </summary>
+        public static void KeepLook(string fromDb, string toDb)
+        {
+            if (string.IsNullOrEmpty(fromDb) || !File.Exists(fromDb) || !File.Exists(toDb)) return;
+            var keep = new Dictionary<string, string>();
+            using (var from = new SQLiteConnection("Data Source=" + fromDb + ";Version=3;Pooling=False;Read Only=True;"))
+            {
+                from.Open();
+                foreach (string key in new[] { "LANGUAGE", "THEME" })
+                {
+                    string v;
+                    try { v = Strings(from, "SELECT SettingValue FROM AppSettings WHERE SettingKey=@k", key).FirstOrDefault(); }
+                    catch (SQLiteException) { return; } // a PC with no data of its own yet: nothing to keep
+                    if (!string.IsNullOrWhiteSpace(v)) keep[key] = v;
+                }
+            }
+            if (keep.Count == 0) return;
+            using (var to = new SQLiteConnection("Data Source=" + toDb + ";Version=3;Pooling=False;"))
+            {
+                to.Open();
+                foreach (KeyValuePair<string, string> kv in keep)
+                    using (SQLiteCommand q = to.CreateCommand())
+                    {
+                        q.CommandText = "INSERT OR REPLACE INTO AppSettings(SettingKey,SettingValue,CreatedAtUtc,UpdatedAtUtc) VALUES(@k,@v,datetime('now'),datetime('now'))";
+                        q.Parameters.AddWithValue("@k", kv.Key);
+                        q.Parameters.AddWithValue("@v", kv.Value);
+                        q.ExecuteNonQuery();
+                    }
+            }
+        }
+
         public static long AuditTop(SqliteConnectionFactory f)
         {
             using (SQLiteConnection c = f.CreateOpenConnection())

@@ -912,7 +912,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 string name = Fr.DateTimeFormat.GetMonthName(m);
                 name = char.ToUpper(name[0], Fr) + name.Substring(1);
-                list.Add(new EnumOption(m, name));
+                list.Add(new EnumOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, name)));
             }
 
             return list;

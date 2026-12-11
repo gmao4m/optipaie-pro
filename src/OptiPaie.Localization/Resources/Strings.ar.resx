@@ -2689,4 +2689,56 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pwd_SignIn" xml:space="preserve"><value>فتح</value></data>
   <data name="Pwd_Wrong" xml:space="preserve"><value>كلمة المرور غير صحيحة.</value></data>
   <data name="Pwd_Forgot" xml:space="preserve"><value>نسيت كلمة المرور؟ اطلب من المدير: « المستخدمون » ← « إعادة تعيين كلمة المرور ». ستختار كلمة جديدة هنا عند الفتح القادم.</value></data>
+  <data name="Welcome_Title" xml:space="preserve"><value>OptiPaie PRO — مرحباً</value></data>
+  <data name="Welcome_Subtitle" xml:space="preserve"><value>تسيير الأجور والموارد البشرية</value></data>
+  <data name="Welcome_Activate" xml:space="preserve"><value>إنشاء حسابي والتفعيل</value></data>
+  <data name="Welcome_SignIn" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="Welcome_HintActivate" xml:space="preserve"><value>الاستعمال الأول: أنشئ حسابك وفعّل مفتاح الترخيص. يُطلب هذا مرّة واحدة فقط.</value></data>
+  <data name="Welcome_HintSignIn" xml:space="preserve"><value>مرحباً بعودتك! سجّل الدخول ببريدك الإلكتروني وكلمة المرور.</value></data>
+  <data name="Welcome_KeyHint" xml:space="preserve"><value>الشكل: PAY-XXXX-XXXX-XXXX</value></data>
+  <data name="Welcome_TrialContinue" xml:space="preserve"><value>مواصلة التجربة</value></data>
+  <data name="Welcome_TrialStart" xml:space="preserve"><value>بدء التجربة المجانية — 48 ساعة، كلّ الوحدات</value></data>
+  <data name="Welcome_TrialActive" xml:space="preserve"><value>التجربة جارية — بقي {1} ساعة. كلّ الوحدات مفتوحة.</value></data>
+  <data name="Welcome_TrialExpired" xml:space="preserve"><value>انتهت تجربتك المجانية (48 ساعة). فعّل ترخيصاً للمواصلة.</value></data>
+  <data name="Welcome_TrialOffer" xml:space="preserve"><value>أو جرّب OptiPaie PRO مجاناً لمدّة 48 ساعة، مع كلّ الوحدات.</value></data>
+  <data name="Welcome_Support" xml:space="preserve"><value>تحتاج مساعدة أو ترخيصاً؟ اتّصل بالدعم:</value></data>
+  <data name="Welcome_Phone" xml:space="preserve"><value>الهاتف: </value></data>
+  <data name="Welcome_EmailLine" xml:space="preserve"><value>البريد: </value></data>
+  <data name="Welcome_Join" xml:space="preserve"><value>الانضمام إلى شركة</value></data>
+  <data name="Welcome_JoinCode" xml:space="preserve"><value>الرمز الذي أرسله لك المسؤول</value></data>
+  <data name="Welcome_Connecting" xml:space="preserve"><value>جارٍ الاتصال…</value></data>
+  <data name="Welcome_Waiting" xml:space="preserve"><value>في انتظار موافقة المسؤول…</value></data>
+  <data name="Welcome_Receiving" xml:space="preserve"><value>جارٍ استلام البيانات…</value></data>
+  <data name="Welcome_NoInternet" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. أعد المحاولة.</value></data>
+  <data name="Welcome_EmailRequired" xml:space="preserve"><value>أدخل بريدك الإلكتروني.</value></data>
+  <data name="Welcome_PasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
+  <data name="Welcome_NoAccount" xml:space="preserve"><value>لا يوجد حساب بهذا البريد على هذا الجهاز.</value></data>
+  <data name="Welcome_WrongLogin" xml:space="preserve"><value>بريد إلكتروني أو كلمة مرور خاطئة.</value></data>
+  <data name="Welcome_TechError" xml:space="preserve"><value>حدث خطأ تقني غير متوقّع.</value></data>
+  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>جارٍ التفعيل بالرمز دون اتصال…</value></data>
+  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>رمز التفعيل غير مقبول: </value></data>
+  <data name="Welcome_Activating" xml:space="preserve"><value>جارٍ تفعيل الترخيص…</value></data>
+  <data name="Welcome_Activated" xml:space="preserve"><value>تمّ تفعيل الترخيص بنجاح. مرحباً!</value></data>
+  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>جارٍ إنشاء حسابك…</value></data>
+  <data name="Welcome_EmailTaken" xml:space="preserve"><value>لهذا البريد حساب من قبل. كلمة المرور خاطئة.</value></data>
+  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>انتهت فترة التجربة. يرجى تفعيل ترخيص.</value></data>
+  <data name="Welcome_EmailInvalid" xml:space="preserve"><value>البريد الإلكتروني غير صالح.</value></data>
+  <data name="Welcome_PasswordShort" xml:space="preserve"><value>كلمة المرور قصيرة جداً (6 محارف على الأقلّ).</value></data>
+  <data name="Welcome_CompanyRequired" xml:space="preserve"><value>أدخل اسم مؤسّستك.</value></data>
+  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>مفتاح الترخيص ناقص (PAY-XXXX-XXXX-XXXX).</value></data>
+  <data name="Welcome_KeyRefused" xml:space="preserve"><value>مفتاح الترخيص غير صالح أو غير مقبول.</value></data>
+  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>لا يوجد اتصال بالإنترنت. التفعيل الأول يتطلّب اتصالاً.</value></data>
+  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>تعذّر تفعيل الترخيص.</value></data>
+  <data name="Welcome_Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Welcome_Company" xml:space="preserve"><value>اسم المؤسّسة</value></data>
+  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>رمز التفعيل دون اتصال</value></data>
+  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>أرسل هذا المعرّف إلى المورّد؛ يُعيد لك رمزاً. لا حاجة إلى اتصال.</value></data>
+  <data name="Welcome_DeviceId" xml:space="preserve"><value>معرّف هذا الجهاز</value></data>
+  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>الرمز المستلَم (الصقه كاملاً)</value></data>
+  <data name="Welcome_OfflineLink" xml:space="preserve"><value>لا يوجد إنترنت؟ فعّل برمز دون اتصال</value></data>
+  <data name="Welcome_UseKey" xml:space="preserve"><value>استعمال مفتاح ترخيص</value></data>
+  <data name="Welcome_Or" xml:space="preserve"><value>أو</value></data>
+  <data name="Welcome_TrialOver" xml:space="preserve"><value>انتهت التجربة</value></data>
+  <data name="Online_TheAdmin" xml:space="preserve"><value>المسؤول</value></data>
+  <data name="Online_AskOwnerName" xml:space="preserve"><value>اسمك كما سيقرؤه زملاؤك على أجهزتهم (مثلاً « محمد أمين »):</value></data>
 </root>

@@ -2689,4 +2689,56 @@ Continuer ?</value></data>
   <data name="Pwd_SignIn" xml:space="preserve"><value>Ouvrir</value></data>
   <data name="Pwd_Wrong" xml:space="preserve"><value>Mot de passe incorrect.</value></data>
   <data name="Pwd_Forgot" xml:space="preserve"><value>Mot de passe oublié ? Demandez à l'administrateur : « Utilisateurs » → « Réinitialiser le mot de passe ». Vous en choisirez un nouveau ici, à la prochaine ouverture.</value></data>
+  <data name="Welcome_Title" xml:space="preserve"><value>OptiPaie PRO — Bienvenue</value></data>
+  <data name="Welcome_Subtitle" xml:space="preserve"><value>Gestion de la paie &amp; des RH</value></data>
+  <data name="Welcome_Activate" xml:space="preserve"><value>Créer mon compte et activer</value></data>
+  <data name="Welcome_SignIn" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Welcome_HintActivate" xml:space="preserve"><value>Première utilisation : créez votre compte et activez votre clé de licence. Ce sera demandé une seule fois.</value></data>
+  <data name="Welcome_HintSignIn" xml:space="preserve"><value>Bon retour ! Connectez-vous avec votre email et votre mot de passe.</value></data>
+  <data name="Welcome_KeyHint" xml:space="preserve"><value>Format : PAY-XXXX-XXXX-XXXX</value></data>
+  <data name="Welcome_TrialContinue" xml:space="preserve"><value>Continuer l'essai</value></data>
+  <data name="Welcome_TrialStart" xml:space="preserve"><value>Démarrer l'essai gratuit — 48 h, tous les modules</value></data>
+  <data name="Welcome_TrialActive" xml:space="preserve"><value>Essai en cours — {0} restant. Tous les modules débloqués.</value></data>
+  <data name="Welcome_TrialExpired" xml:space="preserve"><value>Votre essai gratuit de 48 heures est terminé. Activez une licence pour continuer.</value></data>
+  <data name="Welcome_TrialOffer" xml:space="preserve"><value>Ou évaluez OptiPaie PRO gratuitement pendant 48 heures, avec TOUS les modules.</value></data>
+  <data name="Welcome_Support" xml:space="preserve"><value>Besoin d'aide ou d'une licence ? Contactez le support :</value></data>
+  <data name="Welcome_Phone" xml:space="preserve"><value>Tél. : </value></data>
+  <data name="Welcome_EmailLine" xml:space="preserve"><value>Email : </value></data>
+  <data name="Welcome_Join" xml:space="preserve"><value>Rejoindre une entreprise</value></data>
+  <data name="Welcome_JoinCode" xml:space="preserve"><value>Le code reçu de l'administrateur</value></data>
+  <data name="Welcome_Connecting" xml:space="preserve"><value>Connexion…</value></data>
+  <data name="Welcome_Waiting" xml:space="preserve"><value>En attente de l'accord de l'administrateur…</value></data>
+  <data name="Welcome_Receiving" xml:space="preserve"><value>Réception des données…</value></data>
+  <data name="Welcome_NoInternet" xml:space="preserve"><value>Pas de connexion Internet. Réessayez.</value></data>
+  <data name="Welcome_EmailRequired" xml:space="preserve"><value>Saisissez votre adresse email.</value></data>
+  <data name="Welcome_PasswordRequired" xml:space="preserve"><value>Saisissez votre mot de passe.</value></data>
+  <data name="Welcome_NoAccount" xml:space="preserve"><value>Aucun compte trouvé pour cet email sur ce poste.</value></data>
+  <data name="Welcome_WrongLogin" xml:space="preserve"><value>Email ou mot de passe incorrect.</value></data>
+  <data name="Welcome_TechError" xml:space="preserve"><value>Une erreur technique inattendue est survenue.</value></data>
+  <data name="Welcome_OfflineActivating" xml:space="preserve"><value>Activation avec le code hors ligne…</value></data>
+  <data name="Welcome_OfflineRefused" xml:space="preserve"><value>Code d'activation refusé : </value></data>
+  <data name="Welcome_Activating" xml:space="preserve"><value>Activation de la licence…</value></data>
+  <data name="Welcome_Activated" xml:space="preserve"><value>Licence activée avec succès. Bienvenue !</value></data>
+  <data name="Welcome_CreatingAccount" xml:space="preserve"><value>Création de votre compte…</value></data>
+  <data name="Welcome_EmailTaken" xml:space="preserve"><value>Cet email a déjà un compte. Mot de passe incorrect.</value></data>
+  <data name="Welcome_TrialExpiredStatus" xml:space="preserve"><value>La période d'essai est expirée. Veuillez activer une licence.</value></data>
+  <data name="Welcome_EmailInvalid" xml:space="preserve"><value>Adresse email invalide.</value></data>
+  <data name="Welcome_PasswordShort" xml:space="preserve"><value>Mot de passe trop court (au moins 6 caractères).</value></data>
+  <data name="Welcome_CompanyRequired" xml:space="preserve"><value>Saisissez le nom de votre société.</value></data>
+  <data name="Welcome_KeyIncomplete" xml:space="preserve"><value>Clé de licence incomplète (PAY-XXXX-XXXX-XXXX).</value></data>
+  <data name="Welcome_KeyRefused" xml:space="preserve"><value>Clé de licence invalide ou refusée.</value></data>
+  <data name="Welcome_ActivateNoInternet" xml:space="preserve"><value>Aucune connexion Internet — la première activation nécessite une connexion.</value></data>
+  <data name="Welcome_ActivateFailed" xml:space="preserve"><value>L'activation a échoué.</value></data>
+  <data name="Welcome_Email" xml:space="preserve"><value>Adresse email</value></data>
+  <data name="Welcome_Company" xml:space="preserve"><value>Nom de la société</value></data>
+  <data name="Welcome_OfflineTitle" xml:space="preserve"><value>Code d'activation hors ligne</value></data>
+  <data name="Welcome_OfflineHelp" xml:space="preserve"><value>Envoyez cet identifiant à votre fournisseur ; il vous renvoie un code. Aucune connexion n'est nécessaire.</value></data>
+  <data name="Welcome_DeviceId" xml:space="preserve"><value>Identifiant de ce poste</value></data>
+  <data name="Welcome_OfflinePaste" xml:space="preserve"><value>Code reçu (collez-le en entier)</value></data>
+  <data name="Welcome_OfflineLink" xml:space="preserve"><value>Pas d'Internet ? Activer avec un code hors ligne</value></data>
+  <data name="Welcome_UseKey" xml:space="preserve"><value>Utiliser une clé de licence</value></data>
+  <data name="Welcome_Or" xml:space="preserve"><value>OU</value></data>
+  <data name="Welcome_TrialOver" xml:space="preserve"><value>Essai terminé</value></data>
+  <data name="Online_TheAdmin" xml:space="preserve"><value>L'administrateur</value></data>
+  <data name="Online_AskOwnerName" xml:space="preserve"><value>Votre nom, tel que vos collègues le liront sur leur PC (ex. « Mohamed Amine ») :</value></data>
 </root>

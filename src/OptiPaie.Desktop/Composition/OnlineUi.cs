@@ -68,7 +68,8 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>Connects the option to the program: the saves ask it first. Called at start and after each switch.</summary>
         public static void Attach(AppServices s)
         {
-            SectionBusyException.Describe = (reason, name) => string.Format(L("Online_Busy_" + reason), name);
+            // 1.61.2: an office with no name of its own travels as "" and is named here, in this PC's language.
+            SectionBusyException.Describe = (reason, name) => string.Format(L("Online_Busy_" + reason), string.IsNullOrWhiteSpace(name) ? L("Online_TheAdmin") : name);
             if (s.OnlineMember != null)
             {
                 SectionGuard.OnlineCopy = true;
@@ -87,7 +88,7 @@ namespace OptiPaie.Desktop.Composition
             OnlineHost h = s.OnlineHost;
             if (h == null) return;
             h.Backup = () => s.Backup.Backup(BackupType.Manual).IsSuccess;
-            h.AdminName = () => s.Session.DisplayName;
+            h.AdminName = () => OwnerName(s);
             h.MaxCompanies = () => s.LicenseGate.MaxCompanies;
             h.Approve = async (name, pc) =>
             {
@@ -215,9 +216,28 @@ namespace OptiPaie.Desktop.Composition
         }
 
         /// <summary>Switches a user on; the first time, asks for the subscription's activation key.</summary>
+        /// <summary>
+        /// 1.61.2: the name the online users read in « … is using this section »: the signed-in user's own name, else the
+        /// owner's name (asked once, when he turns on his first online user), else "" = « the administrator » in their language.
+        /// It was « Administrateur », in French, on every PC.
+        /// </summary>
+        public static string OwnerName(AppServices s)
+        {
+            if (s.Session.Current != null)
+                return string.IsNullOrWhiteSpace(s.Session.Current.FullName) ? s.Session.Current.Username : s.Session.Current.FullName;
+            return (s.Settings.Get(OwnerNameKey, string.Empty) ?? string.Empty).Trim();
+        }
+
+        public const string OwnerNameKey = "Online.OwnerName";
+
         public static async Task<bool> TurnOn(AppServices s, long userId)
         {
             if (string.IsNullOrWhiteSpace(s.Licensing.Current.LicenseKey)) { Dialogs.Info(L("Online_Err_license_inactive")); return false; }
+            if (s.Session.Current == null && string.IsNullOrWhiteSpace(s.Settings.Get(OwnerNameKey, string.Empty)))
+            {
+                string name = Dialogs.Prompt(L("Online_Title"), L("Online_AskOwnerName"), null, false);
+                if (!string.IsNullOrWhiteSpace(name)) s.Settings.Set(OwnerNameKey, name.Trim());
+            }
             return await Try(s, async () =>
             {
                 try { await s.OnlineHost.TurnOn(userId); }
@@ -235,7 +255,7 @@ namespace OptiPaie.Desktop.Composition
         public static async Task<bool> Subscribe(AppServices s)
         {
             Mouse.OverrideCursor = null;
-            string key = Dialogs.Prompt(L("Online_Title"), L("Online_AskKey"));
+            string key = Dialogs.PromptCode(L("Online_Title"), L("Online_AskKey"));
             if (key == null) return false;
             Mouse.OverrideCursor = Cursors.Wait;
             LicenseResult r = await s.Licensing.ActivateModuleAsync(key, CancellationToken.None);
