@@ -173,7 +173,8 @@ namespace OptiPaie.UiTests
             Find<PasswordBox>(signIn, "PasswordBox").Password = "faux-faux-faux";
             SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
             Press(signIn, "Open_Click");
-            for (int i = 0; i < 100 && string.IsNullOrEmpty(Find<TextBlock>(signIn, "ErrorText").Text); i++) Pump(100);
+            // The 600 000-round password check takes ~15 s on a busy PC (full suite): wait up to 2 minutes.
+            for (int i = 0; i < 1200 && string.IsNullOrEmpty(Find<TextBlock>(signIn, "ErrorText").Text); i++) Pump(100);
             Assert.That(Find<TextBlock>(signIn, "ErrorText").Text, Is.EqualTo(TranslationSource.Instance["Pwd_Wrong"]));
             Assert.That(Find<PasswordBox>(signIn, "PasswordBox").Password, Is.Empty);
 
