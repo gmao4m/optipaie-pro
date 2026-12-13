@@ -1,0 +1,43 @@
+OptiPaie PRO 1.63.0 - checks on the PUBLISHED files, downloaded without any account (2026-12-13)
+Sign-in after an update: 76 pass, 0 fail. Announced to clients after these checks: version.json latest_version 1.63.0, served at 12:24 UTC.
+
+== anonymous download Sun Dec 13 11:37:37 UTC 2026
+OptiPaie-PRO-Setup.exe     HTTP 200   159399106  6c62093d7fc8b4b03151f8a205ebac032c3eb264824e9fb4daccc6d8535091c8
+OptiPaie-PRO-Update.exe    HTTP 200    38109055  b25ed8ed8e81f1413dd110a01a1c9b5f9408f9b3adb75717c0cf41d790e53449
+OptiPaie PRO.msi           HTTP 200    23711744  313a1ac0142ba559e553186ffdafee4ad18c749708bb2f8aef5a1e6fe761030a
+== sha256 recorded by GitHub for each asset
+OptiPaie-PRO-Setup.exe  159399106  sha256:6c62093d7fc8b4b03151f8a205ebac032c3eb264824e9fb4daccc6d8535091c8
+OptiPaie-PRO-Update.exe  38109055  sha256:b25ed8ed8e81f1413dd110a01a1c9b5f9408f9b3adb75717c0cf41d790e53449
+OptiPaie.PRO.msi  23711744  sha256:313a1ac0142ba559e553186ffdafee4ad18c749708bb2f8aef5a1e6fe761030a
+== the exe inside the downloaded MSI, and the release checks on it
+== installer
+OptiPaie PRO.msi             23711744  313a1ac0142ba559e553186ffdafee4ad18c749708bb2f8aef5a1e6fe761030a
+files: 34
+1.63.0+fccd7b325e43836083d8f80b83f005059b7cbe16
+== nine upgrade paths
+----  ------------ ----------- --------- ------                    --------- --------- --------- ----------------- ----------------
+m1440           44          53 ok        yes (schema 44, 36 slips)         0         0         0            120000           120000
+m1441           44          53 ok        yes (schema 44, 36 slips)         0         0         0            120000           120000
+m1450           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1451           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1452           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1453           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1460           46          53 ok        yes (schema 46, 36 slips)         0         0         0            120000           120000
+m1470           46          53 ok        yes (schema 46, 36 slips)         0         0         0            120000           120000
+m1480           47          53 ok        yes (schema 47, 36 slips)         0         0         0            120000           120000
+== same month on two copies
+TWO COPIES: identical
+SAME MONTH as 1.54/1.55: identical
+RUN|succeeded 18|skipped 2|failed 0
+TOTAL|brut 1066000.00|net 820215.71
+== money balance
+MONEY: same as before
+40:  GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+61:GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+== done
+== 22 reference payslips
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 2 s - OptiPaie.UiTests.dll (net48)
+a350e98843f82777be95e4fbe066da2c2b176e099d9c4933ba5e15bda0f0dc04 *docs/legal-deductions/recompute-163pub.txt
+== sign-in check on the downloaded MSI
+== summary (163pub): 76 pass, 0 fail
+== done Sun Dec 13 12:22:56 UTC 2026
