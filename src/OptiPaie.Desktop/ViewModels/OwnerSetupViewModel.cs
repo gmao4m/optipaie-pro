@@ -56,7 +56,17 @@ namespace OptiPaie.Desktop.ViewModels
         // Bilingual by mandate (AR + FR), kept in the VM so no resource key can go missing at render.
         public string Title => "إنشاء حساب المالك / Création du compte propriétaire";
 
-        public string Intro =>
+        /// <summary>1.63.0: opened from the menu by choice (not at opening): the window says it is optional.</summary>
+        public bool Optional { get; set; }
+
+        public string Intro => Optional ? OptionalIntro : RequiredIntro;
+
+        public string OptionalIntro =>
+            "اختياري: حساب المالك يحمي بياناتك بكلمة سرّ. لن تُمسّ بياناتك الحالية، ويمكنك إغلاق هذه النافذة دون أيّ تغيير.\n" +
+            "Facultatif : le compte propriétaire protège vos données par un mot de passe. Vos données ne sont pas " +
+            "touchées, et fermer cette fenêtre ne change rien.";
+
+        public string RequiredIntro =>
             "أصبحت الحسابات مطلوبة في هذا الإصدار لحماية بياناتك. أنشئ حساب المالك للمتابعة؛ " +
             "لن تُمسّ بياناتك الحالية.\n" +
             "Les comptes sont désormais requis pour protéger vos données. Créez le compte " +

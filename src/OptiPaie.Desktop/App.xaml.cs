@@ -662,7 +662,12 @@ namespace OptiPaie.Desktop
                         return true;
 
                     case OwnerSetupAction.CreateOwnerRequired:
-                        return RunOwnerSetupWizard(setup);
+                        // 1.63.0: data but no account (a customer who activated before accounts existed and
+                        // stayed on 1.39/1.40). His program opened straight on the main screen; after an update
+                        // it opens exactly the same way. The owner account is OFFERED in the menu
+                        // (« Créer le compte propriétaire »), never forced at opening.
+                        CrashLog.Breadcrumb("data without an owner account: opens as before; owner account offered in the menu");
+                        return true;
 
                     default:
                         return true; // None
@@ -682,14 +687,26 @@ namespace OptiPaie.Desktop
         /// been created (and the recovery code acknowledged) — a cancelled wizard leaves the install
         /// unchanged and returns false, so the app exits rather than opening unprotected data.
         /// </summary>
-        private bool RunOwnerSetupWizard(OwnerSetupService setup)
+        private bool RunOwnerSetupWizard(OwnerSetupService setup, bool optional = false)
         {
-            var viewModel = new OwnerSetupViewModel(Services);
+            var viewModel = new OwnerSetupViewModel(Services) { Optional = optional };
             var window = new OwnerSetupWindow { DataContext = viewModel };
             ApplyFlowDirection(window);
             viewModel.CloseRequested = ok => { try { window.DialogResult = ok; } catch { window.Close(); } };
             window.ShowDialog();
             return setup.IsOwnerEstablished;
+        }
+
+        /// <summary>
+        /// 1.63.0: « Créer le compte propriétaire » from the menu, for an installation with data but no account.
+        /// Optional: closing the window changes nothing. Returns true once the owner exists.
+        /// </summary>
+        public bool CreateOwnerAccountFromMenu()
+        {
+            OwnerSetupService setup = Services.OwnerSetup;
+            if (setup == null || setup.DecideAction() != OwnerSetupAction.CreateOwnerRequired) return false;
+            try { return RunOwnerSetupWizard(setup, optional: true); }
+            catch (Exception ex) { CrashLog.Breadcrumb("owner account from the menu failed: " + ex.Message); return false; }
         }
 
         /// <summary>
@@ -703,6 +720,13 @@ namespace OptiPaie.Desktop
             try
             {
                 if (Services.OwnerSetup == null)
+                {
+                    return;
+                }
+
+                // 1.63.0: only right after the owner TYPED his password on the sign-in screen - never when the
+                // program reopens on its own, so an update never puts a window in front of the main screen.
+                if (!_signInScreenUsedNow)
                 {
                     return;
                 }
@@ -884,9 +908,13 @@ namespace OptiPaie.Desktop
             return window.ShowDialog() == true;
         }
 
+        /// <summary>1.63.0: true only when the sign-in screen (or the licence-key escape) was used in this pass.</summary>
+        private bool _signInScreenUsedNow;
+
         private bool AuthenticateOnce()
         {
             _passwordTypedNow = false;
+            _signInScreenUsedNow = false;
             TryRestoreRememberedUser();
 
             ICustomerAccountService account = Services.CustomerAccount;
@@ -914,6 +942,7 @@ namespace OptiPaie.Desktop
 
                 if (IsAuthenticated())
                 {
+                    _signInScreenUsedNow = true;
                     return true;
                 }
 
@@ -925,6 +954,7 @@ namespace OptiPaie.Desktop
                     ShowActivationScreen();
                     if (IsAuthenticated())
                     {
+                        _signInScreenUsedNow = true;
                         return true;
                     }
                     continue;

@@ -95,6 +95,17 @@ namespace OptiPaie.Desktop.Documents
 
         public static void Print(AppServices services, long employeeId, string companyName)
         {
+            // 1.63.0: an employee « sans contrat » at his exit: the paper is the simple pay sheet, or none at all
+            // when the setting « Solde de tout compte » (Paramètres → Employés sans contrat) is off.
+            Employee who = services.Employees.Get(employeeId);
+            bool withoutContract = who != null && OptiPaie.Services.WithoutContractRules.IsWithoutContractNow(services.Employees.GetContractKinds(employeeId), who);
+            if (withoutContract && !(services.WithoutContractRules ?? OptiPaie.Services.WithoutContractRules.Defaults).ExitSettlementAllowed)
+            {
+                Dialogs.Info("Cet employé est sans contrat : pas de solde de tout compte (Paramètres → Employés sans contrat).\n" +
+                             "هذا الموظف بدون عقد: لا تصفية حساب نهائية (الإعدادات ← الموظفون بدون عقد).");
+                return;
+            }
+
             // 1.53.0: unreturned items first - listed, and deducted only where the user ticks.
             IReadOnlyList<ExitEquipmentLine> equipment = AskEquipment(services, employeeId);
             if (equipment == null) return;
@@ -125,8 +136,18 @@ namespace OptiPaie.Desktop.Documents
                     if (c != null && !string.IsNullOrWhiteSpace(c.NameAr)) company = c.NameAr;
                 }
 
-                var paper = new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)) { Equipment = equipment };
-                Document.Create(paper.Compose).GeneratePdf(dialog.FileName);
+                if (withoutContract)
+                {
+                    Company co = emp != null ? services.Companies.Get(emp.CompanyId) : null;
+                    string address = co == null ? null : (arabic && !string.IsNullOrWhiteSpace(co.AddressAr) ? co.AddressAr : co.AddressFr);
+                    PaySheetModel sheet = PaySheetModel.ExitSettlement(s, emp, company, address, loans, equipment, arabic);
+                    Document.Create(new PaySheetDocument(sheet).Compose).GeneratePdf(dialog.FileName);
+                }
+                else
+                {
+                    var paper = new LeaveSettlementDocument(s, company, loans, arabic, NoticeOfExit(services, employeeId)) { Equipment = equipment };
+                    Document.Create(paper.Compose).GeneratePdf(dialog.FileName);
+                }
                 List<ExitEquipmentLine> ticked = equipment.Where(x => x.Deduct).ToList();
                 if (ticked.Count > 0)
                 {

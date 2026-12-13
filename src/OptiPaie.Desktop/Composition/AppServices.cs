@@ -246,6 +246,9 @@ namespace OptiPaie.Desktop.Composition
         /// <summary>The month-end papers from the saved payslips: livre de paie, IRG/CNAS totals, payment lists.</summary>
         public IMonthCloseService MonthClose { get; set; }
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public OptiPaie.Services.WithoutContractRules WithoutContractRules { get; set; }
+
         /// <summary>1.57.0, the fingerprint device (« Lier une pointeuse »): idle until the button is pressed.</summary>
         public OptiPaie.Services.TimeClock.ITimeClockService TimeClock { get; set; }
 

@@ -179,15 +179,6 @@ namespace OptiPaie.Desktop.ViewModels
 
                 // One step: the hire's contract is created with the employee — ACTIVE (paid from this
                 // month, nothing to finish elsewhere) unless the user chose a draft.
-                Result<long> contract;
-                try
-                {
-                    contract = _services.Contracts.CreateFromEmployee(result.Value, IsCdd ? _contractEndDate : null, _contractAsDraft);
-                }
-                catch (Exception ex)
-                {
-                    contract = Result.Fail<long>(ex.Message, "Contract_Failed");
-                }
                 // « Sans contrat » chosen for a new employee: from his hire month.
                 if (_isWithoutContract)
                 {
@@ -195,11 +186,26 @@ namespace OptiPaie.Desktop.ViewModels
                     if (kind.IsFailure) Dialogs.Error(kind.Error);
                 }
 
+                // 1.63.0: a hire « sans contrat » gets no contract record and no contract PDF, unless the setting
+                // « Contrat à l'embauche » (Paramètres → Employés sans contrat) says otherwise.
+                bool contractAtHire = !_isWithoutContract || (_services.WithoutContractRules ?? OptiPaie.Services.WithoutContractRules.Defaults).ContractCreatedAtHire;
+                Result<long> contract;
+                try
+                {
+                    contract = contractAtHire
+                        ? _services.Contracts.CreateFromEmployee(result.Value, IsCdd ? _contractEndDate : null, _contractAsDraft)
+                        : Result.Ok(0L);
+                }
+                catch (Exception ex)
+                {
+                    contract = Result.Fail<long>(ex.Message, "Contract_Failed");
+                }
+
                 if (contract.IsFailure)
                 {
                     Dialogs.Error(L("Employee_ContractNotCreated") + Environment.NewLine + contract.Error);
                 }
-                else if (_contractAsDraft)
+                else if (_contractAsDraft && contractAtHire)
                 {
                     Dialogs.Info(L("Employee_ContractDraftCreated"), L("Employee_ContractCreatedTitle"));
                 }

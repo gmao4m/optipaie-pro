@@ -553,6 +553,8 @@
   <data name="Pwd_Done" xml:space="preserve"><value>تمّ تغيير كلمة المرور.</value></data>
   <data name="Pwd_Save" xml:space="preserve"><value>حفظ</value></data>
   <data name="Shell_ChangePassword" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
+  <data name="Shell_CreateOwner" xml:space="preserve"><value>إنشاء حساب المالك</value></data>
+  <data name="Shell_CreateOwnerTip" xml:space="preserve"><value>اختياري: يحمي بياناتك بكلمة سرّ. بياناتك لا تتغيّر.</value></data>
   <data name="User_WrongCurrentPassword" xml:space="preserve"><value>كلمة المرور الحالية غير صحيحة.</value></data>
   <data name="User_SamePassword" xml:space="preserve"><value>يجب أن تكون كلمة المرور الجديدة مختلفة عن الحالية.</value></data>
   <data name="Online_JoinAllow" xml:space="preserve"><value>أسمح</value></data>
@@ -2769,6 +2771,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pwd_GivenIntro" xml:space="preserve"><value>اكتب اسم المستخدم وكلمة السرّ اللذين أعطاك إيّاهما مديرك. بعدها مباشرة تختار كلمة سرّك الخاصّة.</value></data>
   <data name="Pwd_GivenWrong" xml:space="preserve"><value>اسم المستخدم أو كلمة السرّ غير صحيح. اكتب اللذين أعطاك إيّاهما مديرك.</value></data>
   <data name="Online_CodeUser" xml:space="preserve"><value>اسم المستخدم:</value></data>
+  <data name="Kind_SettingsTitle" xml:space="preserve"><value>الموظفون بدون عقد</value></data>
   <data name="Kind_Label" xml:space="preserve"><value>الوضعية</value></data>
   <data name="Kind_With" xml:space="preserve"><value>بعقد</value></data>
   <data name="Kind_Without" xml:space="preserve"><value>بدون عقد</value></data>

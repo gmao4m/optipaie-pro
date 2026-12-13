@@ -30,6 +30,9 @@ namespace OptiPaie.Services
             _access = access;
         }
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
+
         private void Require() =>
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.ManageCertificates);
 
@@ -57,6 +60,22 @@ namespace OptiPaie.Services
                 if (certificate.IssueDate == default(DateTime))
                 {
                     certificate.IssueDate = DateTime.Today;
+                }
+
+                // 1.63.0: no attestation / certificat de travail and no attestation de salaire for an employee
+                // « sans contrat », unless the customer's setting allows it. A free document (Custom) is not concerned.
+                if (certificate.Id <= 0 && certificate.Type != CertificateType.Custom)
+                {
+                    WithoutContractRules rules = Rules ?? WithoutContractRules.Defaults;
+                    bool salary = certificate.Type == CertificateType.SalaryCertificate;
+                    bool allowed = salary ? rules.SalaryCertificateAllowed : rules.WorkCertificateAllowed;
+                    if (!allowed && WithoutContractRules.IsWithoutContractNow(uow.Employees.GetContractKinds(employee.Id), employee, certificate.IssueDate))
+                    {
+                        return Result.Fail<long>(salary
+                            ? "Cet employé est sans contrat : pas d'attestation de salaire (Paramètres → Employés sans contrat).\nهذا الموظف بدون عقد: لا شهادة أجر (الإعدادات ← الموظفون بدون عقد)."
+                            : "Cet employé est sans contrat : pas d'attestation ni de certificat de travail (Paramètres → Employés sans contrat).\nهذا الموظف بدون عقد: لا شهادة عمل (الإعدادات ← الموظفون بدون عقد).",
+                            "Certificate_WithoutContract");
+                    }
                 }
 
                 if (certificate.Id > 0)

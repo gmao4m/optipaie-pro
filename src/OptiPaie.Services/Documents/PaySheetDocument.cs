@@ -46,11 +46,65 @@ namespace OptiPaie.Services.Documents
         /// <summary>What he receives: the payslip's own net, as calculated and saved.</summary>
         public decimal Net { get; set; }
 
+        /// <summary>1.63.0: the title in the green bar; null = « RELEVÉ DE PAIE » / « كشف الأجر » (the end-of-service paper sets its own).</summary>
+        public string TitleFr { get; set; }
+        public string TitleAr { get; set; }
+
+        /// <summary>1.63.0: extra lines printed under the net (e.g. « Date de sortie »); none by default.</summary>
+        public List<PaySheetLine> Facts { get; } = new List<PaySheetLine>();
+
         /// <summary>« Bulletin rectificatif » mark of a corrected payslip; null otherwise.</summary>
         public string RevisionMark { get; set; }
 
         public decimal TotalEarned => Earned.Sum(l => l.Amount);
         public decimal TotalDeductions => Deductions.Sum(l => l.Amount);
+
+        /// <summary>
+        /// 1.63.0 - the solde de tout compte of an employee « sans contrat », on the simple pay sheet (owner's decision):
+        /// earned = the leave indemnity due; deductions = the loans/advances and the unreturned items withheld (exactly
+        /// what the official paper withholds, the same split); net = what he receives. Nothing is computed differently.
+        /// </summary>
+        public static PaySheetModel ExitSettlement(OptiPaie.Core.Dtos.FinalSettlement s, OptiPaie.Core.Entities.Employee e,
+            string companyName, string companyAddress, OptiPaie.Core.Dtos.ExitLoanSettlement loans,
+            IReadOnlyList<OptiPaie.Core.Dtos.ExitEquipmentLine> equipment, bool arabic)
+        {
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            System.DateTime exit = s.ExitDate;
+            var m = new PaySheetModel
+            {
+                IsArabic = arabic,
+                CompanyName = companyName ?? string.Empty,
+                CompanyAddress = companyAddress ?? string.Empty,
+                EmployeeName = e == null ? (s.EmployeeName ?? string.Empty)
+                    : arabic && !string.IsNullOrWhiteSpace(e.LastNameAr) ? (e.LastNameAr + " " + e.FirstNameAr).Trim()
+                    : (e.LastNameFr + " " + e.FirstNameFr).Trim(),
+                Matricule = e == null || e.Id <= 0 ? null : e.Id.ToString("0000", fr),
+                Poste = e?.Poste,
+                Year = exit.Year,
+                Month = exit.Month,
+                TitleFr = "SOLDE DE TOUT COMPTE",
+                TitleAr = "تصفية الحساب النهائية"
+            };
+
+            m.Earned.Add(new PaySheetLine(arabic ? "تعويض العطلة المستحقّ"
+                : "Indemnité de congé due (" + s.RemainingDays.ToString("0.##", fr) + " j)", s.Amount));
+
+            decimal withheld = loans != null && loans.Lines.Count > 0 ? loans.Withheld : 0m;
+            if (withheld > 0m) m.Deductions.Add(new PaySheetLine(arabic ? "القروض والتسبيقات المقتطعة" : "Prêts et avances retenus", withheld));
+            LeaveSettlementDocument.EquipmentSplit(s.Amount, withheld, equipment, out decimal ticked, out decimal taken, out decimal owed);
+            if (taken > 0m) m.Deductions.Add(new PaySheetLine(arabic ? "العتاد غير المُرجَع المقتطع" : "Matériel non rendu retenu", taken));
+            m.Net = s.Amount - withheld - taken;
+
+            string date = exit.ToString("dd/MM/yyyy", fr);
+            m.Facts.Add(new PaySheetLine((arabic ? "تاريخ المغادرة: " : "Date de sortie : ") + date, 0m));
+            if (loans != null && loans.NotCovered > 0m)
+                m.Facts.Add(new PaySheetLine((arabic ? "الباقي على الموظّف خارج الأجر (قروض): " : "Reste dû par l'employé, hors paie (prêts) : ")
+                    + loans.NotCovered.ToString("N2", fr).Replace('\u202F', '\u00A0') + " DA", 0m));
+            if (owed > 0m)
+                m.Facts.Add(new PaySheetLine((arabic ? "الباقي عن العتاد خارج الأجر: " : "Reste dû pour le matériel, hors paie : ")
+                    + owed.ToString("N2", fr).Replace('\u202F', '\u00A0') + " DA", 0m));
+            return m;
+        }
     }
 
     /// <summary>
@@ -121,11 +175,11 @@ namespace OptiPaie.Services.Documents
                     {
                         row.AutoItem().AlignMiddle().Text(PeriodNumber()).FontSize(11).Bold().FontColor(Gold);
                         row.AutoItem().PaddingLeft(6).AlignMiddle().Text(ArMonth()).FontSize(11).Bold().FontColor(Gold);
-                        row.RelativeItem().AlignMiddle().AlignRight().Text("كشف الأجر").FontSize(14).Bold().FontColor(White);
+                        row.RelativeItem().AlignMiddle().AlignRight().Text(string.IsNullOrWhiteSpace(_m.TitleAr) ? "كشف الأجر" : _m.TitleAr).FontSize(14).Bold().FontColor(White);
                     }
                     else
                     {
-                        row.RelativeItem().AlignMiddle().Text("RELEVÉ DE PAIE").FontSize(14).Bold().FontColor(White);
+                        row.RelativeItem().AlignMiddle().Text(string.IsNullOrWhiteSpace(_m.TitleFr) ? "RELEVÉ DE PAIE" : _m.TitleFr).FontSize(14).Bold().FontColor(White);
                         row.AutoItem().AlignMiddle().Text("Période  ").FontSize(9).FontColor("#CDEADF");
                         row.AutoItem().AlignMiddle().Text(FrMonth()).FontSize(11).Bold().FontColor(Gold);
                     }
@@ -230,6 +284,19 @@ namespace OptiPaie.Services.Documents
 
         private void Note(IContainer c)
         {
+            if (_m.Facts.Count > 0)
+            {
+                c.Column(col =>
+                {
+                    foreach (PaySheetLine f in _m.Facts)
+                        col.Item().Element(x => Aligned(x).Text(LeaveDoc.Value(f.Label)).FontSize(9).FontColor(Ink));
+                    col.Item().PaddingTop(4).Element(x => Aligned(x).Text(T(
+                        "Aucune cotisation sociale et aucun impôt sur le revenu ne sont calculés pour cet employé.",
+                        "لا تُحسب لهذا الموظف أي اشتراكات اجتماعية ولا ضريبة على الدخل.")).FontSize(8.5f).FontColor(Muted));
+                });
+                return;
+            }
+
             Aligned(c).Text(T(
                 "Aucune cotisation sociale et aucun impôt sur le revenu ne sont calculés pour cet employé.",
                 "لا تُحسب لهذا الموظف أي اشتراكات اجتماعية ولا ضريبة على الدخل.")).FontSize(8.5f).FontColor(Muted);

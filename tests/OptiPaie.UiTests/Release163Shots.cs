@@ -115,6 +115,24 @@ namespace OptiPaie.UiTests
                 Host("report-" + lang, new ReportsView { DataContext = rep });
 
                 Page("paysheet-" + lang, fiche.FromPayslip(company, s.Employees.Get(sans), Slip(s, sans, m2), ar, m2.Year, m2.Month));
+
+                // The owner's decisions on the documents: one card of settings, one sentence each.
+                var settings = new SettingsViewModel(s);
+                settings.OnActivated();
+                Host("settings-" + lang, new SettingsView { DataContext = settings }, 2600);
+
+                // The owner account offered (not forced) to an old installation with data and no account.
+                Shot("owner-optional-" + lang, new OwnerSetupWindow { DataContext = new OwnerSetupViewModel(s) { Optional = true } });
+
+                // His solde de tout compte, on the simple pay sheet.
+                var settlement = new FinalSettlement { EmployeeName = "BENALI Karim", ExitDate = new DateTime(m2.Year, m2.Month, 20), RemainingDays = 6m, Amount = 11538.46m };
+                var loansOut = new ExitLoanSettlement { Withheld = 3000m };
+                loansOut.Lines.Add(new ExitLoanLine { LoanId = 1, Type = LoanType.Advance, Outstanding = 3000m, Withheld = 3000m });
+                OptiPaie.Services.Documents.PaySheetModel exitSheet = OptiPaie.Services.Documents.PaySheetModel.ExitSettlement(settlement, s.Employees.Get(sans),
+                    ar ? company.NameAr : company.NameFr, company.AddressFr, loansOut, new List<ExitEquipmentLine>(), ar);
+                Document.Create(new OptiPaie.Services.Documents.PaySheetDocument(exitSheet).Compose)
+                    .WithMetadata(new DocumentMetadata { RasterDpi = 110 })
+                    .GenerateImages(i => Path.Combine(_out, "solde-sans-" + lang + (i == 0 ? "" : "-" + i) + ".png"));
                 Page("payslip-avec-" + lang, fiche.FromPayslip(company, s.Employees.Get(avec), Slip(s, avec, m2), ar, m2.Year, m2.Month));
             }
 
@@ -160,7 +178,7 @@ namespace OptiPaie.UiTests
                 .GenerateImages(i => Path.Combine(_out, name + (i == 0 ? "" : "-" + i) + ".png"));
         }
 
-        private void Host(string name, FrameworkElement view)
+        private void Host(string name, FrameworkElement view, double height = 880)
         {
             const double width = 1360;
             var host = new Border
@@ -169,11 +187,11 @@ namespace OptiPaie.UiTests
                 FlowDirection = _rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
                 Child = view
             };
-            var win = new Window { Width = width + 2, Height = 900, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Content = host };
+            var win = new Window { Width = width + 2, Height = height + 20, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Content = host };
             win.Show();
             Pump(); win.UpdateLayout();
-            host.Arrange(new Rect(0, 0, width, 880)); host.UpdateLayout(); Pump();
-            var rtb = new RenderTargetBitmap((int)width, 880, 96, 96, PixelFormats.Pbgra32);
+            host.Arrange(new Rect(0, 0, width, height)); host.UpdateLayout(); Pump();
+            var rtb = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(host);
             Save(name, rtb);
             win.Close();

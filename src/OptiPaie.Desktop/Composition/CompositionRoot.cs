@@ -196,6 +196,11 @@ namespace OptiPaie.Desktop.Composition
             assetService.Audit = auditService;
             employeeService.Audit = auditService;   // employee lifecycle + salary changes
             atsService.Audit = auditService;         // recruitment: candidate hired -> employee
+            // 1.63.0: where employees « sans contrat » appear - customer settings on one card (Paramètres), every change audited.
+            var withoutContractRules = new WithoutContractRules(settingsService) { Audit = auditService, Access = access };
+            reportService.Rules = withoutContractRules;
+            certificateService.Rules = withoutContractRules;
+            cnasDeclarationService.Rules = withoutContractRules;
             var backupService = new BackupService(backupProvider, unitOfWorkFactory, configuration, logger, access);
             var localizationService = new LocalizationService();
             var userService = new UserService(unitOfWorkFactory, settingsService, access);
@@ -223,6 +228,7 @@ namespace OptiPaie.Desktop.Composition
             var employeeImportExport = new OptiPaie.Services.ImportExport.EmployeeImportExportService(
                 unitOfWorkFactory, new EmployeeValidator(), access);
             employeeImportExport.Audit = auditService;
+            employeeImportExport.Rules = withoutContractRules;
 
             // Licensing (provider-agnostic). Only SupabaseLicenseBackend knows the
             // backend is Supabase; everything else depends on the interfaces. No
@@ -350,7 +356,8 @@ namespace OptiPaie.Desktop.Composition
             // 1.46 — standing primes (come back every month) + paid hours, one resolution for both screens.
             appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
             // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
-            appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService);
+            appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService) { Rules = withoutContractRules };
+            appServices.WithoutContractRules = withoutContractRules;
             // 1.57.0: built here, but it opens no socket and reads nothing until the user presses « Lier une pointeuse ».
             appServices.TimeClock = new OptiPaie.Services.TimeClock.TimeClockService(unitOfWorkFactory, appServices.MonthClose, attendanceService, access)
             {

@@ -105,6 +105,9 @@ namespace OptiPaie.Core.Dtos
         /// <summary>1.52.0: things to do that do NOT stop the book (a leaver without his end-of-service paper).</summary>
         public List<PayrollNotice> Warnings { get; } = new List<PayrollNotice>();
         public bool IsEmpty => Rows.Count == 0;
+
+        /// <summary>1.63.0: payslips « sans contrat » left out of this book (setting « Livre de paie »).</summary>
+        public int ExcludedWithoutContract { get; set; }
     }
 
     /// <summary>IRG and social contributions of one employee for the period.</summary>
@@ -197,6 +200,10 @@ namespace OptiPaie.Core.Dtos
         public int Month { get; set; }
         public Dictionary<PaymentChannel, PaymentList> Lists { get; } = new Dictionary<PaymentChannel, PaymentList>();
         public List<PayrollNotice> Problems { get; } = new List<PayrollNotice>();
+
+        /// <summary>1.63.0: information that does not stop the lists (employees « sans contrat » left out by the setting).</summary>
+        public List<PayrollNotice> Notes { get; } = new List<PayrollNotice>();
+        public int ExcludedWithoutContract { get; set; }
 
         /// <summary>The net of the people named in <see cref="Problems"/> (to be paid another way).</summary>
         public decimal UnassignedNet { get; set; }

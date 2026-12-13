@@ -553,6 +553,8 @@
   <data name="Pwd_Done" xml:space="preserve"><value>Votre mot de passe a été changé.</value></data>
   <data name="Pwd_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Shell_ChangePassword" xml:space="preserve"><value>Changer mon mot de passe</value></data>
+  <data name="Shell_CreateOwner" xml:space="preserve"><value>Créer le compte propriétaire</value></data>
+  <data name="Shell_CreateOwnerTip" xml:space="preserve"><value>Facultatif : protège vos données par un mot de passe. Vos données ne changent pas.</value></data>
   <data name="User_WrongCurrentPassword" xml:space="preserve"><value>Le mot de passe actuel est incorrect.</value></data>
   <data name="User_SamePassword" xml:space="preserve"><value>Le nouveau mot de passe doit être différent de l'actuel.</value></data>
   <data name="Online_JoinAllow" xml:space="preserve"><value>Autoriser</value></data>
@@ -2769,6 +2771,7 @@ Continuer ?</value></data>
   <data name="Pwd_GivenIntro" xml:space="preserve"><value>Tapez le nom d'utilisateur et le mot de passe que votre responsable vous a donnés. Juste après, vous choisirez votre propre mot de passe.</value></data>
   <data name="Pwd_GivenWrong" xml:space="preserve"><value>Nom d'utilisateur ou mot de passe incorrect. Tapez ceux que votre responsable vous a donnés.</value></data>
   <data name="Online_CodeUser" xml:space="preserve"><value>Nom d'utilisateur :</value></data>
+  <data name="Kind_SettingsTitle" xml:space="preserve"><value>Employés sans contrat</value></data>
   <data name="Kind_Label" xml:space="preserve"><value>Situation</value></data>
   <data name="Kind_With" xml:space="preserve"><value>Avec contrat</value></data>
   <data name="Kind_Without" xml:space="preserve"><value>Sans contrat</value></data>

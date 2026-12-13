@@ -204,6 +204,9 @@ namespace OptiPaie.Services
                 branches, OfficialSalarialeRate, ratePatronale);
         }
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
+
         public IReadOnlyList<CnasMovementRow> BuildMovements(long companyId, int year, IReadOnlyList<int> months)
         {
             RequireView();
@@ -246,6 +249,22 @@ namespace OptiPaie.Services
                 if (e.ExitDate.HasValue && InPeriod(e.ExitDate.Value) && !Without(e, e.ExitDate.Value))
                 {
                     rows.Add(new CnasMovementRow(e.Id, nss, e.LastNameFr, e.FirstNameFr, false, e.ExitDate.Value));
+                }
+
+                // 1.63.0 (owner's decision, a setting): moving from « sans contrat » to « avec contrat » IS a CNAS entry,
+                // dated the first day of the month the change applies from.
+                if ((Rules ?? WithoutContractRules.Defaults).SwitchIsCnasEntry)
+                {
+                    Without(e, e.HireDate); // loads his kinds once
+                    IReadOnlyList<ContractKindPeriod> periods = EmployeeContractKind.Periods(kinds[e.Id], e.HireDate);
+                    for (int i = 1; i < periods.Count; i++)
+                    {
+                        if (periods[i - 1].WithoutContract && !periods[i].WithoutContract && InPeriod(periods[i].FromMonth)
+                            && (!e.ExitDate.HasValue || e.ExitDate.Value.Date >= periods[i].FromMonth))
+                        {
+                            rows.Add(new CnasMovementRow(e.Id, nss, e.LastNameFr, e.FirstNameFr, true, periods[i].FromMonth));
+                        }
+                    }
                 }
             }
 

@@ -91,7 +91,9 @@ namespace OptiPaie.Services
                     check.Severity = BatchCheckSeverity.Blocking;
                     check.Reason = "Non payé : le salaire de base est vide. Complétez la fiche de l'employé. · لم يُدفع: الأجر القاعدي فارغ. أكمل ملف الموظف.";
                 }
-                else if (!HadContractInPeriod(_contracts.GetByEmployee(emp.Id), firstOfMonth, endOfMonth))
+                // 1.63.0: an employee « sans contrat » this month has, by definition, no contract to activate.
+                else if (!HadContractInPeriod(_contracts.GetByEmployee(emp.Id), firstOfMonth, endOfMonth)
+                         && !EmployeeContractKind.IsWithoutContract(_employees.GetContractKinds(emp.Id), year, month))
                 {
                     check.Severity = BatchCheckSeverity.Blocking;
                     check.Reason = "Non payé : aucun contrat actif ce mois-ci. Activez son contrat dans Contrats. · لم يُدفع: لا يوجد عقد ساري هذا الشهر. فعّل عقده في العقود.";

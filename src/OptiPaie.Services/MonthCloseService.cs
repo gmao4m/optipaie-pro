@@ -40,6 +40,27 @@ namespace OptiPaie.Services
             _cnas = cnas;
         }
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
+
+        /// <summary>1.63.0: the payslips « sans contrat » are taken out (setting off) - BEFORE any total, so the totals are
+        /// those of the others alone - with one line naming how many people that is.</summary>
+        private static List<Slip> LeaveOutWithoutContract(List<Slip> all, bool keep, List<PayrollNotice> notes, string whatFr, string whatAr, out int excluded)
+        {
+            excluded = 0;
+            if (keep) return all;
+            List<Slip> kept = all.Where(s => !s.Payslip.WithoutContract).ToList();
+            excluded = all.Count - kept.Count;
+            if (excluded > 0)
+            {
+                int people = all.Where(s => s.Payslip.WithoutContract).Select(s => s.Payslip.EmployeeId).Distinct().Count();
+                notes.Add(new PayrollNotice(
+                    people + " employé(s) sans contrat ne sont pas dans " + whatFr + " (Paramètres → Employés sans contrat).",
+                    people + " موظف(ين) بدون عقد غير موجودين في " + whatAr + " (الإعدادات ← الموظفون بدون عقد)."));
+            }
+            return kept;
+        }
+
         // ============================================================== leavers (1.52.0)
 
         /// <summary>The audit kind written when an end-of-service paper is produced.</summary>
@@ -194,7 +215,9 @@ namespace OptiPaie.Services
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 journal.Company = CompanyOf(uow, companyId);
-                List<Slip> slips = Load(uow, companyId, year, month);
+                List<Slip> slips = LeaveOutWithoutContract(Load(uow, companyId, year, month), Rules.InLedger, journal.Warnings,
+                    "le livre de paie", "دفتر الأجور", out int leftOut);
+                journal.ExcludedWithoutContract = leftOut;
 
                 var rows = new Dictionary<long, JournalRow>();
                 var elements = new Dictionary<string, JournalElementTotal>();
@@ -417,7 +440,10 @@ namespace OptiPaie.Services
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 result.Company = CompanyOf(uow, companyId);
-                foreach (Slip s in Load(uow, companyId, year, month))
+                List<Slip> slips = LeaveOutWithoutContract(Load(uow, companyId, year, month), Rules.InPaymentLists, result.Notes,
+                    "les listes de paiement", "قوائم الدفع", out int leftOut);
+                result.ExcludedWithoutContract = leftOut;
+                foreach (Slip s in slips)
                 {
                     Payslip p = s.Payslip;
                     result.PayslipsNet += p.NetSalaire;

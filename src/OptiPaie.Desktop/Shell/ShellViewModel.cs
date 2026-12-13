@@ -73,6 +73,7 @@ namespace OptiPaie.Desktop.Shell
             OpenNotificationCommand = new RelayCommand(p => OpenNotification(p as OptiPaie.Core.Dtos.Notification));
             SignOutCommand = new RelayCommand(() => (Application.Current as OptiPaie.Desktop.App)?.SignOut());
             ChangeOwnPasswordCommand = new RelayCommand(ChangeOwnPassword);
+            CreateOwnerCommand = new RelayCommand(CreateOwner);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
             ManageUsersCommand = new RelayCommand(OpenUsers);
 
@@ -167,6 +168,31 @@ namespace OptiPaie.Desktop.Shell
 
         /// <summary>1.61.0: a user who signed in with his own name and password (not the owner, not an online PC).</summary>
         public bool CanChangeOwnPassword => _services.Session?.Current != null; // 1.61.1: an online user too (his PC's own password)
+
+        /// <summary>
+        /// 1.63.0: data but no owner account (activated before accounts existed). The program opens as before; this
+        /// menu entry offers the owner account, never forces it.
+        /// </summary>
+        public bool CanCreateOwner
+        {
+            get
+            {
+                try { return _services.OwnerSetup != null && _services.OwnerSetup.DecideAction() == OptiPaie.Services.Startup.OwnerSetupAction.CreateOwnerRequired; }
+                catch { return false; }
+            }
+        }
+
+        /// <summary>1.63.0 « Créer le compte propriétaire ».</summary>
+        public ICommand CreateOwnerCommand { get; }
+
+        private void CreateOwner()
+        {
+            if ((Application.Current as OptiPaie.Desktop.App)?.CreateOwnerAccountFromMenu() == true)
+            {
+                Raise(nameof(CanCreateOwner));
+                Raise(nameof(CanSignOut));
+            }
+        }
 
         /// <summary>1.61.0 « Changer mon mot de passe ».</summary>
         public ICommand ChangeOwnPasswordCommand { get; }

@@ -255,7 +255,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 case 0: problems = _journal == null ? null : _journal.Problems.Concat(_journal.Warnings).ToList(); break;
                 case 1: problems = _tax == null ? null : _tax.Problems.Concat(_tax.Notes).ToList(); break;
-                default: problems = _payments?.Problems; break;
+                default: problems = _payments == null ? null : _payments.Problems.Concat(_payments.Notes).ToList(); break;
             }
             Problems = problems == null || problems.Count == 0 ? string.Empty
                 : string.Join(Environment.NewLine, problems.Select(p => _arabic ? p.Ar + "  ·  " + p.Fr : p.Fr + "  ·  " + p.Ar));

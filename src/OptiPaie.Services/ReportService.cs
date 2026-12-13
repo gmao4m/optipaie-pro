@@ -66,6 +66,9 @@ namespace OptiPaie.Services
         /// <summary>Saved payslips (1.63.0), for the « employés sans contrat » report; wired by composition.</summary>
         public IArchiveService Archive { get; set; }
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
+
         public ReportService(
             ICompanyService companies,
             IEmployeeService employees,
@@ -553,8 +556,11 @@ namespace OptiPaie.Services
         {
             var rows = new List<PersonnelRegisterRow>();
             int n = 0;
+            bool keepWithout = (Rules ?? WithoutContractRules.Defaults).InRegister;
             foreach (Employee e in _employees.GetByCompany(companyId, true).OrderBy(x => x.HireDate).ThenBy(x => x.Id))
             {
+                // 1.63.0: an employee « sans contrat » is not in the register unless the setting says so.
+                if (!keepWithout && WithoutContractRules.IsWithoutContractNow(_employees.GetContractKinds(e.Id), e)) continue;
                 string reason = null;
                 if (e.ExitDate.HasValue && Contracts != null)
                 {

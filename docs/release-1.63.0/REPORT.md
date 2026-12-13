@@ -1,4 +1,11 @@
-# OptiPaie PRO 1.63.0 — employee « sans contrat » (NOT published)
+# OptiPaie PRO 1.63.0 — employee « sans contrat »
+
+**Sign-in check: see FINAL-CHECKS.md, first line.** Before this release 4 rows failed (1.39.0 and 1.40.1): a signed-in
+owner got a one-time « Votre code de récupération » window (tick + click) before the main screen; an installation with
+data but no account was forced through « Créer le compte propriétaire » (closing it closed the program). Fixed in
+1.63.0: the recovery code is shown only right after the owner TYPES his password; the no-account installation opens
+on the main screen as before, with an optional « Créer le compte propriétaire » entry in the menu
+(`img/owner-optional-*.png`).
 
 One switch, one sentence, one pay sheet, one report. Nothing else.
 
@@ -27,39 +34,36 @@ for everyone.
 
 ## 3. Where he appears — the table
 
-| Document / figure | Kind | Before 1.63.0 | 1.63.0 |
-|---|---|---|---|
-| CNAS DAC (monthly/quarterly) | official | in | **OUT** (effectif, assiette, cotisations without him) |
-| CNAS DAS (annual) | official | in | **OUT** |
-| CNAS readiness check (missing NSS etc.) | feeds CNAS | in | **OUT** |
-| CNAS movements (entrées/sorties) | official | in | **OUT** for months he is sans contrat |
-| ATS / DRT (attestation de travail et de salaire, CNAS forms) | official | in | **OUT** for his « sans contrat » months (empty grid) |
-| IRG & cotisations totals of the month (G50 working paper, « Clôture du mois ») | feeds official | in | **OUT**, plus one line « N employé(s) sans contrat ne sont pas compris dans ces totaux » |
-| DAS-CACOBATPH / DAC-CACOBATPH | official | in | **OUT** |
-| His payslip | — | payslip | **pay sheet** (« Relevé de paie », FR/AR, signature lines) |
-| Attendance (today, month, PDFs) | internal | in | in |
-| Advances & loans (screens, ledger, reports) | internal | in | in |
-| Dashboard | internal | in | in |
-| Internal reports (effectif, turnover, attendance, leave, loans, training, assets, evaluations, recruitment) | internal | in | in |
-| Dossier employé (card, export of the file) | internal | in | in |
-| **New** report « Employés sans contrat : paie du mois » | internal | — | his pay + company total split avec / sans |
-| **Livre de paie** (month, year, xlsx) | borderline | in | **unchanged — owner to decide** |
-| **Payment lists** (bank / CCP / cash / cheque) | borderline | in | **unchanged — owner to decide** |
-| **Registre du personnel** | borderline | in | **unchanged — owner to decide** |
-| **Solde de tout compte** (end-of-service paper) | borderline | in | **unchanged — owner to decide** |
-| **Attestation de salaire** | borderline | in | **unchanged — owner to decide** |
-| **Attestation / certificat de travail** | borderline | in | **unchanged — owner to decide** |
-| **Contrat de travail (PDF)** and the HR contract record created at hire | borderline | in | **unchanged — owner to decide** |
-| **Employee export (xlsx)** | borderline | in | **unchanged — owner to decide** |
+| Document / figure | Kind | Before 1.63.0 | 1.63.0 (default) | Setting |
+|---|---|---|---|---|
+| CNAS DAC (monthly/quarterly) | official | in | **OUT** (effectif, assiette, cotisations without him) | none — always out |
+| CNAS DAS (annual) | official | in | **OUT** | none — always out |
+| CNAS readiness check | feeds CNAS | in | **OUT** | none — always out |
+| CNAS movements: his hire / exit while « sans contrat » | official | in | **OUT** | none — always out |
+| CNAS movements: his move to « avec contrat » | official | — | **IN as an entrée**, dated the 1st of that month | « Entrée CNAS au passage avec contrat » (oui) |
+| ATS / DRT | official | in | **OUT** for his « sans contrat » months | none — always out |
+| IRG & cotisations totals of the month (G50 paper) | feeds official | in | **OUT**, one line names how many are left out | none — always out |
+| DAS / DAC CACOBATPH | official | in | **OUT** | none — always out |
+| Livre de paie (month, year, Excel) | owner | in | **OUT**, totals of the others, still reconciled, one line names how many | « Livre de paie » (non) |
+| Registre du personnel | owner | in | **OUT** | « Registre du personnel » (non) |
+| Attestation de salaire | owner | in | **refused** for him (bilingual message) | « Attestation de salaire » (non) |
+| Attestation / certificat de travail | owner | in | **never issued** for him | « Attestation et certificat de travail » (non) |
+| Contract record + contract PDF at hiring | owner | created | **not created** for a « sans contrat » hire; the monthly run still pays him | « Contrat à l'embauche » (non) |
+| Payment lists (bank / CCP / cash / cheque) | owner | in | **IN** | « Listes de paiement » (oui) |
+| Solde de tout compte | owner | official form | **IN, printed on the simple pay sheet** (same amounts and split as the official paper) | « Solde de tout compte » (oui) |
+| Employee Excel export | owner | in | **IN** with a last column « Avec ou sans contrat » | « Export Excel des employés » (oui) |
+| His payslip | — | payslip | **pay sheet** « Relevé de paie », FR/AR, signature lines | — |
+| Attendance, advances, loans, dashboard, internal reports, his file | internal | in | in | — |
+| New report « Employés sans contrat : paie du mois » | internal | — | his pay + company total split avec / sans | — |
 
-Where he is OUT, the totals are computed **without** his payslip (his row is not there; it is not a zero row).
-Exclusion is decided by the flag frozen on each payslip, so a declaration of a closed month never changes.
+Every « Setting » is a box on **Paramètres → Employés sans contrat** (`img/settings-fr.png`, `img/settings-ar.png`), one
+line per document with one sentence saying what it does; administrators change them; every change goes to the audit
+journal. Where he is OUT, totals are computed **without** his payslip (not a zero row). Exclusion of month papers reads
+the flag frozen on each payslip, so a closed month's declaration never changes. Whole months only (owner's decision).
+Not asked, so not built: a move from « avec » to « sans contrat » is **not** declared as a CNAS sortie.
 
-Also for the owner to decide:
-- the switch is per **month** (from the 1st of the chosen month), not per day;
-- when he goes from « sans contrat » to « avec contrat », should that month count as a CNAS **entrée**? (today: no
-  movement is produced — his original hire date was out of the movements while he was sans contrat);
-- a « sans contrat » hire still gets the HR contract record (the module did that for everyone) — keep or skip?
+Proofs: `WithoutContractSettingsTests` (7 tests: defaults, each document both ways, CNAS entry in June dated 01/06,
+export column + re-import, a hire with no contract record still paid, the solde sheet = official amounts).
 
 ## 4. What he gets
 

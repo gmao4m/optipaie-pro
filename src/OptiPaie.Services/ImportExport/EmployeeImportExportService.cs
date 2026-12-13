@@ -40,6 +40,14 @@ namespace OptiPaie.Services.ImportExport
         /// <summary>Audit sink (records who/when/how-many/which-file). Best-effort; wired by composition.</summary>
         public IAuditSink Audit { get; set; } = NullAuditSink.Instance;
 
+        /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
+        public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
+
+        /// <summary>1.63.0: the last column of the export (not an import column: a re-import names it and leaves it aside).</summary>
+        public const string KindHeader = "Avec ou sans contrat / بعقد أو بدون عقد";
+        public const string KindWith = "Avec contrat";
+        public const string KindWithout = "Sans contrat";
+
         public IReadOnlyList<ImportColumn> Columns => EmployeeImportColumns.All;
 
         // ------------------------------------------------------------------ template / export
@@ -61,22 +69,31 @@ namespace OptiPaie.Services.ImportExport
             bool showSalary = OptiPaie.Core.Security.SalaryVisibility.CanSee(_access);
 
             var rows = new List<IReadOnlyList<string>>();
+            bool keepWithout = (Rules ?? WithoutContractRules.Defaults).InExport;
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 foreach (Employee e in uow.Employees.GetByCompany(companyId, includeInactive: true))
                 {
+                    // 1.63.0: his kind « now », in the last column; left out entirely when the setting says so.
+                    bool without = WithoutContractRules.IsWithoutContractNow(uow.Employees.GetContractKinds(e.Id), e);
+                    if (without && !keepWithout) continue;
+
                     // The CDD end date lives on the contract: export it so the file re-imports as is.
                     DateTime? end = uow.Contracts.GetByEmployee(e.Id)
                         .Where(k => k.Status == ContractStatus.Active).Select(k => k.EndDate).FirstOrDefault();
-                    rows.Add(EmployeeImportColumns.All.Select(c =>
+                    List<string> row = EmployeeImportColumns.All.Select(c =>
                         c.Key == EmployeeImportColumns.BaseSalary && !showSalary
                             ? OptiPaie.Core.Security.SalaryVisibility.Masked
                             : c.Key == EmployeeImportColumns.ContractEnd
                                 ? (end.HasValue ? end.Value.ToString("yyyy-MM-dd", Inv) : string.Empty)
-                                : EmployeeImportColumns.Cell(e, c.Key) ?? string.Empty).ToList());
+                                : EmployeeImportColumns.Cell(e, c.Key) ?? string.Empty).ToList();
+                    row.Add(without ? KindWithout : KindWith);
+                    rows.Add(row);
                 }
             }
-            Write(path, format, new ImportTable(HeaderRow(), rows));
+            List<string> header = HeaderRow();
+            header.Add(KindHeader);
+            Write(path, format, new ImportTable(header, rows));
         }
 
         private static List<string> HeaderRow() => EmployeeImportColumns.All.Select(c => c.Header).ToList();

@@ -196,6 +196,29 @@ namespace OptiPaie.Desktop.ViewModels
             RefreshLegalDeductions(); // always re-read what is actually stored
         }
 
+        // -- 1.63.0: employees « sans contrat » - one card, one line per setting, each with its sentence --------
+
+        /// <summary>The settings of the card « Employés sans contrat », in the order of <see cref="OptiPaie.Services.WithoutContractRules.All"/>.</summary>
+        public System.Collections.ObjectModel.ObservableCollection<WithoutContractSettingRow> WithoutContractSettings { get; }
+            = new System.Collections.ObjectModel.ObservableCollection<WithoutContractSettingRow>();
+
+        /// <summary>What is never a setting: the official declarations he is always out of.</summary>
+        public string WithoutContractAlwaysOut => _services.Localization != null && _services.Localization.IsRightToLeft
+            ? "دائمًا خارج التصريحات الرسمية: DAC وDAS وحركات CNAS وATS/DRT وCACOBATPH ومجاميع IRG/CNAS للشهر."
+            : "Toujours hors des déclarations officielles : DAC, DAS, mouvements CNAS, ATS/DRT, CACOBATPH et totaux IRG/CNAS du mois.";
+
+        private void RefreshWithoutContract()
+        {
+            WithoutContractSettings.Clear();
+            OptiPaie.Services.WithoutContractRules rules = _services.WithoutContractRules;
+            if (rules == null) return;
+            bool arabic = _services.Localization != null && _services.Localization.IsRightToLeft;
+            bool canEdit = ScreenAccess.CanEdit(_services, "settings");
+            foreach (OptiPaie.Services.WithoutContractRule r in OptiPaie.Services.WithoutContractRules.All)
+                WithoutContractSettings.Add(new WithoutContractSettingRow(rules, r, arabic, canEdit));
+            Raise(nameof(WithoutContractAlwaysOut));
+        }
+
         public List<EnumOption> Languages { get; }
 
         public string Language
@@ -248,6 +271,7 @@ namespace OptiPaie.Desktop.ViewModels
             VersionText = "OptiPaie PRO  ·  version " + OptiPaie.Core.Updates.AppVersion.CurrentProduct();
 
             RefreshLegalDeductions();
+            RefreshWithoutContract();
             RefreshLicense();
             RefreshDemo();
             RefreshPreUpdateBackups();
@@ -557,6 +581,45 @@ namespace OptiPaie.Desktop.ViewModels
             else
             {
                 Dialogs.Error(result.Error);
+            }
+        }
+    }
+
+    /// <summary>1.63.0: one setting of the card « Employés sans contrat »: its title, its one sentence, its box.</summary>
+    public sealed class WithoutContractSettingRow : ObservableObject
+    {
+        private readonly OptiPaie.Services.WithoutContractRules _rules;
+        private readonly OptiPaie.Services.WithoutContractRule _rule;
+        private bool _isOn;
+
+        public WithoutContractSettingRow(OptiPaie.Services.WithoutContractRules rules, OptiPaie.Services.WithoutContractRule rule, bool arabic, bool canEdit)
+        {
+            _rules = rules; _rule = rule;
+            Title = arabic ? rule.TitleAr : rule.TitleFr;
+            Sentence = arabic ? rule.SentenceAr : rule.SentenceFr;
+            CanEdit = canEdit;
+            _isOn = rules.IsOn(rule.Key);
+        }
+
+        public string Key => _rule.Key;
+        public string Title { get; }
+        public string Sentence { get; }
+        public bool CanEdit { get; }
+
+        public bool IsOn
+        {
+            get => _isOn;
+            set
+            {
+                if (_isOn == value) return;
+                try { _rules.Set(_rule.Key, value); }
+                catch (OptiPaie.Core.Security.AccessDeniedException)
+                {
+                    Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["Legal_ReadOnly"]);
+                }
+                catch (Exception ex) { Dialogs.Error(ex.Message); }
+                _isOn = _rules.IsOn(_rule.Key); // always what is actually stored
+                Raise();
             }
         }
     }

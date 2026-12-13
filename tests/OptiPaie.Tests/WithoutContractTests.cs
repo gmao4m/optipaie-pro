@@ -292,9 +292,11 @@ namespace OptiPaie.Tests
             Assert.That(_ats.BuildContributionsFromPayroll(_companyId, s1, new DateTime(Year, 3, 1), 1, false).Count(c => c.IsActive), Is.EqualTo(0));
             Assert.That(_ats.BuildContributionsFromPayroll(_companyId, a1, new DateTime(Year, 3, 1), 1, false).Count(c => c.IsActive), Is.EqualTo(1));
 
-            // Not decided yet (owner's choice): the livre de paie and the payment lists keep everyone paid.
+            // Owner's decisions (settings, defaults): the livre de paie holds only the contracted, the payment
+            // lists keep everyone paid (the boss pays him and must see him there).
             PayrollJournal journal = _close.BuildJournal(_companyId, Year, 3);
-            Assert.That(journal.Rows.Count, Is.EqualTo(4));
+            Assert.That(journal.Rows.Count, Is.EqualTo(2));
+            Assert.That(journal.Totals.Net, Is.EqualTo(all.Where(p => !p.WithoutContract).Sum(p => p.NetSalaire)));
             Assert.That(journal.Reconciled, Is.True);
             Assert.That(_close.BuildPaymentLists(_companyId, Year, 3).PayslipsNet, Is.EqualTo(all.Sum(p => p.NetSalaire)));
         }
