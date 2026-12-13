@@ -2769,4 +2769,13 @@ Continuer ?</value></data>
   <data name="Pwd_GivenIntro" xml:space="preserve"><value>Tapez le nom d'utilisateur et le mot de passe que votre responsable vous a donnés. Juste après, vous choisirez votre propre mot de passe.</value></data>
   <data name="Pwd_GivenWrong" xml:space="preserve"><value>Nom d'utilisateur ou mot de passe incorrect. Tapez ceux que votre responsable vous a donnés.</value></data>
   <data name="Online_CodeUser" xml:space="preserve"><value>Nom d'utilisateur :</value></data>
+  <data name="Kind_Label" xml:space="preserve"><value>Situation</value></data>
+  <data name="Kind_With" xml:space="preserve"><value>Avec contrat</value></data>
+  <data name="Kind_Without" xml:space="preserve"><value>Sans contrat</value></data>
+  <data name="Kind_WithoutMeaning" xml:space="preserve"><value>Aucune cotisation sociale et aucun impôt ne seront calculés pour lui, et il n'apparaîtra dans aucune déclaration officielle.</value></data>
+  <data name="Kind_From" xml:space="preserve"><value>À partir du mois de</value></data>
+  <data name="Kind_FromHint" xml:space="preserve"><value>Les mois déjà payés ne changent pas.</value></data>
+  <data name="Kind_PickMonth" xml:space="preserve"><value>Choisissez le mois à partir duquel le changement s'applique.</value></data>
+  <data name="Kind_PeriodFromTo" xml:space="preserve"><value>{0} : de {1} à {2}</value></data>
+  <data name="Kind_PeriodSince" xml:space="preserve"><value>{0} : depuis {1}</value></data>
 </root>

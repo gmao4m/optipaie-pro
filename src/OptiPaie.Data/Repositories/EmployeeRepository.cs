@@ -117,6 +117,34 @@ namespace OptiPaie.Data.Repositories
             return kinds;
         }
 
+        public IReadOnlyList<EmployeeContractKind> GetContractKinds(long employeeId)
+        {
+            return Connection.Query<EmployeeContractKind>(
+                "SELECT * FROM EmployeeContractKinds WHERE EmployeeId = @employeeId ORDER BY FromDate, Id;",
+                new { employeeId }, Transaction).AsList();
+        }
+
+        public IReadOnlyList<EmployeeContractKind> GetContractKindsForCompany(long companyId)
+        {
+            return Connection.Query<EmployeeContractKind>(
+                "SELECT k.* FROM EmployeeContractKinds k JOIN Employees e ON e.Id = k.EmployeeId " +
+                "WHERE e.CompanyId = @companyId ORDER BY k.EmployeeId, k.FromDate, k.Id;",
+                new { companyId }, Transaction).AsList();
+        }
+
+        public long InsertContractKind(EmployeeContractKind kind)
+        {
+            kind.CreatedAtUtc = DateTime.UtcNow;
+            kind.FromDate = new DateTime(kind.FromDate.Year, kind.FromDate.Month, 1);
+            long id = Connection.ExecuteScalar<long>(
+                "INSERT INTO EmployeeContractKinds (EmployeeId, FromDate, WithoutContract, CreatedAtUtc, CreatedBy) " +
+                "VALUES (@EmployeeId, @FromDate, @WithoutContract, @CreatedAtUtc, @CreatedBy); SELECT last_insert_rowid();",
+                new { kind.EmployeeId, kind.FromDate, WithoutContract = kind.WithoutContract ? 1 : 0, kind.CreatedAtUtc, kind.CreatedBy },
+                Transaction);
+            kind.Id = id;
+            return id;
+        }
+
         public bool ExistsById(long id)
         {
             return Connection.ExecuteScalar<long>(

@@ -1,0 +1,78 @@
+== HEAD 1861c9d release: OptiPaie PRO 1.62.0 (not published) - the first screen put back in full, then made clearer
+Sun Dec 13 07:14:04 UTC 2026
+== clean build
+      1     5 Warning(s)
+      2 warning CS0108: 'LicenseForm.Activate()' hides inherited member 'Form.Activate()'. Use the new keyword if hiding was intended. [C:\Users\PC\Desktop\OptiPaie PRO\.claude\worktrees\v162\src\OptiPaie.App\OptiPaie.App.csproj]
+      2 warning CS0108: 'PayslipReport.PageWidth' hides inherited member 'XtraReport.PageWidth'. Use the new keyword if hiding was intended. [C:\Users\PC\Desktop\OptiPaie PRO\.claude\worktrees\v162\src\OptiPaie.Reporting\OptiPaie.Reporting.csproj]
+      2 warning DX1000: For evaluation purposes only. Redistribution prohibited. Please purchase a license to continue use of the following DevExpress product libraries: DevExpress.Xtra*/DevExpress.Win* - Included in Subscriptions: Universal, DXperience, WinForms (devexpress.com/DX1000) [C:\Users\PC\Desktop\OptiPaie PRO\.claude\worktrees\v162\src\OptiPaie.App\OptiPaie.App.csproj]
+      2 warning DX1000: For evaluation purposes only. Redistribution prohibited. Please purchase a license to continue use of the following DevExpress product libraries: DevExpress.XtraReports*/DevExpress.*Reporting - Included in Subscriptions: Universal, DXperience, WinForms, Reporting (devexpress.com/DX1000) [C:\Users\PC\Desktop\OptiPaie PRO\.claude\worktrees\v162\src\OptiPaie.Reporting\OptiPaie.Reporting.csproj]
+      2 warning FodyPackageReference: Fody: The package reference for Costura.Fody does not contain PrivateAssets='All' [C:\Users\PC\Desktop\OptiPaie PRO\.claude\worktrees\v162\src\OptiPaie.App\OptiPaie.App.csproj]
+    5 Warning(s)
+    0 Error(s)
+    5 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:01:46.15
+== installer
+Sun Dec 13 07:15:52 UTC 2026
+installer exit 0
+    0 Warning(s)
+    0 Error(s)
+total 216032
+drwxr-xr-x 1 PC 197121         0 Dec 13 08:18 .
+drwxr-xr-x 1 PC 197121         0 Dec 11 09:34 ..
+-rwxr-xr-x 1 PC 197121 159392960 Dec 13 08:17 OptiPaie PRO Setup.exe
+-rwxr-xr-x 1 PC 197121  38103147 Dec 13 08:18 OptiPaie PRO Update.exe
+-rw-r--r-- 1 PC 197121  23707648 Dec 13 08:16 OptiPaie PRO.msi
+== release checks on the built MSI
+Sun Dec 13 07:18:07 UTC 2026
+== installer
+OptiPaie PRO.msi             23707648  8bf1b8fbdc55b7eb985eb8da20e66eb2dcecdc78922d643760deea5f830430c2
+files: 34
+1.63.0+1861c9d4e65fd1e1e59f48c3e78293c72be544eb
+== nine upgrade paths
+----  ------------ ----------- --------- ------                    --------- --------- --------- ----------------- ----------------
+m1440           44          53 ok        yes (schema 44, 36 slips)         0         0         0            120000           120000
+m1441           44          53 ok        yes (schema 44, 36 slips)         0         0         0            120000           120000
+m1450           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1451           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1452           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1453           45          53 ok        yes (schema 45, 36 slips)         0         0         0            120000           120000
+m1460           46          53 ok        yes (schema 46, 36 slips)         0         0         0            120000           120000
+m1470           46          53 ok        yes (schema 46, 36 slips)         0         0         0            120000           120000
+m1480           47          53 ok        yes (schema 47, 36 slips)         0         0         0            120000           120000
+
+
+
+== same month on two copies
+TWO COPIES: identical
+SAME MONTH as 1.54/1.55: identical
+RUN|succeeded 18|skipped 2|failed 0
+TOTAL|brut 1066000.00|net 820215.71
+== money balance
+MONEY: same as before
+40:  GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+61:GRANTED - DEDUCTED - REMAINING - WRITTEN OFF = 0.00
+== done
+== 22 reference payslips
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 4 s - OptiPaie.UiTests.dll (net48)
+a350e98843f82777be95e4fbe066da2c2b176e099d9c4933ba5e15bda0f0dc04 *docs/legal-deductions/recompute-163final.txt
+== sign-in check after an update (16 old versions x states)
+Sun Dec 13 07:19:30 UTC 2026
+1.61.2 C-sign-in-on-not-remembered SIGN-IN                SIGN-IN              5.2     PASS  
+1.61.2 D-owner-signed-out          SIGN-IN                SIGN-IN              4       PASS  
+1.61.2 E-data-no-account           CREATE-OWNER-ACCOUNT   CREATE-OWNER-ACCOUNT 3.4     PASS  
+
+
+
+1.63.0: 72 pass, 4 fail; same as 1.62.0 on every row: True
+== suite
+Sun Dec 13 08:04:59 UTC 2026
+
+
+Passed!  - Failed:     0, Passed:  2267, Skipped:     0, Total:  2267, Duration: 21 m 27 s - OptiPaie.Tests.dll (net48)
+Engine encountered NUnitEngineUnloadException :  Exception encountered unloading application domain
+
+Passed!  - Failed:     0, Passed:    44, Skipped:     1, Total:    45, Duration: 5 m 26 s - OptiPaie.UiTests.dll (net48)
+Sun Dec 13 08:33:28 UTC 2026
+== all done

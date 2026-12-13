@@ -64,6 +64,7 @@ namespace OptiPaie.Desktop.Documents
                 Irg = t.Irg,
                 Lissage = LissageFromTrace(result),
                 LegalDeductionsApplied = result.LegalDeductionsApplied,
+                WithoutContract = result.WithoutContract,
                 NetSalaire = t.NetSalaire,
                 WorkedDays = workedDays,
                 WorkableDays = workableDays > 0m ? workableDays : (decimal?)null
@@ -197,6 +198,8 @@ namespace OptiPaie.Desktop.Documents
                 WorkableDays = payslip.WorkableDays,
                 // A reprint ALWAYS uses the flag frozen on THIS payslip, never the current setting.
                 LegalDeductionsApplied = payslip.LegalDeductionsApplied,
+                // 1.63.0: « sans contrat » as frozen on THIS payslip - it reprints as the simple pay sheet.
+                WithoutContract = payslip.WithoutContract,
                 // A corrected version (it supersedes an earlier payslip) prints the rectificatif badge.
                 RevisionMark = payslip.SupersedesPayslipId.HasValue ? revisionMark : null
             };
@@ -261,7 +264,7 @@ namespace OptiPaie.Desktop.Documents
         {
             try
             {
-                Document.Create(container => new FichePaieDocument(model).Compose(container)).GeneratePdf(path);
+                Document.Create(container => PayslipRender.ComposeOne(model, container)).GeneratePdf(path);
             }
             catch (Exception ex)
             {

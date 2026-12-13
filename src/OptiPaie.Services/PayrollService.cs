@@ -63,7 +63,7 @@ namespace OptiPaie.Services
         {
             BuildOutcome outcome = BuildContext(request);
             if (outcome.Failure != null) return outcome.Failure;
-            PayrollResult result = _engine.Calculate(outcome.Context);
+            PayrollResult result = Calculate(outcome.Context);
             if (TryCapRecoveries(request, result, out _, out PayrollResult capped, addNotice: false))
             {
                 return capped;
@@ -86,7 +86,7 @@ namespace OptiPaie.Services
                 return ToFailure(outcome.Failure);
             }
 
-            PayrollResult result = _engine.Calculate(outcome.Context);
+            PayrollResult result = Calculate(outcome.Context);
             bool netCapped = false;
             if (TryCapRecoveries(request, result, out BuildOutcome cappedOutcome, out PayrollResult cappedResult, addNotice: true))
             {
@@ -134,7 +134,7 @@ namespace OptiPaie.Services
                 return PayslipSanityReport.Clean;
             }
 
-            PayrollResult result = _engine.Calculate(outcome.Context);
+            PayrollResult result = Calculate(outcome.Context);
             if (!result.IsSuccess)
             {
                 return PayslipSanityReport.Clean;
@@ -212,8 +212,26 @@ namespace OptiPaie.Services
                     ApplyLegalDeductions = _configurationService.GetLegalDeductionsEnabled()
                 };
 
+                // 1.63.0: an employee « sans contrat » for this month gets no CNAS (employee and employer)
+                // and no IRG - the same engine gate as the IRG/CNAS setting, nothing else changes (time,
+                // absences, advances, loans, the user's own lines). An employee with no row stays « avec
+                // contrat », so every existing employee is calculated exactly as before.
+                if (EmployeeContractKind.IsWithoutContract(uow.Employees.GetContractKinds(employee.Id), period.Year, period.Month))
+                {
+                    context.WithoutContract = true;
+                    context.ApplyLegalDeductions = false;
+                }
+
                 return BuildOutcome.Ok(context, snapshot);
             }
+        }
+
+        /// <summary>The engine's calculation, with the month's « sans contrat » mark carried to the result.</summary>
+        private PayrollResult Calculate(PayrollContext context)
+        {
+            PayrollResult result = _engine.Calculate(context);
+            if (result != null) result.WithoutContract = context.WithoutContract;
+            return result;
         }
 
         private static bool IsActiveInPeriod(Employee employee, PayrollPeriod period)
@@ -570,7 +588,7 @@ namespace OptiPaie.Services
             {
                 BuildOutcome withoutOutcome = BuildContext(CloneRequest(request, others));
                 if (withoutOutcome.Failure != null) return false;
-                PayrollResult without = _engine.Calculate(withoutOutcome.Context);
+                PayrollResult without = Calculate(withoutOutcome.Context);
                 if (!without.IsSuccess) return false;
                 netBefore = without.Totals.NetSalaire;
             }
@@ -591,7 +609,7 @@ namespace OptiPaie.Services
 
             BuildOutcome capOutcome = BuildContext(CloneRequest(request, others.Concat(kept)));
             if (capOutcome.Failure != null) return false;
-            PayrollResult capped = _engine.Calculate(capOutcome.Context);
+            PayrollResult capped = Calculate(capOutcome.Context);
             if (!capped.IsSuccess) return false;
 
             if (addNotice)

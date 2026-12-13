@@ -175,6 +175,7 @@ namespace OptiPaie.Desktop.Composition
                 atsService, assetService, trainingService, access);
             reportService.Performance = performanceService;
             reportService.Contracts = contractService;
+            reportService.Archive = archiveService; // 1.63.0: the « employés sans contrat » report reads saved payslips
             var notificationService = new NotificationService(
                 companyService, employeeService, contractService, leaveService, trainingService, performanceService);
 
@@ -415,6 +416,8 @@ namespace OptiPaie.Desktop.Composition
             // The payslip revision service records WHO corrected/cancelled on the payslip row itself.
             // Reuse the exact same actor resolution as the audit log, so the two always agree.
             payslipRevisionService.ActorProvider = auditService.ActorProvider;
+            // 1.63.0: the same WHO on an employee's « avec / sans contrat » row.
+            employeeService.ActorProvider = auditService.ActorProvider;
 
             // Scope every audit entry to the ACTIVE company, resolved at record time. This is the
             // single choke point through which all module writes pass, so no call site can forget

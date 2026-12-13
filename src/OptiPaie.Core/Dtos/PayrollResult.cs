@@ -48,6 +48,9 @@ namespace OptiPaie.Core.Dtos
         /// </summary>
         public bool LegalDeductionsApplied { get; set; } = true;
 
+        /// <summary>1.63.0: calculated for an employee « sans contrat » (set by the payroll service, frozen on the payslip).</summary>
+        public bool WithoutContract { get; set; }
+
         /// <summary>Error-severity messages.</summary>
         public IEnumerable<PayrollMessage> Errors =>
             Messages.Where(m => m.Severity == PayrollMessageSeverity.Error);

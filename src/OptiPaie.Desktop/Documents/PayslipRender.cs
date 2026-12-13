@@ -57,7 +57,17 @@ namespace OptiPaie.Desktop.Documents
             ex as PayslipRenderException ?? new PayslipRenderException(EmployeeOf(m), PeriodOf(m), ex);
 
         /// <summary>The default composition of one payslip into a document container.</summary>
-        public static void ComposeOne(FichePaieModel m, IDocumentContainer container) => new FichePaieDocument(m).Compose(container);
+        /// <summary>
+        /// The one place a payslip page is drawn: the bulletin de paie, or - for a payslip « sans contrat »
+        /// (1.63.0) - the simple pay sheet.
+        /// </summary>
+        public static void ComposeOne(FichePaieModel m, IDocumentContainer container)
+        {
+            if (m != null && m.WithoutContract)
+                new OptiPaie.Services.Documents.PaySheetDocument(PaySheet.From(m)).Compose(container);
+            else
+                new FichePaieDocument(m).Compose(container);
+        }
 
         /// <summary>Result of a batch export: how many payslips were written, and which could not be produced.</summary>
         public sealed class BatchResult

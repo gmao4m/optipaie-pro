@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -157,6 +158,11 @@ namespace OptiPaie.Desktop.ViewModels
             if (SelectedCompany != null)
             {
                 _all.AddRange(_services.Employees.GetByCompany(SelectedCompany.Id, true));
+                // 1.63.0: the « Sans contrat » pill on the row (this month's kind).
+                DateTime today = DateTime.Today;
+                IReadOnlyDictionary<long, bool> without = _services.Employees.WithoutContractIn(SelectedCompany.Id, today.Year, today.Month);
+                foreach (Employee e in _all)
+                    e.WithoutContractNow = without.TryGetValue(e.Id, out bool w) && w;
             }
 
             ApplyFilter();

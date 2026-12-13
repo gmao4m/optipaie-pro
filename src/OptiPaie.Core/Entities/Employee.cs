@@ -98,6 +98,13 @@ namespace OptiPaie.Core.Entities
         // below define his own week — e.g. a guard who works Friday and Saturday. Nothing changes
         // for an employee until UsesOwnSchedule is set.
 
+        /// <summary>
+        /// 1.63.0, DISPLAY ONLY (never stored - the kind lives in EmployeeContractKinds): « sans contrat » this
+        /// month, filled by the employees screen for its row pill. Insert/Update list their columns, so this
+        /// property is never written.
+        /// </summary>
+        public bool WithoutContractNow { get; set; }
+
         /// <summary>When true, this employee's own weekly pattern (below) overrides the company calendar.</summary>
         public bool UsesOwnSchedule { get; set; }
 

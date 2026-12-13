@@ -254,7 +254,7 @@ namespace OptiPaie.Desktop.ViewModels
             switch (_tab)
             {
                 case 0: problems = _journal == null ? null : _journal.Problems.Concat(_journal.Warnings).ToList(); break;
-                case 1: problems = _tax?.Problems; break;
+                case 1: problems = _tax == null ? null : _tax.Problems.Concat(_tax.Notes).ToList(); break;
                 default: problems = _payments?.Problems; break;
             }
             Problems = problems == null || problems.Count == 0 ? string.Empty

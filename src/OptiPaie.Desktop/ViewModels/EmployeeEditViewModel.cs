@@ -38,7 +38,58 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             Departments = departments;
+
+            // 1.63.0 « Avec contrat / Sans contrat »: the kind of THIS month; a change applies from a month the
+            // user picks, never to a month already paid. A new employee is « avec contrat » unless chosen.
+            if (!_isNew && employee.Id > 0)
+            {
+                DateTime today = DateTime.Today;
+                _originalWithout = EmployeeContractKind.IsWithoutContract(_services.Employees.GetContractKinds(employee.Id), today.Year, today.Month);
+                _isWithoutContract = _originalWithout;
+                DateTime? lastPaid = _services.Employees.LastPaidMonth(employee.Id);
+                DateTime earliest = lastPaid.HasValue
+                    ? lastPaid.Value.AddMonths(1)
+                    : new DateTime(employee.HireDate.Year, employee.HireDate.Month, 1);
+                DateTime thisMonth = new DateTime(today.Year, today.Month, 1);
+                DateTime last = (earliest > thisMonth ? earliest : thisMonth).AddMonths(12);
+                for (DateTime m = earliest; m <= last; m = m.AddMonths(1))
+                    KindMonths.Add(new KindMonthOption(m, LoanPlan.MonthName(m.Year, m.Month)));
+                DateTime pick = earliest > thisMonth ? earliest : thisMonth;
+                _kindFrom = KindMonths.Find(o => o.Month == pick) ?? (KindMonths.Count > 0 ? KindMonths[0] : null);
+            }
         }
+
+        // -- « Avec contrat / Sans contrat » (1.63.0) ----------------------------------
+
+        private readonly bool _originalWithout;
+        private bool _isWithoutContract;
+        private KindMonthOption _kindFrom;
+
+        /// <summary>« Sans contrat »: no CNAS, no IRG, in no official declaration (the sentence under the choice says so).</summary>
+        public bool IsWithoutContract
+        {
+            get => _isWithoutContract;
+            set
+            {
+                if (!Set(ref _isWithoutContract, value)) return;
+                Raise(nameof(IsWithContract));
+                Raise(nameof(KindChanged));
+            }
+        }
+
+        public bool IsWithContract
+        {
+            get => !_isWithoutContract;
+            set { if (value) IsWithoutContract = false; }
+        }
+
+        /// <summary>An existing employee whose kind is being changed: the « à partir de » month is shown.</summary>
+        public bool KindChanged => !_isNew && _isWithoutContract != _originalWithout;
+
+        /// <summary>The months the change may start from: never a month already paid for him.</summary>
+        public List<KindMonthOption> KindMonths { get; } = new List<KindMonthOption>();
+
+        public KindMonthOption KindFrom { get => _kindFrom; set => Set(ref _kindFrom, value); }
 
         public Employee Employee { get; }
 
@@ -97,6 +148,12 @@ namespace OptiPaie.Desktop.ViewModels
                 Employee.HireDate = DateTime.Today;
             }
 
+            if (KindChanged && _kindFrom == null)
+            {
+                Dialogs.Error(L("Kind_PickMonth"));
+                return;
+            }
+
             if (_isNew)
             {
                 // A CDD's end date is typed, never invented — checked BEFORE anything is written.
@@ -131,6 +188,13 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     contract = Result.Fail<long>(ex.Message, "Contract_Failed");
                 }
+                // « Sans contrat » chosen for a new employee: from his hire month.
+                if (_isWithoutContract)
+                {
+                    Result kind = _services.Employees.SetContractKind(result.Value, true, Employee.HireDate.Year, Employee.HireDate.Month);
+                    if (kind.IsFailure) Dialogs.Error(kind.Error);
+                }
+
                 if (contract.IsFailure)
                 {
                     Dialogs.Error(L("Employee_ContractNotCreated") + Environment.NewLine + contract.Error);
@@ -142,6 +206,17 @@ namespace OptiPaie.Desktop.ViewModels
             }
             else
             {
+                // The kind first: a month already paid is refused in words, and then nothing is saved.
+                if (KindChanged)
+                {
+                    Result kind = _services.Employees.SetContractKind(Employee.Id, _isWithoutContract, _kindFrom.Month.Year, _kindFrom.Month.Month);
+                    if (kind.IsFailure)
+                    {
+                        Dialogs.Error(kind.Error);
+                        return;
+                    }
+                }
+
                 Result result = _services.Employees.Update(Employee);
                 if (!result.IsSuccess)
                 {
@@ -154,5 +229,19 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private string L(string key) => _services.Localization.GetString(key);
+    }
+
+    /// <summary>One month of the « à partir de » list.</summary>
+    public sealed class KindMonthOption
+    {
+        public KindMonthOption(DateTime month, string label)
+        {
+            Month = month;
+            Label = label;
+        }
+
+        public DateTime Month { get; }
+        public string Label { get; }
+        public override string ToString() => Label;
     }
 }

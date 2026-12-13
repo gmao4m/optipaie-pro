@@ -97,6 +97,13 @@ namespace OptiPaie.Core.Entities
         public bool LegalDeductionsApplied { get; set; } = true;
 
         /// <summary>
+        /// 1.63.0: THIS payslip was calculated for an employee « sans contrat » (no CNAS, no IRG, out of every
+        /// official declaration), frozen at calculation time (migration 0053: 0 for every older payslip).
+        /// Reprints, declarations and totals read THIS, never the employee's current kind.
+        /// </summary>
+        public bool WithoutContract { get; set; }
+
+        /// <summary>
         /// The detail lines making up this payslip. Populated by services; not mapped by Dapper.
         /// </summary>
         public IList<PayrollDetail> Details { get; set; } = new List<PayrollDetail>();

@@ -132,6 +132,7 @@ namespace OptiPaie.Services.Online
             ["Departments"] = new[] { Permission.EditEmployees },
             ["Employees"] = new[] { Permission.EditEmployees, Permission.ManageRecruitment, Permission.ManageContracts, Permission.RunPayroll },
             ["EmploymentContracts"] = new[] { Permission.ManageContracts, Permission.EditEmployees, Permission.ManageRecruitment, Permission.RunPayroll },
+            ["EmployeeContractKinds"] = new[] { Permission.EditEmployees }, // 1.63.0: avec / sans contrat
             ["EmployeeElements"] = new[] { Permission.ManagePayrollElements, Permission.EditEmployees, Permission.ManagePerformance },
             ["PayrollElements"] = new[] { Permission.ManagePayrollElements },
             ["PayrollRuns"] = new[] { Permission.RunPayroll },

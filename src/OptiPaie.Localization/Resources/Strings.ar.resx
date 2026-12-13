@@ -2769,4 +2769,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pwd_GivenIntro" xml:space="preserve"><value>اكتب اسم المستخدم وكلمة السرّ اللذين أعطاك إيّاهما مديرك. بعدها مباشرة تختار كلمة سرّك الخاصّة.</value></data>
   <data name="Pwd_GivenWrong" xml:space="preserve"><value>اسم المستخدم أو كلمة السرّ غير صحيح. اكتب اللذين أعطاك إيّاهما مديرك.</value></data>
   <data name="Online_CodeUser" xml:space="preserve"><value>اسم المستخدم:</value></data>
+  <data name="Kind_Label" xml:space="preserve"><value>الوضعية</value></data>
+  <data name="Kind_With" xml:space="preserve"><value>بعقد</value></data>
+  <data name="Kind_Without" xml:space="preserve"><value>بدون عقد</value></data>
+  <data name="Kind_WithoutMeaning" xml:space="preserve"><value>لن تُحسب له أي اشتراكات اجتماعية ولا ضريبة، ولن يظهر في أي تصريح رسمي.</value></data>
+  <data name="Kind_From" xml:space="preserve"><value>ابتداءً من شهر</value></data>
+  <data name="Kind_FromHint" xml:space="preserve"><value>الأشهر المدفوعة لا تتغيّر.</value></data>
+  <data name="Kind_PickMonth" xml:space="preserve"><value>اختر الشهر الذي يبدأ منه التغيير.</value></data>
+  <data name="Kind_PeriodFromTo" xml:space="preserve"><value>{0}: من {1} إلى {2}</value></data>
+  <data name="Kind_PeriodSince" xml:space="preserve"><value>{0}: منذ {1}</value></data>
 </root>

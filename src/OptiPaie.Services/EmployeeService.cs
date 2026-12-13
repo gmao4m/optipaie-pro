@@ -82,6 +82,113 @@ namespace OptiPaie.Services
             }
         }
 
+        /// <summary>1.63.0: who changes an employee's « avec / sans contrat » (session user or owner); best-effort.</summary>
+        public Func<string> ActorProvider { get; set; }
+
+        private string ResolveActor()
+        {
+            try { return ActorProvider?.Invoke(); }
+            catch { return null; }
+        }
+
+        public IReadOnlyList<EmployeeContractKind> GetContractKinds(long employeeId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return uow.Employees.GetContractKinds(employeeId);
+            }
+        }
+
+        public IReadOnlyDictionary<long, bool> WithoutContractIn(long companyId, int year, int month)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return uow.Employees.GetContractKindsForCompany(companyId)
+                    .GroupBy(k => k.EmployeeId)
+                    .ToDictionary(g => g.Key, g => EmployeeContractKind.IsWithoutContract(g, year, month));
+            }
+        }
+
+        public DateTime? LastPaidMonth(long employeeId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return LastPaidMonth(uow, employeeId);
+            }
+        }
+
+        private static DateTime? LastPaidMonth(IUnitOfWork uow, long employeeId)
+        {
+            DateTime? lastPaid = null;
+            foreach (Payslip p in uow.Payslips.GetByEmployee(employeeId))
+            {
+                if (p.Status != PayslipStatus.Active) continue;
+                PayrollRun run = uow.PayrollRuns.GetById(p.RunId);
+                if (run == null) continue;
+                var month = new DateTime(run.PeriodYear, run.PeriodMonth, 1);
+                if (!lastPaid.HasValue || month > lastPaid.Value) lastPaid = month;
+            }
+            return lastPaid;
+        }
+
+        public Result SetContractKind(long employeeId, bool withoutContract, int fromYear, int fromMonth)
+        {
+            AccessPolicy.Require(_access, Permission.EditEmployees);
+            if (fromYear < 2000 || fromYear > 2100 || fromMonth < 1 || fromMonth > 12)
+                return Result.Fail("Choisissez le mois. / اختر الشهر.", "Employee_KindMonthInvalid");
+            var from = new DateTime(fromYear, fromMonth, 1);
+
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                Employee e = uow.Employees.GetById(employeeId);
+                if (e == null || e.IsDeleted)
+                    return Result.Fail("Employé introuvable. / الموظف غير موجود.", ErrorCodes.NotFound);
+
+                List<EmployeeContractKind> kinds = uow.Employees.GetContractKinds(employeeId).ToList();
+                // Nothing to write when that month already has this kind and no later row says otherwise.
+                bool laterRows = kinds.Any(k => k.FromDate.Date > from);
+                if (!laterRows && EmployeeContractKind.IsWithoutContract(kinds, fromYear, fromMonth) == withoutContract)
+                    return Result.Ok();
+
+                // Forward only: a month that already has a saved payslip for him never changes - neither
+                // the payslip, nor its reprint, nor a declaration built from it.
+                DateTime? lastPaid = LastPaidMonth(uow, employeeId);
+                if (lastPaid.HasValue && from <= lastPaid.Value)
+                {
+                    string paid = lastPaid.Value.ToString("MM/yyyy", CultureInfo.InvariantCulture);
+                    return Result.Fail(
+                        "Le mois " + paid + " est déjà payé pour cet employé : choisissez un mois après " + paid + ". "
+                        + "/ شهر " + paid + " مدفوع لهذا الموظف: اختر شهرًا بعد " + paid + ".",
+                        "Employee_KindMonthPaid");
+                }
+
+                uow.BeginTransaction();
+                try
+                {
+                    uow.Employees.InsertContractKind(new EmployeeContractKind
+                    {
+                        EmployeeId = employeeId,
+                        FromDate = from,
+                        WithoutContract = withoutContract,
+                        CreatedBy = ResolveActor()
+                    });
+                    uow.Commit();
+                }
+                catch (Exception)
+                {
+                    uow.Rollback();
+                    return Result.Fail("Erreur lors de l'enregistrement. / خطأ أثناء الحفظ.", "Employee_KindSaveFailed");
+                }
+
+                Audit.Record("Employee", employeeId, AuditAction.Updated,
+                    (withoutContract ? "Sans contrat" : "Avec contrat") + " à partir de " + from.ToString("MM/yyyy", CultureInfo.InvariantCulture)
+                    + " : " + NameOf(e),
+                    EmployeeContractKind.IsWithoutContract(kinds, fromYear, fromMonth) ? "Sans contrat" : "Avec contrat",
+                    withoutContract ? "Sans contrat" : "Avec contrat");
+                return Result.Ok();
+            }
+        }
+
         public Result SetWorkWeek(long companyId, IReadOnlyCollection<long> employeeIds, bool[] week)
         {
             AccessPolicy.Require(_access, Permission.EditEmployees);

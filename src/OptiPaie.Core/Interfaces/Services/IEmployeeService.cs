@@ -21,6 +21,21 @@ namespace OptiPaie.Core.Interfaces.Services
         /// </summary>
         Result SetWorkWeek(long companyId, System.Collections.Generic.IReadOnlyCollection<long> employeeIds, bool[] week);
 
+        /// <summary>1.63.0: the employee's « avec / sans contrat » rows, oldest first (empty = « avec contrat »).</summary>
+        IReadOnlyList<EmployeeContractKind> GetContractKinds(long employeeId);
+
+        /// <summary>1.63.0: for every employee of a company, true when he is « sans contrat » in that month.</summary>
+        IReadOnlyDictionary<long, bool> WithoutContractIn(long companyId, int year, int month);
+
+        /// <summary>
+        /// 1.63.0: makes the employee « avec » or « sans contrat » from the first day of a month, forward only.
+        /// Refused when that month or a later one already has a saved payslip for him: a paid month never changes.
+        /// </summary>
+        Result SetContractKind(long employeeId, bool withoutContract, int fromYear, int fromMonth);
+
+        /// <summary>1.63.0: the last month with a saved payslip for him (first day of that month), or null.</summary>
+        System.DateTime? LastPaidMonth(long employeeId);
+
         /// <summary>Soft-deletes an employee.</summary>
         Result Delete(long id);
 

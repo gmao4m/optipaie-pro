@@ -57,6 +57,7 @@ namespace OptiPaie.Data.Repositories
             ("LeaveRequests",        "EmployeeId IN " + E),
             ("LeaveOpeningBalances", "EmployeeId IN " + E),
             ("EmploymentContracts",  "EmployeeId IN " + E),
+            ("EmployeeContractKinds", "EmployeeId IN " + E),
             ("WorkCertificates",     "EmployeeId IN " + E),
             ("EmployeeElements",     "EmployeeId IN " + E),
             ("BehaviorLogs",         "CompanyId = @c OR EmployeeId IN " + E),

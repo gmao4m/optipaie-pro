@@ -52,5 +52,11 @@ namespace OptiPaie.Core.Dtos
         /// the gross minus only the user-entered deductions (advances, instalments…).
         /// </summary>
         public bool ApplyLegalDeductions { get; set; } = true;
+
+        /// <summary>
+        /// 1.63.0: the employee is « sans contrat » for this month. The service then also sets
+        /// <see cref="ApplyLegalDeductions"/> to false (no CNAS, no IRG); the engine reads only that flag.
+        /// </summary>
+        public bool WithoutContract { get; set; }
     }
 }

@@ -326,7 +326,18 @@ namespace OptiPaie.Services
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 totals.Company = CompanyOf(uow, companyId);
-                List<Slip> slips = Load(uow, companyId, year, month);
+                List<Slip> all = Load(uow, companyId, year, month);
+                // 1.63.0: these totals feed the G50 and the CNAS payment - a payslip « sans contrat » is left
+                // OUT (not counted with a zero), so every total is that of the declared payslips alone.
+                List<Slip> slips = all.Where(s => !s.Payslip.WithoutContract).ToList();
+                totals.ExcludedWithoutContract = all.Count - slips.Count;
+                if (totals.ExcludedWithoutContract > 0)
+                {
+                    int people = all.Where(s => s.Payslip.WithoutContract).Select(s => s.Payslip.EmployeeId).Distinct().Count();
+                    totals.Notes.Add(new PayrollNotice(
+                        people + " employé(s) sans contrat ne sont pas compris dans ces totaux.",
+                        people + " موظف(ين) بدون عقد غير محسوبين في هذه المجاميع."));
+                }
                 var rows = new Dictionary<long, TaxRow>();
                 var t = new TaxRow();
                 var months = new SortedSet<int>();

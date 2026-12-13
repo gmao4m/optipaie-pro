@@ -290,6 +290,12 @@ namespace OptiPaie.Desktop.ViewModels
         public string StatusLabel { get; private set; }
         public string StatusKind { get; private set; } = "neutral";
 
+        /// <summary>1.63.0: « Avec contrat / Sans contrat » this month, and his periods (both, once it changed).</summary>
+        public string KindLabel { get; private set; }
+        public string KindKind { get; private set; } = "neutral";
+        public string KindPeriodsText { get; private set; }
+        public bool HasKindPeriods => !string.IsNullOrEmpty(KindPeriodsText);
+
         // -- attendance summary (current month) ------------------------------
         public string AttendancePeriod { get; private set; }
         public string PresentText { get; private set; } = "0";
@@ -387,6 +393,22 @@ namespace OptiPaie.Desktop.ViewModels
             if (exited) { StatusLabel = "Sorti"; StatusKind = "danger"; }
             else if (onLeave) { StatusLabel = "En congé aujourd'hui"; StatusKind = "pending"; }
             else { StatusLabel = "Actif"; StatusKind = "success"; }
+
+            // 1.63.0: his kind this month, and every period once he has one (« both periods »).
+            var tr = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+            IReadOnlyList<EmployeeContractKind> kinds = _services.Employees.GetContractKinds(_employeeId);
+            bool without = EmployeeContractKind.IsWithoutContract(kinds, DateTime.Today.Year, DateTime.Today.Month);
+            KindLabel = tr[without ? "Kind_Without" : "Kind_With"];
+            KindKind = without ? "pending" : "neutral";
+            KindPeriodsText = kinds.Count == 0 ? null : string.Join("   ·   ",
+                EmployeeContractKind.Periods(kinds, _employee.HireDate).Select(per =>
+                {
+                    string kind = tr[per.WithoutContract ? "Kind_Without" : "Kind_With"];
+                    string from = LoanPlan.MonthName(per.FromMonth.Year, per.FromMonth.Month);
+                    return per.ToMonth.HasValue
+                        ? string.Format(tr["Kind_PeriodFromTo"], kind, from, LoanPlan.MonthName(per.ToMonth.Value.Year, per.ToMonth.Value.Month))
+                        : string.Format(tr["Kind_PeriodSince"], kind, from);
+                }));
         }
 
         private void LoadContracts()

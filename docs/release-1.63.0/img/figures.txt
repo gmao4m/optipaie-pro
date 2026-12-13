@@ -1,0 +1,6 @@
+HADDAD 10-2026 : sans contrat=False brut=50,000.00 CNAS sal.=4,500.00 CNAS empl.=13,000.00 IRG=4,585.00 net=40,915.00
+HADDAD 11-2026 : sans contrat=False brut=46,666.67 CNAS sal.=4,200.00 CNAS empl.=12,133.33 IRG=3,764.20 net=38,702.47
+BENALI 10-2026 : sans contrat=True brut=50,000.00 CNAS sal.=0.00 CNAS empl.=0.00 IRG=0.00 net=50,000.00
+BENALI 11-2026 : sans contrat=True brut=46,666.67 CNAS sal.=0.00 CNAS empl.=0.00 IRG=0.00 net=36,666.67
+MEZIANE 10-2026 : sans contrat=True brut=45,000.00 CNAS sal.=0.00 CNAS empl.=0.00 IRG=0.00 net=45,000.00
+MEZIANE 11-2026 : sans contrat=False brut=45,000.00 CNAS sal.=4,050.00 CNAS empl.=11,700.00 IRG=3,356.50 net=37,593.50

@@ -609,6 +609,14 @@ namespace OptiPaie.Desktop.ViewModels
                 AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? _standingNotes : AttendanceNote + Environment.NewLine + _standingNotes;
             }
 
+            // 1.63.0: an employee « sans contrat » this month - said once, in plain words, on the payroll screen.
+            if (SelectedEmployee != null && EmployeeContractKind.IsWithoutContract(
+                    _services.Employees.GetContractKinds(SelectedEmployee.Id), SelectedYear, SelectedMonth))
+            {
+                const string kindNote = "Employé sans contrat : ni cotisation sociale ni IRG ce mois. · موظف بدون عقد: لا اشتراكات ولا ضريبة هذا الشهر.";
+                AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? kindNote : AttendanceNote + Environment.NewLine + kindNote;
+            }
+
             return new PayrollGenerationRequest
             {
                 CompanyId = SelectedCompany.Id,

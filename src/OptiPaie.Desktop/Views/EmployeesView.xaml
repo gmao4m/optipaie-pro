@@ -115,6 +115,12 @@
                                         <TextBlock Style="{StaticResource Caption}" Text="{Binding Poste}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <!-- 1.63.0: « Sans contrat » this month -->
+                                        <Border Margin="0,0,8,0" CornerRadius="9" Padding="8,2" VerticalAlignment="Center"
+                                                Background="{DynamicResource StatusPendingSoft}" AutomationProperties.AutomationId="RowKindPill"
+                                                Visibility="{Binding WithoutContractNow, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Style="{StaticResource PillText}" Foreground="{DynamicResource StatusPendingText}" Text="{loc:Loc Kind_Without}" />
+                                        </Border>
                                         <TextBlock VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" FontSize="12.5"
                                                    Text="{Binding BaseSalary, Converter={StaticResource SalaryMask}}" />
                                         <Button Style="{StaticResource RowIconButton}" Content="⋯" ToolTip="{loc:Loc Common_MoreActions}"

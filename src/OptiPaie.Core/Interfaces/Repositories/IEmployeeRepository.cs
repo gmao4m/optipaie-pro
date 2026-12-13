@@ -30,5 +30,14 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// leave, attendance, equipment or document can be left behind by a deletion.
         /// </summary>
         IReadOnlyList<string> HistoryKinds(long id);
+
+        /// <summary>1.63.0: the employee's « avec / sans contrat » rows (oldest first); empty = « avec contrat ».</summary>
+        IReadOnlyList<EmployeeContractKind> GetContractKinds(long employeeId);
+
+        /// <summary>1.63.0: the « avec / sans contrat » rows of every employee of a company.</summary>
+        IReadOnlyList<EmployeeContractKind> GetContractKindsForCompany(long companyId);
+
+        /// <summary>1.63.0: adds one « avec / sans contrat » row (never updates or deletes one).</summary>
+        long InsertContractKind(EmployeeContractKind kind);
     }
 }

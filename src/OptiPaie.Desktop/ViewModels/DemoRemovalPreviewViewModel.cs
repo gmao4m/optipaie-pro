@@ -46,6 +46,7 @@ namespace OptiPaie.Desktop.ViewModels
             ["TimeClockDevices"] = ("Pointeuses liées", "أجهزة البصمة المربوطة"),
             ["LeaveRequests"] = ("Congés", "طلبات العطل"),
             ["EmploymentContracts"] = ("Contrats", "العقود"),
+            ["EmployeeContractKinds"] = ("Situation avec / sans contrat", "وضعية بعقد / بدون عقد"),
             ["WorkCertificates"] = ("Attestations de travail", "شهادات العمل"),
             ["EmployeeElements"] = ("Éléments de paie des employés", "عناصر أجور الموظّفين"),
             ["BehaviorLogs"] = ("Suivi disciplinaire", "سجلّ الانضباط"),

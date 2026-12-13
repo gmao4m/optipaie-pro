@@ -117,12 +117,19 @@ namespace OptiPaie.Services
             Dictionary<long, List<Payslip>> byEmployee = LoadYearPayslips(companyId, year);
 
             var rows = new List<CnasEmployeeReadiness>();
+            // 1.63.0: an employee « sans contrat » today, with no declared payslip in N, is in no declaration.
+            DateTime today = DateTime.Today;
+            IReadOnlyDictionary<long, bool> withoutNow = _employees.WithoutContractIn(companyId, today.Year, today.Month);
             foreach (Employee e in _employees.GetByCompany(companyId, true))
             {
                 bool hasPayslips = byEmployee.TryGetValue(e.Id, out List<Payslip> slips);
 
                 // Only employees relevant to year N: still active, or paid at least once in N.
                 if (!e.IsActive && !hasPayslips)
+                {
+                    continue;
+                }
+                if (!hasPayslips && withoutNow.TryGetValue(e.Id, out bool without) && without)
                 {
                     continue;
                 }
@@ -217,15 +224,26 @@ namespace OptiPaie.Services
             bool InPeriod(DateTime d) => d.Year == year && (monthSet == null || monthSet.Contains(d.Month));
 
             var rows = new List<CnasMovementRow>();
+            // 1.63.0: a hire or an exit of an employee « sans contrat » in that month is no CNAS movement.
+            var kinds = new Dictionary<long, IReadOnlyList<EmployeeContractKind>>();
+            bool Without(Employee emp, DateTime d)
+            {
+                if (!kinds.TryGetValue(emp.Id, out IReadOnlyList<EmployeeContractKind> k))
+                {
+                    k = _employees.GetContractKinds(emp.Id);
+                    kinds[emp.Id] = k;
+                }
+                return EmployeeContractKind.IsWithoutContract(k, d.Year, d.Month);
+            }
             // Include inactive employees so an exit that ends the contract still surfaces.
             foreach (Employee e in _employees.GetByCompany(companyId, true))
             {
                 string nss = (e.Nss ?? string.Empty).Trim();
-                if (InPeriod(e.HireDate))
+                if (InPeriod(e.HireDate) && !Without(e, e.HireDate))
                 {
                     rows.Add(new CnasMovementRow(e.Id, nss, e.LastNameFr, e.FirstNameFr, true, e.HireDate));
                 }
-                if (e.ExitDate.HasValue && InPeriod(e.ExitDate.Value))
+                if (e.ExitDate.HasValue && InPeriod(e.ExitDate.Value) && !Without(e, e.ExitDate.Value))
                 {
                     rows.Add(new CnasMovementRow(e.Id, nss, e.LastNameFr, e.FirstNameFr, false, e.ExitDate.Value));
                 }
@@ -444,6 +462,7 @@ namespace OptiPaie.Services
 
                 foreach (Payslip slip in loaded.Payslips)
                 {
+                    if (slip.WithoutContract) continue; // 1.63.0: « sans contrat » - in no CNAS declaration
                     if (!byEmployee.TryGetValue(slip.EmployeeId, out List<MonthlySlip> list))
                     {
                         list = new List<MonthlySlip>();
@@ -466,7 +485,9 @@ namespace OptiPaie.Services
                 if (months.Count > 0 && !months.Contains(run.PeriodMonth)) continue;
 
                 PayrollRun loaded = _archive.GetRun(run.Id);
-                if (loaded != null) result.AddRange(loaded.Payslips);
+                // 1.63.0: a payslip « sans contrat » is in no CNAS declaration - the totals and the effectif
+                // are those of the declared payslips alone (left out, not counted with a zero).
+                if (loaded != null) result.AddRange(loaded.Payslips.Where(s => !s.WithoutContract));
             }
 
             return result;
@@ -492,6 +513,7 @@ namespace OptiPaie.Services
 
                 foreach (Payslip slip in loaded.Payslips)
                 {
+                    if (slip.WithoutContract) continue; // 1.63.0: « sans contrat » - in no CNAS declaration
                     if (!byEmployee.TryGetValue(slip.EmployeeId, out List<Payslip> list))
                     {
                         list = new List<Payslip>();

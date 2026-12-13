@@ -50,7 +50,9 @@ namespace OptiPaie.Services
                 Status = status,
                 SupersedesPayslipId = supersedesPayslipId,
                 // Freeze HOW this payslip was computed (IRG/CNAS on or off), so it reprints as paid.
-                LegalDeductionsApplied = result.LegalDeductionsApplied
+                LegalDeductionsApplied = result.LegalDeductionsApplied,
+                // 1.63.0: an employee « sans contrat » for this month, frozen with the payslip.
+                WithoutContract = result.WithoutContract
             };
         }
 

@@ -93,7 +93,8 @@ namespace OptiPaie.Services
                     Entities.PayrollRun loaded = _archive.GetRun(run.Id);
                     if (loaded == null) continue;
                     foreach (Entities.Payslip slip in loaded.Payslips)
-                        if (slip.EmployeeId == employeeId) byPeriod[key] = slip; // latest run for the period wins
+                        // 1.63.0: a month paid « sans contrat » is no CNAS month - it stays a « / » row.
+                        if (slip.EmployeeId == employeeId && !slip.WithoutContract) byPeriod[key] = slip; // latest run for the period wins
                 }
             }
 

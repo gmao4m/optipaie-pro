@@ -70,6 +70,13 @@ namespace OptiPaie.Desktop.Documents
         /// </summary>
         public bool LegalDeductionsApplied { get; set; } = true;
 
+        /// <summary>
+        /// 1.63.0: the payslip of an employee « sans contrat » (frozen on the saved payslip). It is printed as
+        /// the simple pay sheet (<see cref="OptiPaie.Services.Documents.PaySheetDocument"/>), never as a
+        /// bulletin full of zero CNAS / IRG lines.
+        /// </summary>
+        public bool WithoutContract { get; set; }
+
         public decimal SalaireBrut { get; set; }
         public decimal BaseCotisable { get; set; }
         public decimal CnasEmployee { get; set; }

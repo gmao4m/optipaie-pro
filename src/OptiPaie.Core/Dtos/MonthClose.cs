@@ -147,6 +147,13 @@ namespace OptiPaie.Core.Dtos
         public List<PayrollNotice> Problems { get; } = new List<PayrollNotice>();
         public bool Reconciled => Problems.Count == 0;
         public bool IsEmpty => Rows.Count == 0;
+
+        /// <summary>
+        /// 1.63.0: payslips of employees « sans contrat » left OUT of these totals (they feed the G50 and the
+        /// CNAS payment): the totals are those of the other payslips only. Shown as a plain note, never blocking.
+        /// </summary>
+        public int ExcludedWithoutContract { get; set; }
+        public List<PayrollNotice> Notes { get; } = new List<PayrollNotice>();
     }
 
     /// <summary>How an employee is paid this month.</summary>

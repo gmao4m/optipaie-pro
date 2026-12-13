@@ -91,6 +91,25 @@
                             <Border Style="{StaticResource StatusPill}" Margin="6,0,0,0">
                                 <TextBlock Style="{StaticResource PillText}" Text="{Binding StatusLabel}" />
                             </Border>
+                            <!-- 1.63.0: « Avec contrat / Sans contrat » this month -->
+                            <Border Margin="6,0,0,0" AutomationProperties.AutomationId="KindPill">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="9" />
+                                        <Setter Property="Padding" Value="10,3" />
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                        <Setter Property="Background" Value="{DynamicResource SurfaceMuted}" />
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextSecondary}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding KindKind}" Value="pending">
+                                                <Setter Property="Background" Value="{DynamicResource StatusPendingSoft}" />
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusPendingText}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Style="{StaticResource PillText}" Text="{Binding KindLabel}" />
+                            </Border>
                         </StackPanel>
                         <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource TextSecondary}">
                             <Run Text="{Binding Poste, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Department, Mode=OneWay}" />
@@ -98,6 +117,9 @@
                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Caption}">
                             <Run Text="{loc:Loc Payslip_Matricule}" /><Run Text=" " /><Run Text="{Binding Matricule, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" /><Run Text="   ·   " /><Run Text="{loc:Loc Profile_HiredOn}" /><Run Text=" " /><Run Text="{Binding HireDateText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" />
                         </TextBlock>
+                        <!-- 1.63.0: his periods « avec / sans contrat » (both, once it changed) -->
+                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.AutomationId="KindPeriods"
+                                   Text="{Binding KindPeriodsText}" Visibility="{Binding HasKindPeriods, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">

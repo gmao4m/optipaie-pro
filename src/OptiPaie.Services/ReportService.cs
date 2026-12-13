@@ -44,6 +44,9 @@ namespace OptiPaie.Services
         public const string DasCacobatph = "das_cacobatph";
         public const string DacCacobatph = "dac_cacobatph";
 
+        // 1.63.0 - the employees « sans contrat »: their pay of the month and the company total split in two.
+        public const string WithoutContract = "without_contract";
+
         private readonly ICompanyService _companies;
         private readonly IEmployeeService _employees;
         private readonly IAttendanceService _attendance;
@@ -59,6 +62,9 @@ namespace OptiPaie.Services
 
         /// <summary>Contracts (1.53.0), for the exit reason in the personnel register; wired by composition.</summary>
         public IContractService Contracts { get; set; }
+
+        /// <summary>Saved payslips (1.63.0), for the « employés sans contrat » report; wired by composition.</summary>
+        public IArchiveService Archive { get; set; }
 
         public ReportService(
             ICompanyService companies,
@@ -106,6 +112,7 @@ namespace OptiPaie.Services
                 case Recruitment: return "recruitment";
                 case DasCacobatph:
                 case DacCacobatph: return "payroll"; // salary declarations — payroll-domain
+                case WithoutContract: return "payroll"; // pay figures — payroll-domain
                 default: return "payroll";           // unknown ⇒ the most restrictive (fail safe)
             }
         }
@@ -137,7 +144,8 @@ namespace OptiPaie.Services
                 new ReportDescriptor(Assets, "Inventaire du matériel", "Matériel", false),
                 new ReportDescriptor(AssetHolders, "Matériel détenu : qui, depuis quand, valeur, en retard", "Matériel", false),
                 new ReportDescriptor(Evaluations, "Évaluations faites et non faites de l'année", "Évaluation", false),
-                new ReportDescriptor(Recruitment, "Entonnoir de recrutement", "Recrutement", false)
+                new ReportDescriptor(Recruitment, "Entonnoir de recrutement", "Recrutement", false),
+                new ReportDescriptor(WithoutContract, "Employés sans contrat : paie du mois", "Paie", true)
             };
 
             // The reports library offers ONLY the reports the signed-in role may run — not an
@@ -193,6 +201,7 @@ namespace OptiPaie.Services
                 case PersonnelRegister: return PersonnelRegisterReport(companyId, companyName);
                 case DasCacobatph: return DasCacobatphReport(companyId, companyName, year);
                 case DacCacobatph: return DacCacobatphReport(companyId, companyName, year);
+                case WithoutContract: return WithoutContractReport(companyId, companyName, year, month);
                 default: return new ReportTable { Title = "Rapport inconnu", Subtitle = companyName };
             }
         }
@@ -643,7 +652,7 @@ namespace OptiPaie.Services
         {
             var rows = new List<IReadOnlyList<string>>();
             decimal totalAnnual = 0m;
-            foreach (Employee e in _employees.GetByCompany(companyId, false).OrderBy(x => x.LastNameFr))
+            foreach (Employee e in DeclaredRoster(companyId, year).OrderBy(x => x.LastNameFr))
             {
                 decimal annualBase = e.BaseSalary * 12m;
                 totalAnnual += annualBase;
@@ -683,7 +692,7 @@ namespace OptiPaie.Services
         {
             var rows = new List<IReadOnlyList<string>>();
             decimal totalBase = 0m, totalConge = 0m, totalChomEmp = 0m, totalChomSal = 0m, totalEmployer = 0m, totalEmployee = 0m;
-            foreach (Employee e in _employees.GetByCompany(companyId, false).OrderBy(x => x.LastNameFr))
+            foreach (Employee e in DeclaredRoster(companyId, year).OrderBy(x => x.LastNameFr))
             {
                 decimal annualBase = e.BaseSalary * 12m;
                 CacobatphResult c = CacobatphCalculator.Compute(annualBase);
@@ -728,6 +737,83 @@ namespace OptiPaie.Services
                 NumericColumns = new[] { 1, 2, 3, 4, 5, 6 },
                 Rows = rows
             };
+        }
+
+        /// <summary>
+        /// 1.63.0 - « Employés sans contrat : paie du mois ». From the month's SAVED payslips (as the livre de
+        /// paie): one row per employee paid « sans contrat » (gross, his own deductions, net), then the company
+        /// total split between the two kinds - « sans contrat », « avec contrat », and the whole company.
+        /// </summary>
+        public ReportTable WithoutContractReport(long companyId, string companyName, int year, int month)
+        {
+            var slips = new List<Payslip>();
+            if (Archive != null)
+            {
+                foreach (PayrollRun run in Archive.SearchRuns(companyId, year, month))
+                {
+                    if (run.CompanyId != companyId || run.PeriodYear != year || run.PeriodMonth != month) continue;
+                    PayrollRun loaded = Archive.GetRun(run.Id);
+                    if (loaded?.Payslips != null) slips.AddRange(loaded.Payslips.Where(p => p.Status == PayslipStatus.Active));
+                }
+            }
+
+            var names = _employees.GetByCompany(companyId, true).ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
+            string Name(long id) => names.TryGetValue(id, out string n) ? n : "#" + id.ToString("0000", CultureInfo.InvariantCulture);
+
+            List<Payslip> without = slips.Where(p => p.WithoutContract).OrderBy(p => Name(p.EmployeeId), StringComparer.CurrentCultureIgnoreCase).ToList();
+            List<Payslip> with = slips.Where(p => !p.WithoutContract).ToList();
+
+            var rows = new List<IReadOnlyList<string>>();
+            foreach (Payslip p in without)
+            {
+                rows.Add(new[]
+                {
+                    Name(p.EmployeeId),
+                    p.SalaireBrut.ToString("N2", Fr),
+                    (p.SalaireBrut - p.NetSalaire).ToString("N2", Fr),
+                    p.NetSalaire.ToString("N2", Fr)
+                });
+            }
+
+            string[] Total(string label, List<Payslip> group) => new[]
+            {
+                label + " (" + group.Select(p => p.EmployeeId).Distinct().Count() + ")",
+                group.Sum(p => p.SalaireBrut).ToString("N2", Fr),
+                group.Sum(p => p.SalaireBrut - p.NetSalaire).ToString("N2", Fr),
+                group.Sum(p => p.NetSalaire).ToString("N2", Fr)
+            };
+
+            if (slips.Count > 0)
+            {
+                rows.Add(Total("TOTAL sans contrat", without));
+                rows.Add(Total("TOTAL avec contrat", with));
+                rows.Add(Total("TOTAL entreprise", slips));
+            }
+
+            return new ReportTable
+            {
+                Title = "Employés sans contrat : paie du mois",
+                Subtitle = companyName + " · " + Capitalize(Fr.DateTimeFormat.GetMonthName(month)) + " " + year
+                    + (slips.Count == 0 ? " · aucun bulletin enregistré pour ce mois" : " · net sans contrat "
+                        + without.Sum(p => p.NetSalaire).ToString("N2", Fr) + " DA sur " + slips.Sum(p => p.NetSalaire).ToString("N2", Fr) + " DA"),
+                Columns = new[] { "Employé", "Brut", "Retenues", "Net à payer" },
+                NumericColumns = new[] { 1, 2, 3 },
+                Rows = rows
+            };
+        }
+
+        /// <summary>
+        /// 1.63.0: the active employees the two CACOBATPH declarations list - an employee « sans contrat »
+        /// (this month for the current year, December for a past year) is in no official declaration, and
+        /// the totals are those of the others alone.
+        /// </summary>
+        private IEnumerable<Employee> DeclaredRoster(long companyId, int year)
+        {
+            DateTime today = DateTime.Today;
+            int month = year == today.Year ? today.Month : 12;
+            IReadOnlyDictionary<long, bool> without = _employees.WithoutContractIn(companyId, year, month);
+            return _employees.GetByCompany(companyId, false)
+                .Where(e => !(without.TryGetValue(e.Id, out bool w) && w));
         }
 
         // ------------------------------------------------------------------ labels
