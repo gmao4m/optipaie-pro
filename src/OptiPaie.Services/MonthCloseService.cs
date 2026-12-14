@@ -181,12 +181,23 @@ namespace OptiPaie.Services
         private static string Period(int year, int? month) =>
             month.HasValue ? month.Value.ToString("00", Fr) + "/" + year.ToString(Fr) : year.ToString(Fr);
 
+        /// <summary>1.64.0: a deduction already inside the gross (the unpaid-absence line).</summary>
+        private static bool InsideGross(PayrollDetail l) =>
+            OptiPaie.Core.Payroll.AbsenceLine.Is(l.ElementId, l.LabelFr, l.ElementType);
+
+        /// <summary>1.64.0: the deductions taken from the gross to reach the net (not the absence, already inside the gross).</summary>
+        private static decimal DeductionsFromGross(IEnumerable<PayrollDetail> lines) =>
+            lines.Where(l => l.ElementType == ElementType.Deduction && !InsideGross(l)).Sum(l => l.Amount);
+
         /// <summary>Every saved payslip must add up; a payslip that does not is named, and the page is refused.</summary>
         private static void CheckPayslip(Slip s, List<PayrollNotice> problems)
         {
             Payslip p = s.Payslip;
-            decimal gains = s.Lines.Where(l => l.ElementType == ElementType.Gain).Sum(l => l.Amount);
-            decimal deductions = s.Lines.Where(l => l.ElementType == ElementType.Deduction).Sum(l => l.Amount);
+            // 1.64.0: the unpaid-absence line (1.52) is a deduction INSIDE the gross: the gross is the gains
+            // minus it, and it is not one of the deductions taken from the gross to reach the net.
+            decimal gains = s.Lines.Where(l => l.ElementType == ElementType.Gain).Sum(l => l.Amount)
+                            - s.Lines.Where(InsideGross).Sum(l => l.Amount);
+            decimal deductions = DeductionsFromGross(s.Lines);
             decimal gap1 = gains - p.SalaireBrut;
             decimal gap2 = p.SalaireBrut - p.CnasEmployee - p.Irg - deductions - p.NetSalaire;
             if (Math.Abs(gap1) > Tolerance || Math.Abs(gap2) > Tolerance)
@@ -232,7 +243,7 @@ namespace OptiPaie.Services
                 {
                     Payslip p = s.Payslip;
                     CheckPayslip(s, journal.Problems);
-                    decimal deductions = s.Lines.Where(l => l.ElementType == ElementType.Deduction).Sum(l => l.Amount);
+                    decimal deductions = DeductionsFromGross(s.Lines);
 
                     // independent total, straight from the stored payslip columns
                     Add(journal.StoredTotals, p);
@@ -315,7 +326,9 @@ namespace OptiPaie.Services
                 }
                 journal.Totals = t;
 
-                decimal elementGains = journal.ElementTotals.Where(e => e.ElementType == ElementType.Gain).Sum(e => e.Amount);
+                decimal elementGains = journal.ElementTotals.Where(e => e.ElementType == ElementType.Gain).Sum(e => e.Amount)
+                    - journal.ElementTotals.Where(e => e.ElementType == ElementType.Deduction
+                        && string.Equals(e.LabelFr, OptiPaie.Core.Payroll.AbsenceLine.LabelFr, StringComparison.Ordinal)).Sum(e => e.Amount);
                 if (!Same(t, journal.StoredTotals) || Math.Abs(elementGains - t.Brut) > Tolerance)
                 {
                     journal.Problems.Add(new PayrollNotice(
