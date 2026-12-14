@@ -70,6 +70,16 @@ namespace OptiPaie.Services
 
         public BatchPayrollPlan Plan(long companyId, int year, int month)
         {
+            // 1.64.0 (speed): the loan ledger is checked once for the plan, not once per employee.
+            using (OptiPaie.Core.Primitives.SettingsReadScope.Begin())
+            using (_isModuleEnabled(ModuleKeys.Loans) ? _loans.HoldLedgerInLine() : null)
+            {
+                return PlanHeld(companyId, year, month);
+            }
+        }
+
+        private BatchPayrollPlan PlanHeld(long companyId, int year, int month)
+        {
             DateTime firstOfMonth = new DateTime(year, month, 1);
             DateTime endOfMonth = firstOfMonth.AddMonths(1).AddDays(-1);
 
@@ -310,7 +320,16 @@ namespace OptiPaie.Services
         {
             // 1.51.0: no month is run on a loan ledger an older program left behind - it is put back in
             // line first, from the repayment rows of the payslips that are actually there.
-            if (_isModuleEnabled(ModuleKeys.Loans)) _loans.EnsureLedgerInLine();
+            // 1.64.0 (speed): checked once here for the whole run, not again for every employee.
+            using (OptiPaie.Core.Primitives.SettingsReadScope.Begin())
+            using (_isModuleEnabled(ModuleKeys.Loans) ? _loans.HoldLedgerInLine() : null)
+            {
+                return RunMonthHeld(companyId, year, month, progress, regenerateIssued);
+            }
+        }
+
+        private BatchPayrollResult RunMonthHeld(long companyId, int year, int month, IProgress<BatchProgress> progress, bool regenerateIssued)
+        {
 
             BatchPayrollPlan plan = Plan(companyId, year, month);
             var results = new List<BatchEmployeeResult>();

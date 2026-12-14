@@ -555,9 +555,11 @@ namespace OptiPaie.Services
                     {
                         foreach (IGrouping<long, Loan> byEmployee in loans.Where(l => !l.IsDeleted).GroupBy(l => l.EmployeeId))
                         {
+                            // 1.64.0 (speed): the employee's payslip lines in one read, not one read per payslip.
+                            IReadOnlyDictionary<long, List<PayrollDetail>> slipLines = uow.PayrollDetails.GetByEmployee(byEmployee.Key);
                             foreach (Payslip p in uow.Payslips.GetByEmployee(byEmployee.Key).Where(x => x.Status == PayslipStatus.Active && x.CreatedAtUtc > ledgerStart.Value))
                             {
-                                decimal onSlip = uow.PayrollDetails.GetByPayslip(p.Id)
+                                decimal onSlip = (slipLines.TryGetValue(p.Id, out List<PayrollDetail> own) ? own : new List<PayrollDetail>())
                                     .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr)).Sum(d => d.Amount);
                                 if (onSlip <= 0m) continue;
                                 PayrollRun run = uow.PayrollRuns.GetById(p.RunId);
@@ -627,6 +629,26 @@ namespace OptiPaie.Services
             return result;
         }
 
+        private int _ledgerHeld;
+
+        public IDisposable HoldLedgerInLine()
+        {
+            if (System.Threading.Volatile.Read(ref _ledgerHeld) == 0) EnsureLedgerInLine();
+            System.Threading.Interlocked.Increment(ref _ledgerHeld);
+            return new LedgerHold(this);
+        }
+
+        private sealed class LedgerHold : IDisposable
+        {
+            private LoanService _owner;
+            public LedgerHold(LoanService owner) { _owner = owner; }
+            public void Dispose()
+            {
+                LoanService o = System.Threading.Interlocked.Exchange(ref _owner, null);
+                if (o != null) System.Threading.Interlocked.Decrement(ref o._ledgerHeld);
+            }
+        }
+
         /// <summary>Checks, and repairs only when something is missing (1.51.0).</summary>
         /// <summary>1.54.0: an online user's copy is checked on the administrator's PC, never on his own.</summary>
         public bool LedgerCheckedElsewhere { get; set; }
@@ -634,6 +656,8 @@ namespace OptiPaie.Services
         public LedgerRepairResult EnsureLedgerInLine(long? employeeId = null)
         {
             if (LedgerCheckedElsewhere) return new LedgerRepairResult();
+            // 1.64.0 (speed): the whole ledger was just checked by HoldLedgerInLine (a payroll run or plan).
+            if (employeeId.HasValue && System.Threading.Volatile.Read(ref _ledgerHeld) > 0) return new LedgerRepairResult();
             LedgerRepairResult check = RepairLedger(false, employeeId);
             return check.Fixes > 0 ? RepairLedger(true, employeeId) : check;
         }
@@ -1800,9 +1824,10 @@ namespace OptiPaie.Services
                 // Every live payslip's recovery lines against what the ledger says that payslip withheld.
                 foreach (PayrollRun run in uow.PayrollRuns.Search(companyId, null, null))
                 {
+                    IReadOnlyDictionary<long, List<PayrollDetail>> runLines = uow.PayrollDetails.GetByRun(run.Id); // 1.64.0: one read per run
                     foreach (Payslip p in uow.Payslips.GetByRun(run.Id))
                     {
-                        decimal onSlip = uow.PayrollDetails.GetByPayslip(p.Id)
+                        decimal onSlip = (runLines.TryGetValue(p.Id, out List<PayrollDetail> own) ? own : new List<PayrollDetail>())
                             .Where(d => d.ElementType == ElementType.Deduction && LoanLines.IsRecovery(d.LabelFr))
                             .Sum(d => d.Amount);
                         check.TotalOnLivePayslips += onSlip;

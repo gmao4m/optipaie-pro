@@ -52,7 +52,9 @@ namespace OptiPaie.Services.Licensing
             DateTime cappedExpiry = record.StartedUtc.ToUniversalTime().AddHours(TrialHours);
             DateTime expiresUtc = record.ExpiresUtc < cappedExpiry ? record.ExpiresUtc : cappedExpiry;
 
-            if (effectiveNow > record.LastSeenUtc || expiresUtc != record.ExpiresUtc)
+            // 1.64.0 (speed): the "last seen" clock guard is written at most once a minute - it was written
+            // (encrypted) on EVERY status check, ~1 000 writes for one 200-employee payroll run on a trial.
+            if (effectiveNow - record.LastSeenUtc >= TimeSpan.FromMinutes(1) || expiresUtc != record.ExpiresUtc)
             {
                 Save(record.StartedUtc, expiresUtc, effectiveNow);
             }

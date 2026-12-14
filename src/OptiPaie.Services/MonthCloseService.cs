@@ -125,6 +125,8 @@ namespace OptiPaie.Services
                          .Where(r => r.CompanyId == companyId && r.PeriodYear == year && (!month.HasValue || r.PeriodMonth == month.Value))
                          .OrderBy(r => r.PeriodMonth))
             {
+                // 1.64.0 (speed): the run's lines in one read, not one read per payslip.
+                IReadOnlyDictionary<long, List<PayrollDetail>> lines = uow.PayrollDetails.GetByRun(run.Id);
                 foreach (Payslip p in uow.Payslips.GetByRun(run.Id).Where(x => x.Status == PayslipStatus.Active))
                 {
                     if (!employees.TryGetValue(p.EmployeeId, out Employee e))
@@ -138,7 +140,9 @@ namespace OptiPaie.Services
                         Payslip = p,
                         Employee = e,
                         Month = run.PeriodMonth,
-                        Lines = uow.PayrollDetails.GetByPayslip(p.Id).OrderBy(d => d.DisplayOrder).ThenBy(d => d.Id).ToList()
+                        Lines = lines.TryGetValue(p.Id, out List<PayrollDetail> own)
+                            ? own.OrderBy(d => d.DisplayOrder).ThenBy(d => d.Id).ToList()
+                            : new List<PayrollDetail>()
                     });
                 }
             }

@@ -66,6 +66,11 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Checks the ledger and repairs it only when something is missing (1.51.0).</summary>
         LedgerRepairResult EnsureLedgerInLine(long? employeeId = null);
 
+        /// <summary>1.64.0 (speed): checks the WHOLE ledger once (same check as <see cref="EnsureLedgerInLine"/>)
+        /// and, until disposed, skips the per-employee re-checks a payroll run or plan makes for every employee
+        /// (each re-read every past payslip of that employee). Nested holds check only once.</summary>
+        System.IDisposable HoldLedgerInLine();
+
         /// <summary>Removes a repayment and reopens the loan if it was settled.</summary>
         Result RemoveRepayment(long repaymentId);
 

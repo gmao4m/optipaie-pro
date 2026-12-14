@@ -16,10 +16,20 @@ namespace OptiPaie.Data.Repositories
 
         public AppSetting Get(string key)
         {
-            return Connection.QuerySingleOrDefault<AppSetting>(
+            // 1.64.0 (speed): inside a payroll run / plan (SettingsReadScope), a setting is read once.
+            string kept = Connection.ConnectionString + "|" + key;
+            if (OptiPaie.Core.Primitives.SettingsReadScope.TryGet(kept, out object hit)) return Copy(hit as AppSetting);
+            AppSetting setting = Connection.QuerySingleOrDefault<AppSetting>(
                 "SELECT * FROM AppSettings WHERE SettingKey = @key;",
                 new { key }, Transaction);
+            OptiPaie.Core.Primitives.SettingsReadScope.Keep(kept, Copy(setting));
+            return setting;
         }
+
+        private static AppSetting Copy(AppSetting s) => s == null ? null : new AppSetting
+        {
+            SettingKey = s.SettingKey, SettingValue = s.SettingValue, CreatedAtUtc = s.CreatedAtUtc, UpdatedAtUtc = s.UpdatedAtUtc
+        };
 
         public IEnumerable<AppSetting> GetAll()
         {
@@ -28,6 +38,7 @@ namespace OptiPaie.Data.Repositories
 
         public void Upsert(string key, string value)
         {
+            OptiPaie.Core.Primitives.SettingsReadScope.Forget();
             DateTime now = DateTime.UtcNow;
 
             int updated = Connection.Execute(

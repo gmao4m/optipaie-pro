@@ -548,6 +548,8 @@ namespace OptiPaie.Desktop.Shell
 
             _activeKey = key;
             _wasLocked = false;
+            // 1.64.0: the salary gate is read here, outside the screen's layout (see SalaryMaskConverter).
+            OptiPaie.Desktop.Converters.SalaryMaskConverter.Refresh(_services.Authorization);
             _services.OnlineMember?.Enter(key);
             _services.OnlineHost?.Enter(key);
             Raise(nameof(OnlineLine));

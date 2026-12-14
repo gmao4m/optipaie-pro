@@ -117,6 +117,10 @@ namespace OptiPaie.Desktop.ViewModels
             if (SelectedCompany != null)
             {
                 int? month = _selectedMonth == 0 ? (int?)null : _selectedMonth;
+                // 1.64.0 (speed): the company's employees are read once, not once per payslip (a year of
+                // 200 employees was 2 400 reads). A deleted employee is not in that list: read on its own.
+                var people = new Dictionary<long, Employee>();
+                foreach (Employee one in _services.Employees.GetByCompany(SelectedCompany.Id, true)) people[one.Id] = one;
 
                 foreach (PayrollRun run in _services.Archive.SearchRuns(SelectedCompany.Id, _selectedYear, month))
                 {
@@ -128,7 +132,11 @@ namespace OptiPaie.Desktop.ViewModels
 
                     foreach (Payslip ps in full.Payslips)
                     {
-                        Employee e = _services.Employees.Get(ps.EmployeeId);
+                        if (!people.TryGetValue(ps.EmployeeId, out Employee e))
+                        {
+                            e = _services.Employees.Get(ps.EmployeeId);
+                            people[ps.EmployeeId] = e;
+                        }
                         string name = e == null
                             ? ("Employé #" + ps.EmployeeId)
                             : (e.LastNameFr + " " + e.FirstNameFr).Trim();

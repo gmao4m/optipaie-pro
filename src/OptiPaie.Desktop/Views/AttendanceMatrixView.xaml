@@ -147,9 +147,22 @@
         <!-- Daily list: everyone employed that day; the people who do not work that day show « Repos » -->
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0">
             <Grid>
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Daily.HasRows, Converter={StaticResource BoolToVis}}">
-                    <ItemsControl ItemsSource="{Binding Daily.Rows}">
+                <!-- 1.64.0 (speed): the rows are virtualized - only the rows on screen are built (with 200 employees
+                     every opening built 200 rows and all their chips). Same look, same scrolling. -->
+                <ItemsControl ItemsSource="{Binding Daily.Rows}"
+                              Visibility="{Binding Daily.HasRows, Converter={StaticResource BoolToVis}}"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
+                              VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="16,8">
@@ -246,7 +259,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
                 <TextBlock Style="{StaticResource EmptyStateMessage}" Text="{loc:Loc Att_Today_Empty}"
                            Visibility="{Binding Daily.HasEmployees, Converter={StaticResource InverseBoolToVis}}" />
             </Grid>

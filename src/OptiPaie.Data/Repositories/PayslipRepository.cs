@@ -39,7 +39,9 @@ namespace OptiPaie.Data.Repositories
         public IEnumerable<Payslip> GetByEmployee(long employeeId)
         {
             return Connection.Query<Payslip>(
-                "SELECT * FROM Payslips WHERE EmployeeId = @employeeId AND Status = @Active " +
+                // 1.64.0 (speed): "+Status" lets SQLite use the employee index (it took the status index and
+                // walked every active payslip of the company: 0.41 ms -> 0.13 ms at 200 employees). Same rows.
+                "SELECT * FROM Payslips WHERE EmployeeId = @employeeId AND +Status = @Active " +
                 "ORDER BY GeneratedAtUtc DESC, Id DESC;",
                 new { employeeId, Active }, Transaction);
         }
