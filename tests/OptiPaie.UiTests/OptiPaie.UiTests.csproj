@@ -36,4 +36,9 @@
     <ProjectReference Include="..\..\src\OptiPaie.Desktop\OptiPaie.Desktop.csproj" />
   </ItemGroup>
 
+  <!-- 1.64.0: the release speed check imports this 50-row file and compares with Speed\speed-baseline.csv -->
+  <ItemGroup>
+    <None Update="Study3Data\import-50.xlsx" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Speed\speed-baseline.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

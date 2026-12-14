@@ -1,0 +1,92 @@
+name: Study 3 - speed on a GitHub runner
+
+# Runs ONLY on a push to the branch study-3-speed (never on main, never releases anything).
+# Builds the four test companies (10 / 50 / 100 / 200 employees, a year of use) with the program's own services,
+# then times every customer action with the product code BEFORE the speed fixes (main at the 1.63.0 release) and
+# AFTER them (this branch), on the same runner. Results are uploaded as an artifact; nothing is published.
+on:
+  push:
+    branches: [ study-3-speed ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      BEFORE_SHA: f8ca237e8ed67d2d928439c8c66c697666402e32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Machine
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors | Format-List
+          "RAM GB: " + [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
+          Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType | Format-List
+      - name: Keep the harness, put the product code back to the 1.63.0 release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\h" | Out-Null
+          Copy-Item tests/OptiPaie.UiTests/Study3*.cs "$env:RUNNER_TEMP\h\"
+          git checkout $env:BEFORE_SHA -- src
+          Copy-Item "$env:RUNNER_TEMP\h\Study3*.cs" tests/OptiPaie.UiTests/
+      - name: Build (before)
+        run: dotnet build tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release -nologo
+      - name: Build the four companies
+        shell: pwsh
+        run: |
+          $env:STUDY3_OUT = "$env:RUNNER_TEMP\s3"; New-Item -ItemType Directory -Force $env:STUDY3_OUT | Out-Null
+          Copy-Item tests/OptiPaie.UiTests/Study3Data/import-50.xlsx $env:STUDY3_OUT
+          foreach ($n in 10, 50, 100, 200) {
+            $env:STUDY3_N = "$n"
+            dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "FullyQualifiedName~Study3Companies"
+            Get-Content "$env:STUDY3_OUT\db-$n.log" -TotalCount 1
+          }
+      - name: Time every action (before) - normal, then 2 cores at below-normal priority
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          # 1.63.0 freezes in the employee search (connection pool vs finalizer): that step is skipped here.
+          $env:STUDY3_OUT = "$env:RUNNER_TEMP\s3"; $env:STUDY3_SKIPSEARCH = "1"
+          $env:STUDY3_TAG = "runner-before"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "FullyQualifiedName~Study3Timing"
+          $env:STUDY3_TAG = "runner-before-weak"; $env:STUDY3_WEAK = "1"; $env:STUDY3_REPS = "1"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "FullyQualifiedName~Study3Timing"
+      - name: Product code of this branch (after the fixes)
+        shell: pwsh
+        run: |
+          git checkout HEAD -- src tests
+          dotnet build tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release -nologo
+      - name: Time every action (after) - normal, then 2 cores at below-normal priority
+        timeout-minutes: 45
+        shell: pwsh
+        run: |
+          $env:STUDY3_OUT = "$env:RUNNER_TEMP\s3"
+          $env:STUDY3_TAG = "runner-after"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "FullyQualifiedName~Study3Timing"
+          $env:STUDY3_TAG = "runner-after-weak"; $env:STUDY3_WEAK = "1"; $env:STUDY3_REPS = "1"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "FullyQualifiedName~Study3Timing"
+      - name: Release speed check (gives the runner baseline - speed-now.csv)
+        timeout-minutes: 30
+        shell: pwsh
+        run: |
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --no-build -nologo --filter "TestCategory=SpeedCheck"
+          Copy-Item tests/OptiPaie.UiTests/bin/Release/speed-*.* "$env:RUNNER_TEMP\s3\"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: study3-runner
+          path: |
+            ${{ runner.temp }}/s3/*.csv
+            ${{ runner.temp }}/s3/*.log
+            ${{ runner.temp }}/s3/sql-*.txt
+            ${{ runner.temp }}/s3/progress.txt
+            ${{ runner.temp }}/s3/speed-*.*

@@ -135,8 +135,22 @@ jobs:
         if: steps.gate.outputs.go == 'true'
         shell: pwsh
         run: |
-          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo --filter "TestCategory!=SpeedCheck"
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Render smoke test failed — a view has an unresolved resource; refusing to publish."; exit 1 }
+
+      # 1.64.0 (study 3, A8): a 100-employee company with a year of use; the main actions are timed and their
+      # database requests counted, against tests/OptiPaie.UiTests/Speed/speed-baseline.csv (the last release on
+      # this runner). A frozen screen, a new "one read per row" or an action 1.5x (and 0.5 s) slower refuses
+      # the release - unless the owner was told in the first line and accepted (repository variable
+      # SPEED_CHECK_ACCEPT=1). The table goes to this job's summary.
+      - name: "Speed check at 100 employees (BLOCKING — no slower release without telling the owner)"
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        env:
+          SPEED_CHECK_ACCEPT: ${{ vars.SPEED_CHECK_ACCEPT }}
+        run: |
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=SpeedCheck"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::Speed check failed — this release is slower than the last one (see the job summary); refusing to publish."; exit 1 }
 
       - name: Install WiX v5 CLI + extensions
         if: steps.gate.outputs.go == 'true'
