@@ -95,11 +95,13 @@ namespace OptiPaie.Desktop.Views
 
             // Skip the costly column rebuild when the day layout is unchanged (same month/year/day-count
             // and columns already present) — e.g. a department switch, a refresh, a bulk edit.
+            string week = WeekKey(_vm.LoadedCalendar);
             if (_vm.SelectedYear == _builtYear && _vm.SelectedMonth == _builtMonth &&
-                _vm.DayCount == _builtDays && Grid.Columns.Count > 0)
+                _vm.DayCount == _builtDays && week == _builtWeek && Grid.Columns.Count > 0)
             {
                 return;
             }
+            _builtWeek = week;
             _builtYear = _vm.SelectedYear;
             _builtMonth = _vm.SelectedMonth;
             _builtDays = _vm.DayCount;
@@ -112,7 +114,8 @@ namespace OptiPaie.Desktop.Views
             Grid.FrozenColumnCount = 4;
 
             // 1.59.0: the column is tinted on the COMPANY's rest days (each cell still follows its employee).
-            _companyWeek = _vm.CompanyCalendar();
+            // 1.64.0: the week the last load read - never a database read here, while WPF lays the screen out.
+            _companyWeek = _vm.LoadedCalendar;
             for (int day = 1; day <= _vm.DayCount; day++)
             {
                 Grid.Columns.Add(DayColumn(day));
@@ -158,6 +161,17 @@ namespace OptiPaie.Desktop.Views
         // -- one colour column per day ----------------------------------------
 
         private OptiPaie.Core.Entities.CompanyWorkCalendar _companyWeek;
+        private string _builtWeek;
+
+        /// <summary>Which days the company works, as a short key: the columns are rebuilt only when it changes.</summary>
+        private static string WeekKey(OptiPaie.Core.Entities.CompanyWorkCalendar c)
+        {
+            if (c == null) c = new OptiPaie.Core.Entities.CompanyWorkCalendar(); // same key as a company on the default week: no extra rebuild
+            var b = new System.Text.StringBuilder(7);
+            foreach (DayOfWeek d in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
+                b.Append(c.IsWorkDay(d) ? '1' : '0');
+            return b.ToString();
+        }
 
         private DataGridTemplateColumn DayColumn(int day)
         {

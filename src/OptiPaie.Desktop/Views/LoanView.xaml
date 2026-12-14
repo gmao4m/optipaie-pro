@@ -59,7 +59,7 @@
                     <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
                              AutomationProperties.Name="FloorAmount"
                              Text="{Binding FloorAmountText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanManage}" />
-                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="DA" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Common_CurrencyDa}" />
                     <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="10,0,0,0" Content="{loc:Loc Common_Save}"
                             Command="{Binding SaveFloorCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -84,7 +84,8 @@
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Loan_ActiveCount}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding ActiveCountText}" />
+                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding ActiveCountText}" AutomationProperties.Name="LoanActiveCount" />
+                        <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding ActiveSplitText}" AutomationProperties.Name="LoanActiveSplit" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Kpi}">
@@ -167,7 +168,18 @@
                         <DataTemplate>
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
                                 <TextBlock Text="{Binding OutstandingText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource Deduction}" TextAlignment="Right" />
+                                           TextAlignment="Right" AutomationProperties.Name="LoanOutstanding">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource Deduction}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding NothingOwed}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <TextBlock Text="{Binding LateText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}"
                                            TextAlignment="Right" ToolTip="{loc:Loc Loan_LateHeader}" />
                             </StackPanel>
@@ -230,7 +242,7 @@
 
         <!-- Actions -->
         <Grid Grid.Row="3" Margin="0,14,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
+            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding StatusMessage}" />
         </Grid>
     </Grid>
 </UserControl>

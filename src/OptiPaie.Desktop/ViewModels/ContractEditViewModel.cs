@@ -220,7 +220,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (held != null)
             {
                 foreach (OptiPaie.Core.Dtos.AssetAssignmentSummary a in held)
-                    HeldItems.Add(a.AssetName + "  ·  " + a.AssignedDate.ToString("dd/MM/yyyy", fr) + "  ·  " + a.PurchaseValue.ToString("N2", fr) + " DA");
+                    HeldItems.Add(a.AssetName + "  ·  " + a.AssignedDate.ToString("dd/MM/yyyy", fr) + "  ·  " + a.PurchaseValue.ToString("N2", fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da);
                 HeldTotal = held.Sum(a => a.PurchaseValue);
             }
             HeldTotalText = string.Format(fr, TranslationSource.Instance["ContractTerm_HeldTotal"], HeldItems.Count, HeldTotal.ToString("N2", fr));

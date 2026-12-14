@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -405,7 +405,7 @@
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>التقارير</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>تصريحات CNAS</value></data>
   <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)</value></data>
-  <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS — ATS · DRT</value></data>
+  <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>أنشئ شهادة العمل والأجر (ATS) وتصريح استئناف العمل (DRT) — تُملأ تلقائيًا من ملف الموظف.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>التحقق من جاهزية CNAS</value></data>
   <data name="Cnas_Subtitle" xml:space="preserve"><value>تأكّد من اكتمال البيانات قبل إنتاج DAC/DAS.</value></data>
@@ -591,7 +591,7 @@
   <data name="Employees_ImportTip" xml:space="preserve"><value>استيراد الموظفين من ملف Excel/CSV</value></data>
   <data name="Employees_Export" xml:space="preserve"><value>تصدير</value></data>
   <data name="Employees_ExportTip" xml:space="preserve"><value>تصدير موظفي المؤسسة النشطة إلى Excel/CSV</value></data>
-  <data name="Employees_Template" xml:space="preserve"><value>النموذج</value></data>
+  <data name="Employees_Template" xml:space="preserve"><value>نموذج الاستيراد (Excel)</value></data>
   <data name="Employees_TemplateTip" xml:space="preserve"><value>تنزيل نموذج فارغ بالأعمدة الصحيحة</value></data>
   <data name="Employees_TemplateSaved" xml:space="preserve"><value>تمّ حفظ النموذج:</value></data>
   <data name="Employees_ExportDone" xml:space="preserve"><value>تمّ تصدير الموظفين:</value></data>
@@ -635,7 +635,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Dashboard_NoDeadlines" xml:space="preserve"><value>لا مواعيد خلال 30 يوماً.</value></data>
   <data name="Dashboard_ActivityLog" xml:space="preserve"><value>سجل النشاط</value></data>
   <data name="Dashboard_NoActivity" xml:space="preserve"><value>لا يوجد نشاط مسجل حالياً.</value></data>
-  <data name="Dashboard_AttendanceMatrix" xml:space="preserve"><value>مصفوفة الحضور</value></data>
+  <data name="Dashboard_AttendanceMatrix" xml:space="preserve"><value>الحضور</value></data>
   <data name="Dashboard_Leave" xml:space="preserve"><value>العطل</value></data>
   <data name="Dashboard_Kpi_Headcount" xml:space="preserve"><value>التعداد</value></data>
   <data name="Dashboard_Kpi_Masse" xml:space="preserve"><value>كتلة الأجور (الأساسية)</value></data>
@@ -737,7 +737,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_Subtitle" xml:space="preserve"><value>يُقتطع القسط الشهري للقرض الجاري تلقائياً من الأجر.</value></data>
   <data name="Loan_New" xml:space="preserve"><value>تسبيق أو قرض جديد</value></data>
   <data name="Loan_TotalOutstanding" xml:space="preserve"><value>إجمالي الأرصدة (دج)</value></data>
-  <data name="Loan_ActiveCount" xml:space="preserve"><value>القروض الجارية</value></data>
+  <data name="Loan_ActiveCount" xml:space="preserve"><value>سلف وقروض جارية</value></data>
   <data name="Loan_Amount" xml:space="preserve"><value>المبلغ</value></data>
   <data name="Loan_Installment" xml:space="preserve"><value>القسط الشهري</value></data>
   <data name="Loan_Outstanding" xml:space="preserve"><value>الرصيد المتبقي</value></data>
@@ -846,7 +846,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Enum_CandidateStage_Rejected" xml:space="preserve"><value>مستبعَد</value></data>
 
   <!-- Certificates module -->
-  <data name="Cert_Title" xml:space="preserve"><value>الشهادات والوثائق</value></data>
+  <data name="Cert_Title" xml:space="preserve"><value>شهادات العمل</value></data>
   <data name="Cert_Subtitle" xml:space="preserve"><value>تُنشأ الشهادات مباشرة من بطاقة الموظف (المنصب، الأجر، الأقدمية).</value></data>
   <data name="Cert_New" xml:space="preserve"><value>شهادة جديدة</value></data>
   <data name="Cert_Reference" xml:space="preserve"><value>المرجع</value></data>
@@ -1080,7 +1080,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Att_WorkingDays" xml:space="preserve"><value>أيام العمل</value></data>
   <data name="Att_StatusLabel" xml:space="preserve"><value>الحالة:</value></data>
   <data name="Att_St_Present" xml:space="preserve"><value>حاضر</value></data>
-  <data name="Att_Today_Title" xml:space="preserve"><value>حضور اليوم</value></data>
+  <data name="Att_Today_Title" xml:space="preserve"><value>الحضور اليوم</value></data>
   <data name="Att_Today_Subtitle" xml:space="preserve"><value>الجميع حاضر افتراضيًا — لا تلمس إلّا الاستثناءات. الحفظ تلقائي.</value></data>
   <data name="Att_Today_RestDay" xml:space="preserve"><value>يوم راحة.</value></data>
   <data name="Att_Today_Holiday" xml:space="preserve"><value>عطلة رسمية</value></data>
@@ -1164,8 +1164,8 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_Title" xml:space="preserve"><value>معالجة الشهر كامل</value></data>
   <data name="Batch_Subtitle" xml:space="preserve"><value>إعداد رواتب جميع الموظفين في عملية واحدة</value></data>
   <data name="Batch_Total" xml:space="preserve"><value>الموظفون</value></data>
-  <data name="Batch_ReadyCount" xml:space="preserve"><value>جاهزون</value></data>
-  <data name="Batch_Ready" xml:space="preserve"><value>جاهز</value></data>
+  <data name="Batch_ReadyCount" xml:space="preserve"><value>جاهزة للحساب</value></data>
+  <data name="Batch_Ready" xml:space="preserve"><value>للحساب</value></data>
   <data name="Batch_Warning" xml:space="preserve"><value>للمراجعة</value></data>
   <data name="Batch_Blocked" xml:space="preserve"><value>محظور</value></data>
   <data name="Batch_Run" xml:space="preserve"><value>بدء المعالجة</value></data>
@@ -2299,9 +2299,9 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_LoanCarried" xml:space="preserve"><value>مؤجَّل إلى الشهر الموالي</value></data>
   <data name="Batch_LoanHint" xml:space="preserve"><value>أزِل العلامة لتأجيل هذا القسط إلى الشهر الموالي.</value></data>
   <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>تعذّر تأجيل قسط {0}: {1}</value></data>
-  <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>متابعة التسبيقات</value></data>
-  <data name="LoanReport_Title" xml:space="preserve"><value>التسبيقات والقروض</value></data>
-  <data name="LoanReport_Granted" xml:space="preserve"><value>الممنوح هذا الشهر — سلف وأقساط</value></data>
+  <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>متابعة القروض والتسبيقات</value></data>
+  <data name="LoanReport_Title" xml:space="preserve"><value>متابعة القروض والتسبيقات</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>المسجَّل خلال الشهر — سلف وقروض</value></data>
   <data name="LoanReport_Repaid" xml:space="preserve"><value>مجموع المسدَّد هذا الشهر</value></data>
   <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>من الأجر {0} · نقدًا {1} · عند المغادرة {2}</value></data>
   <data name="LoanReport_Owed" xml:space="preserve"><value>مجموع الباقي</value></data>
@@ -2781,4 +2781,150 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Kind_PickMonth" xml:space="preserve"><value>اختر الشهر الذي يبدأ منه التغيير.</value></data>
   <data name="Kind_PeriodFromTo" xml:space="preserve"><value>{0}: من {1} إلى {2}</value></data>
   <data name="Kind_PeriodSince" xml:space="preserve"><value>{0}: منذ {1}</value></data>
+  <data name="Leave_BalanceFormula" xml:space="preserve"><value>المتاح = المتبقي من السنوات السابقة {0} + حق السنة {1} − المأخوذ {2} − المحجوز {3} = {4} يوم</value></data>
+  <data name="Leave_EarnedToDateInfo" xml:space="preserve"><value>منه المكتسب إلى اليوم</value></data>
+  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>حسب تاريخ تسجيلها في البرنامج</value></data>
+  <data name="Loan_ActiveSplit" xml:space="preserve"><value>منها {0} سلفة · {1} قرض</value></data>
+  <data name="Legal_StateOn" xml:space="preserve"><value>مفعّل</value></data>
+  <data name="Legal_StateOff" xml:space="preserve"><value>معطّل</value></data>
+  <data name="Settings_CnasRateHint" xml:space="preserve"><value>الحصة التي يدفعها كل أجير للـ CNAS: {0} من أجره الخاضع للاشتراك، تُقتطع من كشف راتبه (حصة المستخدم تُضاف فوقها).</value></data>
+  <data name="Reports_WholeYear" xml:space="preserve"><value>السنة كاملة</value></data>
+  <data name="Reports_WholeYearTip" xml:space="preserve"><value>هذا التقرير يشمل السنة المختارة كاملة؛ الشهر لا يُطبَّق عليه.</value></data>
+  <data name="Batch_PlanSummary" xml:space="preserve"><value>{0} موظف · {1} للحساب · {2} موقوف</value></data>
+  <data name="Batch_RecoveryBelowFloorNames" xml:space="preserve"><value>{0} صافٍ أقلّ من الأجر الأدنى المضمون: {1}</value></data>
+  <data name="AtsUi_CompanyPrefix" xml:space="preserve"><value>المؤسسة: </value></data>
+  <data name="AtsUi_Step1" xml:space="preserve"><value>1 · الوثيقة والموظف</value></data>
+  <data name="AtsUi_Employee" xml:space="preserve"><value>الموظف</value></data>
+  <data name="AtsUi_DocType" xml:space="preserve"><value>نوع الوثيقة</value></data>
+  <data name="AtsUi_TypeAts" xml:space="preserve"><value>ATS (شهادة العمل والأجر)</value></data>
+  <data name="AtsUi_TypeDrt" xml:space="preserve"><value>DRT (تصريح باستئناف العمل)</value></data>
+  <data name="AtsUi_BilingualNote" xml:space="preserve"><value>الاستمارة الرسمية AS.9 مطبوعة واحدة بلغتين (عناوين بالفرنسية + رأس بالعربية): لا توجد نسخة عربية منفصلة.</value></data>
+  <data name="AtsUi_Step2" xml:space="preserve"><value>2 · التوقف عن العمل</value></data>
+  <data name="AtsUi_IsStoppage" xml:space="preserve"><value>هذه الشهادة تخص توقفًا عن العمل (مرض، أمومة، حادث، عجز)</value></data>
+  <data name="AtsUi_StoppageHint" xml:space="preserve"><value>غير مؤشَّر (شهادة عادية): خانات « آخر يوم عمل » و« استئناف العمل » و« لم يستأنف إلى اليوم » تبقى فارغة في الاستمارة، وتُملأ باليد عند الحاجة.</value></data>
+  <data name="AtsUi_StopDate" xml:space="preserve"><value>تاريخ التوقف عن العمل</value></data>
+  <data name="AtsUi_DayCount" xml:space="preserve"><value>عدد الأيام</value></data>
+  <data name="AtsUi_Resumed" xml:space="preserve"><value>استأنف الموظف العمل</value></data>
+  <data name="AtsUi_LastWorked" xml:space="preserve"><value>آخر يوم عمل: </value></data>
+  <data name="AtsUi_ResumeDate" xml:space="preserve"><value>تاريخ الاستئناف: </value></data>
+  <data name="AtsUi_Step3" xml:space="preserve"><value>3 · جدول الاشتراكات (12 شهرًا)</value></data>
+  <data name="AtsUi_StartMonth" xml:space="preserve"><value>شهر البداية:</value></data>
+  <data name="AtsUi_MonthCount" xml:space="preserve"><value>عدد الأشهر:</value></data>
+  <data name="AtsUi_BuildGrid" xml:space="preserve"><value>إنشاء الجدول</value></data>
+  <data name="AtsUi_ColMonth" xml:space="preserve"><value>الشهر والسنة</value></data>
+  <data name="AtsUi_ColDays" xml:space="preserve"><value>أيام العمل</value></data>
+  <data name="AtsUi_ColReason" xml:space="preserve"><value>سبب الغيابات</value></data>
+  <data name="AtsUi_ColBase" xml:space="preserve"><value>الأجر الخاضع (دج)</value></data>
+  <data name="AtsUi_ColShare" xml:space="preserve"><value>الاشتراك 9% (دج)</value></data>
+  <data name="AtsUi_Step4" xml:space="preserve"><value>4 · الهوية (تُملأ تلقائيًا)</value></data>
+  <data name="AtsUi_IdentityHint" xml:space="preserve"><value>مأخوذة من ملف الموظف والمؤسسة. أكمل الخانات الناقصة عند الحاجة.</value></data>
+  <data name="AtsUi_Company" xml:space="preserve"><value>المؤسسة</value></data>
+  <data name="AtsUi_Manager" xml:space="preserve"><value>المسؤول (المسيّر)</value></data>
+  <data name="AtsUi_EmployerNo" xml:space="preserve"><value>رقم انخراط المستخدم في CNAS (10 أرقام)</value></data>
+  <data name="AtsUi_CompanyName" xml:space="preserve"><value>التسمية الاجتماعية</value></data>
+  <data name="AtsUi_Location" xml:space="preserve"><value>المكان (المدينة)</value></data>
+  <data name="AtsUi_CompanyAddress" xml:space="preserve"><value>عنوان المؤسسة</value></data>
+  <data name="AtsUi_LastName" xml:space="preserve"><value>اللقب</value></data>
+  <data name="AtsUi_FirstName" xml:space="preserve"><value>الاسم</value></data>
+  <data name="AtsUi_Nss" xml:space="preserve"><value>رقم الضمان الاجتماعي (12 رقمًا)</value></data>
+  <data name="AtsUi_Position" xml:space="preserve"><value>المنصب</value></data>
+  <data name="AtsUi_BirthDate" xml:space="preserve"><value>تاريخ الميلاد</value></data>
+  <data name="AtsUi_BirthPlace" xml:space="preserve"><value>مكان الميلاد</value></data>
+  <data name="AtsUi_HireDate" xml:space="preserve"><value>تاريخ التوظيف</value></data>
+  <data name="AtsUi_EmpAddress" xml:space="preserve"><value>عنوان الموظف</value></data>
+  <data name="AtsUi_Step5" xml:space="preserve"><value>5 · ضبط الطابعة (الاستمارة المطبوعة مسبقًا)</value></data>
+  <data name="AtsUi_CalibrationHint" xml:space="preserve"><value>تُطبع القيم في المواضع المضبوطة لاستمارة CNAS الفارغة. إذا كانت طابعتك تُزيح قليلًا، اطبع صفحة الضبط، ضعها فوق استمارة فارغة، قِس الفرق بالمليمتر وأدخله أدناه. يُحفظ الضبط لكل طابعة.</value></data>
+  <data name="AtsUi_Printer" xml:space="preserve"><value>الطابعة</value></data>
+  <data name="AtsUi_OffsetX" xml:space="preserve"><value>الإزاحة الأفقية X (مم)</value></data>
+  <data name="AtsUi_OffsetY" xml:space="preserve"><value>الإزاحة العمودية Y (مم)</value></data>
+  <data name="AtsUi_PrintCalibration" xml:space="preserve"><value>طباعة صفحة الضبط</value></data>
+  <data name="AtsUi_Generate" xml:space="preserve"><value>إنشاء الشهادة</value></data>
+  <data name="AtsUi_DefaultPrinter" xml:space="preserve"><value>(الطابعة الافتراضية)</value></data>
+  <data name="AtsUi_CalibrationDone" xml:space="preserve"><value>أُنشئت صفحة الضبط: </value></data>
+  <data name="AtsUi_CalibrationFailed" xml:space="preserve"><value>تعذّر إنشاء صفحة الضبط.</value></data>
+  <data name="AtsUi_PickEmployee" xml:space="preserve"><value>اختر موظفًا.</value></data>
+  <data name="AtsUi_BadNss" xml:space="preserve"><value>رقم الضمان الاجتماعي غير صحيح (يجب 12 رقمًا).</value></data>
+  <data name="AtsUi_BadEmployerNo" xml:space="preserve"><value>رقم انخراط CNAS غير صحيح (يجب 10 أرقام).</value></data>
+  <data name="AtsUi_Done" xml:space="preserve"><value>أُنشئت الوثيقة: </value></data>
+  <data name="AtsUi_Failed" xml:space="preserve"><value>تعذّر إنشاء الوثيقة.</value></data>
+  <data name="Reports_RowCount" xml:space="preserve"><value>{0} سطر</value></data>
+  <data name="Payroll_PickEmployee" xml:space="preserve"><value>اختر موظفًا.</value></data>
+  <data name="Payroll_BaseSalaryRow" xml:space="preserve"><value>الأجر القاعدي</value></data>
+  <data name="Payroll_CalcFailed" xml:space="preserve"><value>تعذّر الحساب.</value></data>
+  <data name="Payroll_CalcUpToDate" xml:space="preserve"><value>الحساب مُحدَّث</value></data>
+  <data name="Payroll_AttendanceStrip" xml:space="preserve"><value>الحضور: {0} غياب غير مبرَّر · {1} نصف يوم · {2} ساعة عمل · {3} ساعة إضافية</value></data>
+  <data name="Payroll_PartialMonth" xml:space="preserve"><value>شهر جزئي: موظف من {0} إلى {1} ← {2} / {3} يوم</value></data>
+  <data name="Payroll_WithoutContractNote" xml:space="preserve"><value>موظف بدون عقد: لا اشتراكات اجتماعية ولا ضريبة IRG هذا الشهر.</value></data>
+  <data name="Payroll_IssueCancelled" xml:space="preserve"><value>أُلغي الإصدار</value></data>
+  <data name="Payroll_NegativeBase" xml:space="preserve"><value>لا يمكن أن يكون الأجر القاعدي سالبًا.</value></data>
+  <data name="Profile_StatusExited" xml:space="preserve"><value>غادر</value></data>
+  <data name="Profile_StatusOnLeave" xml:space="preserve"><value>في عطلة اليوم</value></data>
+  <data name="Profile_StatusActive" xml:space="preserve"><value>نشط</value></data>
+  <data name="EmpEdit_TitleNew" xml:space="preserve"><value>موظف جديد</value></data>
+  <data name="EmpEdit_TitleEdit" xml:space="preserve"><value>تعديل الموظف</value></data>
+  <data name="Cnas_ExemptBoxTitle" xml:space="preserve"><value>عناصر معفاة دون سقف مطبَّق</value></data>
+  <data name="Cnas_ExemptBoxInfo" xml:space="preserve"><value>معلومة للقراءة فقط: الجزء فوق السقف القانوني لا يُعاد إلى الوعاء.</value></data>
+  <data name="Settings_TrialProduct" xml:space="preserve"><value>المنتج الأساسي (تجربة)</value></data>
+  <data name="Settings_LastCheck" xml:space="preserve"><value>آخر تحقق: {0}</value></data>
+  <data name="Settings_LastCheckNever" xml:space="preserve"><value>أبدًا</value></data>
+  <data name="Settings_VersionLine" xml:space="preserve"><value>OptiPaie PRO  ·  الإصدار {0}</value></data>
+  <data name="Archive_UnknownEmployee" xml:space="preserve"><value>موظف غير معروف</value></data>
+  <data name="Archive_Total" xml:space="preserve"><value>{0} كشف · مجموع الصافي: {1}</value></data>
+  <data name="Archive_AllMonths" xml:space="preserve"><value>كل الأشهر</value></data>
+  <data name="Archive_PrintMonth" xml:space="preserve"><value>طباعة الشهر</value></data>
+  <data name="Archive_PrintMonthTip" xml:space="preserve"><value>كل الكشوف المعروضة في ملف PDF واحد (صفحة لكل كشف).</value></data>
+  <data name="Archive_PrintMonthDone" xml:space="preserve"><value>حُفظ {0} كشف في ملف PDF.</value></data>
+  <data name="Archive_PrintMonthPartial" xml:space="preserve"><value>حُفظ {0} كشف، وتعذّر إنتاج {1}: {2}</value></data>
+  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>تعذّرت طباعة الشهر.</value></data>
+  <data name="Archive_ExportExcel" xml:space="preserve"><value>تصدير Excel</value></data>
+  <data name="Archive_ExportExcelTip" xml:space="preserve"><value>الكشوف المعروضة في ملف Excel (الإجمالي، CNAS، IRG، الصافي) مع سطر المجموع.</value></data>
+  <data name="Archive_ExportDone" xml:space="preserve"><value>صُدّر {0} كشف إلى Excel.</value></data>
+  <data name="Archive_ExportFailed" xml:space="preserve"><value>تعذّر التصدير إلى Excel.</value></data>
+  <data name="Archive_SearchLabel" xml:space="preserve"><value>البحث عن موظف</value></data>
+  <data name="Archive_SearchTip" xml:space="preserve"><value>اكتب جزءًا من الاسم: تُصفّى القائمة أثناء الكتابة.</value></data>
+  <data name="Archive_ColEmployee" xml:space="preserve"><value>الموظف · الفترة</value></data>
+  <data name="Archive_ColNet" xml:space="preserve"><value>الصافي للدفع</value></data>
+  <data name="Archive_PayslipMissing" xml:space="preserve"><value>هذا الكشف غير موجود.</value></data>
+  <data name="Archive_FicheFailed" xml:space="preserve"><value>تعذّر إنشاء كشف الراتب.</value></data>
+  <data name="Cert_IssuedCount" xml:space="preserve"><value>{0} شهادة مُسلَّمة</value></data>
+  <data name="Cert_PickCompany" xml:space="preserve"><value>اختر مؤسسة أولًا.</value></data>
+  <data name="Cert_NoEmployee" xml:space="preserve"><value>لا يوجد أي موظف في هذه المؤسسة.</value></data>
+  <data name="Cert_Saved" xml:space="preserve"><value>سُجّلت الشهادة.</value></data>
+  <data name="Cert_PdfFailed" xml:space="preserve"><value>تعذّر إنشاء ملف PDF.</value></data>
+  <data name="Cert_ConfirmDelete" xml:space="preserve"><value>حذف هذه الشهادة نهائيًا؟</value></data>
+  <data name="Cert_Deleted" xml:space="preserve"><value>حُذفت الشهادة.</value></data>
+  <data name="WorkCal_RateLine" xml:space="preserve"><value>{0}: {1} {2} / ساعة</value></data>
+  <data name="WorkCal_RatesExample" xml:space="preserve"><value>مثال: أجر 40 000 {0} ← الساعة = {1} {0}</value></data>
+  <data name="WorkCal_Overtime" xml:space="preserve"><value>ساعة إضافية</value></data>
+  <data name="WorkCal_NightOvertime" xml:space="preserve"><value>ساعة إضافية ليلية</value></data>
+  <data name="WorkCal_RestDay" xml:space="preserve"><value>يوم الراحة</value></data>
+  <data name="WorkCal_Holiday" xml:space="preserve"><value>يوم العطلة</value></data>
+  <data name="WorkCal_ProrationHeader" xml:space="preserve"><value>مثال: {0} — الأجر {1} {2} — 3 غيابات في {3}</value></data>
+  <data name="WorkCal_ProrationRow" xml:space="preserve"><value>{0}: ÷ {1}  ←  اقتطاع {2} {3}</value></data>
+  <data name="WorkCal_Current" xml:space="preserve"><value>(الحالي)</value></data>
+  <data name="WorkCal_BasisThirtieths" xml:space="preserve"><value>أجزاء من ثلاثين (÷30)</value></data>
+  <data name="WorkCal_BasisWorkingDays" xml:space="preserve"><value>أيام العمل</value></data>
+  <data name="WorkCal_BasisMonthDays" xml:space="preserve"><value>أيام الشهر</value></data>
+  <data name="Att_LetterAr_P" xml:space="preserve"><value>ح</value></data>
+  <data name="Att_LetterAr_A" xml:space="preserve"><value>غ</value></data>
+  <data name="Att_LetterAr_R" xml:space="preserve"><value>ت</value></data>
+  <data name="Att_LetterAr_M" xml:space="preserve"><value>م</value></data>
+  <data name="Att_LetterAr_C" xml:space="preserve"><value>ع</value></data>
+  <data name="Att_LetterAr_F" xml:space="preserve"><value>رس</value></data>
+  <data name="Att_LetterAr_W" xml:space="preserve"><value>ر</value></data>
+  <data name="Att_LetterAr_J" xml:space="preserve"><value>ب</value></data>
+  <data name="Att_LetterAr_T" xml:space="preserve"><value>ش</value></data>
+  <data name="Cnas_FixEmployerNumber" xml:space="preserve"><value>إدخال رقم المستخدِم</value></data>
+  <data name="Dashboard_Block_Cnas" xml:space="preserve"><value>رقم المستخدِم في CNAS ناقص</value></data>
+  <data name="Dashboard_Block_CnasDetail" xml:space="preserve"><value>لا يمكن إعداد أي تصريح CNAS · يفتح بطاقة المؤسسة على هذه الخانة</value></data>
+  <data name="Dashboard_Block_Close" xml:space="preserve"><value>إقفال {0}: يجب التصحيح قبل الطباعة</value></data>
+  <data name="Dashboard_Block_CloseDetail" xml:space="preserve"><value>{0} نقطة أشار إليها إقفال الشهر</value></data>
+  <data name="Dashboard_Block_Eval" xml:space="preserve"><value>{0} تقييم متأخر</value></data>
+  <data name="Dashboard_Block_EvalDetail" xml:space="preserve"><value>تجاوز الموعد النهائي · يفتح التقييم</value></data>
+  <data name="Profile_AssetHeld" xml:space="preserve"><value>في عهدته</value></data>
+  <data name="Profile_AssetReturned" xml:space="preserve"><value>أُعيد</value></data>
+  <data name="AttSet_BadHours" xml:space="preserve"><value>عدد الساعات العادية غير صالح.</value></data>
+  <data name="LeaveSet_BadMonthly" xml:space="preserve"><value>عدد الأيام المكتسبة في الشهر غير صالح.</value></data>
+  <data name="LeaveSet_BadCap" xml:space="preserve"><value>السقف السنوي غير صالح.</value></data>
+  <data name="Items_ConfirmDelete" xml:space="preserve"><value>هل تريد فعلًا حذف هذا البند؟</value></data>
 </root>

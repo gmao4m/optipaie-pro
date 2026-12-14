@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -129,6 +130,56 @@ namespace OptiPaie.Tests
             // 1.51.0: data written by this version never needs the rollback repair (no false alarm).
             LedgerRepairResult repair = _loans.RepairLedger(false);
             Assert.That(repair.Fixes, Is.EqualTo(0), string.Join(" | ", repair.Lines));
+        }
+
+        // ------------------------------------------------------------------ 1.64.0 — the screen's one read
+
+        [Test]
+        public void CompanyBook_GivesExactlyWhatThePerLoanReadsGive_ForEveryLoan()
+        {
+            long a = AddEmployee("AMRANI", 60000m);
+            long b = AddEmployee("BENALI", 45000m);
+            long c = AddEmployee("CHERIF", 52000m);
+            long loanA = Grant(a, LoanType.Loan, 30000m, 10000m, 6);
+            Grant(a, LoanType.Advance, 8000m, 8000m, 7);
+            long loanB = Grant(b, LoanType.Loan, 24000m, 6000m, 6);
+            Grant(c, LoanType.Advance, 5000m, 5000m, 6);
+            Assert.That(_loans.SetDeferral(loanA, Year, 7, true).IsSuccess, Is.True);
+            Assert.That(_loans.AddManualRepayment(loanB, Year, 7, 6000m).IsSuccess, Is.True);
+            _batch.Run(_companyId, Year, 6);
+            _batch.Run(_companyId, Year, 7);
+            _batch.Run(_companyId, Year, 8);
+
+            IReadOnlyList<LoanBookRow> book = _loans.GetCompanyBook(_companyId);
+            IReadOnlyList<LoanSummary> listed = _loans.GetByCompany(_companyId);
+            Assert.That(book.Count, Is.EqualTo(4));
+            Assert.That(book.Select(r => r.Loan.Id), Is.EqualTo(listed.Select(s => s.LoanId)), "same loans, same order");
+
+            foreach (LoanBookRow row in book)
+            {
+                long id = row.Loan.Id;
+                AssertSame(row.Summary, _loans.GetSummary(id), "summary of loan " + id, ignore: "EmployeeName");
+                AssertSame(row.Summary, listed.Single(s => s.LoanId == id), "listed summary of loan " + id);
+                AssertSame(row.Loan, _loans.Get(id), "loan " + id);
+                List<LoanRepayment> reps = _loans.GetRepayments(id).ToList();
+                Assert.That(row.Repayments.Count, Is.EqualTo(reps.Count), "repayments of loan " + id);
+                for (int i = 0; i < reps.Count; i++) AssertSame(row.Repayments[i], reps[i], "repayment " + i + " of loan " + id);
+                List<LoanScheduleLine> sched = _loans.GetSchedule(id).ToList();
+                Assert.That(row.Schedule.Count, Is.EqualTo(sched.Count), "schedule of loan " + id);
+                for (int i = 0; i < sched.Count; i++) AssertSame(row.Schedule[i], sched[i], "schedule line " + i + " of loan " + id);
+            }
+            AssertLedgerCloses();
+        }
+
+        private static void AssertSame(object x, object y, string what, string ignore = null)
+        {
+            Assert.That(x, Is.Not.Null, what);
+            Assert.That(y, Is.Not.Null, what);
+            foreach (System.Reflection.PropertyInfo prop in x.GetType().GetProperties())
+            {
+                if (prop.Name == ignore || prop.GetIndexParameters().Length > 0) continue;
+                Assert.That(prop.GetValue(x), Is.EqualTo(prop.GetValue(y)), what + " · " + prop.Name);
+            }
         }
 
         // ------------------------------------------------------------------ 1. the cap

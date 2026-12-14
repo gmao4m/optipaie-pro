@@ -178,7 +178,7 @@ namespace OptiPaie.Desktop.ViewModels
             PaymentLabel = L(LeaveTypeResolver.PaymentKey(p.Category));
             DecrementsLabel = L(LeaveTypeResolver.DecrementKey(p.DecrementsBalance));
             BalanceText = p.DecrementsBalance
-                ? p.AvailableBefore.ToString("0.##", CultureInfo.InvariantCulture) + " → " +
+                ? p.AvailableBefore.ToString("0.##", CultureInfo.InvariantCulture) + OptiPaie.Desktop.Localization.UiArrow.Between +
                   p.AvailableAfter.ToString("0.##", CultureInfo.InvariantCulture)
                 : "—";
 

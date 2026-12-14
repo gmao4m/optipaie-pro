@@ -340,17 +340,12 @@ namespace OptiPaie.Services
                 var names = uow.Employees.GetByCompany(companyId)
                     .ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
 
-                var issuedByEmployee = new Dictionary<long, IReadOnlyCollection<int>>();
+                // 1.64.0 (speed): the company's movements, repayments and issued months in three reads, not three per loan.
+                CompanyLedger book = CompanyLedger.Read(uow, companyId);
                 var result = new List<LoanSummary>();
                 foreach (Loan loan in uow.Loans.GetByCompany(companyId))
                 {
-                    if (!issuedByEmployee.TryGetValue(loan.EmployeeId, out IReadOnlyCollection<int> issued))
-                    {
-                        issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
-                        issuedByEmployee[loan.EmployeeId] = issued;
-                    }
-
-                    LoanSummary summary = Summarise(uow, loan, issued);
+                    LoanSummary summary = Summarise(loan, book.Movements(loan.Id), book.Repayments(loan.Id), book.Issued(loan.EmployeeId));
                     names.TryGetValue(loan.EmployeeId, out string name);
                     summary.EmployeeName = name;
                     result.Add(summary);
@@ -358,6 +353,55 @@ namespace OptiPaie.Services
 
                 return result;
             }
+        }
+
+        public IReadOnlyList<LoanBookRow> GetCompanyBook(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                var names = uow.Employees.GetByCompany(companyId)
+                    .ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
+                CompanyLedger book = CompanyLedger.Read(uow, companyId);
+                var result = new List<LoanBookRow>();
+                foreach (Loan loan in uow.Loans.GetByCompany(companyId))
+                {
+                    List<LoanMovement> movements = book.Movements(loan.Id);
+                    List<LoanRepayment> repayments = book.Repayments(loan.Id);
+                    IReadOnlyCollection<int> issued = book.Issued(loan.EmployeeId);
+                    LoanSummary summary = Summarise(loan, movements, repayments, issued);
+                    names.TryGetValue(loan.EmployeeId, out string name);
+                    summary.EmployeeName = name;
+                    result.Add(new LoanBookRow
+                    {
+                        Loan = loan,
+                        Summary = summary,
+                        Repayments = repayments,
+                        Schedule = BuildSchedule(loan, movements, repayments, issued)
+                    });
+                }
+
+                return result;
+            }
+        }
+
+        /// <summary>1.64.0 (speed): the company's loan ledger, repayments and issued months, read once.</summary>
+        private sealed class CompanyLedger
+        {
+            private Dictionary<long, List<LoanMovement>> _movements;
+            private Dictionary<long, List<LoanRepayment>> _repayments;
+            private IReadOnlyDictionary<long, IReadOnlyCollection<int>> _issued;
+            private static readonly IReadOnlyCollection<int> NoPeriods = new HashSet<int>();
+
+            public static CompanyLedger Read(IUnitOfWork uow, long companyId) => new CompanyLedger
+            {
+                _movements = uow.Loans.GetMovementsByCompany(companyId).GroupBy(m => m.LoanId).ToDictionary(g => g.Key, g => g.OrderBy(m => m.Id).ToList()),
+                _repayments = uow.Loans.GetRepaymentsByCompany(companyId).GroupBy(r => r.LoanId).ToDictionary(g => g.Key, g => g.ToList()),
+                _issued = uow.Loans.GetIssuedPeriodsByCompany(companyId)
+            };
+
+            public List<LoanMovement> Movements(long loanId) => _movements.TryGetValue(loanId, out List<LoanMovement> m) ? m : new List<LoanMovement>();
+            public List<LoanRepayment> Repayments(long loanId) => _repayments.TryGetValue(loanId, out List<LoanRepayment> r) ? r : new List<LoanRepayment>();
+            public IReadOnlyCollection<int> Issued(long employeeId) => _issued.TryGetValue(employeeId, out IReadOnlyCollection<int> p) ? p : NoPeriods;
         }
 
         /// <summary>
@@ -1460,65 +1504,71 @@ namespace OptiPaie.Services
             {
                 Loan loan = uow.Loans.GetById(loanId);
                 if (loan == null) return new List<LoanScheduleLine>();
-
-                List<LoanMovement> movements = uow.Loans.GetMovements(loanId).ToList();
-                var lines = new List<LoanScheduleLine>();
-                decimal granted = 0m;
-                int no = 0;
-
-                // Done months: every period with a live recovery (payslip or by hand).
-                foreach (LoanRepayment r in uow.Loans.GetRepayments(loanId).OrderBy(x => Period(x.Year, x.Month)))
-                {
-                    no++;
-                    decimal postponed = movements.Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == r.Year && m.Month == r.Month && m.Amount > 0m).Sum(m => m.Amount);
-                    lines.Add(new LoanScheduleLine { Year = r.Year, Month = r.Month, InstallmentNo = no, Amount = r.Amount, Postponed = postponed, Done = true, ByHand = r.IsManual });
-                }
-
-                // 1.50.0: months the employer postponed - shown in their place, nothing withheld.
-                var deferredPeriods = new HashSet<int>();
-                foreach (LoanMovement m in movements.Where(LoanLedgerMath.IsDeferral))
-                {
-                    if (!m.Year.HasValue || !m.Month.HasValue) continue;
-                    int p = Period(m.Year.Value, m.Month.Value);
-                    if (deferredPeriods.Contains(p) || !LoanLedgerMath.IsDeferred(movements, m.Year.Value, m.Month.Value)) continue;
-                    if (lines.Any(l => Period(l.Year, l.Month) == p)) continue;
-                    deferredPeriods.Add(p);
-                    lines.Add(new LoanScheduleLine { Year = m.Year.Value, Month = m.Month.Value, InstallmentNo = 0, Amount = 0m,
-                        Postponed = LoanLedgerMath.DeferredFor(movements, m.Year.Value, m.Month.Value), Done = true, Deferred = true });
-                }
-
-                lines = lines.OrderBy(l => Period(l.Year, l.Month)).ToList();
-
-                granted = LoanLedgerMath.Totals(movements).Granted;
-                decimal running = granted;
-                foreach (LoanScheduleLine l in lines) { running -= l.Amount; l.BalanceAfter = running; }
-
-                // To come: from the month after the last recorded one (or the start), month by month.
-                LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
-                decimal remaining = totals.Remaining;
-                if (loan.Status == LoanStatus.Active && remaining > 0m && loan.MonthlyInstallment > 0m)
-                {
-                    int next = Period(loan.StartYear, loan.StartMonth);
-                    if (lines.Count > 0) next = Math.Max(next, Period(lines[lines.Count - 1].Year, lines[lines.Count - 1].Month) + 1);
-                    // Months whose payroll is already issued without a deduction are behind us.
-                    IReadOnlyCollection<int> issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
-                    while (issued.Contains(next) || deferredPeriods.Contains(next)) next++;
-
-                    decimal carry = Math.Max(0m, totals.Postponed);
-                    int guard = 0;
-                    while (remaining > 0m && guard++ < 600)
-                    {
-                        decimal amount = Math.Min(loan.MonthlyInstallment + carry, remaining);
-                        carry = 0m;
-                        remaining -= amount;
-                        no++;
-                        lines.Add(new LoanScheduleLine { Year = next / 12, Month = next % 12 + 1, InstallmentNo = no, Amount = amount, BalanceAfter = remaining, Done = false });
-                        next++;
-                    }
-                }
-
-                return lines;
+                return BuildSchedule(loan, uow.Loans.GetMovements(loanId).ToList(), uow.Loans.GetRepayments(loanId).ToList(),
+                    uow.Loans.GetIssuedPeriods(loan.EmployeeId));
             }
+        }
+
+        /// <summary>The schedule from the loan's own ledger and repayments (no read): shared by
+        /// <see cref="GetSchedule"/> and <see cref="GetCompanyBook"/> so both give the same lines.</summary>
+        private static List<LoanScheduleLine> BuildSchedule(Loan loan, List<LoanMovement> movements, List<LoanRepayment> repayments,
+            IReadOnlyCollection<int> issued)
+        {
+            var lines = new List<LoanScheduleLine>();
+            decimal granted = 0m;
+            int no = 0;
+
+            // Done months: every period with a live recovery (payslip or by hand).
+            foreach (LoanRepayment r in repayments.OrderBy(x => Period(x.Year, x.Month)))
+            {
+                no++;
+                decimal postponed = movements.Where(m => m.Kind == LoanMovementKind.Postponed && m.Year == r.Year && m.Month == r.Month && m.Amount > 0m).Sum(m => m.Amount);
+                lines.Add(new LoanScheduleLine { Year = r.Year, Month = r.Month, InstallmentNo = no, Amount = r.Amount, Postponed = postponed, Done = true, ByHand = r.IsManual });
+            }
+
+            // 1.50.0: months the employer postponed - shown in their place, nothing withheld.
+            var deferredPeriods = new HashSet<int>();
+            foreach (LoanMovement m in movements.Where(LoanLedgerMath.IsDeferral))
+            {
+                if (!m.Year.HasValue || !m.Month.HasValue) continue;
+                int p = Period(m.Year.Value, m.Month.Value);
+                if (deferredPeriods.Contains(p) || !LoanLedgerMath.IsDeferred(movements, m.Year.Value, m.Month.Value)) continue;
+                if (lines.Any(l => Period(l.Year, l.Month) == p)) continue;
+                deferredPeriods.Add(p);
+                lines.Add(new LoanScheduleLine { Year = m.Year.Value, Month = m.Month.Value, InstallmentNo = 0, Amount = 0m,
+                    Postponed = LoanLedgerMath.DeferredFor(movements, m.Year.Value, m.Month.Value), Done = true, Deferred = true });
+            }
+
+            lines = lines.OrderBy(l => Period(l.Year, l.Month)).ToList();
+
+            granted = LoanLedgerMath.Totals(movements).Granted;
+            decimal running = granted;
+            foreach (LoanScheduleLine l in lines) { running -= l.Amount; l.BalanceAfter = running; }
+
+            // To come: from the month after the last recorded one (or the start), month by month.
+            LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
+            decimal remaining = totals.Remaining;
+            if (loan.Status == LoanStatus.Active && remaining > 0m && loan.MonthlyInstallment > 0m)
+            {
+                int next = Period(loan.StartYear, loan.StartMonth);
+                if (lines.Count > 0) next = Math.Max(next, Period(lines[lines.Count - 1].Year, lines[lines.Count - 1].Month) + 1);
+                // Months whose payroll is already issued without a deduction are behind us.
+                while ((issued != null && issued.Contains(next)) || deferredPeriods.Contains(next)) next++;
+
+                decimal carry = Math.Max(0m, totals.Postponed);
+                int guard = 0;
+                while (remaining > 0m && guard++ < 600)
+                {
+                    decimal amount = Math.Min(loan.MonthlyInstallment + carry, remaining);
+                    carry = 0m;
+                    remaining -= amount;
+                    no++;
+                    lines.Add(new LoanScheduleLine { Year = next / 12, Month = next % 12 + 1, InstallmentNo = no, Amount = amount, BalanceAfter = remaining, Done = false });
+                    next++;
+                }
+            }
+
+            return lines;
         }
 
         public IReadOnlyList<LoanScheduleLine> ProjectSchedule(decimal principal, decimal installment, int startYear, int startMonth)
@@ -1860,8 +1910,12 @@ namespace OptiPaie.Services
 
         private static LoanSummary Summarise(IUnitOfWork uow, Loan loan, IReadOnlyCollection<int> issuedPeriods)
         {
-            List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
-            List<LoanRepayment> repayments = uow.Loans.GetRepayments(loan.Id).ToList();
+            return Summarise(loan, uow.Loans.GetMovements(loan.Id).ToList(), uow.Loans.GetRepayments(loan.Id).ToList(), issuedPeriods);
+        }
+
+        /// <summary>The loan's position from its ledger and repayments (no read).</summary>
+        private static LoanSummary Summarise(Loan loan, List<LoanMovement> movements, List<LoanRepayment> repayments, IReadOnlyCollection<int> issuedPeriods)
+        {
             LoanLedgerTotals totals = LoanLedgerMath.Totals(movements);
             decimal outstanding = Math.Max(0m, totals.Remaining);
 

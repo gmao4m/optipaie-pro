@@ -19,6 +19,8 @@ namespace OptiPaie.Desktop.ViewModels
         {
             _services = services;
             _isNew = isNew;
+            // 1.64.0: a new employee never shows « 01/01/0001 » - whoever opens the form, the date starts at today.
+            if (isNew && employee != null && employee.HireDate == default(DateTime)) employee.HireDate = DateTime.Today;
             Employee = employee;
 
             SaveCommand = new RelayCommand(Save);
@@ -113,7 +115,7 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>Unticked by default: the contract is created ACTIVE. Ticked: a draft, finished later in Contrats.</summary>
         public bool ContractAsDraft { get => _contractAsDraft; set => Set(ref _contractAsDraft, value); }
 
-        public string Title => _isNew ? "Nouvel employé" : "Modifier l'employé";
+        public string Title => OptiPaie.Desktop.Localization.TranslationSource.Instance[_isNew ? "EmpEdit_TitleNew" : "EmpEdit_TitleEdit"];
 
         /// <summary>The active company's departments — the dropdown offered for the employee's Department.</summary>
         public IReadOnlyList<string> Departments { get; }

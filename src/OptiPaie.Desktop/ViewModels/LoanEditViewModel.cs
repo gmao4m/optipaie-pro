@@ -253,7 +253,7 @@ namespace OptiPaie.Desktop.ViewModels
             return text.ToString();
         }
 
-        private static string Money(decimal v) => v.ToString("N2", Fr) + " DA";
+        private static string Money(decimal v) => v.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
 
         private static string Name(Employee e) => (e.LastNameFr + " " + e.FirstNameFr).Trim();
 

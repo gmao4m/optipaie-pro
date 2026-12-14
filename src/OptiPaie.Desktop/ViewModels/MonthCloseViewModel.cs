@@ -152,12 +152,12 @@ namespace OptiPaie.Desktop.ViewModels
             L("Close_Payslips"), _journal.Totals.Payslips, L("Close_Brut"), _journal.Totals.Brut,
             L("Close_Cnas"), _journal.Totals.CnasEmployee, L("Close_Irg"), _journal.Totals.Irg, L("Close_Net"), _journal.Totals.Net);
 
-        public string IrgTotal => _tax == null ? "—" : _tax.Totals.Irg.ToString("N2", Fr) + " DA";
-        public string ImposableTotal => _tax == null ? "—" : _tax.Totals.Imposable.ToString("N2", Fr) + " DA";
-        public string CnasEmployeeTotal => _tax == null ? "—" : _tax.Totals.CnasEmployee.ToString("N2", Fr) + " DA";
-        public string CnasEmployerTotal => _tax == null ? "—" : _tax.Totals.CnasEmployer.ToString("N2", Fr) + " DA";
-        public string CnasTotal => _tax == null ? "—" : (_tax.Totals.CnasEmployee + _tax.Totals.CnasEmployer).ToString("N2", Fr) + " DA";
-        public string CotisableTotal => _tax == null ? "—" : _tax.Totals.Cotisable.ToString("N2", Fr) + " DA";
+        public string IrgTotal => _tax == null ? "—" : _tax.Totals.Irg.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+        public string ImposableTotal => _tax == null ? "—" : _tax.Totals.Imposable.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+        public string CnasEmployeeTotal => _tax == null ? "—" : _tax.Totals.CnasEmployee.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+        public string CnasEmployerTotal => _tax == null ? "—" : _tax.Totals.CnasEmployer.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+        public string CnasTotal => _tax == null ? "—" : (_tax.Totals.CnasEmployee + _tax.Totals.CnasEmployer).ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+        public string CotisableTotal => _tax == null ? "—" : _tax.Totals.Cotisable.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
         public string DacCheck => _tax == null || !_tax.DacChecked ? string.Empty
             : (_tax.Reconciled ? L("Close_DacOk") : L("Close_DacKo"));
 
@@ -262,10 +262,11 @@ namespace OptiPaie.Desktop.ViewModels
             // Arabic and French never share a line: a mixed line comes out with its punctuation reversed.
             ProblemLines.Clear();
             var rtl = System.Windows.FlowDirection.RightToLeft; var ltr = System.Windows.FlowDirection.LeftToRight;
+            // 1.64.0: each warning in the screen's language only (the Arabic screen showed the French copy under it).
             foreach (PayrollNotice p in problems ?? new List<PayrollNotice>())
                 ProblemLines.Add(_arabic
-                    ? new ProblemLine { First = p.Ar, FirstFlow = rtl, Second = p.Fr, SecondFlow = ltr }
-                    : new ProblemLine { First = p.Fr, FirstFlow = ltr, Second = p.Ar, SecondFlow = rtl });
+                    ? new ProblemLine { First = string.IsNullOrEmpty(p.Ar) ? p.Fr : p.Ar, FirstFlow = rtl, Second = string.Empty, SecondFlow = ltr }
+                    : new ProblemLine { First = p.Fr, FirstFlow = ltr, Second = string.Empty, SecondFlow = rtl });
 
             if (_month != null)
             {

@@ -43,11 +43,12 @@ namespace OptiPaie.Desktop.ViewModels
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         public ProfilePayslipRow(long payslipId, int year, int month, decimal net)
-        { PayslipId = payslipId; Year = year; Month = month; NetText = net.ToString("N2", Fr) + " DA"; }
+        { PayslipId = payslipId; Year = year; Month = month; NetText = net.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da; }
         public long PayslipId { get; }
         public int Year { get; }
         public int Month { get; }
-        public string PeriodText => (Month >= 1 && Month <= 12 ? Fr.DateTimeFormat.GetMonthName(Month) : Month.ToString()) + " " + Year;
+        // 1.64.0: Arabic month names on an Arabic screen.
+        public string PeriodText => (Month >= 1 && Month <= 12 ? OptiPaie.Desktop.Localization.UiMonths.Name(Month, Fr.DateTimeFormat.GetMonthName(Month)) : Month.ToString()) + " " + Year;
         public string NetText { get; }
     }
 
@@ -150,11 +151,11 @@ namespace OptiPaie.Desktop.ViewModels
         public string AssignedText => A.AssignedDate.ToString("dd/MM/yyyy", Fr);
         public string ReturnedText => A.ReturnedDate.HasValue ? A.ReturnedDate.Value.ToString("dd/MM/yyyy", Fr) : "—";
         public bool IsOpen => A.ReturnedDate == null;
-        public string StatusLabel => IsOpen ? "Détenu" : "Rendu";
+        public string StatusLabel => OptiPaie.Desktop.Localization.TranslationSource.Instance[IsOpen ? "Profile_AssetHeld" : "Profile_AssetReturned"];
         public string StatusKind => IsOpen ? "accent" : "neutral";
 
         /// <summary>1.53.0: the item's value, « 85 000 DA ».</summary>
-        public string ValueText => A.PurchaseValue > 0m ? A.PurchaseValue.ToString("N0", Fr) + " DA" : "—";
+        public string ValueText => A.PurchaseValue > 0m ? A.PurchaseValue.ToString("N0", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da : "—";
     }
 
     public sealed class ProfileTrainingRow
@@ -174,7 +175,7 @@ namespace OptiPaie.Desktop.ViewModels
         public System.Windows.Input.ICommand PrintCommand { get; }
 
         /// <summary>« 12 000 DA » (the session's cost), « — » when none.</summary>
-        public string CostText => T.Cost > 0m ? T.Cost.ToString("N0", Fr) + " DA" : "—";
+        public string CostText => T.Cost > 0m ? T.Cost.ToString("N0", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da : "—";
 
         /// <summary>« expire le 30/06/2027 » - only a date the user typed; empty when none.</summary>
         public string ExpiryText => T.ExpiryDate.HasValue ? T.ExpiryDate.Value.ToString("dd/MM/yyyy", Fr) : "—";
@@ -305,6 +306,8 @@ namespace OptiPaie.Desktop.ViewModels
 
         // -- leave balance ---------------------------------------------------
         public string LeaveEntitlementText { get; private set; } = "0";
+        /// <summary>1.64.0: the reliquat carried from earlier years — the part of « Solde restant » the card did not show.</summary>
+        public string LeaveCarriedText { get; private set; } = "0";
         public string LeaveTakenText { get; private set; } = "0";
         public string LeaveRemainingText { get; private set; } = "0";
         public string LeavePendingText { get; private set; } = "0";
@@ -390,9 +393,9 @@ namespace OptiPaie.Desktop.ViewModels
             bool exited = !_employee.IsActive || _employee.ExitDate.HasValue;
             bool onLeave = _services.Leave.GetByEmployee(_employeeId).Any(r =>
                 r.Status == LeaveStatus.Approved && r.StartDate.Date <= DateTime.Today && r.EndDate.Date >= DateTime.Today);
-            if (exited) { StatusLabel = "Sorti"; StatusKind = "danger"; }
-            else if (onLeave) { StatusLabel = "En congé aujourd'hui"; StatusKind = "pending"; }
-            else { StatusLabel = "Actif"; StatusKind = "success"; }
+            if (exited) { StatusLabel = OptiPaie.Desktop.Localization.TranslationSource.Instance["Profile_StatusExited"]; StatusKind = "danger"; }
+            else if (onLeave) { StatusLabel = OptiPaie.Desktop.Localization.TranslationSource.Instance["Profile_StatusOnLeave"]; StatusKind = "pending"; }
+            else { StatusLabel = OptiPaie.Desktop.Localization.TranslationSource.Instance["Profile_StatusActive"]; StatusKind = "success"; }
 
             // 1.63.0: his kind this month, and every period once he has one (« both periods »).
             var tr = OptiPaie.Desktop.Localization.TranslationSource.Instance;
@@ -446,7 +449,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void LoadAttendance()
         {
             DateTime today = DateTime.Today;
-            AttendancePeriod = Fr.DateTimeFormat.GetMonthName(today.Month) + " " + today.Year;
+            AttendancePeriod = OptiPaie.Desktop.Localization.UiMonths.Name(today.Month, Fr.DateTimeFormat.GetMonthName(today.Month)) + " " + today.Year;
             AttendanceSummary s = _services.Attendance.GetMonthlySummary(_employeeId, today.Year, today.Month);
             if (s != null)
             {
@@ -463,6 +466,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (b != null)
             {
                 LeaveEntitlementText = b.Entitlement.ToString("0.##", Fr);
+                LeaveCarriedText = b.Carried.ToString("0.##", Fr);
                 LeaveTakenText = b.Taken.ToString("0.##", Fr);
                 LeaveRemainingText = b.Remaining.ToString("0.##", Fr);
                 LeavePendingText = b.Pending.ToString("0.##", Fr);
@@ -568,7 +572,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (row == null) return;
             Payslip payslip = _services.Archive.GetPayslip(row.PayslipId);
-            if (payslip == null) { Dialogs.Error("Ce bulletin est introuvable."); return; }
+            if (payslip == null) { Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["Archive_PayslipMissing"]); return; }
             try
             {
                 FichePaieModel model = _fiche.FromPayslip(_company, _employee, payslip,
@@ -646,7 +650,7 @@ namespace OptiPaie.Desktop.ViewModels
                 nameof(FullName), nameof(Initials), nameof(Poste), nameof(Department), nameof(HireDateText),
                 nameof(Matricule), nameof(ContractTypeLabel), nameof(ContractTypeKind), nameof(StatusLabel), nameof(StatusKind),
                 nameof(AttendancePeriod), nameof(PresentText), nameof(AbsentText), nameof(LateText), nameof(OnLeaveText),
-                nameof(LeaveEntitlementText), nameof(LeaveTakenText), nameof(LeaveRemainingText), nameof(LeavePendingText),
+                nameof(LeaveEntitlementText), nameof(LeaveCarriedText), nameof(LeaveTakenText), nameof(LeaveRemainingText), nameof(LeavePendingText),
                 nameof(LatestScoreText), nameof(LatestRatingText), nameof(LatestReviewPeriod), nameof(HasReview),
                 nameof(HasContracts), nameof(HasPayslips), nameof(HasLeave), nameof(HasLoans),
                 nameof(HasAssets), nameof(HeldSummary), nameof(HasHeldSummary), nameof(HasTraining), nameof(HasEvaluations), nameof(HasBehaviors), nameof(HasPerformance)

@@ -248,6 +248,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         private CompanyWorkCalendar _calendar;
 
         /// <summary>The company's working week (defaults when none was saved, or when it cannot be read).</summary>
+        /// <summary>
+        /// 1.64.0: the company's week as read by the last <see cref="Load"/> - for the view's columns. Never reads the
+        /// database: the view asks for it while WPF lays the screen out, and a database open there can wait on the
+        /// finalizer thread and freeze the screen (the same trap as the 1.63 search freeze).
+        /// </summary>
+        public CompanyWorkCalendar LoadedCalendar => _calendar;
+
         public CompanyWorkCalendar CompanyCalendar()
         {
             try

@@ -336,7 +336,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _loading = false;
                 _lastResult = null;
                 UpdateTotals(new PayrollTotals(0, 0, 0, 0, 0, 0, 0, 0, 0));
-                Status = "Sélectionnez un employé.";
+                Status = T("Payroll_PickEmployee");
                 return;
             }
 
@@ -344,7 +344,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 IsBaseSalary = true,
                 IsGain = true,
-                Rubrique = "Salaire de base",
+                Rubrique = T("Payroll_BaseSalaryRow"), // display only: the base row is sent as the base, never as a line
                 Base = FmtBase(SelectedEmployee.BaseSalary)
             });
 
@@ -375,7 +375,7 @@ namespace OptiPaie.Desktop.ViewModels
 
                 if (standing.Notices.Count > 0)
                 {
-                    _standingNotes = string.Join(Environment.NewLine, standing.Notices.Select(n => n.Both));
+                    _standingNotes = string.Join(Environment.NewLine, standing.Notices.Select(n => _services.Localization.IsRightToLeft && !string.IsNullOrEmpty(n.Ar) ? n.Ar : n.Fr));
                 }
                 _recoveryDays = standing.RecoveryDaysEarned;
             }
@@ -485,7 +485,7 @@ namespace OptiPaie.Desktop.ViewModels
                 PayrollLineVM baseLine = Lines.FirstOrDefault(l => l.IsBaseSalary);
                 if (baseLine != null && baseLine.Amount < 0m)
                 {
-                    Status = "Le salaire de base ne peut pas être négatif. لا يمكن أن يكون الأجر القاعدي سالبًا.";
+                    Status = T("Payroll_NegativeBase");
                     return; // keep the previous valid result
                 }
 
@@ -495,7 +495,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (_lastResult == null || !_lastResult.IsSuccess)
                 {
                     PayrollMessage error = _lastResult?.Errors.FirstOrDefault();
-                    Status = error != null ? error.Text : "Le calcul a échoué.";
+                    Status = error != null ? error.Text : T("Payroll_CalcFailed");
                     return;
                 }
 
@@ -504,7 +504,7 @@ namespace OptiPaie.Desktop.ViewModels
                 // only — the engine inputs (raw Base×Taux) are untouched.
                 ApplyEngineAmountsToLines(_lastResult);
                 UpdateTotals(_lastResult.Totals);
-                Status = "Calcul à jour";
+                Status = T("Payroll_CalcUpToDate");
             }
             finally
             {
@@ -589,18 +589,14 @@ namespace OptiPaie.Desktop.ViewModels
                 out AttendanceSummary summary);
             if (summary != null && summary.RecordedDays > 0)
             {
-                AttendanceNote = "Présence : " + summary.AbsentDays + " absence(s) injustifiée(s) · "
-                    + summary.HalfDays + " demi-journée(s) · "
-                    + summary.WorkedHours.ToString("0.##", Fr) + " h travaillées · "
-                    + summary.OvertimeHours.ToString("0.##", Fr) + " h supplémentaires";
+                AttendanceNote = string.Format(T("Payroll_AttendanceStrip"), summary.AbsentDays, summary.HalfDays,
+                    summary.WorkedHours.ToString("0.##", Fr), summary.OvertimeHours.ToString("0.##", Fr));
             }
 
             if (days != null && days.IsPartialMonth && days.EmployedFrom.HasValue && days.EmployedTo.HasValue)
             {
-                string note = "Mois partiel : employé du " + days.EmployedFrom.Value.ToString("dd/MM", Fr) + " au "
-                    + days.EmployedTo.Value.ToString("dd/MM", Fr) + " → " + workedDays.ToString("0.##", Fr) + " / "
-                    + workableDays.ToString("0.##", Fr) + " jours · شهر جزئي: " + workedDays.ToString("0.##", Fr) + " / "
-                    + workableDays.ToString("0.##", Fr) + " يوم";
+                string note = string.Format(T("Payroll_PartialMonth"), days.EmployedFrom.Value.ToString("dd/MM", Fr),
+                    days.EmployedTo.Value.ToString("dd/MM", Fr), workedDays.ToString("0.##", Fr), workableDays.ToString("0.##", Fr));
                 AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? note : AttendanceNote + Environment.NewLine + note;
             }
 
@@ -613,7 +609,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (SelectedEmployee != null && EmployeeContractKind.IsWithoutContract(
                     _services.Employees.GetContractKinds(SelectedEmployee.Id), SelectedYear, SelectedMonth))
             {
-                const string kindNote = "Employé sans contrat : ni cotisation sociale ni IRG ce mois. · موظف بدون عقد: لا اشتراكات ولا ضريبة هذا الشهر.";
+                string kindNote = T("Payroll_WithoutContractNote");
                 AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? kindNote : AttendanceNote + Environment.NewLine + kindNote;
             }
 
@@ -693,7 +689,7 @@ namespace OptiPaie.Desktop.ViewModels
                 };
                 App.ApplyFlowDirection(reviewWin);
                 reviewVm.RequestClose = ok => { try { reviewWin.DialogResult = ok; } catch { reviewWin.Close(); } };
-                if (reviewWin.ShowDialog() != true) { Status = "Émission annulée"; return; }
+                if (reviewWin.ShowDialog() != true) { Status = T("Payroll_IssueCancelled"); return; }
                 _services.Audit.Record("Payslip", 0, OptiPaie.Core.Auditing.AuditAction.Approved,
                     "Paie émise après revue : " + reviewRow.Employee + " (" + reviewRow.Basis + ", ÷" + reviewRow.Divisor + ").");
             }
@@ -714,7 +710,7 @@ namespace OptiPaie.Desktop.ViewModels
                     + "Émettre quand même ? / أتريد إصداره رغم ذلك؟";
                 if (!Dialogs.Confirm(msg))
                 {
-                    Status = "Émission annulée";
+                    Status = T("Payroll_IssueCancelled");
                     return;
                 }
                 acknowledged = true;
@@ -852,7 +848,7 @@ namespace OptiPaie.Desktop.ViewModels
             PayrollLineVM baseLine = Lines.FirstOrDefault(l => l.IsBaseSalary);
             if (baseLine != null && baseLine.Amount < 0m)
             {
-                Status = "Le salaire de base ne peut pas être négatif. لا يمكن أن يكون الأجر القاعدي سالبًا.";
+                Status = T("Payroll_NegativeBase");
                 Dialogs.Error("Le salaire de base ne peut pas être négatif. لا يمكن أن يكون الأجر القاعدي سالبًا.");
                 return false;
             }
@@ -865,7 +861,7 @@ namespace OptiPaie.Desktop.ViewModels
             return _lastResult != null && _lastResult.IsSuccess;
         }
 
-        private static string Money(decimal v) => v.ToString("N2", Fr) + " DA";
+        private static string Money(decimal v) => v.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
 
         /// <summary>Seeds the editable Base cell as clean 2-decimal text (the user may re-type it
         /// afterwards with a comma or a dot — <see cref="PayrollLineVM.BaseValue"/> parses both).</summary>
@@ -937,5 +933,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             return list;
         }
+
+        /// <summary>1.64.0: the screen's own words in the screen's language.</summary>
+        private static string T(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
     }
 }

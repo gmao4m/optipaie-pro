@@ -1,4 +1,4 @@
-<Window x:Class="OptiPaie.Desktop.Views.EmployeeProfileWindow"
+﻿<Window x:Class="OptiPaie.Desktop.Views.EmployeeProfileWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
@@ -164,12 +164,14 @@
                                 <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="{loc:Loc Profile_OpenModule}" Command="{Binding GoLeaveCommand}" />
                                 <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Profile_LeaveBalance}" />
                             </DockPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Entitlement}" /><TextBlock Style="{StaticResource TileValue}" Text="{Binding LeaveEntitlementText}" /></StackPanel></Border>
-                                <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_DaysTaken}" /><TextBlock Style="{StaticResource TileValue}" Text="{Binding LeaveTakenText}" /></StackPanel></Border>
-                                <Border Style="{StaticResource Tile}"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Remaining}" /><TextBlock Style="{StaticResource TileValue}" Foreground="{DynamicResource StatusSuccess}" Text="{Binding LeaveRemainingText}" /></StackPanel></Border>
-                                <Border Style="{StaticResource Tile}" Margin="0"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Pending}" /><TextBlock Style="{StaticResource TileValue}" Foreground="{DynamicResource StatusPending}" Text="{Binding LeavePendingText}" /></StackPanel></Border>
-                            </StackPanel>
+                            <!-- 1.64.0: six tiles wrap onto a second row instead of being cut on a laptop screen. -->
+                            <WrapPanel Margin="0,12,0,-8">
+                                <Border Style="{StaticResource Tile}" Margin="0,0,10,8"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Carried}" /><TextBlock Style="{StaticResource TileValue}" Text="{Binding LeaveCarriedText}" AutomationProperties.Name="ProfileLeaveCarried" /></StackPanel></Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,10,8"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Entitlement}" /><TextBlock Style="{StaticResource TileValue}" Text="{Binding LeaveEntitlementText}" /></StackPanel></Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,10,8"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_DaysTaken}" /><TextBlock Style="{StaticResource TileValue}" Text="{Binding LeaveTakenText}" /></StackPanel></Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,10,8"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Remaining}" /><TextBlock Style="{StaticResource TileValue}" Foreground="{DynamicResource StatusSuccess}" Text="{Binding LeaveRemainingText}" /></StackPanel></Border>
+                                <Border Style="{StaticResource Tile}" Margin="0,0,10,8"><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Pending}" /><TextBlock Style="{StaticResource TileValue}" Foreground="{DynamicResource StatusPending}" Text="{Binding LeavePendingText}" /></StackPanel></Border>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </Grid>

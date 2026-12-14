@@ -65,6 +65,12 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// <summary>Every movement of the company's live loans, oldest first.</summary>
         IEnumerable<LoanMovement> GetMovementsByCompany(long companyId);
 
+        /// <summary>1.64.0 (speed): every live repayment of every loan of the company, in one read.</summary>
+        IEnumerable<LoanRepayment> GetRepaymentsByCompany(long companyId);
+
+        /// <summary>1.64.0 (speed): <see cref="GetIssuedPeriods"/> for every employee of the company, in one read.</summary>
+        IReadOnlyDictionary<long, IReadOnlyCollection<int>> GetIssuedPeriodsByCompany(long companyId);
+
         long InsertMovement(LoanMovement movement);
     }
 }

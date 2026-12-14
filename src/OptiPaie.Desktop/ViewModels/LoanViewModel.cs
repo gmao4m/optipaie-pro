@@ -65,6 +65,8 @@ namespace OptiPaie.Desktop.ViewModels
         public string PrincipalText => Money(Summary.Principal);
         public string InstallmentText => Money(Summary.MonthlyInstallment);
         public string OutstandingText => Money(Summary.Outstanding);
+        /// <summary>1.64.0: nothing left to pay — the amount is shown in plain grey, not in red (red means a problem).</summary>
+        public bool NothingOwed => Summary.Outstanding <= 0m;
         public string StartText => Loan.StartMonth.ToString("00", CultureInfo.InvariantCulture) + "/" + Loan.StartYear;
         public string RemainingText => Summary.RemainingInstallments + " " + OptiPaie.Desktop.Localization.TranslationSource.Instance["Common_MonthsSuffix"];
         public bool IsActive => Loan.Status == LoanStatus.Active;
@@ -204,6 +206,10 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string TotalOutstandingText { get => _totalOutstandingText; private set => Set(ref _totalOutstandingText, value); }
         public string ActiveCountText { get => _activeCountText; private set => Set(ref _activeCountText, value); }
+
+        /// <summary>1.64.0: what « en cours » counts — « dont N avances · M prêts ».</summary>
+        public string ActiveSplitText { get => _activeSplitText; private set => Set(ref _activeSplitText, value); }
+        private string _activeSplitText = string.Empty;
         public string LateCountText { get => _lateCountText; private set => Set(ref _lateCountText, value); }
         public string StatusMessage { get => _statusMessage; private set => Set(ref _statusMessage, value); }
 
@@ -319,6 +325,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (_selectedCompany == null)
             {
                 TotalOutstandingText = ActiveCountText = LateCountText = "0";
+                ActiveSplitText = string.Empty;
                 RebuildEmployeeFilter();
                 return;
             }
@@ -328,21 +335,21 @@ namespace OptiPaie.Desktop.ViewModels
                 _employeeNames[employee.Id] = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
             }
 
-            IReadOnlyList<LoanSummary> summaries = _services.Loans.GetByCompany(_selectedCompany.Id);
-
-            foreach (LoanSummary summary in summaries)
+            // 1.64.0 (speed): every loan with its position, repayments and schedule in one call
+            // (four database reads for the whole company, instead of three per loan).
+            foreach (LoanBookRow book in _services.Loans.GetCompanyBook(_selectedCompany.Id))
             {
-                Loan loan = _services.Loans.Get(summary.LoanId);
-                if (loan == null) continue;
+                Loan loan = book.Loan;
+                LoanSummary summary = book.Summary;
 
                 var repaidPeriods = new HashSet<int>();
-                foreach (LoanRepayment r in _services.Loans.GetRepayments(loan.Id))
+                foreach (LoanRepayment r in book.Repayments)
                 {
                     repaidPeriods.Add((r.Year * 12) + (r.Month - 1));
                 }
 
                 _employeeNames.TryGetValue(loan.EmployeeId, out string name);
-                _allRows.Add(new LoanRowViewModel(loan, summary, name ?? "—", repaidPeriods, _services.Loans.GetSchedule(loan.Id)));
+                _allRows.Add(new LoanRowViewModel(loan, summary, name ?? "—", repaidPeriods, book.Schedule));
             }
 
             RebuildEmployeeFilter();
@@ -375,6 +382,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             TotalOutstandingText = totalOutstanding.ToString("N2", Fr);
             ActiveCountText = active.ToString();
+            int activeAdvances = _allRows.Count(r => r.Loan.Status == LoanStatus.Active && r.Loan.Type == LoanType.Advance);
+            ActiveSplitText = string.Format(L("Loan_ActiveSplit"), activeAdvances, active - activeAdvances);
             LateCountText = late.ToString();
             StatusMessage = string.Format(L("Loan_CountStatus"), Loans.Count, active);
         }

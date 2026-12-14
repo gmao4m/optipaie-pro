@@ -184,7 +184,14 @@ namespace OptiPaie.Desktop.ViewModels
         public string TotalText => _plan != null ? _plan.TotalActive.ToString() : "0";
         public string ReadyText => _plan != null ? _plan.Ready.ToString() : "0";
         public string BlockedText => _plan != null ? _plan.Blocked.ToString() : "0";
-        public string WarningsText => _plan != null ? _plan.Warnings.ToString() : "0";
+        // 1.64.0: « À vérifier » also counts the employees whose net after the loan instalments falls under the SNMG,
+        // so the chip and the footer « N net sous le SNMG » always agree (the footer names them).
+        public string WarningsText => _plan != null ? _plan.Employees.Count(ToCheck).ToString() : "0";
+
+        private static bool FloorOnly(BatchEmployeeCheck c) =>
+            c.Severity == BatchCheckSeverity.Ok && c.BelowFloor && c.WillProcess && !c.AlreadyIssued;
+
+        private static bool ToCheck(BatchEmployeeCheck c) => c.Severity == BatchCheckSeverity.Warning || FloorOnly(c);
         public bool AlreadyArchived => _plan != null && _plan.AlreadyArchived;
 
         // -- progress ---------------------------------------------------------
@@ -233,8 +240,8 @@ namespace OptiPaie.Desktop.ViewModels
                 PlanRows.Add(new BatchCheckRow
                 {
                     EmployeeName = c.EmployeeName,
-                    StatusLabel = c.AlreadyIssued ? L("Batch_IssuedStatus") : SeverityLabel(c.Severity),
-                    StatusKind = c.AlreadyIssued ? "pending" : SeverityKind(c.Severity),
+                    StatusLabel = c.AlreadyIssued ? L("Batch_IssuedStatus") : SeverityLabel(FloorOnly(c) ? BatchCheckSeverity.Warning : c.Severity),
+                    StatusKind = c.AlreadyIssued ? "pending" : SeverityKind(FloorOnly(c) ? BatchCheckSeverity.Warning : c.Severity),
                     Reason = reason,
                     RecoveryText = c.RecoveryDue > 0m
                         ? (c.Capped ? c.RecoveryWithheld.ToString("N0", Fr) + " / " + c.RecoveryText : c.RecoveryText)
@@ -247,8 +254,13 @@ namespace OptiPaie.Desktop.ViewModels
 
             HasPlan = true;
             // 1.50.0: the loans and advances are in their own panel (ticked boxes), not in this line.
-            string summary = string.Format(Fr, "{0} employé(s) · {1} prêt(s) · {2} bloqué(s)", _plan.TotalActive, _plan.Ready, _plan.Blocked);
-            if (_plan.BelowFloorCount > 0) summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloor"), _plan.BelowFloorCount);
+            string summary = string.Format(Fr, L("Batch_PlanSummary"), _plan.TotalActive, _plan.Ready, _plan.Blocked);
+            if (_plan.BelowFloorCount > 0)
+            {
+                List<string> who = _plan.Employees.Where(e => e.WillProcess && e.BelowFloor).Select(e => e.EmployeeName).ToList();
+                summary += "  ·  " + string.Format(Fr, L("Batch_RecoveryBelowFloorNames"), _plan.BelowFloorCount,
+                    string.Join(", ", who.Take(3)) + (who.Count > 3 ? " …" : string.Empty));
+            }
 
             if (_plan.AlreadyIssuedCount > 0)
                 summary = string.Format(Fr, L("Batch_IssuedBanner"), PeriodName(), _plan.AlreadyIssuedCount) + "  ·  " + summary;
@@ -499,7 +511,7 @@ namespace OptiPaie.Desktop.ViewModels
                     StatusLabel = OutcomeLabel(r.Outcome),
                     StatusKind = r.Code == BatchPayrollService.AlreadyIssuedCode ? "pending" : OutcomeKind(r.Outcome),
                     Message = r.Outcome == BatchOutcome.Succeeded ? r.Message : Reason(r),
-                    NetText = r.Outcome == BatchOutcome.Succeeded ? r.Net.ToString("N2", Fr) + " DA" : "—"
+                    NetText = r.Outcome == BatchOutcome.Succeeded ? r.Net.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da : "—"
                 });
             }
 
@@ -524,7 +536,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (_selectedResult == null || !_selectedResult.CanOpen) return;
 
             Payslip payslip = _services.Archive.GetPayslip(_selectedResult.PayslipId);
-            if (payslip == null) { Dialogs.Error("Ce bulletin est introuvable."); return; }
+            if (payslip == null) { Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["Archive_PayslipMissing"]); return; }
 
             Employee employee = _services.Employees.Get(_selectedResult.EmployeeId);
             FichePaieModel model = _fiche.FromPayslip(

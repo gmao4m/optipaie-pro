@@ -55,7 +55,7 @@ namespace OptiPaie.Desktop.ViewModels
                 Absent = Num(r.Absent);
                 Leave = Num(r.Leave);
                 Half = Num(r.Half);
-                Deduction = r.Deduction.ToString("0.##", Fr) + " DA";
+                Deduction = r.Deduction.ToString("0.##", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
                 Basis = BasisLabel(r.Basis) + " (÷" + Num(r.Divisor) + ")";
                 NoAttendance = r.NoAttendance;
                 Flag = r.NoAttendance ? "aucun pointage · لا تسجيل" : string.Empty;

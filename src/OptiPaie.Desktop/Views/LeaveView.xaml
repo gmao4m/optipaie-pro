@@ -1,4 +1,4 @@
-<UserControl x:Class="OptiPaie.Desktop.Views.LeaveView"
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.LeaveView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
@@ -129,8 +129,8 @@
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_EarnedToDate}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding EarnedText}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_YearRight}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding YearRightText}" AutomationProperties.Name="LeaveYearRight" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
@@ -153,6 +153,12 @@
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_EarnedToDateInfo}" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding EarnedText}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Kpi}">
+                            <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Unpaid}" />
                                 <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}" Text="{Binding UnpaidText}" />
                             </StackPanel>
@@ -164,6 +170,8 @@
                             </StackPanel>
                         </Border>
                     </WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding BalanceFormula}"
+                               AutomationProperties.Name="LeaveBalanceFormula" Visibility="{Binding BalanceFormula, Converter={StaticResource NonEmptyToVis}}" />
                 </StackPanel>
 
                 <!-- Requests -->
@@ -280,7 +288,7 @@
 
                 <!-- Status line -->
                 <Grid Grid.Row="3" Margin="0,10,0,0">
-                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
+                    <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding StatusMessage}" />
                 </Grid>
                 </Grid>
             </TabItem>

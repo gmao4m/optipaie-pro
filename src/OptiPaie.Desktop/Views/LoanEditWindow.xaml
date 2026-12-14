@@ -1,4 +1,4 @@
-<Window x:Class="OptiPaie.Desktop.Views.LoanEditWindow"
+﻿<Window x:Class="OptiPaie.Desktop.Views.LoanEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
@@ -76,7 +76,9 @@
                 </StackPanel>
             </Grid>
 
-            <Border Background="{DynamicResource BrandSoft}" CornerRadius="8" Padding="10,7" Margin="0,12,0,0">
+            <!-- 1.64.0: the repayment plan shows once there is one to say (no empty green bar under « Mensualité »). -->
+            <Border Background="{DynamicResource BrandSoft}" CornerRadius="8" Padding="10,7" Margin="0,12,0,0"
+                    Visibility="{Binding ScheduleText, Converter={StaticResource NonEmptyToVis}}">
                 <TextBlock FontSize="12.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Text="{Binding ScheduleText}" />
             </Border>
 

@@ -1,0 +1,441 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using OptiPaie.Common.Configuration;
+using OptiPaie.Core.Entities;
+using OptiPaie.Desktop;
+using OptiPaie.Desktop.Composition;
+using OptiPaie.Desktop.Shell;
+using OptiPaie.Desktop.ViewModels;
+using OptiPaie.Desktop.Views;
+using static OptiPaie.UiTests.Study3Timing;
+
+namespace OptiPaie.UiTests
+{
+    /// <summary>
+    /// 1.64.0: opens the REAL main window on a COPY of a company database, every menu section the way a click
+    /// opens it plus the main dialogs, at the size of a 1366 × 768 laptop (the maximised window above a 48 px
+    /// taskbar), and reads what is on the screen:
+    ///   - the left menu: does every entry fit with no scrolling, at a readable height;
+    ///   - cut texts: a label whose words do not fit its box (trimmed « … », sliced by its container);
+    ///   - French on an Arabic screen: Latin words that are neither data (names, posts…) nor kept names (CNAS…).
+    /// Shared by the [Explicit] capture harness (pictures for the owner) and the release check (Arabic screens).
+    /// </summary>
+    internal static class ScreenAudit
+    {
+        /// <summary>The maximised window on a 1366 × 768 screen with the Windows 11 taskbar (48 px).</summary>
+        public const double LaptopWidth = 1366, LaptopHeight = 720;
+
+        public sealed class Finding
+        {
+            public string Screen;
+            public string Kind;   // MENU · CUT · FRENCH · ERROR
+            public string Text;
+            /// <summary>The French word itself (FRENCH findings).</summary>
+            public string Word;
+            public override string ToString() => Kind + "\t" + Screen + "\t" + Text;
+        }
+
+        /// <summary>Walks every section and dialog; calls <paramref name="onScreen"/> with each window while it is shown.</summary>
+        public static List<Finding> Walk(string dbFile, string lang, Action<string, Window> onScreen)
+        {
+            if (dbFile.IndexOf("OptiPaie DZ", StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("never the live folder");
+            if (Application.Current == null) { var app = new App(); typeof(App).GetMethod("InitializeComponent")?.Invoke(app, null); }
+            Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+
+            string dir = Path.Combine(Path.GetTempPath(), "optipaie-screenaudit-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            File.Copy(dbFile, Path.Combine(dir, "optipaie.db"));
+            AppServices s = CompositionRoot.Build(new AppConfiguration(dir, lang));
+            try { s.Trial.StartTrial(); } catch { }
+            OptiPaie.Desktop.Localization.TranslationSource.Instance.Attach(s.Localization);
+            s.Localization.SetLanguage(lang);
+            long cid = s.Companies.GetAll().First().Id;
+            s.CompanyContext.Reload();
+            s.CompanyContext.Active = s.Companies.Get(cid);
+            typeof(App).GetProperty("Services", BindingFlags.Public | BindingFlags.Static).SetValue(null, s);
+
+            StartWatchdog();
+            HashSet<string> data = DataWords(Path.Combine(dir, "optipaie.db"));
+            data.Add(System.Drawing.Printing.PrinterSettings.InstalledPrinters.Cast<string>().FirstOrDefault() ?? "-"); // the PC's printer names
+            foreach (string printer in System.Drawing.Printing.PrinterSettings.InstalledPrinters) data.Add(printer);
+            var findings = new List<Finding>();
+            var shell = new MainWindow();
+            Size(shell);
+            App.ApplyFlowDirection(shell);
+            shell.Show();
+            Pump();
+            var vm = (ShellViewModel)shell.DataContext;
+            findings.AddRange(Menu(shell));
+
+            int i = 0;
+            foreach (NavItemViewModel item in vm.CoreNav.Concat(vm.ModuleNav).Concat(vm.BottomNav).Concat(vm.SettingsNav).ToList())
+            {
+                i++;
+                string name = $"{i:00}-{item.Key}";
+                string only = Environment.GetEnvironmentVariable("SHOTS_ONLY");
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(item.Key)) continue;
+                try
+                {
+                    var t = System.Diagnostics.Stopwatch.StartNew();
+                    item.Command.Execute(null);
+                    Log(name + " opened " + t.ElapsedMilliseconds + " ms");
+                    Pump(() => !(Prop(vm.Current, "IsLoading") is bool b) || !b);
+                    Pump();
+                    Log(name + " loaded " + t.ElapsedMilliseconds + " ms");
+                    findings.AddRange(Read(shell, name, lang, data));
+                    Log(name + " read " + t.ElapsedMilliseconds + " ms");
+                    onScreen?.Invoke(name, shell);
+                }
+                catch (Exception ex) { findings.Add(new Finding { Screen = name, Kind = "ERROR", Text = ex.GetType().Name + ": " + ex.Message }); }
+            }
+
+            List<Employee> roster = s.Employees.GetByCompany(cid, true).ToList();
+            Employee someone = roster[roster.Count / 2];
+            var dialogs = new List<(string, Func<Window>)>
+            {
+                ("d01-employee-card", () => new EmployeeProfileWindow { DataContext = new EmployeeProfileViewModel(s, someone.Id, _ => { }) }),
+                ("d02-new-employee", () => new EmployeeEditWindow { DataContext = new EmployeeEditViewModel(s, new Employee { CompanyId = cid, IsActive = true }, true) }),
+                ("d03-whole-month-payroll", () => new BatchPayrollWindow { DataContext = new BatchPayrollViewModel(s) }),
+                ("d04-month-close", () => new MonthCloseWindow { DataContext = new MonthCloseViewModel(s, cid) }),
+                ("d05-users", () => new UsersWindow { DataContext = new UsersViewModel(s) }),
+                ("d06-new-leave", () => new LeaveEditWindow { DataContext = new LeaveEditViewModel(s, roster, null) }),
+                ("d07-new-advance-or-loan", () => new LoanEditWindow { DataContext = new LoanEditViewModel(s, roster, null) }),
+                ("d08-new-contract", () => new ContractEditWindow { DataContext = new ContractEditViewModel(s, roster, null) }),
+                ("d09-fingerprint-device", () => new TimeClockWindow { DataContext = new OptiPaie.Desktop.ViewModels.Attendance.TimeClockViewModel(s, s.TimeClock, cid) }),
+            };
+            foreach ((string name, Func<Window> make) in dialogs)
+            {
+                string only = Environment.GetEnvironmentVariable("SHOTS_ONLY");
+                if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(name)) continue;
+                Log(name);
+                try
+                {
+                    Window w = make();
+                    w.WindowStartupLocation = WindowStartupLocation.Manual;
+                    w.Left = -32000; w.Top = -32000; w.ShowActivated = false; w.ShowInTaskbar = false;
+                    App.ApplyFlowDirection(w);
+                    w.Show();
+                    Pump(() => !(Prop(w.DataContext, "IsLoading") is bool b) || !b);
+                    Pump();
+                    findings.AddRange(Read(w, name, lang, data));
+                    string title = TitleCut(w);
+                    if (title != null) findings.Add(new Finding { Screen = name, Kind = "CUT", Text = title });
+                    onScreen?.Invoke(name, w);
+                    w.Close();
+                    Pump();
+                }
+                catch (Exception ex) { findings.Add(new Finding { Screen = name, Kind = "ERROR", Text = ex.GetType().Name + ": " + ex.Message }); }
+            }
+
+            shell.Close();
+            Pump();
+            try { System.Data.SQLite.SQLiteConnection.ClearAllPools(); Directory.Delete(dir, true); } catch { }
+            return findings;
+        }
+
+        /// <summary>
+        /// The window's title in its title bar: Windows draws it in the caption font between the icon and the three
+        /// buttons (about 46 px each) and cuts it with « … » when it does not fit.
+        /// </summary>
+        internal static string TitleCut(Window w)
+        {
+            if (string.IsNullOrEmpty(w.Title) || w.WindowStyle == WindowStyle.None) return null;
+            double buttons = w.ResizeMode == ResizeMode.NoResize ? 46 : 3 * 46;
+            double room = w.ActualWidth - buttons - 16 /* icon margin */ - 24 /* icon */ - 16;
+            var ft = new FormattedText(w.Title, CultureInfo.CurrentUICulture, w.FlowDirection,
+                new Typeface(SystemFonts.CaptionFontFamily, SystemFonts.CaptionFontStyle, SystemFonts.CaptionFontWeight, FontStretches.Normal),
+                Math.Max(12, SystemFonts.CaptionFontSize), Brushes.Black, VisualTreeHelper.GetDpi(w).PixelsPerDip);
+            return ft.WidthIncludingTrailingWhitespace > room
+                ? "window title « " + w.Title + " » needs " + ft.WidthIncludingTrailingWhitespace.ToString("0") + " px, the title bar has " + room.ToString("0")
+                : null;
+        }
+
+        private static int _beat;
+        private static bool _watching;
+
+        /// <summary>If the screen thread stops answering for 30 s, write where it is stuck (its call stack) to the log.</summary>
+        private static void StartWatchdog()
+        {
+            if (_watching) return;
+            _watching = true;
+            System.Threading.Thread ui = System.Threading.Thread.CurrentThread;
+            var beat = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Send) { Interval = TimeSpan.FromSeconds(1) };
+            beat.Tick += (o, e) => System.Threading.Interlocked.Increment(ref _beat);
+            beat.Start();
+            var dog = new System.Threading.Thread(() =>
+            {
+                int last = -1, still = 0;
+                while (true)
+                {
+                    System.Threading.Thread.Sleep(5000);
+                    int now = System.Threading.Volatile.Read(ref _beat);
+                    still = now == last ? still + 5 : 0;
+                    last = now;
+                    if (still != 30) continue;
+                    string trace;
+#pragma warning disable 618
+                    try { ui.Suspend(); try { trace = new System.Diagnostics.StackTrace(ui, false).ToString(); } finally { ui.Resume(); } }
+#pragma warning restore 618
+                    catch (Exception ex) { trace = "no stack: " + ex.Message; }
+                    Log("SCREEN THREAD BLOCKED 30 s - stack: " + Environment.NewLine + trace);
+                    string f = Environment.GetEnvironmentVariable("SHOTS_OUT");
+                    if (!string.IsNullOrEmpty(f)) File.AppendAllText(Path.Combine(f, "blocked-stack.txt"), DateTime.Now + Environment.NewLine + trace + Environment.NewLine + Environment.NewLine);
+                }
+            }) { IsBackground = true, Name = "screen-watchdog" };
+            dog.Start();
+        }
+
+        internal static void Log(string line)
+        {
+            NUnit.Framework.TestContext.Progress.WriteLine(DateTime.Now.ToString("HH:mm:ss") + " " + line);
+        }
+
+        private static void Size(Window w)
+        {
+            w.WindowStartupLocation = WindowStartupLocation.Manual;
+            w.WindowState = WindowState.Normal; w.Left = -32000; w.Top = -32000;
+            w.Width = LaptopWidth; w.Height = LaptopHeight; w.ShowActivated = false; w.ShowInTaskbar = false;
+        }
+
+        // ------------------------------------------------------------------ the left menu
+
+        private static IEnumerable<Finding> Menu(Window shell)
+        {
+            var scroll = (ScrollViewer)shell.FindName("NavScroll");
+            if (scroll == null) yield break;
+            if (scroll.ScrollableHeight > 0.5)
+                yield return new Finding { Screen = "menu", Kind = "MENU", Text = "the menu scrolls: " + scroll.ScrollableHeight.ToString("0", CultureInfo.InvariantCulture) + " px hidden" };
+            foreach (Button b in Descendants<Button>((DependencyObject)shell.FindName("NavRail")).Where(x => x.IsVisible))
+            {
+                if (b.ActualHeight < 23.5)
+                    yield return new Finding { Screen = "menu", Kind = "MENU", Text = AutomationName(b) + ": " + b.ActualHeight.ToString("0", CultureInfo.InvariantCulture) + " px high" };
+                Point top = b.TranslatePoint(new Point(0, 0), scroll);
+                bool insideScroll = IsAncestor(scroll, b);
+                if (insideScroll && (top.Y < -0.5 || top.Y + b.ActualHeight > scroll.ViewportHeight + 0.5))
+                    yield return new Finding { Screen = "menu", Kind = "MENU", Text = AutomationName(b) + ": not fully visible" };
+            }
+        }
+
+        /// <summary>The menu entries and their height (for the report).</summary>
+        public static string MenuLine(Window shell)
+        {
+            var scroll = (ScrollViewer)shell.FindName("NavScroll");
+            List<Button> entries = Descendants<Button>((DependencyObject)shell.FindName("NavRail")).Where(x => x.IsVisible).ToList();
+            return "menu: " + entries.Count + " entries, " + entries.Min(b => b.ActualHeight).ToString("0", CultureInfo.InvariantCulture) + "–" +
+                   entries.Max(b => b.ActualHeight).ToString("0", CultureInfo.InvariantCulture) + " px each, hidden by scrolling: " +
+                   (scroll?.ScrollableHeight ?? 0).ToString("0", CultureInfo.InvariantCulture) + " px, window " + shell.ActualWidth + "×" + shell.ActualHeight;
+        }
+
+        // ------------------------------------------------------------------ what a screen shows
+
+        private static readonly Regex Latin = new Regex(@"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’\-]*", RegexOptions.Compiled);
+
+        /// <summary>Names a customer reads as names in an Arabic screen (official bodies, file kinds, the product).</summary>
+        internal static readonly HashSet<string> Kept = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "OptiPaie", "PRO", "CNAS", "CASNOS", "IRG", "NIF", "NIS", "NSS", "RIB", "RIP", "CCP", "ATS", "DRT", "DAC", "DAS", "SNMG", "PDF", "Excel",
+            "CSV", "xlsx", "xls", "ZKTeco", "IP", "TCP", "USB", "CDI", "CDD", "OK", "ID", "N°", "Windows", "Word", "BNA", "CPA", "BEA", "BADR", "BDL", "CNEP",
+            "SARL", "EURL", "SPA", "SNC", "Algérie", "Poste", "CACOBATPH", "MAJ", "AM", "PM", "dd", "MM", "yyyy", "e", "mail", "email", "www", "http", "https"
+        };
+
+        public static IEnumerable<Finding> Read(Window w, string screen, string lang, HashSet<string> data)
+        {
+            var seen = new HashSet<string>();
+            if (lang == "ar" && HasFrench(w.Title, data, out string tf))
+                yield return new Finding { Screen = screen, Kind = "FRENCH", Word = tf, Text = "window title: " + w.Title + "  [" + tf + "]" };
+            foreach (FrameworkElement e in Descendants<FrameworkElement>(w))
+            {
+                if (!(e is TextBlock) && !(e is AccessText)) continue;
+                if (!e.IsVisible || e.ActualWidth <= 0) continue;
+                string text = e is TextBlock tb ? tb.Text : ((AccessText)e).Text;
+                if (string.IsNullOrWhiteSpace(text)) continue;
+                if (InsideInput(e)) continue; // what the user typed / a value in a field is data
+
+                if (lang == "ar" && HasFrench(text, data, out string word) && seen.Add("F" + text))
+                    yield return new Finding { Screen = screen, Kind = "FRENCH", Word = word, Text = text.Replace("\n", " ") + "  [" + word + "]" };
+
+                string cut = Cut(e, text, w);
+                if (cut != null && seen.Add("C" + text))
+                    yield return new Finding { Screen = screen, Kind = "CUT", Text = text.Replace("\n", " ") + "  (" + cut + ")" };
+            }
+        }
+
+        private static bool InsideInput(DependencyObject e)
+        {
+            for (DependencyObject p = VisualTreeHelper.GetParent(e); p != null; p = VisualTreeHelper.GetParent(p))
+            {
+                if (p is TextBoxBase || p is PasswordBox) return true;
+                if (p is Window) return false;
+            }
+            return false;
+        }
+
+        internal static bool HasFrench(string text, HashSet<string> data, out string word)
+        {
+            word = null;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string rest = text;
+            // longest first: « BENSALEM Amina » is removed whole before a shorter name (« BEN… ») can cut it in two
+            foreach (string d in data.Where(x => x.Length >= 3).OrderByDescending(x => x.Length))
+                if (rest.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) rest = Regex.Replace(rest, Regex.Escape(d), " ", RegexOptions.IgnoreCase);
+            foreach (Match m in Latin.Matches(rest))
+            {
+                string t = m.Value.Trim('\'', '’', '-');
+                if (t.Length < 2) continue;
+                if (Kept.Contains(t)) continue;
+                if (data.Contains(t)) continue;
+                if (Regex.IsMatch(t, "^[A-Z]{1,3}$") && !t.Equals("DA", StringComparison.Ordinal)) continue; // initials, column letters
+                word = t;
+                return true;
+            }
+            return false;
+        }
+
+        private static string Cut(FrameworkElement e, string text, Window w)
+        {
+            TextTrimming trimming = e is TextBlock tb ? tb.TextTrimming : TextTrimming.None;
+            TextWrapping wrapping = e is TextBlock tb2 ? tb2.TextWrapping : TextWrapping.NoWrap;
+            Thickness pad = e is TextBlock tb3 ? tb3.Padding : new Thickness();
+            double avail = e.ActualWidth - pad.Left - pad.Right;
+            double natural = Natural(e, text, double.PositiveInfinity, out _);
+            if (wrapping == TextWrapping.NoWrap)
+            {
+                if (natural > avail + 1.0) return trimming != TextTrimming.None ? "« … » " + natural.ToString("0") + " px in " + avail.ToString("0") : "sliced " + natural.ToString("0") + " px in " + avail.ToString("0");
+            }
+            else
+            {
+                Natural(e, text, Math.Max(1, avail + 1.0), out double height); // +1: layout rounding gives a box exactly its text width
+                if (height > e.ActualHeight - pad.Top - pad.Bottom + 2.0) return "wrapped text needs " + height.ToString("0") + " px high, has " + e.ActualHeight.ToString("0");
+            }
+
+            // sliced by a container: part of the text box outside a clipping parent (left/right only - scrolled rows are normal)
+            Rect box = new Rect(0, 0, e.ActualWidth, e.ActualHeight);
+            for (DependencyObject p = VisualTreeHelper.GetParent(e); p != null && !(p is Window); p = VisualTreeHelper.GetParent(p))
+            {
+                if (!(p is FrameworkElement fe) || fe.ActualWidth <= 0) continue;
+                bool clips = fe.ClipToBounds || p is ScrollContentPresenter || LayoutInformation.GetLayoutClip(fe) != null;
+                if (!clips) continue;
+                if (p is ScrollContentPresenter scp && FindAncestor<ScrollViewer>(scp)?.HorizontalScrollBarVisibility != ScrollBarVisibility.Disabled) break;
+                GeneralTransform t = e.TransformToAncestor(fe);
+                Rect r = t.TransformBounds(new Rect(0, 0, Math.Min(e.ActualWidth, natural + pad.Left + pad.Right), e.ActualHeight));
+                if (r.Left < -1.0 || r.Right > fe.ActualWidth + 1.0)
+                {
+                    if (r.Bottom < 0 || r.Top > fe.ActualHeight) break; // scrolled away vertically, not on screen
+                    return "sliced by its container (" + fe.GetType().Name + ")";
+                }
+            }
+            return null;
+        }
+
+        private static double Natural(FrameworkElement e, string text, double maxWidth, out double height)
+        {
+            var tb = e as TextBlock;
+            var ft = new FormattedText(text, CultureInfo.CurrentUICulture, e.FlowDirection,
+                new Typeface(System.Windows.Documents.TextElement.GetFontFamily(e), System.Windows.Documents.TextElement.GetFontStyle(e), System.Windows.Documents.TextElement.GetFontWeight(e), System.Windows.Documents.TextElement.GetFontStretch(e)),
+                System.Windows.Documents.TextElement.GetFontSize(e), Brushes.Black, VisualTreeHelper.GetDpi(e).PixelsPerDip);
+            if (!double.IsInfinity(maxWidth)) ft.MaxTextWidth = maxWidth;
+            if (tb != null && tb.LineHeight > 0 && !double.IsNaN(tb.LineHeight)) ft.LineHeight = tb.LineHeight;
+            height = ft.Height;
+            return ft.WidthIncludingTrailingWhitespace;
+        }
+
+        // ------------------------------------------------------------------ data the screens show as-is
+
+        /// <summary>What the customer typed (names, posts, trainings, equipment…): shown as typed, never translated.
+        /// Read from the tables that hold the customer's own data - not the program's labels (payroll elements,
+        /// leave types, payslip lines are the program's and must be in Arabic).</summary>
+        internal static readonly string[] DataTables =
+        {
+            "Companies", "Departments", "Employees", "EmploymentContracts", "Assets", "AssetAssignments", "EvalPeriods", "EvalTemplates",
+            "EvalCriteria", "TrainingSessions", "TrainingParticipants", "WorkCertificates", "Loans", "LeaveRequests", "JobOpenings", "Candidates"
+        };
+
+        internal static HashSet<string> DataWords(string dbFile)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            void Add(string v)
+            {
+                if (string.IsNullOrWhiteSpace(v)) return;
+                set.Add(v.Trim());
+                foreach (string part in Regex.Split(v, @"[\s,;:/()\-]+")) if (part.Length >= 2) set.Add(part);
+            }
+            using (var c = new System.Data.SQLite.SQLiteConnection("Data Source=" + dbFile + ";Read Only=True;Pooling=False"))
+            {
+                c.Open();
+                var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                using (var cmd = new System.Data.SQLite.SQLiteCommand("SELECT name FROM sqlite_master WHERE type='table'", c))
+                using (var r = cmd.ExecuteReader()) while (r.Read()) tables.Add(r.GetString(0));
+                foreach (string t in DataTables.Where(tables.Contains))
+                    using (var cmd = new System.Data.SQLite.SQLiteCommand("SELECT * FROM \"" + t + "\"", c))
+                    using (var r = cmd.ExecuteReader())
+                        while (r.Read())
+                            for (int i = 0; i < r.FieldCount; i++)
+                                if (!r.IsDBNull(i) && r.GetValue(i) is string v) Add(v);
+            }
+            return set;
+        }
+
+        // ------------------------------------------------------------------ tree helpers
+
+        public static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+        {
+            if (root == null) yield break;
+            var stack = new Stack<DependencyObject>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                DependencyObject d = stack.Pop();
+                if (d is T t) yield return t;
+                int n = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetChildrenCount(d) : 0;
+                for (int i = n - 1; i >= 0; i--) stack.Push(VisualTreeHelper.GetChild(d, i));
+            }
+        }
+
+        private static T FindAncestor<T>(DependencyObject d) where T : DependencyObject
+        {
+            for (DependencyObject p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p)) if (p is T t) return t;
+            return null;
+        }
+
+        private static bool IsAncestor(DependencyObject ancestor, DependencyObject d)
+        {
+            for (DependencyObject p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p)) if (p == ancestor) return true;
+            return false;
+        }
+
+        private static string AutomationName(DependencyObject d) => System.Windows.Automation.AutomationProperties.GetName(d);
+
+        public static void Save(Window w, string path)
+        {
+            var root = (FrameworkElement)w.Content;
+            double width = root.ActualWidth > 0 ? root.ActualWidth : LaptopWidth, height = root.ActualHeight > 0 ? root.ActualHeight : LaptopHeight;
+            var rtb = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
+            var dv = new DrawingVisual();
+            using (DrawingContext dc = dv.RenderOpen())
+            {
+                dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
+                // A right-to-left root comes out mirrored through a VisualBrush: flip it back so the picture is what the customer sees.
+                bool rtl = root.FlowDirection == FlowDirection.RightToLeft;
+                if (rtl) dc.PushTransform(new ScaleTransform(-1, 1, width / 2, 0));
+                dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, width, height));
+                if (rtl) dc.Pop();
+            }
+            rtb.Render(dv);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            using (FileStream f = File.Create(path)) enc.Save(f);
+        }
+    }
+}

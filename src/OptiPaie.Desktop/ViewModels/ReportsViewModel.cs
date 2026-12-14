@@ -107,7 +107,10 @@ namespace OptiPaie.Desktop.ViewModels
             var catalog = _selectedCompany != null
                 ? _services.Reports.GetReports(_selectedCompany.Id)
                 : _services.Reports.GetReports();
-            foreach (ReportDescriptor r in catalog) Reports.Add(r);
+            // 1.64.0: report names in Arabic on an Arabic screen (the key and the month rule are the same).
+            bool ar = _services.Localization.IsRightToLeft;
+            foreach (ReportDescriptor r in catalog)
+                Reports.Add(ar ? new ReportDescriptor(r.Key, OptiPaie.Desktop.Localization.ReportArabic.Name(r.Title), r.Category, r.NeedsMonth) : r);
 
             _selectedReport = Reports.FirstOrDefault(r => r.Key == previousKey) ?? Reports.FirstOrDefault();
             Raise(nameof(SelectedReport));
@@ -125,10 +128,12 @@ namespace OptiPaie.Desktop.ViewModels
 
             ReportTable table = _services.Reports.Build(_selectedReport.Key, _selectedCompany.Id, _selectedYear, _selectedMonth);
             _current = table;
-            Title = table.Title;
-            Subtitle = table.Subtitle;
-            Preview = ToDataView(table);
-            StatusMessage = table.Rows.Count + " ligne(s)";
+            // 1.64.0: on an Arabic screen the report's words are shown in Arabic (figures untouched).
+            ReportTable shown = _services.Localization.IsRightToLeft ? OptiPaie.Desktop.Localization.ReportArabic.Table(table) : table;
+            Title = shown.Title;
+            Subtitle = shown.Subtitle;
+            Preview = ToDataView(shown);
+            StatusMessage = string.Format(_services.Localization.GetString("Reports_RowCount"), table.Rows.Count);
         }
 
         private static DataView ToDataView(ReportTable table)

@@ -1,4 +1,4 @@
-<UserControl x:Class="OptiPaie.Desktop.Views.CnasReadinessView"
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.CnasReadinessView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
@@ -53,6 +53,10 @@
                     <TextBlock Text="⚠" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource StatusDangerText}" />
                     <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource StatusDangerText}" Text="{Binding EmployerNumberMessage}" />
+                    <!-- 1.64.0: the way to fix it, right where it is said. -->
+                    <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="14,0,0,0" VerticalAlignment="Center"
+                            Content="{loc:Loc Cnas_FixEmployerNumber}" Command="{Binding FixEmployerNumberCommand}"
+                            Visibility="{Binding CanFixEmployerNumber, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
 
@@ -123,9 +127,9 @@
                     Visibility="{Binding HasExposure, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
-                               Text="Éléments exonérés sans plafond appliqué  ·  عناصر معفاة دون سقف مطبَّق" />
+                               Text="{loc:Loc Cnas_ExemptBoxTitle}" />
                     <TextBlock Margin="0,2,0,8" FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"
-                               Text="Information (lecture seule) : la part au-dessus d'un plafond légal n'est pas remise dans l'assiette. / معلومة للقراءة فقط: الجزء فوق السقف القانوني لا يُعاد إلى الوعاء." />
+                               Text="{loc:Loc Cnas_ExemptBoxInfo}" />
                     <ItemsControl ItemsSource="{Binding ExposureRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

@@ -17,7 +17,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             EmployeeName = employeeName;
             TypeLabel = LeaveLabels.Type(r.Type);
-            Period = r.StartDate.ToString("dd/MM/yyyy") + " → " + r.EndDate.ToString("dd/MM/yyyy");
+            Period = r.StartDate.ToString("dd/MM/yyyy") + OptiPaie.Desktop.Localization.UiArrow.Between + r.EndDate.ToString("dd/MM/yyyy");
             DaysText = r.Days.ToString("0.##", CultureInfo.InvariantCulture);
         }
 

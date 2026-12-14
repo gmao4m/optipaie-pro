@@ -130,14 +130,14 @@ namespace OptiPaie.Desktop.ViewModels
 
             SelectedCertificate = Certificates.FirstOrDefault();
             CountText = Certificates.Count.ToString();
-            StatusMessage = Certificates.Count + " attestation(s) délivrée(s)";
+            StatusMessage = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_IssuedCount"], Certificates.Count);
         }
 
         private void New()
         {
             if (_selectedCompany == null)
             {
-                Dialogs.Info("Sélectionnez d'abord une entreprise.");
+                Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_PickCompany"]);
                 return;
             }
 
@@ -146,7 +146,7 @@ namespace OptiPaie.Desktop.ViewModels
             IReadOnlyList<Employee> employees = _services.Employees.GetByCompany(_selectedCompany.Id, true);
             if (employees.Count == 0)
             {
-                Dialogs.Info("Aucun employé dans cette entreprise.");
+                Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_NoEmployee"]);
                 return;
             }
 
@@ -169,7 +169,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (window.ShowDialog() == true)
             {
                 Load();
-                StatusMessage = "Attestation enregistrée.";
+                StatusMessage = OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_Saved"];
             }
         }
 
@@ -198,13 +198,13 @@ namespace OptiPaie.Desktop.ViewModels
             catch (Exception ex)
             {
                 _services.Logger.Error("Export PDF attestation", ex);
-                Dialogs.ErrorWithLog("Impossible de générer le PDF. تعذّر إنشاء ملف PDF.", ex);
+                Dialogs.ErrorWithLog(OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_PdfFailed"], ex);
             }
         }
 
         private void Delete()
         {
-            if (!Dialogs.Confirm("Supprimer définitivement cette attestation ?"))
+            if (!Dialogs.Confirm(OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_ConfirmDelete"]))
             {
                 return;
             }
@@ -217,7 +217,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             Load();
-            StatusMessage = "Attestation supprimée.";
+            StatusMessage = OptiPaie.Desktop.Localization.TranslationSource.Instance["Cert_Deleted"];
         }
     }
 }

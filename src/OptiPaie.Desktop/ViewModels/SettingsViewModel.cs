@@ -227,6 +227,14 @@ namespace OptiPaie.Desktop.ViewModels
             set { if (Set(ref _language, value)) ApplyLanguage(value); }
         }
 
+        /// <summary>1.64.0: what the employee CNAS rate is, in one sentence (with the rate in force).</summary>
+        public string CnasRateHint
+        {
+            get => _cnasRateHint;
+            private set => Set(ref _cnasRateHint, value);
+        }
+        private string _cnasRateHint;
+
         public string CnasRateText
         {
             get => _cnasRateText;
@@ -264,11 +272,12 @@ namespace OptiPaie.Desktop.ViewModels
 
             decimal rate = _services.ConfigurationService.GetCnasEmployeeRate();
             CnasRateText = (rate * 100m).ToString("0.##", CultureInfo.InvariantCulture) + " %";
+            CnasRateHint = string.Format(_services.Localization.GetString("Settings_CnasRateHint"), CnasRateText);
 
             // The PRODUCT version (AssemblyInformationalVersion, e.g. "1.33.0"), NOT the AssemblyVersion
             // which is frozen at 1.8.0.0 for binding stability. Same source as the update system, so the
             // footer and the update dialog always agree — support gets the real installed version.
-            VersionText = "OptiPaie PRO  ·  version " + OptiPaie.Core.Updates.AppVersion.CurrentProduct();
+            VersionText = string.Format(T("Settings_VersionLine"), OptiPaie.Core.Updates.AppVersion.CurrentProduct());
 
             RefreshLegalDeductions();
             RefreshWithoutContract();
@@ -447,7 +456,7 @@ namespace OptiPaie.Desktop.ViewModels
                 ActivatedText = trial.StartedUtc.HasValue
                     ? trial.StartedUtc.Value.ToLocalTime().ToString("dd/MM/yyyy")
                     : "—";
-                ModulesText = "Produit de base (essai)";
+                ModulesText = T("Settings_TrialProduct");
             }
             else
             {
@@ -459,9 +468,12 @@ namespace OptiPaie.Desktop.ViewModels
             DeviceIdText = _services.Licensing.DeviceId;
 
             DateTime? lastCheck = _services.Update != null ? _services.Update.LastCheckUtc : null;
-            LastUpdateCheckText = "Dernière vérification : " +
-                (lastCheck.HasValue ? lastCheck.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : "jamais");
+            LastUpdateCheckText = string.Format(T("Settings_LastCheck"),
+                lastCheck.HasValue ? lastCheck.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") : T("Settings_LastCheckNever"));
         }
+
+        /// <summary>1.64.0: the screen's own words in the screen's language.</summary>
+        private static string T(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
 
         private static string Mask(string key)
         {

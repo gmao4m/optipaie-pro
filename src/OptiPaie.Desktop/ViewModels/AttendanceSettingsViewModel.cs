@@ -48,7 +48,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_standardHours, out decimal hours))
             {
-                Dialogs.Error("Nombre d'heures standard invalide.");
+                Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["AttSet_BadHours"]);
                 return;
             }
 

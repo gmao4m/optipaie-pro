@@ -54,7 +54,7 @@ namespace OptiPaie.Desktop.Converters
                 return SalaryVisibility.Masked;
             }
 
-            return amount.ToString(format, culture) + " DA";
+            return amount.ToString(format, culture) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>

@@ -60,7 +60,7 @@ namespace OptiPaie.Services
                         ar = "خارج الوعاء الخاضع للضريبة (IRG). لا يُطبَّق أيّ سقف.";
                     }
 
-                    exempt.Add(new ExemptElementInfo(e.NameFr, exContrib, exTax, fixedAmount, fr, ar));
+                    exempt.Add(new ExemptElementInfo(e.NameFr, exContrib, exTax, fixedAmount, fr, ar) { NameAr = e.NameAr });
                 }
 
                 var ceilings = new List<CeilingElementInfo>();
@@ -75,7 +75,7 @@ namespace OptiPaie.Services
                         "Plafond d'exonération défini (" + c + " DA) mais NON appliqué par le moteur actuellement : "
                             + "la part au-dessus du plafond n'est pas remise dans l'assiette.",
                         "سقف إعفاء محدَّد (" + c + " دج) لكنّه غير مطبَّق حالياً من المحرّك: "
-                            + "الجزء فوق السقف لا يُعاد إلى الوعاء."));
+                            + "الجزء فوق السقف لا يُعاد إلى الوعاء.") { NameAr = e.NameAr });
                 }
 
                 return new PayrollExposureReport(exempt, ceilings);

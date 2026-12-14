@@ -92,7 +92,7 @@ namespace OptiPaie.Desktop.ViewModels
             string from = r.StartMonth.HasValue ? r.StartMonth.Value.ToString("MM/yyyy", Fr) : null;
             string to = r.EndMonth.HasValue ? r.EndMonth.Value.ToString("MM/yyyy", Fr) : null;
             if (from == null && to == null) return "∞";
-            return (from ?? "…") + " → " + (to ?? "…");
+            return (from ?? "…") + OptiPaie.Desktop.Localization.UiArrow.Between + (to ?? "…");
         }
     }
 

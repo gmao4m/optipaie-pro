@@ -1,0 +1,2 @@
+# 1.64.0: French words accepted on an Arabic screen, one "screen<TAB>word" per line.
+# Empty: no French is accepted. ArabicScreensCheck fails the release on any other.

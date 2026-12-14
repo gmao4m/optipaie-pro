@@ -60,7 +60,7 @@ namespace OptiPaie.Desktop.ViewModels
             : LeaveLabels.Status(Request.Status);
 
         public string Period =>
-            Request.StartDate.ToString("dd/MM/yyyy") + " → " + Request.EndDate.ToString("dd/MM/yyyy");
+            Request.StartDate.ToString("dd/MM/yyyy") + OptiPaie.Desktop.Localization.UiArrow.Between + Request.EndDate.ToString("dd/MM/yyyy");
         public string DaysText => Request.Days.ToString("0.##", CultureInfo.InvariantCulture);
         public string Reason => Request.Reason;
 
@@ -260,6 +260,14 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string CarriedText { get => _carriedText; private set => Set(ref _carriedText, value); }
         public string EarnedText { get => _earnedText; private set => Set(ref _earnedText, value); }
+
+        /// <summary>1.64.0: the year's right (the part of « Disponible » the screen did not show).</summary>
+        public string YearRightText { get => _yearRightText; private set => Set(ref _yearRightText, value); }
+        private string _yearRightText = "0";
+
+        /// <summary>1.64.0: « Disponible = reliquat + droit − pris − réservé », with the numbers, so the user can add it up.</summary>
+        public string BalanceFormula { get => _balanceFormula; private set => Set(ref _balanceFormula, value); }
+        private string _balanceFormula = string.Empty;
         public string RecoveryText { get => _recoveryText; private set => Set(ref _recoveryText, value); }
         public bool HasRecovery { get => _hasRecovery; private set => Set(ref _hasRecovery, value); }
 
@@ -605,7 +613,8 @@ namespace OptiPaie.Desktop.ViewModels
             long employeeId = _selectedRequest?.Request.EmployeeId ?? (_selectedEmployeeFilter?.Id ?? 0L);
             if (employeeId <= 0)
             {
-                PendingText = TakenText = AvailableText = UnpaidText = CarriedText = EarnedText = RecoveryText = "0";
+                PendingText = TakenText = AvailableText = UnpaidText = CarriedText = EarnedText = RecoveryText = YearRightText = "0";
+                BalanceFormula = string.Empty;
                 HasRecovery = false;
                 BalanceCaption = L("Leave_SelectRequestForBalance");
                 return;
@@ -619,6 +628,9 @@ namespace OptiPaie.Desktop.ViewModels
             PendingText = Num(balance.Pending);
             TakenText = Num(balance.Taken);
             AvailableText = Num(balance.Available);
+            YearRightText = Num(balance.Entitlement);
+            BalanceFormula = string.Format(L("Leave_BalanceFormula"), Num(balance.Carried), Num(balance.Entitlement),
+                Num(balance.Taken), Num(balance.Pending), Num(balance.Available));
             UnpaidText = Num(balance.UnpaidDays);
             RecoveryText = Num(balance.RecoveryAvailable);
             HasRecovery = balance.RecoveryEarned > 0m || balance.RecoveryUsed > 0m;

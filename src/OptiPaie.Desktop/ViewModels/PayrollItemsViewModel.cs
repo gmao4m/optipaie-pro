@@ -106,7 +106,7 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
-            if (!Dialogs.Confirm("Voulez-vous vraiment supprimer cette rubrique ?"))
+            if (!Dialogs.Confirm(OptiPaie.Desktop.Localization.TranslationSource.Instance["Items_ConfirmDelete"]))
             {
                 return;
             }

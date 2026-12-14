@@ -1,4 +1,4 @@
-<UserControl x:Class="OptiPaie.Desktop.Views.ReportsView"
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.ReportsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
@@ -24,9 +24,20 @@
                           ItemsSource="{Binding Reports}" SelectedItem="{Binding SelectedReport}" DisplayMemberPath="Title" />
                 <!-- Company selection is global (header selector) -->
 
-                <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32" Margin="0,0,8,0"
-                          ItemsSource="{Binding Months}" SelectedValue="{Binding SelectedMonth}"
-                          SelectedValuePath="Value" DisplayMemberPath="Label" IsEnabled="{Binding MonthEnabled}" />
+                <!-- 1.64.0: the month list no longer sits there greyed out for a yearly report: in its place the
+                     report says it covers the whole year; it comes back as soon as a monthly report is chosen. -->
+                <Grid Width="120" Height="32" Margin="0,0,8,0">
+                    <ComboBox Style="{StaticResource AppComboBox}" Height="32"
+                              ItemsSource="{Binding Months}" SelectedValue="{Binding SelectedMonth}"
+                              SelectedValuePath="Value" DisplayMemberPath="Label"
+                              Visibility="{Binding MonthEnabled, Converter={StaticResource BoolToVis}}" />
+                    <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource SurfaceMuted}"
+                            Padding="10,0" Visibility="{Binding MonthEnabled, Converter={StaticResource InverseBoolToVis}}"
+                            ToolTip="{loc:Loc Reports_WholeYearTip}">
+                        <TextBlock Text="{loc:Loc Reports_WholeYear}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"
+                                   AutomationProperties.Name="ReportsWholeYear" />
+                    </Border>
+                </Grid>
                 <ComboBox Style="{StaticResource AppComboBox}" Width="90" Height="32"
                           ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
                 <!-- The report regenerates automatically when the report or period changes. -->
@@ -35,8 +46,8 @@
 
         <!-- Report header -->
         <StackPanel Grid.Row="2" Margin="2,14,0,0">
-            <TextBlock Style="{StaticResource H2}" FontSize="15" FlowDirection="LeftToRight" Text="{Binding Title}" />
-            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" FlowDirection="LeftToRight" Text="{Binding Subtitle}" />
+            <TextBlock Style="{StaticResource H2}" FontSize="15" Text="{Binding Title}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="{Binding Subtitle}" />
         </StackPanel>
 
         <!-- Preview -->
@@ -52,14 +63,22 @@
 
         <!-- Actions -->
         <Grid Grid.Row="4" Margin="0,12,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
+            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding StatusMessage}" />
             <!-- One export action with a format choice, instead of two competing buttons. -->
-            <Menu Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <MenuItem Header="{loc:Loc Common_Export}" Height="32" Padding="10,0" VerticalContentAlignment="Center">
-                    <MenuItem Header="{loc:Loc Common_ExportPdf}" Command="{Binding ExportPdfCommand}" />
-                    <MenuItem Header="{loc:Loc Reports_ExportCsv}" Command="{Binding ExportCsvCommand}" />
-                </MenuItem>
-            </Menu>
+            <!-- 1.64.0: drawn as a real button (it read as plain text); a click opens the same two formats. -->
+            <Button x:Name="ExportButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Height="32" Padding="14,0" Click="OnExportClick" AutomationProperties.Name="{loc:Loc Common_Export}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{loc:Loc Common_Export}" VerticalAlignment="Center" />
+                    <TextBlock Text="▾" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="{loc:Loc Common_ExportPdf}" Command="{Binding ExportPdfCommand}" />
+                        <MenuItem Header="{loc:Loc Reports_ExportCsv}" Command="{Binding ExportCsvCommand}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
         </Grid>
     </Grid>
 </UserControl>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -404,8 +404,8 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>Archive</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>Rapports</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>Déclarations CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>Attestations CNAS (ATS/DRT)</value></data>
-  <data name="AtsDrt_Title" xml:space="preserve"><value>Attestations CNAS — ATS · DRT</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
+  <data name="AtsDrt_Title" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>Générez l'attestation de travail et de salaire (ATS) et la déclaration de reprise (DRT) — remplies automatiquement depuis le dossier de l'employé.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>Contrôle de préparation CNAS</value></data>
   <data name="Cnas_Subtitle" xml:space="preserve"><value>Vérifiez que les données sont complètes avant de produire la DAC/DAS.</value></data>
@@ -553,7 +553,7 @@
   <data name="Pwd_Done" xml:space="preserve"><value>Votre mot de passe a été changé.</value></data>
   <data name="Pwd_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Shell_ChangePassword" xml:space="preserve"><value>Changer mon mot de passe</value></data>
-  <data name="Shell_CreateOwner" xml:space="preserve"><value>Créer le compte propriétaire</value></data>
+  <data name="Shell_CreateOwner" xml:space="preserve"><value>Créer un propriétaire</value></data>
   <data name="Shell_CreateOwnerTip" xml:space="preserve"><value>Facultatif : protège vos données par un mot de passe. Vos données ne changent pas.</value></data>
   <data name="User_WrongCurrentPassword" xml:space="preserve"><value>Le mot de passe actuel est incorrect.</value></data>
   <data name="User_SamePassword" xml:space="preserve"><value>Le nouveau mot de passe doit être différent de l'actuel.</value></data>
@@ -591,12 +591,12 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Employees_ImportTip" xml:space="preserve"><value>Importer des employés depuis un fichier Excel/CSV</value></data>
   <data name="Employees_Export" xml:space="preserve"><value>Exporter</value></data>
   <data name="Employees_ExportTip" xml:space="preserve"><value>Exporter les employés de l'entreprise active vers Excel/CSV</value></data>
-  <data name="Employees_Template" xml:space="preserve"><value>Modèle</value></data>
+  <data name="Employees_Template" xml:space="preserve"><value>Modèle d'import (Excel)</value></data>
   <data name="Employees_TemplateTip" xml:space="preserve"><value>Télécharger un modèle vierge avec les bonnes colonnes</value></data>
   <data name="Employees_TemplateSaved" xml:space="preserve"><value>Le modèle a été enregistré :</value></data>
   <data name="Employees_ExportDone" xml:space="preserve"><value>Les employés ont été exportés :</value></data>
   <data name="Employees_IoError" xml:space="preserve"><value>Impossible de lire ou d'écrire le fichier. / تعذّر قراءة الملف أو كتابته.</value></data>
-  <data name="Employees_ImportHeaders" xml:space="preserve"><value>Les colonnes du fichier ne correspondent pas au modèle. Colonnes obligatoires introuvables — téléchargez le « Modèle » et réessayez :
+  <data name="Employees_ImportHeaders" xml:space="preserve"><value>Les colonnes du fichier ne correspondent pas au modèle. Colonnes obligatoires introuvables — téléchargez le « Modèle d'import (Excel) » et réessayez :
 أعمدة الملف لا تطابق النموذج. نزّل «النموذج» وأعد المحاولة. الأعمدة الناقصة:</value></data>
   <data name="Employees_ImportErrors" xml:space="preserve"><value>Le fichier contient {0} ligne(s) en erreur — rien ne sera importé. Corrigez le fichier puis réessayez. / الملف يحتوي على {0} سطرًا بها أخطاء — لن يُستورد شيء.</value></data>
   <data name="Employees_ImportIssueLine" xml:space="preserve"><value>Ligne {0}, colonne « {1} »</value></data>
@@ -635,7 +635,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Dashboard_NoDeadlines" xml:space="preserve"><value>Aucune échéance dans les 30 jours.</value></data>
   <data name="Dashboard_ActivityLog" xml:space="preserve"><value>Journal d'activité</value></data>
   <data name="Dashboard_NoActivity" xml:space="preserve"><value>Aucune activité enregistrée pour l'instant.</value></data>
-  <data name="Dashboard_AttendanceMatrix" xml:space="preserve"><value>Matrice de présence</value></data>
+  <data name="Dashboard_AttendanceMatrix" xml:space="preserve"><value>Pointage</value></data>
   <data name="Dashboard_Leave" xml:space="preserve"><value>Congés</value></data>
   <data name="Dashboard_Kpi_Headcount" xml:space="preserve"><value>Effectif</value></data>
   <data name="Dashboard_Kpi_Masse" xml:space="preserve"><value>Masse salariale (base)</value></data>
@@ -733,11 +733,11 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
 
   <!-- Loans module -->
   <data name="Common_MonthsSuffix" xml:space="preserve"><value>mois</value></data>
-  <data name="Loan_Title" xml:space="preserve"><value>Prêts et avances</value></data>
+  <data name="Loan_Title" xml:space="preserve"><value>Prêts &amp; avances</value></data>
   <data name="Loan_Subtitle" xml:space="preserve"><value>La mensualité d'un prêt en cours est déduite automatiquement du salaire.</value></data>
   <data name="Loan_New" xml:space="preserve"><value>Nouvelle avance ou prêt</value></data>
   <data name="Loan_TotalOutstanding" xml:space="preserve"><value>Encours total (DA)</value></data>
-  <data name="Loan_ActiveCount" xml:space="preserve"><value>Prêts en cours</value></data>
+  <data name="Loan_ActiveCount" xml:space="preserve"><value>Avances et prêts en cours</value></data>
   <data name="Loan_Amount" xml:space="preserve"><value>Montant</value></data>
   <data name="Loan_Installment" xml:space="preserve"><value>Mensualité</value></data>
   <data name="Loan_Outstanding" xml:space="preserve"><value>Reste dû</value></data>
@@ -846,7 +846,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Enum_CandidateStage_Rejected" xml:space="preserve"><value>Écarté</value></data>
 
   <!-- Certificates module -->
-  <data name="Cert_Title" xml:space="preserve"><value>Attestations &amp; certificats</value></data>
+  <data name="Cert_Title" xml:space="preserve"><value>Attestations de travail</value></data>
   <data name="Cert_Subtitle" xml:space="preserve"><value>Les attestations sont générées en direct à partir de la fiche employé (poste, salaire, ancienneté).</value></data>
   <data name="Cert_New" xml:space="preserve"><value>Nouvelle attestation</value></data>
   <data name="Cert_Reference" xml:space="preserve"><value>Référence</value></data>
@@ -1080,7 +1080,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Att_WorkingDays" xml:space="preserve"><value>Jours ouvrés</value></data>
   <data name="Att_StatusLabel" xml:space="preserve"><value>Statut :</value></data>
   <data name="Att_St_Present" xml:space="preserve"><value>Présent</value></data>
-  <data name="Att_Today_Title" xml:space="preserve"><value>Présence du jour</value></data>
+  <data name="Att_Today_Title" xml:space="preserve"><value>Pointage du jour</value></data>
   <data name="Att_Today_Subtitle" xml:space="preserve"><value>Tout le monde est présent par défaut — ne touchez que les exceptions. L'enregistrement est automatique.</value></data>
   <data name="Att_Today_RestDay" xml:space="preserve"><value>Jour de repos.</value></data>
   <data name="Att_Today_Holiday" xml:space="preserve"><value>Jour férié</value></data>
@@ -1164,8 +1164,8 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Batch_Title" xml:space="preserve"><value>Traiter tout le mois</value></data>
   <data name="Batch_Subtitle" xml:space="preserve"><value>Établir la paie de tous les employés en une seule action</value></data>
   <data name="Batch_Total" xml:space="preserve"><value>Employés</value></data>
-  <data name="Batch_ReadyCount" xml:space="preserve"><value>Prêts</value></data>
-  <data name="Batch_Ready" xml:space="preserve"><value>Prêt</value></data>
+  <data name="Batch_ReadyCount" xml:space="preserve"><value>À calculer</value></data>
+  <data name="Batch_Ready" xml:space="preserve"><value>À calculer</value></data>
   <data name="Batch_Warning" xml:space="preserve"><value>À vérifier</value></data>
   <data name="Batch_Blocked" xml:space="preserve"><value>Bloqués</value></data>
   <data name="Batch_Run" xml:space="preserve"><value>Lancer le traitement</value></data>
@@ -1188,7 +1188,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Att_Absent" xml:space="preserve"><value>Absents</value></data>
   <data name="Att_Late" xml:space="preserve"><value>Retards</value></data>
   <data name="Leave_Entitlement" xml:space="preserve"><value>Droit</value></data>
-  <data name="Shell_Nav_Attendance" xml:space="preserve"><value>Présence</value></data>
+  <data name="Shell_Nav_Attendance" xml:space="preserve"><value>Pointage</value></data>
   <data name="Common_Export" xml:space="preserve"><value>Exporter</value></data>
   <data name="Ats_HireRow" xml:space="preserve"><value>Recruter le candidat</value></data>
   <data name="Ats_RejectRow" xml:space="preserve"><value>Rejeter le candidat</value></data>
@@ -2246,7 +2246,7 @@ Sauvegarde faite avant la suppression :
   <data name="Leave_Employees" xml:space="preserve"><value>Salariés</value></data>
   <data name="Batch_RecoveryCol" xml:space="preserve"><value>Retenues prêt / avance</value></data>
   <data name="Batch_ProjectedNetCol" xml:space="preserve"><value>Net prévu</value></data>
-  <data name="Batch_RecoverySummary" xml:space="preserve"><value>Prêts et avances ce mois : {0} employé(s), {1} DA retenus</value></data>
+  <data name="Batch_RecoverySummary" xml:space="preserve"><value>Prêts &amp; avances ce mois : {0} employé(s), {1} DA retenus</value></data>
   <data name="Batch_RecoveryCapped" xml:space="preserve"><value>Minimum garanti appliqué, reporté au mois suivant : {0}</value></data>
   <data name="Batch_RecoveryBelowFloor" xml:space="preserve"><value>{0} net sous le SNMG</value></data>
   <data name="Batch_RowCapped" xml:space="preserve"><value>Minimum garanti : {0} DA reportés au mois suivant</value></data>
@@ -2299,9 +2299,9 @@ Non : garder ces bulletins et ne traiter que les {2} employé(s) sans bulletin.<
   <data name="Batch_LoanCarried" xml:space="preserve"><value>reporté au mois suivant</value></data>
   <data name="Batch_LoanHint" xml:space="preserve"><value>Décochez une ligne pour reporter cette échéance au mois suivant.</value></data>
   <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>L'échéance de {0} n'a pas pu être reportée : {1}</value></data>
-  <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>Suivi des avances</value></data>
-  <data name="LoanReport_Title" xml:space="preserve"><value>Avances et prêts</value></data>
-  <data name="LoanReport_Granted" xml:space="preserve"><value>Accordé ce mois — avances et prêts</value></data>
+  <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>Suivi prêts &amp; avances</value></data>
+  <data name="LoanReport_Title" xml:space="preserve"><value>Suivi prêts &amp; avances</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>Enregistré dans le mois — avances et prêts</value></data>
   <data name="LoanReport_Repaid" xml:space="preserve"><value>Total remboursé ce mois</value></data>
   <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>sur la paie {0} · en espèces {1} · au départ {2}</value></data>
   <data name="LoanReport_Owed" xml:space="preserve"><value>Total encore dû</value></data>
@@ -2781,4 +2781,150 @@ Continuer ?</value></data>
   <data name="Kind_PickMonth" xml:space="preserve"><value>Choisissez le mois à partir duquel le changement s'applique.</value></data>
   <data name="Kind_PeriodFromTo" xml:space="preserve"><value>{0} : de {1} à {2}</value></data>
   <data name="Kind_PeriodSince" xml:space="preserve"><value>{0} : depuis {1}</value></data>
+  <data name="Leave_BalanceFormula" xml:space="preserve"><value>Disponible = reliquat {0} + droit de l'année {1} − pris {2} − réservé {3} = {4} jours</value></data>
+  <data name="Leave_EarnedToDateInfo" xml:space="preserve"><value>Dont acquis à ce jour</value></data>
+  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>Selon la date de saisie dans le programme</value></data>
+  <data name="Loan_ActiveSplit" xml:space="preserve"><value>dont {0} avance(s) · {1} prêt(s)</value></data>
+  <data name="Legal_StateOn" xml:space="preserve"><value>Activé</value></data>
+  <data name="Legal_StateOff" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="Settings_CnasRateHint" xml:space="preserve"><value>La part que chaque salarié paie à la CNAS : {0} de son salaire soumis à cotisation, retenue sur son bulletin (la part de l'employeur est en plus).</value></data>
+  <data name="Reports_WholeYear" xml:space="preserve"><value>Toute l'année</value></data>
+  <data name="Reports_WholeYearTip" xml:space="preserve"><value>Ce rapport couvre toute l'année choisie ; le mois ne s'applique pas.</value></data>
+  <data name="Batch_PlanSummary" xml:space="preserve"><value>{0} employé(s) · {1} à calculer · {2} bloqué(s)</value></data>
+  <data name="Batch_RecoveryBelowFloorNames" xml:space="preserve"><value>{0} net sous le SNMG : {1}</value></data>
+  <data name="AtsUi_CompanyPrefix" xml:space="preserve"><value>Entreprise : </value></data>
+  <data name="AtsUi_Step1" xml:space="preserve"><value>1 · Document et employé</value></data>
+  <data name="AtsUi_Employee" xml:space="preserve"><value>Employé</value></data>
+  <data name="AtsUi_DocType" xml:space="preserve"><value>Type de document</value></data>
+  <data name="AtsUi_TypeAts" xml:space="preserve"><value>ATS (Attestation de travail et salaire)</value></data>
+  <data name="AtsUi_TypeDrt" xml:space="preserve"><value>DRT (Déclaration de reprise)</value></data>
+  <data name="AtsUi_BilingualNote" xml:space="preserve"><value>Le formulaire officiel AS.9 est un imprimé bilingue unique (libellés français + en-tête arabe) : il n'existe pas de version arabe distincte.</value></data>
+  <data name="AtsUi_Step2" xml:space="preserve"><value>2 · Arrêt de travail</value></data>
+  <data name="AtsUi_IsStoppage" xml:space="preserve"><value>Cette attestation concerne un arrêt de travail (maladie, maternité, accident, invalidité)</value></data>
+  <data name="AtsUi_StoppageHint" xml:space="preserve"><value>Décoché (attestation ordinaire) : les cases « dernier jour de travail », « reprise du travail » et « n'a pas repris à ce jour » restent vides sur le formulaire, à compléter à la main le cas échéant.</value></data>
+  <data name="AtsUi_StopDate" xml:space="preserve"><value>Date d'arrêt de travail</value></data>
+  <data name="AtsUi_DayCount" xml:space="preserve"><value>Nombre de jours</value></data>
+  <data name="AtsUi_Resumed" xml:space="preserve"><value>L'employé a repris le travail</value></data>
+  <data name="AtsUi_LastWorked" xml:space="preserve"><value>Dernier jour travaillé : </value></data>
+  <data name="AtsUi_ResumeDate" xml:space="preserve"><value>Date de reprise : </value></data>
+  <data name="AtsUi_Step3" xml:space="preserve"><value>3 · Tableau des cotisations (12 mois)</value></data>
+  <data name="AtsUi_StartMonth" xml:space="preserve"><value>Mois de début :</value></data>
+  <data name="AtsUi_MonthCount" xml:space="preserve"><value>Nombre de mois :</value></data>
+  <data name="AtsUi_BuildGrid" xml:space="preserve"><value>Construire le tableau</value></data>
+  <data name="AtsUi_ColMonth" xml:space="preserve"><value>Mois et année</value></data>
+  <data name="AtsUi_ColDays" xml:space="preserve"><value>Jours travaillés</value></data>
+  <data name="AtsUi_ColReason" xml:space="preserve"><value>Motif absences</value></data>
+  <data name="AtsUi_ColBase" xml:space="preserve"><value>Salaire soumis (DA)</value></data>
+  <data name="AtsUi_ColShare" xml:space="preserve"><value>Cotisation 9% (DA)</value></data>
+  <data name="AtsUi_Step4" xml:space="preserve"><value>4 · Identité (remplie automatiquement)</value></data>
+  <data name="AtsUi_IdentityHint" xml:space="preserve"><value>Tirée du dossier de l'employé et de l'entreprise. Complétez les champs manquants au besoin.</value></data>
+  <data name="AtsUi_Company" xml:space="preserve"><value>Entreprise</value></data>
+  <data name="AtsUi_Manager" xml:space="preserve"><value>Responsable (gérant)</value></data>
+  <data name="AtsUi_EmployerNo" xml:space="preserve"><value>N° adhérent CNAS (10 chiffres)</value></data>
+  <data name="AtsUi_CompanyName" xml:space="preserve"><value>Raison sociale</value></data>
+  <data name="AtsUi_Location" xml:space="preserve"><value>Lieu (ville)</value></data>
+  <data name="AtsUi_CompanyAddress" xml:space="preserve"><value>Adresse entreprise</value></data>
+  <data name="AtsUi_LastName" xml:space="preserve"><value>Nom</value></data>
+  <data name="AtsUi_FirstName" xml:space="preserve"><value>Prénom</value></data>
+  <data name="AtsUi_Nss" xml:space="preserve"><value>N° sécurité sociale (12 chiffres)</value></data>
+  <data name="AtsUi_Position" xml:space="preserve"><value>Poste</value></data>
+  <data name="AtsUi_BirthDate" xml:space="preserve"><value>Date de naissance</value></data>
+  <data name="AtsUi_BirthPlace" xml:space="preserve"><value>Lieu de naissance</value></data>
+  <data name="AtsUi_HireDate" xml:space="preserve"><value>Date de recrutement</value></data>
+  <data name="AtsUi_EmpAddress" xml:space="preserve"><value>Adresse employé</value></data>
+  <data name="AtsUi_Step5" xml:space="preserve"><value>5 · Calage imprimante (formulaire pré-imprimé)</value></data>
+  <data name="AtsUi_CalibrationHint" xml:space="preserve"><value>Les valeurs s'impriment aux coordonnées exactes du formulaire CNAS vierge. Si votre imprimante décale légèrement, imprimez la mire, superposez-la sur un formulaire vierge, mesurez l'écart en mm et saisissez-le ci-dessous. Le réglage est mémorisé par imprimante.</value></data>
+  <data name="AtsUi_Printer" xml:space="preserve"><value>Imprimante</value></data>
+  <data name="AtsUi_OffsetX" xml:space="preserve"><value>Décalage X (mm)</value></data>
+  <data name="AtsUi_OffsetY" xml:space="preserve"><value>Décalage Y (mm)</value></data>
+  <data name="AtsUi_PrintCalibration" xml:space="preserve"><value>Imprimer la mire de calage</value></data>
+  <data name="AtsUi_Generate" xml:space="preserve"><value>Générer l'attestation</value></data>
+  <data name="AtsUi_DefaultPrinter" xml:space="preserve"><value>(imprimante par défaut)</value></data>
+  <data name="AtsUi_CalibrationDone" xml:space="preserve"><value>Mire de calage générée : </value></data>
+  <data name="AtsUi_CalibrationFailed" xml:space="preserve"><value>Échec de la génération de la mire de calage.</value></data>
+  <data name="AtsUi_PickEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
+  <data name="AtsUi_BadNss" xml:space="preserve"><value>N° de sécurité sociale invalide (12 chiffres requis).</value></data>
+  <data name="AtsUi_BadEmployerNo" xml:space="preserve"><value>N° d'adhérent CNAS invalide (10 chiffres requis).</value></data>
+  <data name="AtsUi_Done" xml:space="preserve"><value>Document généré : </value></data>
+  <data name="AtsUi_Failed" xml:space="preserve"><value>Échec de la génération du document.</value></data>
+  <data name="Reports_RowCount" xml:space="preserve"><value>{0} ligne(s)</value></data>
+  <data name="Payroll_PickEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
+  <data name="Payroll_BaseSalaryRow" xml:space="preserve"><value>Salaire de base</value></data>
+  <data name="Payroll_CalcFailed" xml:space="preserve"><value>Le calcul a échoué.</value></data>
+  <data name="Payroll_CalcUpToDate" xml:space="preserve"><value>Calcul à jour</value></data>
+  <data name="Payroll_AttendanceStrip" xml:space="preserve"><value>Présence : {0} absence(s) injustifiée(s) · {1} demi-journée(s) · {2} h travaillées · {3} h supplémentaires</value></data>
+  <data name="Payroll_PartialMonth" xml:space="preserve"><value>Mois partiel : employé du {0} au {1} → {2} / {3} jours</value></data>
+  <data name="Payroll_WithoutContractNote" xml:space="preserve"><value>Employé sans contrat : ni cotisation sociale ni IRG ce mois.</value></data>
+  <data name="Payroll_IssueCancelled" xml:space="preserve"><value>Émission annulée</value></data>
+  <data name="Payroll_NegativeBase" xml:space="preserve"><value>Le salaire de base ne peut pas être négatif.</value></data>
+  <data name="Profile_StatusExited" xml:space="preserve"><value>Sorti</value></data>
+  <data name="Profile_StatusOnLeave" xml:space="preserve"><value>En congé aujourd'hui</value></data>
+  <data name="Profile_StatusActive" xml:space="preserve"><value>Actif</value></data>
+  <data name="EmpEdit_TitleNew" xml:space="preserve"><value>Nouvel employé</value></data>
+  <data name="EmpEdit_TitleEdit" xml:space="preserve"><value>Modifier l'employé</value></data>
+  <data name="Cnas_ExemptBoxTitle" xml:space="preserve"><value>Éléments exonérés sans plafond appliqué</value></data>
+  <data name="Cnas_ExemptBoxInfo" xml:space="preserve"><value>Information (lecture seule) : la part au-dessus d'un plafond légal n'est pas remise dans l'assiette.</value></data>
+  <data name="Settings_TrialProduct" xml:space="preserve"><value>Produit de base (essai)</value></data>
+  <data name="Settings_LastCheck" xml:space="preserve"><value>Dernière vérification : {0}</value></data>
+  <data name="Settings_LastCheckNever" xml:space="preserve"><value>jamais</value></data>
+  <data name="Settings_VersionLine" xml:space="preserve"><value>OptiPaie PRO  ·  version {0}</value></data>
+  <data name="Archive_UnknownEmployee" xml:space="preserve"><value>Employé inconnu</value></data>
+  <data name="Archive_Total" xml:space="preserve"><value>{0} bulletin(s) · Net total : {1}</value></data>
+  <data name="Archive_AllMonths" xml:space="preserve"><value>Tous les mois</value></data>
+  <data name="Archive_PrintMonth" xml:space="preserve"><value>Imprimer le mois</value></data>
+  <data name="Archive_PrintMonthTip" xml:space="preserve"><value>Tous les bulletins affichés dans un seul PDF (une page chacun).</value></data>
+  <data name="Archive_PrintMonthDone" xml:space="preserve"><value>{0} bulletin(s) enregistré(s) dans le PDF.</value></data>
+  <data name="Archive_PrintMonthPartial" xml:space="preserve"><value>{0} bulletin(s) enregistré(s), {1} n'ont pas pu être produits : {2}</value></data>
+  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>Impossible d'imprimer le mois.</value></data>
+  <data name="Archive_ExportExcel" xml:space="preserve"><value>Exporter Excel</value></data>
+  <data name="Archive_ExportExcelTip" xml:space="preserve"><value>Les bulletins affichés dans un fichier Excel (brut, CNAS, IRG, net) avec une ligne de total.</value></data>
+  <data name="Archive_ExportDone" xml:space="preserve"><value>{0} bulletin(s) exporté(s) vers Excel.</value></data>
+  <data name="Archive_ExportFailed" xml:space="preserve"><value>Impossible d'exporter vers Excel.</value></data>
+  <data name="Archive_SearchLabel" xml:space="preserve"><value>Rechercher un employé</value></data>
+  <data name="Archive_SearchTip" xml:space="preserve"><value>Tapez une partie du nom : la liste se filtre au fur et à mesure.</value></data>
+  <data name="Archive_ColEmployee" xml:space="preserve"><value>Employé · période</value></data>
+  <data name="Archive_ColNet" xml:space="preserve"><value>Net à payer</value></data>
+  <data name="Archive_PayslipMissing" xml:space="preserve"><value>Ce bulletin est introuvable.</value></data>
+  <data name="Archive_FicheFailed" xml:space="preserve"><value>Impossible de produire la fiche de paie.</value></data>
+  <data name="Cert_IssuedCount" xml:space="preserve"><value>{0} attestation(s) délivrée(s)</value></data>
+  <data name="Cert_PickCompany" xml:space="preserve"><value>Sélectionnez d'abord une entreprise.</value></data>
+  <data name="Cert_NoEmployee" xml:space="preserve"><value>Aucun employé dans cette entreprise.</value></data>
+  <data name="Cert_Saved" xml:space="preserve"><value>Attestation enregistrée.</value></data>
+  <data name="Cert_PdfFailed" xml:space="preserve"><value>Impossible de générer le PDF.</value></data>
+  <data name="Cert_ConfirmDelete" xml:space="preserve"><value>Supprimer définitivement cette attestation ?</value></data>
+  <data name="Cert_Deleted" xml:space="preserve"><value>Attestation supprimée.</value></data>
+  <data name="WorkCal_RateLine" xml:space="preserve"><value>{0} : {1} {2} / h</value></data>
+  <data name="WorkCal_RatesExample" xml:space="preserve"><value>Exemple, salaire 40 000 {0} → 1 h = {1} {0}</value></data>
+  <data name="WorkCal_Overtime" xml:space="preserve"><value>Heure sup.</value></data>
+  <data name="WorkCal_NightOvertime" xml:space="preserve"><value>Heure sup. de nuit</value></data>
+  <data name="WorkCal_RestDay" xml:space="preserve"><value>Jour de repos</value></data>
+  <data name="WorkCal_Holiday" xml:space="preserve"><value>Jour férié</value></data>
+  <data name="WorkCal_ProrationHeader" xml:space="preserve"><value>Exemple : {0} — salaire {1} {2} — 3 absences en {3}</value></data>
+  <data name="WorkCal_ProrationRow" xml:space="preserve"><value>{0} : ÷ {1}  →  retenue {2} {3}</value></data>
+  <data name="WorkCal_Current" xml:space="preserve"><value>(actuel)</value></data>
+  <data name="WorkCal_BasisThirtieths" xml:space="preserve"><value>Trentièmes (÷30)</value></data>
+  <data name="WorkCal_BasisWorkingDays" xml:space="preserve"><value>Jours ouvrables</value></data>
+  <data name="WorkCal_BasisMonthDays" xml:space="preserve"><value>Jours du mois</value></data>
+  <data name="Att_LetterAr_P" xml:space="preserve"><value>P</value></data>
+  <data name="Att_LetterAr_A" xml:space="preserve"><value>A</value></data>
+  <data name="Att_LetterAr_R" xml:space="preserve"><value>R</value></data>
+  <data name="Att_LetterAr_M" xml:space="preserve"><value>M</value></data>
+  <data name="Att_LetterAr_C" xml:space="preserve"><value>C</value></data>
+  <data name="Att_LetterAr_F" xml:space="preserve"><value>F</value></data>
+  <data name="Att_LetterAr_W" xml:space="preserve"><value>W</value></data>
+  <data name="Att_LetterAr_J" xml:space="preserve"><value>J</value></data>
+  <data name="Att_LetterAr_T" xml:space="preserve"><value>T</value></data>
+  <data name="Cnas_FixEmployerNumber" xml:space="preserve"><value>Renseigner le N° employeur</value></data>
+  <data name="Dashboard_Block_Cnas" xml:space="preserve"><value>N° employeur CNAS manquant</value></data>
+  <data name="Dashboard_Block_CnasDetail" xml:space="preserve"><value>Aucune déclaration CNAS ne peut être faite · ouvre la fiche de l'entreprise sur ce champ</value></data>
+  <data name="Dashboard_Block_Close" xml:space="preserve"><value>Clôture de {0} : à corriger avant d'imprimer</value></data>
+  <data name="Dashboard_Block_CloseDetail" xml:space="preserve"><value>{0} point(s) signalé(s) par la clôture du mois</value></data>
+  <data name="Dashboard_Block_Eval" xml:space="preserve"><value>{0} évaluation(s) en retard</value></data>
+  <data name="Dashboard_Block_EvalDetail" xml:space="preserve"><value>Date limite dépassée · ouvre Évaluation</value></data>
+  <data name="Profile_AssetHeld" xml:space="preserve"><value>Détenu</value></data>
+  <data name="Profile_AssetReturned" xml:space="preserve"><value>Rendu</value></data>
+  <data name="AttSet_BadHours" xml:space="preserve"><value>Nombre d'heures standard invalide.</value></data>
+  <data name="LeaveSet_BadMonthly" xml:space="preserve"><value>Jours acquis par mois invalide.</value></data>
+  <data name="LeaveSet_BadCap" xml:space="preserve"><value>Plafond annuel invalide.</value></data>
+  <data name="Items_ConfirmDelete" xml:space="preserve"><value>Voulez-vous vraiment supprimer cette rubrique ?</value></data>
 </root>

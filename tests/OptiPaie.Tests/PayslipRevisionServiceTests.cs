@@ -430,6 +430,7 @@ namespace OptiPaie.Tests
             public LoanSummary GetSummary(long loanId) => _inner.GetSummary(loanId);
             public IReadOnlyList<LoanSummary> GetByEmployee(long employeeId) => _inner.GetByEmployee(employeeId);
             public IReadOnlyList<LoanSummary> GetByCompany(long companyId) => _inner.GetByCompany(companyId);
+            public IReadOnlyList<LoanBookRow> GetCompanyBook(long companyId) => _inner.GetCompanyBook(companyId);
             public LoanPortfolio GetActivePortfolio(long companyId) => _inner.GetActivePortfolio(companyId);
             public IReadOnlyList<LoanRepayment> GetRepayments(long loanId) => _inner.GetRepayments(loanId);
             public Result AddManualRepayment(long loanId, int year, int month, decimal amount) => _inner.AddManualRepayment(loanId, year, month, amount);

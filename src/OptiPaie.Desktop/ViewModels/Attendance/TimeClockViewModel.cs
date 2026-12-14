@@ -913,7 +913,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public PreviewDay Day { get; }
         public string Date => Day.Date.ToString("ddd dd/MM", _vm.Arabic ? new CultureInfo("ar-DZ") : new CultureInfo("fr-FR"));
         public string Employee => Day.EmployeeName;
-        public string Punches => Day.Result == null ? "" : (Day.Result.FirstPunch ?? "—") + (Day.Result.LastPunch != null ? " → " + Day.Result.LastPunch : "");
+        public string Punches => Day.Result == null ? "" : (Day.Result.FirstPunch ?? "—") + (Day.Result.LastPunch != null ? OptiPaie.Desktop.Localization.UiArrow.Between + Day.Result.LastPunch : "");
         public string DeviceText => Describe(Day.Device) + (Day.Device != null && Day.Result != null && Day.Result.EarlyMinutes > 0
             ? "  −" + Day.Result.EarlyMinutes.ToString(CultureInfo.InvariantCulture) + "′ " + TimeClockViewModel.L("Tc_EarlyShort") : string.Empty);
         public string ExistingText => Day.Existing == null ? TimeClockViewModel.L("Tc_NoRecord") : Describe(Day.Existing);
@@ -949,7 +949,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             string key = v.Status == Core.Enums.AttendanceStatus.JustifiedAbsence ? "Att_St_Justified"
                        : v.Status == Core.Enums.AttendanceStatus.HalfDay ? "Att_St_Half" : "Att_St_" + v.Status;
             string s = TimeClockViewModel.L(key);
-            if (v.CheckIn != null || v.CheckOut != null) s += "  " + (v.CheckIn ?? "—") + " → " + (v.CheckOut ?? "—");
+            if (v.CheckIn != null || v.CheckOut != null) s += "  " + (v.CheckIn ?? "—") + OptiPaie.Desktop.Localization.UiArrow.Between + (v.CheckOut ?? "—");
             if (v.WorkedHours > 0) s += "  " + v.WorkedHours.ToString("0.##", CultureInfo.InvariantCulture) + " h";
             if (v.LateMinutes > 0) s += "  +" + v.LateMinutes + "′";
             if (v.OvertimeHours > 0) s += "  HS " + v.OvertimeHours.ToString("0.##", CultureInfo.InvariantCulture);

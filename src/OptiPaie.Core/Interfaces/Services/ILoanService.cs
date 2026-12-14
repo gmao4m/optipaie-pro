@@ -32,6 +32,9 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>Loans of a whole company with their derived positions.</summary>
         IReadOnlyList<LoanSummary> GetByCompany(long companyId);
 
+        /// <summary>1.64.0 (speed): every loan of the company with its position, repayments and schedule, in four reads.</summary>
+        IReadOnlyList<LoanBookRow> GetCompanyBook(long companyId);
+
         /// <summary>Active-loan count and total outstanding of a company, in one aggregate query
         /// (for the dashboard — no per-loan repayment lookups).</summary>
         LoanPortfolio GetActivePortfolio(long companyId);

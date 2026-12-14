@@ -165,7 +165,10 @@
                                     <Path Width="17" Height="17" Stretch="Uniform" Fill="{DynamicResource BrandText}" Data="{StaticResource IconWallet}" /></Border>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{Binding MasseCaption}" />
-                                    <TextBlock Style="{StaticResource HeroValue}" FontSize="22" Text="{Binding MasseSalariale}" />
+                                    <!-- 1.64.0: a big payroll mass shrinks to fit its card instead of being sliced (« 4 795 917 D/ »). -->
+                                    <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Left">
+                                        <TextBlock Style="{StaticResource HeroValue}" FontSize="22" Text="{Binding MasseSalariale}" AutomationProperties.Name="DashboardMass" />
+                                    </Viewbox>
                                     <TextBlock Style="{StaticResource Caption}" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding MasseSubtext}" />
                                 </StackPanel>
                             </Grid>

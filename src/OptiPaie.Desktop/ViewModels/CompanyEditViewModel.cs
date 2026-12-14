@@ -18,6 +18,9 @@ namespace OptiPaie.Desktop.ViewModels
         private readonly AppServices _services;
         private readonly bool _isNew;
 
+        /// <summary>1.64.0: the field the form opens on (e.g. the CNAS employer number), or null.</summary>
+        public string FocusField { get; set; }
+
         public CompanyEditViewModel(AppServices services, Company company, bool isNew)
         {
             _services = services;

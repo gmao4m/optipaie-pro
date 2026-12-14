@@ -1,9 +1,14 @@
-<UserControl x:Class="OptiPaie.Desktop.Views.ContractView"
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.ContractView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
              xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
     <UserControl.Resources>
+        <Style x:Key="TrimText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+        </Style>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="{DynamicResource BrandSoft}" />
             <Setter Property="Foreground" Value="{DynamicResource BrandText}" />
@@ -128,8 +133,9 @@
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="*" />
-                <DataGridTemplateColumn Header="{loc:Loc Common_Type}" Width="175">
+                <!-- 1.64.0: the name and the post share the free width (the name had ~70 px at 1366 and was cut); a long one ends in « … » with a tooltip. -->
+                <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="*" MinWidth="150" ElementStyle="{StaticResource TrimText}" />
+                <DataGridTemplateColumn Header="{loc:Loc Common_Type}" Width="150">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource TypePill}">
@@ -138,11 +144,11 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="{loc:Loc Employee_Poste}" Binding="{Binding Position}" Width="185" />
+                <DataGridTextColumn Header="{loc:Loc Employee_Poste}" Binding="{Binding Position}" Width="*" MinWidth="150" ElementStyle="{StaticResource TrimText}" />
                 <DataGridTextColumn Header="{loc:Loc Contract_Salary}" Binding="{Binding SalaryText}" Width="110" ElementStyle="{StaticResource RightText}" />
                 <DataGridTextColumn Header="{loc:Loc Loan_Start}" Binding="{Binding StartText}" Width="95" ElementStyle="{StaticResource CenterText}" />
                 <DataGridTextColumn Header="{loc:Loc Contract_End}" Binding="{Binding EndText}" Width="95" ElementStyle="{StaticResource CenterText}" />
-                <DataGridTextColumn Header="{loc:Loc Contract_Expiry}" Binding="{Binding ExpiryText}" Width="110" ElementStyle="{StaticResource CenterText}" />
+                <DataGridTextColumn Header="{loc:Loc Contract_Expiry}" Binding="{Binding ExpiryText}" Width="100" ElementStyle="{StaticResource CenterText}" />
                 <DataGridTemplateColumn Header="{loc:Loc Common_Status}" Width="115">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
@@ -185,7 +191,7 @@
                    Visibility="{Binding HasItems, ElementName=ContractsGrid, Converter={StaticResource InverseBoolToVis}}" />
 
         <Grid Grid.Row="3" Margin="0,14,0,0">
-            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" FlowDirection="LeftToRight" Text="{Binding StatusMessage}" />
+            <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding StatusMessage}" />
         </Grid>
     </Grid>
 </UserControl>

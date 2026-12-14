@@ -75,18 +75,20 @@ namespace OptiPaie.Core.Licensing
 
         public ModuleRegistry()
         {
+            // 1.64.0: one name per thing, short enough for the menu of a 1366 × 768 laptop
+            // (« Pointage » everywhere; the two « Attestations… » entries told apart: « ATS / DRT (CNAS) » vs « Attestations de travail »).
             _all = new List<ModuleDescriptor>
             {
                 new ModuleDescriptor(ModuleKeys.Payroll,         "Paie",                       "الأجور",            true,  10),
                 new ModuleDescriptor(ModuleKeys.Ats,             "Recrutement",                "التوظيف",           false, 20),
-                new ModuleDescriptor(ModuleKeys.Attendance,      "Gestion du pointage",        "إدارة الحضور",      false, 30),
+                new ModuleDescriptor(ModuleKeys.Attendance,      "Pointage",                   "الحضور",      false, 30),
                 new ModuleDescriptor(ModuleKeys.Leave,           "Gestion des congés",         "إدارة العطل",       false, 40),
                 new ModuleDescriptor(ModuleKeys.Loans,           "Prêts & avances",            "القروض والتسبيقات", false, 50),
                 new ModuleDescriptor(ModuleKeys.Performance,     "Évaluation & promotions",    "التقييم والترقيات", false, 60),
-                new ModuleDescriptor(ModuleKeys.Contracts,       "Contrats & renouvellements", "العقود والتجديد",   false, 70),
+                new ModuleDescriptor(ModuleKeys.Contracts,       "Contrats",                   "العقود",   false, 70),
                 new ModuleDescriptor(ModuleKeys.Training,        "Formation & cours",          "التكوين والدورات",  false, 80),
                 new ModuleDescriptor(ModuleKeys.Assets,          "Biens & équipements",        "الأصول والمعدات",   false, 90),
-                new ModuleDescriptor(ModuleKeys.WorkCertificate, "Attestations & certificats",  "الشهادات والوثائق", false, 100),
+                new ModuleDescriptor(ModuleKeys.WorkCertificate, "Attestations de travail",    "شهادات العمل", false, 100),
             };
 
             _byKey = _all.ToDictionary(m => m.Key, StringComparer.OrdinalIgnoreCase);

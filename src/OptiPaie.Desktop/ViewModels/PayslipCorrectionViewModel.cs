@@ -266,7 +266,7 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private string L(string key) => _services.Localization.GetString(key);
-        private static string Money(decimal v) => v.ToString("N2", Fr) + " DA";
+        private static string Money(decimal v) => v.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
 
         private string MonthName(int m)
         {

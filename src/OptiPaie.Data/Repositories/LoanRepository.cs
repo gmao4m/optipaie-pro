@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dapper;
 using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
@@ -234,6 +235,42 @@ namespace OptiPaie.Data.Repositories
                 "WHERE e.CompanyId = @companyId AND e.IsDeleted = 0 AND l.IsDeleted = 0 " +
                 "ORDER BY m.Id;",
                 new { companyId }, Transaction);
+        }
+
+        public IEnumerable<LoanRepayment> GetRepaymentsByCompany(long companyId)
+        {
+            return Connection.Query<LoanRepayment>(
+                "SELECT p.* FROM LoanRepayments p " +
+                "INNER JOIN Loans l ON l.Id = p.LoanId " +
+                "INNER JOIN Employees e ON e.Id = l.EmployeeId " +
+                "WHERE e.CompanyId = @companyId AND e.IsDeleted = 0 AND l.IsDeleted = 0 AND p.IsDeleted = 0 " +
+                "ORDER BY p.LoanId, p.Year, p.Month, p.Id;",
+                new { companyId }, Transaction);
+        }
+
+        public IReadOnlyDictionary<long, IReadOnlyCollection<int>> GetIssuedPeriodsByCompany(long companyId)
+        {
+            // Same rule as GetIssuedPeriods (a LIVE bulletin of the employee for the month), for the whole company.
+            var sets = new Dictionary<long, HashSet<int>>();
+            foreach (EmployeePeriodRow row in Connection.Query<EmployeePeriodRow>(
+                "SELECT p.EmployeeId AS EmployeeId, r.PeriodYear AS Year, r.PeriodMonth AS Month " +
+                "FROM Payslips p " +
+                "INNER JOIN PayrollRuns r ON r.Id = p.RunId " +
+                "INNER JOIN Employees e ON e.Id = p.EmployeeId " +
+                "WHERE e.CompanyId = @companyId AND p.Status = 1;",
+                new { companyId }, Transaction))
+            {
+                if (!sets.TryGetValue(row.EmployeeId, out HashSet<int> set)) { set = new HashSet<int>(); sets[row.EmployeeId] = set; }
+                set.Add((row.Year * 12) + (row.Month - 1));
+            }
+            return sets.ToDictionary(kv => kv.Key, kv => (IReadOnlyCollection<int>)kv.Value);
+        }
+
+        private sealed class EmployeePeriodRow
+        {
+            public long EmployeeId { get; set; }
+            public int Year { get; set; }
+            public int Month { get; set; }
         }
 
         public long InsertMovement(LoanMovement movement)

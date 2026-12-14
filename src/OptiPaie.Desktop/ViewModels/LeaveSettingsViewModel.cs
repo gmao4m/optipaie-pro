@@ -136,13 +136,13 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_daysPerMonth, out decimal perMonth))
             {
-                Dialogs.Error("Jours acquis par mois invalide.");
+                Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["LeaveSet_BadMonthly"]);
                 return;
             }
 
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_annualCap, out decimal cap))
             {
-                Dialogs.Error("Plafond annuel invalide.");
+                Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["LeaveSet_BadCap"]);
                 return;
             }
 

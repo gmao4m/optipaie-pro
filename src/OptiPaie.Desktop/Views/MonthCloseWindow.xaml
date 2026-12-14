@@ -216,7 +216,8 @@
                                 <DataTemplate>
                                     <StackPanel Margin="0,0,0,6">
                                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Warning}" Text="{Binding First}" FlowDirection="{Binding FirstFlow}" />
-                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="11.5" Text="{Binding Second}" FlowDirection="{Binding SecondFlow}" />
+                                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="11.5" Text="{Binding Second}" FlowDirection="{Binding SecondFlow}"
+                                                   Visibility="{Binding Second, Converter={StaticResource NonEmptyToVis}}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

@@ -23,6 +23,12 @@ namespace OptiPaie.Desktop.ViewModels
         public int Year { get; set; }
         public int Month { get; set; }
         public string NetText { get; set; }
+        /// <summary>1.64.0: the saved amounts, for the month total and the Excel export.</summary>
+        public decimal Net { get; set; }
+        public decimal Brut { get; set; }
+        public decimal CnasEmployee { get; set; }
+        public decimal Irg { get; set; }
+        public string Nss { get; set; }
     }
 
     /// <summary>Archive module: search archived payslips and reprint the Fiche de Paie.</summary>
@@ -54,7 +60,27 @@ namespace OptiPaie.Desktop.ViewModels
             CorrectCommand = new RelayCommand(Correct);
             DeleteCommand = new RelayCommand(Delete);
             HistoryCommand = new RelayCommand(OpenHistory);
+            PrintMonthCommand = new RelayCommand(PrintMonth);
+            ExportExcelCommand = new RelayCommand(ExportExcel);
         }
+
+        // 1.64.0 — search by name, the total of what is shown, print the month, export it to Excel.
+        private readonly List<ArchiveRow> _allRows = new List<ArchiveRow>();
+        private string _searchText = string.Empty;
+
+        /// <summary>Filters the list by the employee's name (any part, any case).</summary>
+        public string SearchText
+        {
+            get => _searchText;
+            set { if (Set(ref _searchText, value ?? string.Empty)) ApplyFilter(); }
+        }
+
+        /// <summary>« 50 bulletins · total net 4 795 917,00 DA » for what the list shows.</summary>
+        public string TotalText { get => _totalText; private set => Set(ref _totalText, value); }
+        private string _totalText = string.Empty;
+
+        public ICommand PrintMonthCommand { get; }
+        public ICommand ExportExcelCommand { get; }
 
         public ObservableCollection<Company> Companies { get; }
         public ObservableCollection<ArchiveRow> Rows { get; }
@@ -112,7 +138,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Search()
         {
-            Rows.Clear();
+            _allRows.Clear();
 
             if (SelectedCompany != null)
             {
@@ -138,10 +164,10 @@ namespace OptiPaie.Desktop.ViewModels
                             people[ps.EmployeeId] = e;
                         }
                         string name = e == null
-                            ? ("Employé #" + ps.EmployeeId)
+                            ? string.Format(L("Archive_UnknownEmployee"), ps.EmployeeId)
                             : (e.LastNameFr + " " + e.FirstNameFr).Trim();
 
-                        Rows.Add(new ArchiveRow
+                        _allRows.Add(new ArchiveRow
                         {
                             PayslipId = ps.Id,
                             EmployeeId = ps.EmployeeId,
@@ -149,14 +175,106 @@ namespace OptiPaie.Desktop.ViewModels
                             Year = full.PeriodYear,
                             Month = full.PeriodMonth,
                             PeriodText = MonthName(full.PeriodMonth) + " " + full.PeriodYear,
-                            NetText = ps.NetSalaire.ToString("N2", Fr) + " DA"
+                            NetText = ps.NetSalaire.ToString("N2", Fr) + " " + Currency,
+                            Net = ps.NetSalaire,
+                            Brut = ps.SalaireBrut,
+                            CnasEmployee = ps.CnasEmployee,
+                            Irg = ps.Irg,
+                            Nss = e?.Nss
                         });
                     }
                 }
             }
 
+            ApplyFilter();
+        }
+
+        private void ApplyFilter()
+        {
+            Rows.Clear();
+            string q = (_searchText ?? string.Empty).Trim();
+            foreach (ArchiveRow r in _allRows)
+                if (q.Length == 0 || (r.EmployeeName ?? string.Empty).IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0)
+                    Rows.Add(r);
             SelectedRow = Rows.FirstOrDefault();
+            TotalText = Rows.Count == 0 ? string.Empty
+                : string.Format(L("Archive_Total"), Rows.Count, Rows.Sum(r => r.Net).ToString("N2", Fr) + " " + Currency);
             Raise(nameof(IsEmpty));
+            Raise(nameof(HasRows));
+        }
+
+        public bool HasRows => Rows.Count > 0;
+
+        private static string Currency => OptiPaie.Desktop.Localization.UiMoney.Da;
+
+        private string PeriodTitle() => _selectedMonth == 0
+            ? L("Archive_AllMonths") + " " + _selectedYear
+            : MonthName(_selectedMonth) + " " + _selectedYear;
+
+        /// <summary>« Imprimer le mois »: every payslip the list shows, in one PDF (one page each).</summary>
+        private void PrintMonth()
+        {
+            if (SelectedCompany == null || Rows.Count == 0) return;
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "PDF (*.pdf)|*.pdf",
+                FileName = string.Format(CultureInfo.InvariantCulture, "Bulletins_{0:0000}-{1:00}.pdf", _selectedYear, _selectedMonth)
+            };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                Company company = _services.Companies.Get(SelectedCompany.Id);
+                var models = new List<FichePaieModel>();
+                foreach (ArchiveRow row in Rows)
+                {
+                    Payslip payslip = _services.Archive.GetPayslip(row.PayslipId);
+                    if (payslip == null) continue;
+                    Employee employee = _services.Employees.Get(row.EmployeeId);
+                    models.Add(_fiche.FromPayslip(company, employee, payslip, _services.Localization.IsRightToLeft,
+                        row.Year, row.Month, L("Fiche_RectificatifMark")));
+                }
+                PayslipRender.BatchResult done = PayslipRender.ExportBatch(models, dialog.FileName);
+                foreach (PayslipRenderException failed in done.Failed)
+                    _services.Logger.Error("Archive month print — " + failed.Employee + " " + failed.Period, failed.InnerException ?? failed);
+                string names = string.Join(", ", done.Failed.Select(f => f.Employee));
+                Dialogs.Info(done.Failed.Count == 0
+                    ? string.Format(L("Archive_PrintMonthDone"), done.Exported)
+                    : string.Format(L("Archive_PrintMonthPartial"), done.Exported, done.Failed.Count, names));
+            }
+            catch (Exception ex)
+            {
+                Dialogs.ErrorWithLog(L("Archive_PrintMonthFailed"), ex);
+            }
+        }
+
+        /// <summary>The payslips the list shows, to Excel (saved amounts, a total line).</summary>
+        private void ExportExcel()
+        {
+            if (SelectedCompany == null || Rows.Count == 0) return;
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Excel (*.xlsx)|*.xlsx",
+                FileName = string.Format(CultureInfo.InvariantCulture, "Bulletins_{0:0000}-{1:00}.xlsx", _selectedYear, _selectedMonth)
+            };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                bool ar = _services.Localization.IsRightToLeft;
+                OptiPaie.Services.Documents.ArchiveMonthExport.ToXlsx(
+                    ar && !string.IsNullOrWhiteSpace(SelectedCompany.NameAr) ? SelectedCompany.NameAr : SelectedCompany.NameFr,
+                    PeriodTitle(),
+                    Rows.Select(r => new OptiPaie.Services.Documents.ArchiveExportRow
+                    {
+                        EmployeeName = r.EmployeeName, Nss = r.Nss, Period = r.PeriodText,
+                        Brut = r.Brut, CnasEmployee = r.CnasEmployee, Irg = r.Irg, Net = r.Net
+                    }).ToList(),
+                    ar, dialog.FileName);
+                Dialogs.Info(string.Format(L("Archive_ExportDone"), Rows.Count));
+            }
+            catch (Exception ex)
+            {
+                Dialogs.ErrorWithLog(L("Archive_ExportFailed"), ex);
+            }
         }
 
         private void WithFiche(Action<FichePaieModel> action)
@@ -169,7 +287,7 @@ namespace OptiPaie.Desktop.ViewModels
             Payslip payslip = _services.Archive.GetPayslip(SelectedRow.PayslipId);
             if (payslip == null)
             {
-                Dialogs.Error("Ce bulletin est introuvable.");
+                Dialogs.Error(L("Archive_PayslipMissing"));
                 return;
             }
 
@@ -186,7 +304,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                Dialogs.ErrorWithLog("Impossible de produire la fiche de paie. تعذّر إنشاء كشف الراتب.", ex);
+                Dialogs.ErrorWithLog(L("Archive_FicheFailed"), ex);
             }
         }
 
@@ -234,12 +352,12 @@ namespace OptiPaie.Desktop.ViewModels
                 .Sum(d => d.Amount);
 
             string message = string.Format(L("Delete_Summary"), SelectedRow.EmployeeName, SelectedRow.PeriodText,
-                                 payslip.NetSalaire.ToString("N2", Fr) + " DA")
+                                 payslip.NetSalaire.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da)
                 + Environment.NewLine + Environment.NewLine + L("Delete_Body");
             if (loanReversal > 0m)
             {
                 message += Environment.NewLine + Environment.NewLine
-                    + string.Format(L("Delete_LoanReversal"), loanReversal.ToString("N2", Fr) + " DA");
+                    + string.Format(L("Delete_LoanReversal"), loanReversal.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da);
             }
             if (DeclarationExists(SelectedCompany.Id, SelectedRow.Year))
             {
@@ -300,7 +418,8 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             string name = Fr.DateTimeFormat.GetMonthName(m);
-            return char.ToUpper(name[0], Fr) + name.Substring(1);
+            // 1.64.0: Arabic month names on an Arabic screen (« نوفمبر 2026 », not « Novembre 2026 »).
+            return OptiPaie.Desktop.Localization.UiMonths.Name(m, char.ToUpper(name[0], Fr) + name.Substring(1));
         }
 
         private static List<int> BuildYears()
@@ -315,9 +434,9 @@ namespace OptiPaie.Desktop.ViewModels
             return list;
         }
 
-        private static List<EnumOption> BuildMonths()
+        private List<EnumOption> BuildMonths()
         {
-            var list = new List<EnumOption> { new EnumOption(0, "Tous les mois") };
+            var list = new List<EnumOption> { new EnumOption(0, L("Archive_AllMonths")) };
             for (int m = 1; m <= 12; m++)
             {
                 string name = Fr.DateTimeFormat.GetMonthName(m);

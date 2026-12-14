@@ -85,8 +85,17 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public static readonly Brush HalfDayFill     = Frozen(0xFF, 0xE0, 0x82); // amber — half day (0.5 deduct)
         public static readonly Brush RestWorkedFill  = Frozen(0x9F, 0xA8, 0xDA); // indigo — worked a rest day
 
-        /// <summary>One-letter code shown inside a cell.</summary>
+        /// <summary>One-letter code shown inside a cell - 1.64.0: in the screen's language (Arabic letters on an
+        /// Arabic screen, explained by the legend). Display only: nothing reads these letters back.</summary>
         public static string Letter(AttendanceStatus? status, bool isWeekend)
+        {
+            string latin = LatinLetter(status, isWeekend);
+            if (latin.Length == 0 || latin == "½" || !OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft) return latin;
+            string ar = OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_LetterAr_" + latin];
+            return string.IsNullOrEmpty(ar) || ar.StartsWith("Att_LetterAr_", System.StringComparison.Ordinal) ? latin : ar;
+        }
+
+        private static string LatinLetter(AttendanceStatus? status, bool isWeekend)
         {
             if (status.HasValue)
             {

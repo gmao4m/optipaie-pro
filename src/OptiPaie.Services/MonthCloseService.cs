@@ -206,7 +206,8 @@ namespace OptiPaie.Services
                 problems.Add(new PayrollNotice(
                     "Le bulletin de " + who + " (" + s.Month.ToString("00", Fr) + ") ne s'additionne pas (écart "
                         + (Math.Abs(gap1) > Tolerance ? gap1 : gap2).ToString("N2", Fr) + " DA) : corrigez-le dans l'archive avant d'imprimer.",
-                    "كشف " + who + " (" + s.Month.ToString("00", Fr) + ") غير متوازن: صحّحه من الأرشيف قبل الطباعة."));
+                    "كشف " + who + " (" + s.Month.ToString("00", Fr) + ") غير متوازن (فارق "
+                        + (Math.Abs(gap1) > Tolerance ? gap1 : gap2).ToString("N2", Fr) + " دج): صحّحه من الأرشيف قبل الطباعة."));
             }
         }
 
@@ -469,7 +470,7 @@ namespace OptiPaie.Services
                     {
                         result.Problems.Add(new PayrollNotice(
                             who + " : net à payer nul ou négatif (" + p.NetSalaire.ToString("N2", Fr) + " DA) — rien à verser.",
-                            who + ": صافي الأجر معدوم أو سالب — لا شيء يُدفع."));
+                            who + ": صافي الأجر معدوم أو سالب (" + p.NetSalaire.ToString("N2", Fr) + " دج) — لا شيء يُدفع."));
                         result.UnassignedNet += p.NetSalaire;
                         continue;
                     }
@@ -486,7 +487,7 @@ namespace OptiPaie.Services
                         {
                             result.Problems.Add(new PayrollNotice(
                                 who + " est payé par virement mais n'a pas de RIB : complétez sa fiche ou payez-le autrement (" + p.NetSalaire.ToString("N2", Fr) + " DA).",
-                                who + " يُدفع له بالتحويل لكن ليس له رقم حساب: أكمل ملفه أو ادفع له بطريقة أخرى."));
+                                who + " يُدفع له بالتحويل لكن ليس له رقم حساب: أكمل ملفه أو ادفع له بطريقة أخرى (" + p.NetSalaire.ToString("N2", Fr) + " دج)."));
                             result.UnassignedNet += p.NetSalaire;
                             continue;
                         }
@@ -495,7 +496,7 @@ namespace OptiPaie.Services
                         {
                             result.Problems.Add(new PayrollNotice(
                                 who + " : RIB incomplet (" + digits.Length + " chiffres au lieu de 20) — exclu du fichier de virement (" + p.NetSalaire.ToString("N2", Fr) + " DA).",
-                                who + ": رقم الحساب ناقص (يجب 20 رقمًا) — مستبعد من ملف التحويل."));
+                                who + ": رقم الحساب ناقص (" + digits.Length + " رقمًا بدل 20) — مستبعد من ملف التحويل (" + p.NetSalaire.ToString("N2", Fr) + " دج)."));
                             result.UnassignedNet += p.NetSalaire;
                             continue;
                         }

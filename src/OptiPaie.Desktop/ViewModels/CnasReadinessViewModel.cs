@@ -32,6 +32,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             _services = services;
             OpenFicheCommand = new RelayCommand(OpenFiche);
+            FixEmployerNumberCommand = new RelayCommand(FixEmployerNumber);
             for (int y = DateTime.Today.Year; y >= DateTime.Today.Year - 5; y--)
             {
                 Years.Add(y);
@@ -40,6 +41,17 @@ namespace OptiPaie.Desktop.ViewModels
 
         /// <summary>Opens an employee's 360° fiche when a blocker row is clicked. Read-only for CNAS.</summary>
         public ICommand OpenFicheCommand { get; }
+
+        /// <summary>1.64.0: « Renseigner le N° employeur » - opens the company form on that field, then checks again.</summary>
+        public ICommand FixEmployerNumberCommand { get; }
+        public bool CanFixEmployerNumber => OptiPaie.Desktop.Common.CompanyFix.CanFix(_services);
+
+        private void FixEmployerNumber()
+        {
+            var company = _services.CompanyContext.Active;
+            if (company == null) return;
+            if (OptiPaie.Desktop.Common.CompanyFix.OpenOnCnasEmployerNumber(_services, company.Id)) Load();
+        }
 
         public ObservableCollection<int> Years { get; } = new ObservableCollection<int>();
 
@@ -116,16 +128,16 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (ExemptElementInfo x in exposure.ExemptElements)
             {
                 string amount = x.FixedMonthlyAmount.HasValue
-                    ? x.FixedMonthlyAmount.Value.ToString("0.##", CultureInfo.InvariantCulture) + " DA"
+                    ? x.FixedMonthlyAmount.Value.ToString("0.##", CultureInfo.InvariantCulture) + " " + OptiPaie.Desktop.Localization.UiMoney.Da
                     : (ar ? "متغيّر" : "variable");
-                ExposureRows.Add(new ExposureRow(x.Name, amount, ar ? x.NoteAr : x.NoteFr));
+                ExposureRows.Add(new ExposureRow(ar && !string.IsNullOrWhiteSpace(x.NameAr) ? x.NameAr : x.Name, amount, ar ? x.NoteAr : x.NoteFr));
             }
 
             foreach (CeilingElementInfo c in exposure.CeilingElements)
             {
                 ExposureRows.Add(new ExposureRow(
-                    c.Name,
-                    c.Ceiling.ToString("0.##", CultureInfo.InvariantCulture) + " DA",
+                    ar && !string.IsNullOrWhiteSpace(c.NameAr) ? c.NameAr : c.Name,
+                    c.Ceiling.ToString("0.##", CultureInfo.InvariantCulture) + " " + OptiPaie.Desktop.Localization.UiMoney.Da,
                     ar ? c.NoteAr : c.NoteFr));
             }
 

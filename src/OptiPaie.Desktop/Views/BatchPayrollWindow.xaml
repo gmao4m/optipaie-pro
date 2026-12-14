@@ -257,7 +257,7 @@
 
         <!-- What the plan or the run says, in full words (0048): its own line, wrapped, never hidden
              behind the buttons - « déjà émis », the deductions of the month, the reasons for a refusal. -->
-        <TextBlock Grid.Row="6" Margin="0,12,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap" FlowDirection="LeftToRight"
+        <TextBlock Grid.Row="6" Margin="0,12,0,0" Style="{StaticResource Caption}" TextWrapping="Wrap"
                    Text="{Binding StatusMessage}" Visibility="{Binding IsRunning, Converter={StaticResource InverseBoolToVis}}" />
 
         <!-- Actions -->

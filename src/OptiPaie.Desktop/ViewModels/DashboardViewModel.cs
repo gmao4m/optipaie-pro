@@ -162,7 +162,7 @@ namespace OptiPaie.Desktop.ViewModels
             ParseMonth(_period?.Key, out int? y, out int? m);
             DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, y, m, 30, RetirementPolicyFromSettings());
             var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
-            ApplyOverview(ov, activity);
+            ApplyOverview(ov, activity, ReadBlockers(companyId, ov));
             IsLoading = false;
             _hasData = true;
         }
@@ -189,7 +189,7 @@ namespace OptiPaie.Desktop.ViewModels
             // otherwise show the skeleton while the first build runs.
             if (useCache && _cache.TryGetValue(key, out CacheEntry cached))
             {
-                ApplyOverview(cached.Overview, cached.Activity);
+                ApplyOverview(cached.Overview, cached.Activity, cached.Blockers);
                 IsLoading = false;
             }
             else if (!_hasData)
@@ -204,11 +204,11 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, year, month, 30, policy);
                     var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
-                    return new CacheEntry { Overview = ov, Activity = activity };
+                    return new CacheEntry { Overview = ov, Activity = activity, Blockers = ReadBlockers(companyId, ov) };
                 }).ConfigureAwait(true);
 
                 _cache[key] = fresh;
-                ApplyOverview(fresh.Overview, fresh.Activity);
+                ApplyOverview(fresh.Overview, fresh.Activity, fresh.Blockers);
                 _hasData = true;
             }
             catch (Exception ex)
@@ -222,8 +222,9 @@ namespace OptiPaie.Desktop.ViewModels
             }
         }
 
-        private void ApplyOverview(DashboardOverview o, IReadOnlyList<Core.Entities.AuditEntry> activity)
+        private void ApplyOverview(DashboardOverview o, IReadOnlyList<Core.Entities.AuditEntry> activity, IReadOnlyList<Blocker> blockers = null)
         {
+            blockers = blockers ?? new List<Blocker>();
             // Money cards follow ViewSalary: hidden (not zeroed) for a role that may not see pay.
             CanSeeMoney = o.ShowSalaryFigures;
 
@@ -246,7 +247,7 @@ namespace OptiPaie.Desktop.ViewModels
             Pulse.Clear();
             foreach (PulseItem p in o.Pulse) Pulse.Add(new PulseLine { Text = PulseText(p), ModuleKey = p.ModuleKey, IsUrgent = p.Rank <= 3 });
             Raise(nameof(HasPulse));
-            PendingCount = o.Approvals.Count.ToString(Fr);
+            PendingCount = (blockers.Count + o.Approvals.Count).ToString(Fr);
             DeadlineCount = o.Deadlines.Count.ToString(Fr);
 
             // Secondary indicators.
@@ -268,6 +269,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             // Approvals + deadlines (localized here — the DTOs are language-neutral).
             Approvals.Clear();
+            // 1.64.0: what really blocks comes first (it used to say « Rien à traiter » while CNAS was blocked).
+            foreach (Blocker b in blockers) Approvals.Add(BuildBlocker(b));
             foreach (ApprovalItem a in o.Approvals) Approvals.Add(BuildApproval(a));
             Deadlines.Clear();
             foreach (DeadlineItem d in o.Deadlines) Deadlines.Add(BuildDeadline(d));
@@ -296,7 +299,7 @@ namespace OptiPaie.Desktop.ViewModels
                 last = new ActivityLine
                 {
                     Text = text,
-                    Detail = (string.IsNullOrEmpty(e.NewValue) ? string.Empty : e.OldValue + " → " + e.NewValue + " · ") +
+                    Detail = (string.IsNullOrEmpty(e.NewValue) ? string.Empty : e.OldValue + OptiPaie.Desktop.Localization.UiArrow.Between + e.NewValue + " · ") +
                              local.ToString("dd/MM HH:mm", Fr) +
                              (string.IsNullOrWhiteSpace(e.Actor) ? string.Empty : " · " + e.Actor),
                     Count = 1
@@ -392,7 +395,79 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Open(string moduleKey)
         {
-            if (!string.IsNullOrWhiteSpace(moduleKey)) _navigate(moduleKey);
+            if (string.IsNullOrWhiteSpace(moduleKey)) return;
+            long? companyId = _services.CompanyContext.Active?.Id;
+            if (moduleKey == BlockerCnasKey)
+            {
+                if (companyId.HasValue && OptiPaie.Desktop.Common.CompanyFix.OpenOnCnasEmployerNumber(_services, companyId.Value)) Reload(false);
+                return;
+            }
+            if (moduleKey == BlockerCloseKey)
+            {
+                if (companyId.HasValue) Dialogs.ShowMonthClose(new MonthCloseViewModel(_services, companyId.Value));
+                return;
+            }
+            _navigate(moduleKey);
+        }
+
+        private const string BlockerCnasKey = "blocker:company-cnas";
+        private const string BlockerCloseKey = "blocker:month-close";
+
+        /// <summary>1.64.0: one thing that blocks the work (read off the screen thread, with the rest of the dashboard).</summary>
+        public sealed class Blocker
+        {
+            public string Kind { get; set; }
+            public int Count { get; set; }
+            public int Year { get; set; }
+            public int Month { get; set; }
+        }
+
+        /// <summary>
+        /// What really blocks: the company has no CNAS employer number (no CNAS declaration can be made), the latest
+        /// month cannot be closed as it stands (the month close names why), evaluations past their due date.
+        /// Each read is on its own: a role that may not see one simply gets no line for it.
+        /// </summary>
+        private List<Blocker> ReadBlockers(long companyId, DashboardOverview ov)
+        {
+            var list = new List<Blocker>();
+            try
+            {
+                Core.Entities.Company c = _services.Companies.Get(companyId);
+                if (c != null && string.IsNullOrWhiteSpace(c.CnasEmployerNumber)) list.Add(new Blocker { Kind = "cnas" });
+            }
+            catch (Exception) { }
+            try
+            {
+                if (ov.PayslipCount > 0 && _services.MonthClose != null && ov.ShowSalaryFigures)
+                {
+                    var j = _services.MonthClose.BuildJournal(companyId, ov.PayrollYear, ov.PayrollMonth);
+                    if (j.Problems.Count > 0) list.Add(new Blocker { Kind = "close", Count = j.Problems.Count, Year = ov.PayrollYear, Month = ov.PayrollMonth });
+                }
+            }
+            catch (Exception) { }
+            try
+            {
+                int late = _services.Notifications.GetNotifications(companyId)
+                    .Count(n => n.Kind == "performance" && n.Severity == Core.Dtos.NotificationSeverity.Urgent);
+                if (late > 0) list.Add(new Blocker { Kind = "eval", Count = late });
+            }
+            catch (Exception) { }
+            return list;
+        }
+
+        private QueueRow BuildBlocker(Blocker b)
+        {
+            switch (b.Kind)
+            {
+                case "cnas":
+                    return new QueueRow { Title = L("Dashboard_Block_Cnas"), Detail = L("Dashboard_Block_CnasDetail"), ModuleKey = BlockerCnasKey };
+                case "close":
+                    return new QueueRow { Title = string.Format(Fr, L("Dashboard_Block_Close"), MonthName(b.Year, b.Month)),
+                        Detail = string.Format(Fr, L("Dashboard_Block_CloseDetail"), b.Count), ModuleKey = BlockerCloseKey };
+                default:
+                    return new QueueRow { Title = string.Format(Fr, L("Dashboard_Block_Eval"), b.Count), Detail = L("Dashboard_Block_EvalDetail"),
+                        ModuleKey = OptiPaie.Core.Licensing.ModuleKeys.Performance };
+            }
         }
 
         private string FormatDa(decimal amount) => amount.ToString("N0", Fr) + " " + L("Common_CurrencyDa");
@@ -505,6 +580,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private sealed class CacheEntry
         {
+            public IReadOnlyList<Blocker> Blockers { get; set; }
             public DashboardOverview Overview { get; set; }
             public IReadOnlyList<Core.Entities.AuditEntry> Activity { get; set; }
         }

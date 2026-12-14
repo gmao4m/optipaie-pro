@@ -69,7 +69,7 @@ namespace OptiPaie.Desktop.ViewModels
                     PayslipId = r.PayslipId,
                     EmployeeName = r.EmployeeName,
                     PeriodText = MonthName(r.Month) + " " + r.Year,
-                    NetText = r.NetSalaire.ToString("N2", Fr) + " DA",
+                    NetText = r.NetSalaire.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da,
                     StatusText = L(r.Status == PayslipStatus.Cancelled ? "History_Status_Cancelled" : "History_Status_Superseded"),
                     Reason = r.Reason,
                     RevisedBy = r.RevisedByUser,

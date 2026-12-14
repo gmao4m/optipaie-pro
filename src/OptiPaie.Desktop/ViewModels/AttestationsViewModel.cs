@@ -167,7 +167,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             catch { /* headless / no print subsystem — offsets still work via the default bucket */ }
 
-            if (Printers.Count == 0) Printers.Add("(imprimante par défaut)");
+            if (Printers.Count == 0) Printers.Add(L("AtsUi_DefaultPrinter"));
             SelectedPrinter = !string.IsNullOrEmpty(current) && Printers.Contains(current) ? current : Printers[0];
         }
 
@@ -203,13 +203,13 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 string path = Path.Combine(Path.GetTempPath(), "OptiPaie_mire_calage.pdf");
                 _services.AtsDrtDocuments.GenerateCalibrationSheet((double)_offsetX, (double)_offsetY, path);
-                SetStatus("Mire de calage générée : " + path, false);
+                SetStatus(L("AtsUi_CalibrationDone") + path, false);
                 TryOpen(path);
             }
             catch (Exception ex)
             {
                 _services.Logger.Error("Calibration sheet failed.", ex);
-                SetStatus("Échec de la génération de la mire de calage. تعذّر إنشاء ورقة المعايرة.", true);
+                SetStatus(L("AtsUi_CalibrationFailed"), true);
             }
         }
 
@@ -267,14 +267,14 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Generate()
         {
-            if (_selectedEmployee == null) { SetStatus("Sélectionnez un employé.", true); return; }
+            if (_selectedEmployee == null) { SetStatus(L("AtsUi_PickEmployee"), true); return; }
 
             // These print on an official CNAS document — validate strictly, like the source tool.
             if (!Cert.FormattingHelpers.IsValidNss(_nss))
-            { SetStatus("N° de sécurité sociale invalide (12 chiffres requis).", true); return; }
+            { SetStatus(L("AtsUi_BadNss"), true); return; }
 
             if (_certType == "ATS" && !Cert.FormattingHelpers.IsValidEmployerNumber(_employerNumber))
-            { SetStatus("N° d'adhérent CNAS invalide (10 chiffres requis).", true); return; }
+            { SetStatus(L("AtsUi_BadEmployerNo"), true); return; }
 
             var certCompany = new Cert.Company
             {
@@ -326,13 +326,13 @@ namespace OptiPaie.Desktop.ViewModels
                         certCompany, certEmployee, stoppage, _hasResumedWork, weekend, ox, oy, dialog.FileName);
                 }
 
-                SetStatus("Document généré : " + pdfPath, false);
+                SetStatus(L("AtsUi_Done") + pdfPath, false);
                 TryOpen(pdfPath);
             }
             catch (Exception ex)
             {
                 _services.Logger.Error("ATS/DRT generation failed.", ex);
-                SetStatus("Échec de la génération du document. تعذّر إنشاء المستند.", true);
+                SetStatus(L("AtsUi_Failed"), true);
             }
         }
 
@@ -343,6 +343,8 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         private void SetStatus(string message, bool isError) { IsError = isError; Status = message; }
+
+        private string L(string key) => _services.Localization.GetString(key);
 
         /// <summary>Editable row of the ATS 12-month contribution grid (MSS = 9% live).</summary>
         public sealed class ContributionRow : ObservableObject

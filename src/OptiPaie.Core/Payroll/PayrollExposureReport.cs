@@ -31,6 +31,9 @@ namespace OptiPaie.Core.Payroll
     public sealed class ExemptElementInfo
     {
         public string Name { get; }
+
+        /// <summary>1.64.0: the element's Arabic name (shown on an Arabic screen when it is filled).</summary>
+        public string NameAr { get; set; }
         public bool ExemptFromContribution { get; }
         public bool ExemptFromTax { get; }
 
@@ -56,6 +59,9 @@ namespace OptiPaie.Core.Payroll
     public sealed class CeilingElementInfo
     {
         public string Name { get; }
+
+        /// <summary>1.64.0: the element's Arabic name (shown on an Arabic screen when it is filled).</summary>
+        public string NameAr { get; set; }
         public decimal Ceiling { get; }
         public string NoteFr { get; }
         public string NoteAr { get; }

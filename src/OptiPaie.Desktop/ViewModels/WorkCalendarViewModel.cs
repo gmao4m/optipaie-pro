@@ -88,15 +88,16 @@ namespace OptiPaie.Desktop.ViewModels
                 decimal hourly = Math.Round(40000m / mh, 2, MidpointRounding.AwayFromZero);
                 string Line(string label, string pct)
                 {
-                    if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(pct, out decimal p)) return label + " : —";
+                    if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(pct, out decimal p)) return "   " + label + " : —";
                     decimal unit = Math.Round(hourly * (100m + p) / 100m, 2, MidpointRounding.AwayFromZero);
-                    return label + " : " + unit.ToString("N2", Fr) + " DA / h";
+                    return "   " + string.Format(T("WorkCal_RateLine"), label, unit.ToString("N2", Fr), Da);
                 }
-                return "Exemple, salaire 40 000 DA → 1 h = " + hourly.ToString("N2", Fr) + " DA  ·  مثال: أجر 40 000 دج" + Environment.NewLine
-                    + Line("   Heure sup.  ساعة إضافية", _overtimePercent) + Environment.NewLine
-                    + Line("   Heure sup. de nuit  ساعة إضافية ليلية", _nightOvertimePercent) + Environment.NewLine
-                    + Line("   Jour de repos  يوم الراحة", _restDayPercent) + Environment.NewLine
-                    + Line("   Jour férié  يوم العطلة", _holidayPercent);
+                // 1.64.0: in the screen's language only (it showed French and Arabic mixed on one line).
+                return string.Format(T("WorkCal_RatesExample"), Da, hourly.ToString("N2", Fr)) + Environment.NewLine
+                    + Line(T("WorkCal_Overtime"), _overtimePercent) + Environment.NewLine
+                    + Line(T("WorkCal_NightOvertime"), _nightOvertimePercent) + Environment.NewLine
+                    + Line(T("WorkCal_RestDay"), _restDayPercent) + Environment.NewLine
+                    + Line(T("WorkCal_Holiday"), _holidayPercent);
             }
         }
 
@@ -138,12 +139,12 @@ namespace OptiPaie.Desktop.ViewModels
                 if (ex == null) { ExampleText = string.Empty; return; }
 
                 var sb = new System.Text.StringBuilder();
-                sb.AppendLine("Exemple  ·  مثال : " + ex.EmployeeName + " — salaire " +
-                    ex.BaseSalary.ToString("0.##", Fr) + " DA — 3 absences en " + Fr.DateTimeFormat.GetMonthName(ex.Month) + " " + ex.Year);
+                sb.AppendLine(string.Format(T("WorkCal_ProrationHeader"), ex.EmployeeName, ex.BaseSalary.ToString("0.##", Fr), Da,
+                    OptiPaie.Desktop.Localization.UiMonths.Name(ex.Month, Fr.DateTimeFormat.GetMonthName(ex.Month)) + " " + ex.Year));
                 foreach (ProrationExampleRow r in ex.Rows)
                 {
-                    sb.AppendLine("   " + BasisShort(r.Basis) + " : ÷ " + r.Denominator.ToString("0.##", Fr) +
-                        "  →  retenue " + r.Deduction.ToString("0.##", Fr) + " DA" + (r.IsCurrentDefault ? "   (actuel)" : ""));
+                    sb.AppendLine("   " + string.Format(T("WorkCal_ProrationRow"), BasisShort(r.Basis), r.Denominator.ToString("0.##", Fr),
+                        r.Deduction.ToString("0.##", Fr), Da) + (r.IsCurrentDefault ? "   " + T("WorkCal_Current") : ""));
                 }
                 ExampleText = sb.ToString().TrimEnd();
             }
@@ -157,11 +158,14 @@ namespace OptiPaie.Desktop.ViewModels
         {
             switch (b)
             {
-                case ProrationBasis.FixedThirtieths: return "Trentièmes (÷30)  أثلاث";
-                case ProrationBasis.WorkingDays: return "Jours ouvrables  أيام العمل";
-                default: return "Jours du mois  أيام الشهر";
+                case ProrationBasis.FixedThirtieths: return T("WorkCal_BasisThirtieths");
+                case ProrationBasis.WorkingDays: return T("WorkCal_BasisWorkingDays");
+                default: return T("WorkCal_BasisMonthDays");
             }
         }
+
+        private static string T(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
+        private static string Da => OptiPaie.Desktop.Localization.UiMoney.Da;
 
         private static bool TryPercent(string text, out decimal value)
         {
