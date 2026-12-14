@@ -1,0 +1,685 @@
+size,rep,action,ms,statements,connections
+10,1,"services start (database open + checks)",134,8,3
+10,1,"main window (shell) shown",301,220,66
+10,1,"open: dashboard",16,37,13
+10,1,"open: employee list",130,175,36
+10,1,"open: attendance (this month + today)",130,25,16
+10,1,"open: leave",255,85,21
+10,1,"open: advances & loans",247,106,48
+10,1,"open: advances follow-up",94,35,8
+10,1,"open: payroll",134,62,33
+10,1,"open: archive",87,52,32
+10,1,"open: reports",163,59,50
+10,1,"open: CNAS declarations",128,128,97
+10,1,"open: ATS/DRT",186,55,35
+10,1,"open: contracts",164,33,22
+10,1,"open: certificates",78,21,10
+10,1,"open: evaluation",80,36,16
+10,1,"open: training",94,25,10
+10,1,"open: equipment",79,29,10
+10,1,"open: recruitment",42,18,9
+10,1,"open: settings",59,32,23
+10,1,"open: companies",40,17,8
+10,1,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",87,0,0
+10,1,"open one employee's card",310,105,44
+10,1,"attendance: switch to another month (November)",8,4,4
+10,1,"attendance: save one day (one employee absent today)",32,8,3
+10,1,"payroll: open the « whole month » window (plan of December)",71,191,82
+10,1,"payroll: run the whole month for everyone (December)",222,690,298
+10,1,"open one payslip (archive « › »: data + PDF)",169,7,3
+10,1,"print one payslip to PDF (Arabic)",146,7,3
+10,1,"batch printing: all payslips of November in one PDF",196,61,30
+10,1,"report: headcount",88,13,13
+10,1,"report: turnover",94,3,3
+10,1,"report: personnel_register",113,14,14
+10,1,"report: attendance",108,16,3
+10,1,"report: leave_liability",66,31,3
+10,1,"report: loans",72,29,3
+10,1,"report: training",73,9,3
+10,1,"report: training_expiry",34,9,3
+10,1,"report: training_cost",178,23,3
+10,1,"report: assets",58,13,3
+10,1,"report: asset_holders",59,18,3
+10,1,"report: evaluations",64,7,4
+10,1,"report: recruitment",28,3,3
+10,1,"report: without_contract",29,8,7
+10,1,"report: das_cacobatph",74,4,4
+10,1,"report: dac_cacobatph",80,4,4
+10,1,"declaration: CNAS readiness check (2026)",28,43,31
+10,1,"declaration: DAC Q4 (Oct-Nov-Dec)",4,15,12
+10,1,"declaration: DAC November (month)",2,9,8
+10,1,"declaration: CNAS movements Q4",6,23,23
+10,1,"declaration: DAS annual 2026 (data + check)",39,126,90
+10,1,"declaration: ATS/DRT 12-month grid for one employee",11,40,28
+10,1,"declaration: IRG & CNAS month totals (G50 paper)",8,23,9
+10,1,"close the month (November: journal + totals + payment lists)",239,68,15
+10,1,"livre de paie, whole year 2026",15,38,3
+10,1,"add one new employee (form → save)",1274,12,9
+10,1,"import 50 employees from Excel (read + preview + import)",151,408,206
+10,2,"services start (database open + checks)",246,8,3
+10,2,"main window (shell) shown",352,220,66
+10,2,"open: dashboard",21,38,13
+10,2,"open: employee list",126,169,36
+10,2,"open: attendance (this month + today)",149,25,16
+10,2,"open: leave",281,85,21
+10,2,"open: advances & loans",208,106,48
+10,2,"open: advances follow-up",175,35,8
+10,2,"open: payroll",94,62,33
+10,2,"open: archive",61,52,32
+10,2,"open: reports",158,59,50
+10,2,"open: CNAS declarations",117,128,97
+10,2,"open: ATS/DRT",255,55,35
+10,2,"open: contracts",177,33,22
+10,2,"open: certificates",69,21,10
+10,2,"open: evaluation",79,36,16
+10,2,"open: training",86,25,10
+10,2,"open: equipment",98,29,10
+10,2,"open: recruitment",31,18,9
+10,2,"open: settings",62,32,23
+10,2,"open: companies",35,17,8
+10,2,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",60,0,0
+10,2,"open one employee's card",248,105,44
+10,2,"attendance: switch to another month (November)",17,4,4
+10,2,"attendance: save one day (one employee absent today)",18,8,3
+10,2,"payroll: open the « whole month » window (plan of December)",79,191,82
+10,2,"payroll: run the whole month for everyone (December)",251,690,298
+10,2,"open one payslip (archive « › »: data + PDF)",127,7,3
+10,2,"print one payslip to PDF (Arabic)",136,7,3
+10,2,"batch printing: all payslips of November in one PDF",219,61,30
+10,2,"report: headcount",113,13,13
+10,2,"report: turnover",89,3,3
+10,2,"report: personnel_register",101,14,14
+10,2,"report: attendance",79,16,3
+10,2,"report: leave_liability",73,31,3
+10,2,"report: loans",80,29,3
+10,2,"report: training",52,9,3
+10,2,"report: training_expiry",22,9,3
+10,2,"report: training_cost",135,23,3
+10,2,"report: assets",63,13,3
+10,2,"report: asset_holders",54,18,3
+10,2,"report: evaluations",82,7,4
+10,2,"report: recruitment",25,3,3
+10,2,"report: without_contract",43,8,7
+10,2,"report: das_cacobatph",78,4,4
+10,2,"report: dac_cacobatph",118,4,4
+10,2,"declaration: CNAS readiness check (2026)",33,43,31
+10,2,"declaration: DAC Q4 (Oct-Nov-Dec)",6,15,12
+10,2,"declaration: DAC November (month)",4,9,8
+10,2,"declaration: CNAS movements Q4",7,23,23
+10,2,"declaration: DAS annual 2026 (data + check)",41,126,90
+10,2,"declaration: ATS/DRT 12-month grid for one employee",13,40,28
+10,2,"declaration: IRG & CNAS month totals (G50 paper)",11,23,9
+10,2,"close the month (November: journal + totals + payment lists)",307,68,15
+10,2,"livre de paie, whole year 2026",38,38,3
+10,2,"add one new employee (form → save)",187,12,9
+10,2,"import 50 employees from Excel (read + preview + import)",175,408,206
+10,3,"services start (database open + checks)",173,8,3
+10,3,"main window (shell) shown",374,220,66
+10,3,"open: dashboard",15,36,13
+10,3,"open: employee list",145,170,36
+10,3,"open: attendance (this month + today)",129,25,16
+10,3,"open: leave",271,85,21
+10,3,"open: advances & loans",204,106,48
+10,3,"open: advances follow-up",142,35,8
+10,3,"open: payroll",130,62,33
+10,3,"open: archive",97,52,32
+10,3,"open: reports",160,59,50
+10,3,"open: CNAS declarations",165,128,97
+10,3,"open: ATS/DRT",209,55,35
+10,3,"open: contracts",173,33,22
+10,3,"open: certificates",150,21,10
+10,3,"open: evaluation",106,36,16
+10,3,"open: training",107,25,10
+10,3,"open: equipment",99,29,10
+10,3,"open: recruitment",33,18,9
+10,3,"open: settings",71,32,23
+10,3,"open: companies",39,17,8
+10,3,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",75,0,0
+10,3,"open one employee's card",245,105,44
+10,3,"attendance: switch to another month (November)",12,4,4
+10,3,"attendance: save one day (one employee absent today)",41,8,3
+10,3,"payroll: open the « whole month » window (plan of December)",113,191,82
+10,3,"payroll: run the whole month for everyone (December)",233,690,298
+10,3,"open one payslip (archive « › »: data + PDF)",127,7,3
+10,3,"print one payslip to PDF (Arabic)",129,7,3
+10,3,"batch printing: all payslips of November in one PDF",195,61,30
+10,3,"report: headcount",118,13,13
+10,3,"report: turnover",76,3,3
+10,3,"report: personnel_register",111,14,14
+10,3,"report: attendance",91,16,3
+10,3,"report: leave_liability",77,31,3
+10,3,"report: loans",71,29,3
+10,3,"report: training",62,9,3
+10,3,"report: training_expiry",21,9,3
+10,3,"report: training_cost",104,23,3
+10,3,"report: assets",61,13,3
+10,3,"report: asset_holders",70,18,3
+10,3,"report: evaluations",78,7,4
+10,3,"report: recruitment",25,3,3
+10,3,"report: without_contract",31,8,7
+10,3,"report: das_cacobatph",77,4,4
+10,3,"report: dac_cacobatph",105,4,4
+10,3,"declaration: CNAS readiness check (2026)",22,43,31
+10,3,"declaration: DAC Q4 (Oct-Nov-Dec)",5,15,12
+10,3,"declaration: DAC November (month)",3,9,8
+10,3,"declaration: CNAS movements Q4",19,23,23
+10,3,"declaration: DAS annual 2026 (data + check)",35,126,90
+10,3,"declaration: ATS/DRT 12-month grid for one employee",19,40,28
+10,3,"declaration: IRG & CNAS month totals (G50 paper)",7,23,9
+10,3,"close the month (November: journal + totals + payment lists)",250,68,15
+10,3,"livre de paie, whole year 2026",24,38,3
+10,3,"add one new employee (form → save)",157,12,9
+10,3,"import 50 employees from Excel (read + preview + import)",217,408,206
+50,1,"services start (database open + checks)",132,8,3
+50,1,"main window (shell) shown",337,559,64
+50,1,"open: dashboard",105,263,26
+50,1,"open: employee list",123,230,28
+50,1,"open: attendance (this month + today)",195,295,29
+50,1,"open: leave",264,85,21
+50,1,"open: advances & loans",356,772,315
+50,1,"open: advances follow-up",133,136,8
+50,1,"open: payroll",126,74,33
+50,1,"open: archive",102,52,32
+50,1,"open: reports",213,99,90
+50,1,"open: CNAS declarations",203,208,177
+50,1,"open: ATS/DRT",209,55,35
+50,1,"open: contracts",267,73,62
+50,1,"open: certificates",187,42,10
+50,1,"open: evaluation",101,36,16
+50,1,"open: training",89,25,10
+50,1,"open: equipment",233,69,10
+50,1,"open: recruitment",67,18,9
+50,1,"open: settings",71,32,23
+50,1,"open: companies",91,17,8
+50,1,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",183,0,0
+50,1,"open one employee's card",262,92,42
+50,1,"attendance: switch to another month (November)",33,4,4
+50,1,"attendance: save one day (one employee absent today)",17,8,3
+50,1,"payroll: open the « whole month » window (plan of December)",253,1024,310
+50,1,"payroll: run the whole month for everyone (December)",1064,3588,1366
+50,1,"open one payslip (archive « › »: data + PDF)",133,6,3
+50,1,"print one payslip to PDF (Arabic)",141,6,3
+50,1,"batch printing: all payslips of November in one PDF",622,309,150
+50,1,"report: headcount",153,53,53
+50,1,"report: turnover",72,3,3
+50,1,"report: personnel_register",161,54,54
+50,1,"report: attendance",180,56,3
+50,1,"report: leave_liability",119,71,3
+50,1,"report: loans",122,246,3
+50,1,"report: training",62,9,3
+50,1,"report: training_expiry",32,9,3
+50,1,"report: training_cost",106,58,3
+50,1,"report: assets",150,53,3
+50,1,"report: asset_holders",117,78,3
+50,1,"report: evaluations",98,7,4
+50,1,"report: recruitment",49,3,3
+50,1,"report: without_contract",31,8,7
+50,1,"report: das_cacobatph",85,4,4
+50,1,"report: dac_cacobatph",145,4,4
+50,1,"declaration: CNAS readiness check (2026)",38,43,31
+50,1,"declaration: DAC Q4 (Oct-Nov-Dec)",23,15,12
+50,1,"declaration: DAC November (month)",3,9,8
+50,1,"declaration: CNAS movements Q4",63,103,103
+50,1,"declaration: DAS annual 2026 (data + check)",55,126,90
+50,1,"declaration: ATS/DRT 12-month grid for one employee",20,40,28
+50,1,"declaration: IRG & CNAS month totals (G50 paper)",18,63,9
+50,1,"close the month (November: journal + totals + payment lists)",274,188,15
+50,1,"livre de paie, whole year 2026",49,78,3
+50,1,"add one new employee (form → save)",159,12,9
+50,1,"import 50 employees from Excel (read + preview + import)",161,408,206
+50,2,"services start (database open + checks)",142,8,3
+50,2,"main window (shell) shown",399,665,74
+50,2,"open: dashboard",23,35,13
+50,2,"open: employee list",186,304,31
+50,2,"open: attendance (this month + today)",155,335,29
+50,2,"open: leave",311,85,21
+50,2,"open: advances & loans",459,772,315
+50,2,"open: advances follow-up",141,136,8
+50,2,"open: payroll",87,74,33
+50,2,"open: archive",84,52,32
+50,2,"open: reports",201,99,90
+50,2,"open: CNAS declarations",192,208,177
+50,2,"open: ATS/DRT",209,55,35
+50,2,"open: contracts",254,73,62
+50,2,"open: certificates",217,42,10
+50,2,"open: evaluation",146,36,16
+50,2,"open: training",95,25,10
+50,2,"open: equipment",190,69,10
+50,2,"open: recruitment",69,18,9
+50,2,"open: settings",70,32,23
+50,2,"open: companies",39,17,8
+50,2,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",116,0,0
+50,2,"open one employee's card",303,92,42
+50,2,"attendance: switch to another month (November)",26,4,4
+50,2,"attendance: save one day (one employee absent today)",13,8,3
+50,2,"payroll: open the « whole month » window (plan of December)",223,1024,310
+50,2,"payroll: run the whole month for everyone (December)",855,3588,1366
+50,2,"open one payslip (archive « › »: data + PDF)",126,6,3
+50,2,"print one payslip to PDF (Arabic)",148,6,3
+50,2,"batch printing: all payslips of November in one PDF",626,309,150
+50,2,"report: headcount",146,53,53
+50,2,"report: turnover",93,3,3
+50,2,"report: personnel_register",165,54,54
+50,2,"report: attendance",176,56,3
+50,2,"report: leave_liability",109,71,3
+50,2,"report: loans",126,246,3
+50,2,"report: training",59,9,3
+50,2,"report: training_expiry",19,9,3
+50,2,"report: training_cost",114,58,3
+50,2,"report: assets",113,53,3
+50,2,"report: asset_holders",125,78,3
+50,2,"report: evaluations",110,7,4
+50,2,"report: recruitment",27,3,3
+50,2,"report: without_contract",31,8,7
+50,2,"report: das_cacobatph",143,4,4
+50,2,"report: dac_cacobatph",127,4,4
+50,2,"declaration: CNAS readiness check (2026)",44,43,31
+50,2,"declaration: DAC Q4 (Oct-Nov-Dec)",9,15,12
+50,2,"declaration: DAC November (month)",9,9,8
+50,2,"declaration: CNAS movements Q4",33,103,103
+50,2,"declaration: DAS annual 2026 (data + check)",67,126,90
+50,2,"declaration: ATS/DRT 12-month grid for one employee",23,40,28
+50,2,"declaration: IRG & CNAS month totals (G50 paper)",16,63,9
+50,2,"close the month (November: journal + totals + payment lists)",289,188,15
+50,2,"livre de paie, whole year 2026",36,78,3
+50,2,"add one new employee (form → save)",222,12,9
+50,2,"import 50 employees from Excel (read + preview + import)",164,408,206
+50,3,"services start (database open + checks)",128,8,3
+50,3,"main window (shell) shown",337,656,72
+50,3,"open: dashboard",63,89,16
+50,3,"open: employee list",187,405,29
+50,3,"open: attendance (this month + today)",151,180,29
+50,3,"open: leave",273,85,21
+50,3,"open: advances & loans",352,772,315
+50,3,"open: advances follow-up",124,136,8
+50,3,"open: payroll",93,74,33
+50,3,"open: archive",74,52,32
+50,3,"open: reports",202,99,90
+50,3,"open: CNAS declarations",149,208,177
+50,3,"open: ATS/DRT",207,55,35
+50,3,"open: contracts",253,73,62
+50,3,"open: certificates",232,42,10
+50,3,"open: evaluation",103,36,16
+50,3,"open: training",82,25,10
+50,3,"open: equipment",179,69,10
+50,3,"open: recruitment",58,18,9
+50,3,"open: settings",59,32,23
+50,3,"open: companies",59,17,8
+50,3,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",135,0,0
+50,3,"open one employee's card",259,92,42
+50,3,"attendance: switch to another month (November)",38,4,4
+50,3,"attendance: save one day (one employee absent today)",12,8,3
+50,3,"payroll: open the « whole month » window (plan of December)",239,1024,310
+50,3,"payroll: run the whole month for everyone (December)",960,3588,1366
+50,3,"open one payslip (archive « › »: data + PDF)",128,6,3
+50,3,"print one payslip to PDF (Arabic)",141,6,3
+50,3,"batch printing: all payslips of November in one PDF",703,309,150
+50,3,"report: headcount",133,53,53
+50,3,"report: turnover",66,3,3
+50,3,"report: personnel_register",134,54,54
+50,3,"report: attendance",148,56,3
+50,3,"report: leave_liability",120,71,3
+50,3,"report: loans",144,246,3
+50,3,"report: training",82,9,3
+50,3,"report: training_expiry",95,9,3
+50,3,"report: training_cost",304,58,3
+50,3,"report: assets",143,53,3
+50,3,"report: asset_holders",113,78,3
+50,3,"report: evaluations",101,7,4
+50,3,"report: recruitment",23,3,3
+50,3,"report: without_contract",32,8,7
+50,3,"report: das_cacobatph",129,4,4
+50,3,"report: dac_cacobatph",142,4,4
+50,3,"declaration: CNAS readiness check (2026)",38,43,31
+50,3,"declaration: DAC Q4 (Oct-Nov-Dec)",8,15,12
+50,3,"declaration: DAC November (month)",4,9,8
+50,3,"declaration: CNAS movements Q4",33,103,103
+50,3,"declaration: DAS annual 2026 (data + check)",63,126,90
+50,3,"declaration: ATS/DRT 12-month grid for one employee",18,40,28
+50,3,"declaration: IRG & CNAS month totals (G50 paper)",16,63,9
+50,3,"close the month (November: journal + totals + payment lists)",304,188,15
+50,3,"livre de paie, whole year 2026",42,78,3
+50,3,"add one new employee (form → save)",179,12,9
+50,3,"import 50 employees from Excel (read + preview + import)",192,408,206
+100,1,"services start (database open + checks)",111,8,3
+100,1,"main window (shell) shown",348,307,54
+100,1,"open: dashboard",301,1664,67
+100,1,"open: employee list",179,506,38
+100,1,"open: attendance (this month + today)",154,25,16
+100,1,"open: leave",281,85,21
+100,1,"open: advances & loans",452,1478,597
+100,1,"open: advances follow-up",154,253,8
+100,1,"open: payroll",112,69,33
+100,1,"open: archive",109,52,32
+100,1,"open: reports",245,146,137
+100,1,"open: CNAS declarations",203,308,277
+100,1,"open: ATS/DRT",242,55,35
+100,1,"open: contracts",309,123,112
+100,1,"open: certificates",218,47,10
+100,1,"open: evaluation",115,36,16
+100,1,"open: training",107,25,10
+100,1,"open: equipment",181,119,10
+100,1,"open: recruitment",59,18,9
+100,1,"open: settings",88,32,23
+100,1,"open: companies",43,17,8
+100,1,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",181,0,0
+100,1,"open one employee's card",249,103,44
+100,1,"attendance: switch to another month (November)",56,4,4
+100,1,"attendance: save one day (one employee absent today)",12,8,3
+100,1,"payroll: open the « whole month » window (plan of December)",418,2019,617
+100,1,"payroll: run the whole month for everyone (December)",1769,6976,2660
+100,1,"open one payslip (archive « › »: data + PDF)",126,6,3
+100,1,"print one payslip to PDF (Arabic)",134,6,3
+100,1,"batch printing: all payslips of November in one PDF",986,602,291
+100,1,"report: headcount",186,100,100
+100,1,"report: turnover",77,3,3
+100,1,"report: personnel_register",174,110,110
+100,1,"report: attendance",149,103,3
+100,1,"report: leave_liability",136,121,3
+100,1,"report: loans",145,474,3
+100,1,"report: training",71,9,3
+100,1,"report: training_expiry",20,9,3
+100,1,"report: training_cost",113,143,3
+100,1,"report: assets",141,103,3
+100,1,"report: asset_holders",150,153,3
+100,1,"report: evaluations",106,7,4
+100,1,"report: recruitment",29,3,3
+100,1,"report: without_contract",38,8,7
+100,1,"report: das_cacobatph",103,4,4
+100,1,"report: dac_cacobatph",120,4,4
+100,1,"declaration: CNAS readiness check (2026)",47,43,31
+100,1,"declaration: DAC Q4 (Oct-Nov-Dec)",8,15,12
+100,1,"declaration: DAC November (month)",9,9,8
+100,1,"declaration: CNAS movements Q4",89,203,203
+100,1,"declaration: DAS annual 2026 (data + check)",86,126,90
+100,1,"declaration: ATS/DRT 12-month grid for one employee",25,40,28
+100,1,"declaration: IRG & CNAS month totals (G50 paper)",26,110,9
+100,1,"close the month (November: journal + totals + payment lists)",318,329,15
+100,1,"livre de paie, whole year 2026",72,138,3
+100,1,"add one new employee (form → save)",212,12,9
+100,1,"import 50 employees from Excel (read + preview + import)",210,408,206
+100,2,"services start (database open + checks)",164,8,3
+100,2,"main window (shell) shown",364,641,61
+100,2,"open: dashboard",219,862,43
+100,2,"open: employee list",167,315,27
+100,2,"open: attendance (this month + today)",194,676,43
+100,2,"open: leave",262,85,21
+100,2,"open: advances & loans",450,1478,597
+100,2,"open: advances follow-up",155,253,8
+100,2,"open: payroll",170,69,33
+100,2,"open: archive",82,52,32
+100,2,"open: reports",257,146,137
+100,2,"open: CNAS declarations",197,308,277
+100,2,"open: ATS/DRT",214,55,35
+100,2,"open: contracts",250,123,112
+100,2,"open: certificates",200,47,10
+100,2,"open: evaluation",187,36,16
+100,2,"open: training",101,25,10
+100,2,"open: equipment",176,119,10
+100,2,"open: recruitment",51,18,9
+100,2,"open: settings",72,32,23
+100,2,"open: companies",50,17,8
+100,2,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",167,0,0
+100,2,"open one employee's card",225,103,44
+100,2,"attendance: switch to another month (November)",49,4,4
+100,2,"attendance: save one day (one employee absent today)",16,8,3
+100,2,"payroll: open the « whole month » window (plan of December)",443,2019,617
+100,2,"payroll: run the whole month for everyone (December)",1677,6976,2660
+100,2,"open one payslip (archive « › »: data + PDF)",160,6,3
+100,2,"print one payslip to PDF (Arabic)",142,6,3
+100,2,"batch printing: all payslips of November in one PDF",913,602,291
+100,2,"report: headcount",152,100,100
+100,2,"report: turnover",89,3,3
+100,2,"report: personnel_register",209,110,110
+100,2,"report: attendance",160,103,3
+100,2,"report: leave_liability",134,121,3
+100,2,"report: loans",153,474,3
+100,2,"report: training",61,9,3
+100,2,"report: training_expiry",22,9,3
+100,2,"report: training_cost",117,143,3
+100,2,"report: assets",115,103,3
+100,2,"report: asset_holders",181,153,3
+100,2,"report: evaluations",108,7,4
+100,2,"report: recruitment",26,3,3
+100,2,"report: without_contract",34,8,7
+100,2,"report: das_cacobatph",101,4,4
+100,2,"report: dac_cacobatph",120,4,4
+100,2,"declaration: CNAS readiness check (2026)",40,43,31
+100,2,"declaration: DAC Q4 (Oct-Nov-Dec)",8,15,12
+100,2,"declaration: DAC November (month)",15,9,8
+100,2,"declaration: CNAS movements Q4",63,203,203
+100,2,"declaration: DAS annual 2026 (data + check)",109,126,90
+100,2,"declaration: ATS/DRT 12-month grid for one employee",35,40,28
+100,2,"declaration: IRG & CNAS month totals (G50 paper)",27,110,9
+100,2,"close the month (November: journal + totals + payment lists)",304,329,15
+100,2,"livre de paie, whole year 2026",82,138,3
+100,2,"add one new employee (form → save)",169,12,9
+100,2,"import 50 employees from Excel (read + preview + import)",186,408,206
+100,3,"services start (database open + checks)",151,8,3
+100,3,"main window (shell) shown",365,483,61
+100,3,"open: dashboard",299,1039,53
+100,3,"open: employee list",185,713,21
+100,3,"open: attendance (this month + today)",208,253,38
+100,3,"open: leave",260,85,21
+100,3,"open: advances & loans",447,1478,597
+100,3,"open: advances follow-up",162,253,8
+100,3,"open: payroll",110,69,33
+100,3,"open: archive",92,52,32
+100,3,"open: reports",240,146,137
+100,3,"open: CNAS declarations",202,308,277
+100,3,"open: ATS/DRT",222,55,35
+100,3,"open: contracts",253,123,112
+100,3,"open: certificates",236,47,10
+100,3,"open: evaluation",153,36,16
+100,3,"open: training",124,25,10
+100,3,"open: equipment",186,119,10
+100,3,"open: recruitment",68,18,9
+100,3,"open: settings",67,32,23
+100,3,"open: companies",57,17,8
+100,3,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",164,0,0
+100,3,"open one employee's card",249,103,44
+100,3,"attendance: switch to another month (November)",55,4,4
+100,3,"attendance: save one day (one employee absent today)",12,8,3
+100,3,"payroll: open the « whole month » window (plan of December)",609,2019,617
+100,3,"payroll: run the whole month for everyone (December)",1896,6976,2660
+100,3,"open one payslip (archive « › »: data + PDF)",126,6,3
+100,3,"print one payslip to PDF (Arabic)",132,6,3
+100,3,"batch printing: all payslips of November in one PDF",999,602,291
+100,3,"report: headcount",159,100,100
+100,3,"report: turnover",89,3,3
+100,3,"report: personnel_register",162,110,110
+100,3,"report: attendance",143,103,3
+100,3,"report: leave_liability",125,121,3
+100,3,"report: loans",147,474,3
+100,3,"report: training",60,9,3
+100,3,"report: training_expiry",29,9,3
+100,3,"report: training_cost",112,143,3
+100,3,"report: assets",124,103,3
+100,3,"report: asset_holders",118,153,3
+100,3,"report: evaluations",118,7,4
+100,3,"report: recruitment",31,3,3
+100,3,"report: without_contract",52,8,7
+100,3,"report: das_cacobatph",111,4,4
+100,3,"report: dac_cacobatph",107,4,4
+100,3,"declaration: CNAS readiness check (2026)",40,43,31
+100,3,"declaration: DAC Q4 (Oct-Nov-Dec)",11,15,12
+100,3,"declaration: DAC November (month)",5,9,8
+100,3,"declaration: CNAS movements Q4",59,203,203
+100,3,"declaration: DAS annual 2026 (data + check)",80,126,90
+100,3,"declaration: ATS/DRT 12-month grid for one employee",25,40,28
+100,3,"declaration: IRG & CNAS month totals (G50 paper)",27,110,9
+100,3,"close the month (November: journal + totals + payment lists)",322,329,15
+100,3,"livre de paie, whole year 2026",92,138,3
+100,3,"add one new employee (form → save)",175,12,9
+100,3,"import 50 employees from Excel (read + preview + import)",185,408,206
+200,1,"services start (database open + checks)",128,8,3
+200,1,"main window (shell) shown",354,469,44
+200,1,"open: dashboard",620,3728,121
+200,1,"open: employee list",205,851,82
+200,1,"open: attendance (this month + today)",166,25,16
+200,1,"open: leave",318,85,21
+200,1,"open: advances & loans",794,3049,1221
+200,1,"open: advances follow-up",215,527,8
+200,1,"open: payroll",128,84,33
+200,1,"open: archive",112,52,32
+200,1,"open: reports",320,238,229
+200,1,"open: CNAS declarations",299,508,477
+200,1,"open: ATS/DRT",268,55,35
+200,1,"open: contracts",317,223,212
+200,1,"open: certificates",218,98,10
+200,1,"open: evaluation",139,36,16
+200,1,"open: training",101,25,10
+200,1,"open: equipment",234,219,10
+200,1,"open: recruitment",69,18,9
+200,1,"open: settings",82,32,23
+200,1,"open: companies",63,17,8
+200,1,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",181,0,0
+200,1,"open one employee's card",307,95,42
+200,1,"attendance: switch to another month (November)",66,4,4
+200,1,"attendance: save one day (one employee absent today)",12,8,3
+200,1,"payroll: open the « whole month » window (plan of December)",853,4333,1342
+200,1,"payroll: run the whole month for everyone (December)",3512,14153,5317
+200,1,"open one payslip (archive « › »: data + PDF)",128,6,3
+200,1,"print one payslip to PDF (Arabic)",140,6,3
+200,1,"batch printing: all payslips of November in one PDF",1912,1173,567
+200,1,"report: headcount",166,192,192
+200,1,"report: turnover",88,3,3
+200,1,"report: personnel_register",182,226,226
+200,1,"report: attendance",172,195,3
+200,1,"report: leave_liability",191,221,3
+200,1,"report: loans",236,983,3
+200,1,"report: training",82,9,3
+200,1,"report: training_expiry",21,9,3
+200,1,"report: training_cost",142,252,3
+200,1,"report: assets",167,203,3
+200,1,"report: asset_holders",164,303,3
+200,1,"report: evaluations",94,7,4
+200,1,"report: recruitment",39,3,3
+200,1,"report: without_contract",39,8,7
+200,1,"report: das_cacobatph",117,4,4
+200,1,"report: dac_cacobatph",117,4,4
+200,1,"declaration: CNAS readiness check (2026)",58,43,31
+200,1,"declaration: DAC Q4 (Oct-Nov-Dec)",14,15,12
+200,1,"declaration: DAC November (month)",10,9,8
+200,1,"declaration: CNAS movements Q4",98,403,403
+200,1,"declaration: DAS annual 2026 (data + check)",142,126,90
+200,1,"declaration: ATS/DRT 12-month grid for one employee",47,40,28
+200,1,"declaration: IRG & CNAS month totals (G50 paper)",39,202,9
+200,1,"close the month (November: journal + totals + payment lists)",396,605,15
+200,1,"livre de paie, whole year 2026",176,259,3
+200,1,"add one new employee (form → save)",164,12,9
+200,1,"import 50 employees from Excel (read + preview + import)",181,408,206
+200,2,"services start (database open + checks)",126,8,3
+200,2,"main window (shell) shown",356,467,44
+200,2,"open: dashboard",580,3689,121
+200,2,"open: employee list",180,625,54
+200,2,"open: attendance (this month + today)",191,285,43
+200,2,"open: leave",307,85,21
+200,2,"open: advances & loans",796,3049,1221
+200,2,"open: advances follow-up",239,527,8
+200,2,"open: payroll",102,84,33
+200,2,"open: archive",153,52,32
+200,2,"open: reports",240,238,229
+200,2,"open: CNAS declarations",359,508,477
+200,2,"open: ATS/DRT",253,55,35
+200,2,"open: contracts",342,223,212
+200,2,"open: certificates",202,98,10
+200,2,"open: evaluation",140,36,16
+200,2,"open: training",107,25,10
+200,2,"open: equipment",203,219,10
+200,2,"open: recruitment",83,18,9
+200,2,"open: settings",95,32,23
+200,2,"open: companies",59,17,8
+200,2,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",185,0,0
+200,2,"open one employee's card",275,95,42
+200,2,"attendance: switch to another month (November)",59,4,4
+200,2,"attendance: save one day (one employee absent today)",16,8,3
+200,2,"payroll: open the « whole month » window (plan of December)",823,4333,1342
+200,2,"payroll: run the whole month for everyone (December)",3375,14153,5317
+200,2,"open one payslip (archive « › »: data + PDF)",153,6,3
+200,2,"print one payslip to PDF (Arabic)",163,6,3
+200,2,"batch printing: all payslips of November in one PDF",1750,1173,567
+200,2,"report: headcount",239,192,192
+200,2,"report: turnover",83,3,3
+200,2,"report: personnel_register",202,226,226
+200,2,"report: attendance",169,195,3
+200,2,"report: leave_liability",168,221,3
+200,2,"report: loans",279,983,3
+200,2,"report: training",51,9,3
+200,2,"report: training_expiry",21,9,3
+200,2,"report: training_cost",144,252,3
+200,2,"report: assets",134,203,3
+200,2,"report: asset_holders",156,303,3
+200,2,"report: evaluations",113,7,4
+200,2,"report: recruitment",27,3,3
+200,2,"report: without_contract",39,8,7
+200,2,"report: das_cacobatph",101,4,4
+200,2,"report: dac_cacobatph",114,4,4
+200,2,"declaration: CNAS readiness check (2026)",71,43,31
+200,2,"declaration: DAC Q4 (Oct-Nov-Dec)",15,15,12
+200,2,"declaration: DAC November (month)",5,9,8
+200,2,"declaration: CNAS movements Q4",132,403,403
+200,2,"declaration: DAS annual 2026 (data + check)",201,126,90
+200,2,"declaration: ATS/DRT 12-month grid for one employee",54,40,28
+200,2,"declaration: IRG & CNAS month totals (G50 paper)",47,202,9
+200,2,"close the month (November: journal + totals + payment lists)",421,605,15
+200,2,"livre de paie, whole year 2026",137,259,3
+200,2,"add one new employee (form → save)",158,12,9
+200,2,"import 50 employees from Excel (read + preview + import)",216,408,206
+200,3,"services start (database open + checks)",146,8,3
+200,3,"main window (shell) shown",384,464,44
+200,3,"open: dashboard",631,3704,121
+200,3,"open: employee list",211,755,69
+200,3,"open: attendance (this month + today)",181,144,28
+200,3,"open: leave",321,85,21
+200,3,"open: advances & loans",835,3049,1221
+200,3,"open: advances follow-up",199,527,8
+200,3,"open: payroll",131,84,33
+200,3,"open: archive",117,52,32
+200,3,"open: reports",269,238,229
+200,3,"open: CNAS declarations",368,508,477
+200,3,"open: ATS/DRT",298,55,35
+200,3,"open: contracts",306,223,212
+200,3,"open: certificates",217,98,10
+200,3,"open: evaluation",159,36,16
+200,3,"open: training",119,25,10
+200,3,"open: equipment",195,219,10
+200,3,"open: recruitment",72,18,9
+200,3,"open: settings",79,32,23
+200,3,"open: companies",52,17,8
+200,3,"search employee by name (typed letter by letter: B,BE,BEN,BENA)",183,0,0
+200,3,"open one employee's card",284,95,42
+200,3,"attendance: switch to another month (November)",81,4,4
+200,3,"attendance: save one day (one employee absent today)",16,8,3
+200,3,"payroll: open the « whole month » window (plan of December)",875,4333,1342
+200,3,"payroll: run the whole month for everyone (December)",3661,14153,5317
+200,3,"open one payslip (archive « › »: data + PDF)",127,6,3
+200,3,"print one payslip to PDF (Arabic)",130,6,3
+200,3,"batch printing: all payslips of November in one PDF",1815,1173,567
+200,3,"report: headcount",175,192,192
+200,3,"report: turnover",80,3,3
+200,3,"report: personnel_register",215,226,226
+200,3,"report: attendance",207,195,3
+200,3,"report: leave_liability",186,221,3
+200,3,"report: loans",233,983,3
+200,3,"report: training",64,9,3
+200,3,"report: training_expiry",24,9,3
+200,3,"report: training_cost",117,252,3
+200,3,"report: assets",212,203,3
+200,3,"report: asset_holders",142,303,3
+200,3,"report: evaluations",116,7,4
+200,3,"report: recruitment",30,3,3
+200,3,"report: without_contract",68,8,7
+200,3,"report: das_cacobatph",109,4,4
+200,3,"report: dac_cacobatph",110,4,4
+200,3,"declaration: CNAS readiness check (2026)",74,43,31
+200,3,"declaration: DAC Q4 (Oct-Nov-Dec)",24,15,12
+200,3,"declaration: DAC November (month)",7,9,8
+200,3,"declaration: CNAS movements Q4",93,403,403
+200,3,"declaration: DAS annual 2026 (data + check)",159,126,90
+200,3,"declaration: ATS/DRT 12-month grid for one employee",47,40,28
+200,3,"declaration: IRG & CNAS month totals (G50 paper)",41,202,9
+200,3,"close the month (November: journal + totals + payment lists)",411,605,15
+200,3,"livre de paie, whole year 2026",159,259,3
+200,3,"add one new employee (form → save)",176,12,9
+200,3,"import 50 employees from Excel (read + preview + import)",167,408,206

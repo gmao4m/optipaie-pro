@@ -1,0 +1,28 @@
+01-dashboard.png	dashboard	لوحة القيادة	DashboardViewModel
+02-companies.png	companies	المؤسسات	CompaniesViewModel
+03-employees.png	employees	الموظفون	EmployeesViewModel
+04-payroll.png	payroll	الأجور	PayrollViewModel
+05-cnas.png	cnas	تصريحات CNAS	CnasHubViewModel
+06-attestations.png	attestations	شهادات CNAS (ATS/DRT)	AttestationsViewModel
+07-ats.png	ats	التوظيف	AtsViewModel
+08-attendance.png	attendance	إدارة الحضور	AttendanceMatrixViewModel
+09-leave.png	leave	إدارة العطل	LeaveViewModel
+10-loans.png	loans	القروض والتسبيقات	LoanViewModel
+11-loansreport.png	loansreport	متابعة التسبيقات	LoanReportViewModel
+12-performance.png	performance	التقييم والترقيات	PerformanceViewModel
+13-contracts.png	contracts	العقود والتجديد	ContractViewModel
+14-training.png	training	التكوين والدورات	TrainingViewModel
+15-assets.png	assets	الأصول والمعدات	AssetViewModel
+16-work_certificate.png	work_certificate	الشهادات والوثائق	CertificateViewModel
+17-archive.png	archive	الأرشيف	ArchiveViewModel
+18-reports.png	reports	التقارير	ReportsViewModel
+19-settings.png	settings	الإعدادات	SettingsViewModel
+d01-employee-card.png	d01-employee-card		EmployeeProfileWindow
+d02-new-employee.png	d02-new-employee		EmployeeEditWindow
+d03-whole-month-payroll.png	d03-whole-month-payroll		BatchPayrollWindow
+d04-month-close.png	d04-month-close		MonthCloseWindow
+d05-users.png	d05-users		UsersWindow
+d06-new-leave.png	d06-new-leave		LeaveEditWindow
+d07-new-advance-or-loan.png	d07-new-advance-or-loan		LoanEditWindow
+d08-new-contract.png	d08-new-contract		ContractEditWindow
+d09-fingerprint-device.png	d09-fingerprint-device		TimeClockWindow

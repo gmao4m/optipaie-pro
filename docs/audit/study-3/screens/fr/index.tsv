@@ -1,0 +1,28 @@
+01-dashboard.png	dashboard	Tableau de bord	DashboardViewModel
+02-companies.png	companies	Entreprises	CompaniesViewModel
+03-employees.png	employees	Employés	EmployeesViewModel
+04-payroll.png	payroll	Paie	PayrollViewModel
+05-cnas.png	cnas	Déclarations CNAS	CnasHubViewModel
+06-attestations.png	attestations	Attestations CNAS (ATS/DRT)	AttestationsViewModel
+07-ats.png	ats	Recrutement	AtsViewModel
+08-attendance.png	attendance	Gestion du pointage	AttendanceMatrixViewModel
+09-leave.png	leave	Gestion des congés	LeaveViewModel
+10-loans.png	loans	Prêts & avances	LoanViewModel
+11-loansreport.png	loansreport	Suivi des avances	LoanReportViewModel
+12-performance.png	performance	Évaluation & promotions	PerformanceViewModel
+13-contracts.png	contracts	Contrats & renouvellements	ContractViewModel
+14-training.png	training	Formation & cours	TrainingViewModel
+15-assets.png	assets	Biens & équipements	AssetViewModel
+16-work_certificate.png	work_certificate	Attestations & certificats	CertificateViewModel
+17-archive.png	archive	Archive	ArchiveViewModel
+18-reports.png	reports	Rapports	ReportsViewModel
+19-settings.png	settings	Paramètres	SettingsViewModel
+d01-employee-card.png	d01-employee-card		EmployeeProfileWindow
+d02-new-employee.png	d02-new-employee		EmployeeEditWindow
+d03-whole-month-payroll.png	d03-whole-month-payroll		BatchPayrollWindow
+d04-month-close.png	d04-month-close		MonthCloseWindow
+d05-users.png	d05-users		UsersWindow
+d06-new-leave.png	d06-new-leave		LeaveEditWindow
+d07-new-advance-or-loan.png	d07-new-advance-or-loan		LoanEditWindow
+d08-new-contract.png	d08-new-contract		ContractEditWindow
+d09-fingerprint-device.png	d09-fingerprint-device		TimeClockWindow

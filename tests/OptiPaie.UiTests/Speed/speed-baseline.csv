@@ -1,2 +1,21 @@
 action,seconds,queries
-UNSET
+"main window (shell) shown",0.172,315
+"open: dashboard",0.179,1555
+"open: employee list",0.123,595
+"search employee by name (typed letter by letter: B,BE,BEN,BENA)",0.191,0
+"open: attendance (this month + today)",0.176,25
+"open: leave",0.328,85
+"open: advances & loans",0.474,1478
+"open: archive",0.097,52
+"open: reports",0.244,146
+"open: CNAS declarations",0.213,308
+"open one employee's card",0.287,103
+"attendance: save one day (one employee absent today)",0.012,8
+"payroll: open the « whole month » window (plan of December)",0.382,1805
+"payroll: run the whole month for everyone (December)",1.266,6081
+"open one payslip (archive « › »: data + PDF)",0.128,6
+"batch printing: all payslips of November in one PDF",0.957,602
+"close the month (November: journal + totals + payment lists)",0.299,329
+"livre de paie, whole year 2026",0.064,138
+"add one new employee (form → save)",0.171,12
+"import 50 employees from Excel (read + preview + import)",0.144,408
