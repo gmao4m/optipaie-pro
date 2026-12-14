@@ -290,6 +290,9 @@ namespace OptiPaie.UiTests
             // longest first: « BENSALEM Amina » is removed whole before a shorter name (« BEN… ») can cut it in two
             foreach (string d in data.Where(x => x.Length >= 3).OrderByDescending(x => x.Length))
                 if (rest.IndexOf(d, StringComparison.OrdinalIgnoreCase) >= 0) rest = Regex.Replace(rest, Regex.Escape(d), " ", RegexOptions.IgnoreCase);
+            // identifiers are data, not words: a device code « DFCFE0C1AD… », a key « OPT-7F3A-… », a hash.
+            // A run of 8+ letters/digits/dashes that holds at least one digit is removed whole before the word scan.
+            rest = Regex.Replace(rest, @"\b(?=[A-Za-z0-9-]*\d)[A-Za-z0-9-]{8,}\b", " ");
             foreach (Match m in Latin.Matches(rest))
             {
                 string t = m.Value.Trim('\'', '’', '-');

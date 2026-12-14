@@ -57,6 +57,18 @@ namespace OptiPaie.UiTests
             }
         }
 
+        /// <summary>The word filter itself: identifiers (device code, key, hash) are data; real French words still fail.</summary>
+        [TestCase("معرّف الجهاز : DFCFE0C1ADC6D003B8BEA565E029CCB5", false)]
+        [TestCase("المفتاح OPT-7F3A-22C1-9B0E", false)]
+        [TestCase("رقم 2026", false)]
+        [TestCase("حفظ Enregistrer", true)]
+        [TestCase("Bulletins de paie", true)]
+        [TestCase("Version 1.64.0", true)]
+        public void Word_filter_keeps_identifiers_and_catches_french(string text, bool french)
+        {
+            Assert.That(ScreenAudit.HasFrench(text, new HashSet<string>(StringComparer.OrdinalIgnoreCase), out string word), Is.EqualTo(french), word);
+        }
+
         private static HashSet<string> Known()
         {
             string file = Path.Combine(TestContext.CurrentContext.TestDirectory, "arabic-screens-known.txt");
