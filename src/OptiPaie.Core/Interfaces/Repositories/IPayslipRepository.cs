@@ -13,6 +13,11 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// so every live consumer (declarations, archive, duplicate checks) sees only valid payslips.</summary>
         IEnumerable<Payslip> GetByRun(long runId);
 
+        /// <summary>1.64.0 (speed): whether the employee already has an ACTIVE payslip in the run - the same
+        /// answer as GetByRun(runId).Any(p => p.EmployeeId == employeeId), read through the run/employee index
+        /// instead of reading the whole month for every employee saved.</summary>
+        bool HasActiveInRun(long runId, long employeeId);
+
         /// <summary>Returns the ACTIVE payslips of an employee, newest first.</summary>
         IEnumerable<Payslip> GetByEmployee(long employeeId);
 

@@ -23,15 +23,23 @@ namespace OptiPaie.Data.Licensing
 
         public string Load()
         {
+            // 1.64.0 (speed): inside a payroll run / plan (SettingsReadScope) the trial record is read once, not
+            // ~5 times per employee (the licence gate checks it on every service call while on trial).
+            // Save and Clear forget it.
+            string kept = "trial|" + _connectionFactory.ConnectionString;
+            if (OptiPaie.Core.Primitives.SettingsReadScope.TryGet(kept, out object hit)) return hit as string;
             using (SQLiteConnection connection = _connectionFactory.CreateOpenConnection())
             {
-                return connection.QuerySingleOrDefault<string>(
+                string blob = connection.QuerySingleOrDefault<string>(
                     "SELECT Blob FROM TrialState WHERE Id = 1;");
+                OptiPaie.Core.Primitives.SettingsReadScope.Keep(kept, blob);
+                return blob;
             }
         }
 
         public void Save(string blob)
         {
+            OptiPaie.Core.Primitives.SettingsReadScope.Forget();
             string nowIso = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
             using (SQLiteConnection connection = _connectionFactory.CreateOpenConnection())
             {
@@ -43,6 +51,7 @@ namespace OptiPaie.Data.Licensing
 
         public void Clear()
         {
+            OptiPaie.Core.Primitives.SettingsReadScope.Forget();
             using (SQLiteConnection connection = _connectionFactory.CreateOpenConnection())
             {
                 connection.Execute("DELETE FROM TrialState;");

@@ -16,12 +16,24 @@ namespace OptiPaie.Data.Repositories
 
         public LegalParameter GetActiveByKey(string key)
         {
-            return Connection.QuerySingleOrDefault<LegalParameter>(
+            // 1.64.0 (speed): inside a payroll run / plan (SettingsReadScope) a legal rate is read once, not
+            // ~4 times per employee. Any rate written through the program forgets everything kept.
+            string kept = "legal|" + Connection.ConnectionString + "|" + key;
+            if (OptiPaie.Core.Primitives.SettingsReadScope.TryGet(kept, out object hit)) return Copy(hit as LegalParameter);
+            LegalParameter parameter = Connection.QuerySingleOrDefault<LegalParameter>(
                 "SELECT * FROM LegalParameters " +
                 "WHERE ParamKey = @key AND IsActive = 1 " +
                 "ORDER BY EffectiveFrom DESC, Id DESC LIMIT 1;",
                 new { key }, Transaction);
+            OptiPaie.Core.Primitives.SettingsReadScope.Keep(kept, Copy(parameter));
+            return parameter;
         }
+
+        private static LegalParameter Copy(LegalParameter p) => p == null ? null : new LegalParameter
+        {
+            Id = p.Id, ParamKey = p.ParamKey, ParamValue = p.ParamValue, EffectiveFrom = p.EffectiveFrom,
+            IsActive = p.IsActive, Description = p.Description, CreatedAtUtc = p.CreatedAtUtc
+        };
 
         public IEnumerable<LegalParameter> GetAllActive()
         {
@@ -32,6 +44,7 @@ namespace OptiPaie.Data.Repositories
 
         public long Insert(LegalParameter parameter)
         {
+            OptiPaie.Core.Primitives.SettingsReadScope.Forget();
             parameter.CreatedAtUtc = DateTime.UtcNow;
 
             const string sql =
@@ -48,6 +61,7 @@ namespace OptiPaie.Data.Repositories
 
         public void Update(LegalParameter parameter)
         {
+            OptiPaie.Core.Primitives.SettingsReadScope.Forget();
             const string sql =
                 "UPDATE LegalParameters SET " +
                 "ParamKey = @ParamKey, ParamValue = @ParamValue, EffectiveFrom = @EffectiveFrom, " +

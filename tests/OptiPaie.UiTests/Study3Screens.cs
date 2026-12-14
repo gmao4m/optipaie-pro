@@ -36,6 +36,8 @@ namespace OptiPaie.UiTests
             Assert.That(outDir, Is.Not.Null.And.Not.Contains("OptiPaie DZ"));
             if (Application.Current == null) { var app = new App(); app.ShutdownMode = ShutdownMode.OnExplicitShutdown; typeof(App).GetMethod("InitializeComponent")?.Invoke(app, null); }
             Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // the real program always has this on its screen thread (await ... ConfigureAwait(true) comes back to it)
+            SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
 
             foreach (string lang in new[] { "fr", "ar" })
             {
@@ -46,6 +48,7 @@ namespace OptiPaie.UiTests
                 File.Copy(Path.Combine(outDir, "db-50", "optipaie.db"), Path.Combine(dir, "optipaie.db"));
                 AppServices s = CompositionRoot.Build(new AppConfiguration(dir, lang));
                 try { s.Trial.StartTrial(); } catch { }
+                OptiPaie.Desktop.Localization.TranslationSource.Instance.Attach(s.Localization); // what App startup does: labels in words, not keys
                 s.Localization.SetLanguage(lang);
                 long cid = s.Companies.GetAll().First().Id;
                 s.CompanyContext.Reload();

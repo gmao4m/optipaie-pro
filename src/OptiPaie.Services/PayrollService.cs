@@ -456,8 +456,9 @@ namespace OptiPaie.Services
                     }
                     else
                     {
-                        bool alreadyHasPayslip = uow.Payslips.GetByRun(run.Id)
-                            .Any(p => p.EmployeeId == request.EmployeeId);
+                        // 1.64.0 (speed): one indexed read, not the whole month's payslips for every employee saved
+                        // (with 200 employees the month run read 189 x 189 payslips - grew faster than the headcount).
+                        bool alreadyHasPayslip = uow.Payslips.HasActiveInRun(run.Id, request.EmployeeId);
 
                         if (alreadyHasPayslip)
                         {

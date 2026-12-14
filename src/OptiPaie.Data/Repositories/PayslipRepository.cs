@@ -36,6 +36,14 @@ namespace OptiPaie.Data.Repositories
                 new { runId, Active }, Transaction);
         }
 
+        public bool HasActiveInRun(long runId, long employeeId)
+        {
+            // "Status = 1" written as a constant lets SQLite use UX_Payslips_Run_Employee_Active (WHERE Status = 1).
+            return Connection.ExecuteScalar<long>(
+                "SELECT EXISTS(SELECT 1 FROM Payslips WHERE RunId = @runId AND EmployeeId = @employeeId AND Status = 1);",
+                new { runId, employeeId }, Transaction) != 0;
+        }
+
         public IEnumerable<Payslip> GetByEmployee(long employeeId)
         {
             return Connection.Query<Payslip>(
