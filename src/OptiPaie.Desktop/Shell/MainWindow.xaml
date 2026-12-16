@@ -203,7 +203,7 @@
                         <ItemsControl ItemsSource="{Binding CoreNav}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
                         <Border Height="1" Background="{DynamicResource Border}" Margin="{DynamicResource NavSepMargin}" />
-                        <TextBlock Text="{loc:Loc Shell_Nav_PremiumHeader}" Margin="12,0,0,4" FontSize="10.5" FontWeight="SemiBold"
+                        <TextBlock Text="{loc:Loc Shell_Nav_PremiumHeader}" Margin="12,0,0,8" FontSize="10.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextMuted}" />
 
                         <ItemsControl ItemsSource="{Binding ModuleNav}" ItemTemplate="{StaticResource NavItemTemplate}" />

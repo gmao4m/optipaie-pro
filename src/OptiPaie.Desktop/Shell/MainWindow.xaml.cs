@@ -13,11 +13,19 @@ namespace OptiPaie.Desktop.Shell
             DataContext = new ShellViewModel(services);
 
             // 1.64.0: every section of the left menu visible with no scrolling, down to a 1366 × 768 laptop.
-            Loaded += (s, e) => FitNavigation();
-            NavRail.SizeChanged += (s, e) => FitNavigation();
-            NavStack.SizeChanged += (s, e) => FitNavigation();
-            NavBottom.SizeChanged += (s, e) => FitNavigation();
+            // 1.64.2: OFF. At some window heights it never settled (tight -> "fits" -> wide -> overflows -> tight...),
+            // the processor never rested and every click lagged. The menu is back to 1.63.1: fixed 42 px entries,
+            // the list scrolls when the window is too short. Kept, not deleted, to be rebuilt so it cannot oscillate.
+            if (!NavFitOff)
+            {
+                Loaded += (s, e) => FitNavigation();
+                NavRail.SizeChanged += (s, e) => FitNavigation();
+                NavStack.SizeChanged += (s, e) => FitNavigation();
+                NavBottom.SizeChanged += (s, e) => FitNavigation();
+            }
         }
+
+        private static readonly bool NavFitOff = true;
 
         private const double NavFull = 42d, NavSmallest = 24d;
 
