@@ -2927,4 +2927,14 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="LeaveSet_BadMonthly" xml:space="preserve"><value>عدد الأيام المكتسبة في الشهر غير صالح.</value></data>
   <data name="LeaveSet_BadCap" xml:space="preserve"><value>السقف السنوي غير صالح.</value></data>
   <data name="Items_ConfirmDelete" xml:space="preserve"><value>هل تريد فعلًا حذف هذا البند؟</value></data>
+  <data name="Diag_Title" xml:space="preserve"><value>تشخيص البطء</value></data>
+  <data name="Diag_Desc" xml:space="preserve"><value>إذا بدا لك البرنامج بطيئًا، فعّل هذا التشخيص، واستعمل البرنامج عاديًا حوالي عشر دقائق، ثم اضغط على « حفظ الملف » وأرسل لنا هذا الملف.</value></data>
+  <data name="Diag_Private" xml:space="preserve"><value>الملف يحتوي فقط على أوقات الاستجابة وطريقة عرض حاسوبك للبرنامج. لا أسماء، لا أجور، ولا أيّ بيانات عن المؤسسة.</value></data>
+  <data name="Diag_StateOn" xml:space="preserve"><value>التشخيص قيد التسجيل.</value></data>
+  <data name="Diag_Start" xml:space="preserve"><value>تفعيل التشخيص</value></data>
+  <data name="Diag_Stop" xml:space="preserve"><value>إيقاف التشخيص</value></data>
+  <data name="Diag_Save" xml:space="preserve"><value>حفظ الملف</value></data>
+  <data name="Diag_NoFile" xml:space="preserve"><value>لم يُسجَّل أيّ شيء بعد. فعّل التشخيص، واستعمل البرنامج بضع دقائق، ثم أعد المحاولة.</value></data>
+  <data name="Diag_Saved" xml:space="preserve"><value>تم حفظ الملف. أرسله لنا عبر البريد الإلكتروني أو واتساب:</value></data>
+  <data name="Diag_FileFilter" xml:space="preserve"><value>ملف نصي</value></data>
 </root>

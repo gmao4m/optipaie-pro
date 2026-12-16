@@ -465,6 +465,8 @@ namespace OptiPaie.Desktop.Shell
 
         private void Navigate(string key)
         {
+            OptiPaie.Desktop.Diagnostics.ClickDiagnostic.BeginClick(key);   // 1.64.3: only when the customer turned it on
+
             // A screen must never open without an active company — that would show an empty or
             // cross-company view. The startup gate guarantees one is set; this fails loudly if not.
             _services.CompanyContext.RequireActiveId();

@@ -2927,4 +2927,14 @@ Continuer ?</value></data>
   <data name="LeaveSet_BadMonthly" xml:space="preserve"><value>Jours acquis par mois invalide.</value></data>
   <data name="LeaveSet_BadCap" xml:space="preserve"><value>Plafond annuel invalide.</value></data>
   <data name="Items_ConfirmDelete" xml:space="preserve"><value>Voulez-vous vraiment supprimer cette rubrique ?</value></data>
+  <data name="Diag_Title" xml:space="preserve"><value>Diagnostic de lenteur</value></data>
+  <data name="Diag_Desc" xml:space="preserve"><value>Si le programme vous semble lent, activez ce diagnostic, utilisez le programme normalement une dizaine de minutes, puis cliquez sur « Enregistrer le fichier » et envoyez-nous ce fichier.</value></data>
+  <data name="Diag_Private" xml:space="preserve"><value>Le fichier contient seulement les temps de réponse et la façon dont votre PC affiche le programme. Aucun nom, aucun salaire, aucune donnée de l'entreprise.</value></data>
+  <data name="Diag_StateOn" xml:space="preserve"><value>Le diagnostic est en cours d'enregistrement.</value></data>
+  <data name="Diag_Start" xml:space="preserve"><value>Activer le diagnostic</value></data>
+  <data name="Diag_Stop" xml:space="preserve"><value>Arrêter le diagnostic</value></data>
+  <data name="Diag_Save" xml:space="preserve"><value>Enregistrer le fichier</value></data>
+  <data name="Diag_NoFile" xml:space="preserve"><value>Rien n'a encore été enregistré. Activez le diagnostic, utilisez le programme quelques minutes, puis réessayez.</value></data>
+  <data name="Diag_Saved" xml:space="preserve"><value>Fichier enregistré. Envoyez-le-nous par e-mail ou WhatsApp :</value></data>
+  <data name="Diag_FileFilter" xml:space="preserve"><value>Fichier texte</value></data>
 </root>

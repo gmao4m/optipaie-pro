@@ -48,6 +48,8 @@ namespace OptiPaie.Desktop.ViewModels
             };
 
             BackupCommand = new RelayCommand(Backup);
+            ToggleDiagnosticCommand = new RelayCommand(ToggleDiagnostic);
+            SaveDiagnosticCommand = new RelayCommand(SaveDiagnostic);
             RestoreCommand = new RelayCommand(Restore);
             RenewCommand = new RelayCommand(RenewLicense);
             DeactivateCommand = new RelayCommand(DeactivateDevice);
@@ -248,6 +250,38 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public ICommand BackupCommand { get; }
+
+        // 1.64.3 « Diagnostic de lenteur »: on with one click, writes section-change times and how the PC draws (no
+        // names, no salaries) to a small file the customer saves and sends.
+        public bool DiagnosticOn => OptiPaie.Desktop.Diagnostics.ClickDiagnostic.Enabled;
+        public ICommand ToggleDiagnosticCommand { get; }
+        public ICommand SaveDiagnosticCommand { get; }
+
+        private void ToggleDiagnostic()
+        {
+            OptiPaie.Desktop.Diagnostics.ClickDiagnostic.Enabled = !OptiPaie.Desktop.Diagnostics.ClickDiagnostic.Enabled;
+            Raise(nameof(DiagnosticOn));
+        }
+
+        private void SaveDiagnostic()
+        {
+            var t = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+            string source = OptiPaie.Desktop.Diagnostics.ClickDiagnostic.LogFile;
+            if (!System.IO.File.Exists(source)) { Dialogs.Info(t["Diag_NoFile"]); return; }
+            var dialog = new SaveFileDialog
+            {
+                FileName = "diagnostic-lenteur-" + System.DateTime.Now.ToString("yyyy-MM-dd-HHmm", System.Globalization.CultureInfo.InvariantCulture) + ".txt",
+                Filter = t["Diag_FileFilter"] + " (*.txt)|*.txt",
+                InitialDirectory = System.Environment.GetFolderPath(System.Environment.SpecialFolder.Desktop)
+            };
+            if (dialog.ShowDialog() != true) return;
+            try
+            {
+                System.IO.File.Copy(source, dialog.FileName, true);
+                Dialogs.Info(t["Diag_Saved"] + "\r\n" + dialog.FileName);
+            }
+            catch (System.Exception ex) { Dialogs.Error(ex.Message); }
+        }
         public ICommand RestoreCommand { get; }
         public ICommand RenewCommand { get; }
         public ICommand DeactivateCommand { get; }

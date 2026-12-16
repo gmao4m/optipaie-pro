@@ -6,18 +6,23 @@
         <ResourceDictionary Source="Typography.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
+    <!-- 1.64.3: the shadows are resources so the program can switch them off where the PC draws without graphics
+         acceleration (Diagnostics/RenderSettings): blurred shadows are the most expensive thing to draw there. -->
+    <DropShadowEffect x:Key="CardShadowEffect" x:Shared="False" Color="{DynamicResource ShadowColor}" BlurRadius="18" ShadowDepth="2"
+                      Direction="270" Opacity="0.08" RenderingBias="Quality" />
+    <DropShadowEffect x:Key="HeroShadowEffect" x:Shared="False" Color="{DynamicResource ShadowColor}" BlurRadius="16" ShadowDepth="2"
+                      Direction="270" Opacity="0.07" RenderingBias="Quality" />
+    <DropShadowEffect x:Key="PopupShadowEffect" x:Shared="False" Color="{DynamicResource ShadowColor}" BlurRadius="16" ShadowDepth="2"
+                      Direction="270" Opacity="0.12" />
+    <DropShadowEffect x:Key="PanelShadowEffect" x:Shared="False" BlurRadius="18" ShadowDepth="2" Opacity="0.18" Color="#000000" />
+
     <!-- Card — soft rounded surface with a gentle elevation shadow (friendly, not sharp). -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Effect">
-            <Setter.Value>
-                <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="18" ShadowDepth="2"
-                                  Direction="270" Opacity="0.08" RenderingBias="Quality" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Effect" Value="{DynamicResource CardShadowEffect}" />
     </Style>
 
     <!-- Primary (brand) button -->
@@ -293,7 +298,7 @@
                             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
                                     CornerRadius="8" Margin="0,2,0,4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
                                 <Border.Effect>
-                                    <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.12" />
+                                    <DynamicResource ResourceKey="PopupShadowEffect" />
                                 </Border.Effect>
                                 <ScrollViewer MaxHeight="280">
                                     <ItemsPresenter />

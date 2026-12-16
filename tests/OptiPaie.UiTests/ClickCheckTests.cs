@@ -70,7 +70,8 @@ namespace OptiPaie.UiTests
                 foreach (string[] r in File.ReadAllLines(basePath).Skip(1).Where(l => l.Trim().Length > 0).Select(l => l.Split(',')))
                     baseline[r[0] + "|" + r[1]] = (int.Parse(r[2], Inv), int.Parse(r[3], Inv));
             var csv = new List<string> { "lang,section,uiRequests,allRequests" };
-            report.AppendLine("## OptiPaie 40-click check - " + n + " employees with blocking conditions (" + dirt + ")");
+            report.AppendLine("## OptiPaie 40-click check - " + n + " employees with blocking conditions (" + dirt + ")" +
+                              (Software ? " - SOFTWARE RENDERING (no graphics acceleration, as a virtual machine or remote desktop)" : ""));
             foreach (string lang in new[] { "fr", "ar" })
             {
                 List<(int Click, string Key, double Ms, int UiSql, int AllSql)> clicks = Run(db, lang);
@@ -165,6 +166,8 @@ namespace OptiPaie.UiTests
             }
         }
 
+        private static bool Software => Environment.GetEnvironmentVariable("CLICK_CHECK_SOFTWARE") == "1";
+
         private static List<(int, string, double, int, int)> Run(string source, string lang)
         {
             if (Application.Current == null)
@@ -173,6 +176,8 @@ namespace OptiPaie.UiTests
                 typeof(App).GetMethod("InitializeComponent", BindingFlags.Public | BindingFlags.Instance)?.Invoke(app, null);
             }
             Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // 1.64.3: CLICK_CHECK_SOFTWARE=1 draws everything with the processor, as a PC with no graphics acceleration
+            if (Software) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
             _uiThread = Thread.CurrentThread.ManagedThreadId;
             if (!_hooked)

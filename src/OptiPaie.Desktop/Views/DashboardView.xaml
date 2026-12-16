@@ -13,11 +13,7 @@
             <Setter Property="Padding" Value="16,13" />
             <Setter Property="Margin" Value="0,0,14,0" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Effect">
-                <Setter.Value>
-                    <DropShadowEffect Color="{DynamicResource ShadowColor}" BlurRadius="16" ShadowDepth="2" Direction="270" Opacity="0.07" RenderingBias="Quality" />
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Effect" Value="{DynamicResource HeroShadowEffect}" />
         </Style>
         <Style x:Key="HeroIcon" TargetType="Border">
             <Setter Property="Width" Value="34" />

@@ -203,7 +203,7 @@
                         <ItemsControl ItemsSource="{Binding CoreNav}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
                         <Border Height="1" Background="{DynamicResource Border}" Margin="{DynamicResource NavSepMargin}" />
-                        <TextBlock Text="{loc:Loc Shell_Nav_PremiumHeader}" Margin="12,0,0,8" FontSize="10.5" FontWeight="SemiBold"
+                        <TextBlock x:Name="NavPremiumHeader" Text="{loc:Loc Shell_Nav_PremiumHeader}" Margin="12,0,0,8" FontSize="10.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextMuted}" />
 
                         <ItemsControl ItemsSource="{Binding ModuleNav}" ItemTemplate="{StaticResource NavItemTemplate}" />
@@ -334,7 +334,7 @@
                         <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
                                 CornerRadius="10" Width="380" Margin="8" >
                             <Border.Effect>
-                                <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.18" Color="#000000" />
+                                <DynamicResource ResourceKey="PanelShadowEffect" />
                             </Border.Effect>
                             <Grid>
                                 <Grid.RowDefinitions>

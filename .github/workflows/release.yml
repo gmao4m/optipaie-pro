@@ -135,7 +135,7 @@ jobs:
         if: steps.gate.outputs.go == 'true'
         shell: pwsh
         run: |
-          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo --filter "TestCategory!=SpeedCheck&TestCategory!=ClickCheck"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo --filter "TestCategory!=SpeedCheck&TestCategory!=ClickCheck&TestCategory!=LayoutCheck"
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Render smoke test failed — a view has an unresolved resource; refusing to publish."; exit 1 }
 
       # 1.64.0 (study 3, A8): a 100-employee company with a year of use; the main actions are timed and their
@@ -165,6 +165,28 @@ jobs:
         run: |
           dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=ClickCheck"
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::40-click check failed — a section click lags (see the job summary); refusing to publish."; exit 1 }
+
+      # 1.64.3: the same 40 clicks with everything drawn by the processor (no graphics acceleration: a virtual
+      # machine, a remote desktop, a Mac running Windows without its driver), where a layout loop hurts most.
+      - name: "40-click check without graphics acceleration (BLOCKING)"
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        env:
+          SPEED_CHECK_ACCEPT: ${{ vars.SPEED_CHECK_ACCEPT }}
+          CLICK_CHECK_SOFTWARE: "1"
+        run: |
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=ClickCheck"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::40-click check without graphics acceleration failed (see the job summary); refusing to publish."; exit 1 }
+
+      # 1.64.3: the 1.64.0 left menu resized itself in a loop at some window heights (every click took seconds).
+      # Every window height 560-1250, one screen pixel at a time, at 100/125/150/175 % scaling, French and Arabic:
+      # a menu that does not settle, a tripped brake, an entry under 24 px or a section out of reach refuses the release.
+      - name: "Menu settle check at every height and scaling (BLOCKING)"
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        run: |
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=LayoutCheck"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::Menu settle check failed — the left menu does not settle at some window height (see the job summary); refusing to publish."; exit 1 }
 
       - name: Install WiX v5 CLI + extensions
         if: steps.gate.outputs.go == 'true'
