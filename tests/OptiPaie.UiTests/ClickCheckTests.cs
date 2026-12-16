@@ -21,7 +21,7 @@ using OptiPaie.Desktop.ViewModels;
 namespace OptiPaie.UiTests
 {
     /// <summary>
-    /// 1.64.1 - THE 40-CLICK CHECK (part of the release speed check). The 1.64.0 customers' words: « every click between
+    /// 1.64.1 - THE 40-CLICK CHECK (its own blocking step of the release, in its own process: category ClickCheck). The 1.64.0 customers' words: « every click between
     /// the sections lags ». The speed check opened each section ONCE in a clean company, so it never saw it. This check
     /// works the way a customer does: 40 section clicks in a row (dashboard, employees, attendance, payroll, advances,
     /// leave, reports, back...), in French and in Arabic, on a 100-employee company that has the blocking conditions a
@@ -35,7 +35,7 @@ namespace OptiPaie.UiTests
     ///     (Speed\click-baseline.csv: more than 25 % + 20 above it; the background requests are reported) - « nothing expensive may run when the user
     ///     changes section »: a new count, check or validation on the click path shows here before any customer feels it.
     /// </summary>
-    [TestFixture, Apartment(ApartmentState.STA), Category("SpeedCheck")]
+    [TestFixture, Apartment(ApartmentState.STA), Category("ClickCheck")]
     public sealed class ClickCheckTests
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -110,6 +110,7 @@ namespace OptiPaie.UiTests
             TestContext.Progress.WriteLine(report.ToString());
             try { Directory.Delete(root, true); } catch { }
 
+            if (Environment.GetEnvironmentVariable("SPEED_CHECK_ACCEPT") == "1") return;     // the owner was told in the first line and accepted
             Assert.That(problems, Is.Empty, "Section clicks lag - tell the owner in the FIRST LINE before shipping:\n" + string.Join("\n", problems));
         }
 

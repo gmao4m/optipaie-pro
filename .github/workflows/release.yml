@@ -135,7 +135,7 @@ jobs:
         if: steps.gate.outputs.go == 'true'
         shell: pwsh
         run: |
-          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo --filter "TestCategory!=SpeedCheck"
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Debug --nologo --filter "TestCategory!=SpeedCheck&TestCategory!=ClickCheck"
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Render smoke test failed — a view has an unresolved resource; refusing to publish."; exit 1 }
 
       # 1.64.0 (study 3, A8): a 100-employee company with a year of use; the main actions are timed and their
@@ -151,6 +151,20 @@ jobs:
         run: |
           dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=SpeedCheck"
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::Speed check failed — this release is slower than the last one (see the job summary); refusing to publish."; exit 1 }
+
+      # 1.64.1: the customers' « every click between the sections lags ». 40 section clicks in a row, French and Arabic,
+      # on a 100-employee company with blocking conditions (no CNAS employer number, a refused month close, 50 late
+      # evaluations, contracts ending, leave waiting, advances running). A click over 1.5 s, clicks that get slower,
+      # or a revisited section sending more requests than Speed/click-baseline.csv refuses the release (same
+      # SPEED_CHECK_ACCEPT rule). Its own process, so it cannot disturb the speed check above.
+      - name: "40-click check (BLOCKING — no release where a section click lags)"
+        if: steps.gate.outputs.go == 'true'
+        shell: pwsh
+        env:
+          SPEED_CHECK_ACCEPT: ${{ vars.SPEED_CHECK_ACCEPT }}
+        run: |
+          dotnet test tests/OptiPaie.UiTests/OptiPaie.UiTests.csproj -c Release --nologo --filter "TestCategory=ClickCheck"
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::40-click check failed — a section click lags (see the job summary); refusing to publish."; exit 1 }
 
       - name: Install WiX v5 CLI + extensions
         if: steps.gate.outputs.go == 'true'
