@@ -45,6 +45,7 @@
   <ItemGroup>
     <None Update="Study3Data\import-50.xlsx" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Speed\speed-baseline.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Speed\click-baseline.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="arabic-screens-known.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

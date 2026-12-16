@@ -162,7 +162,7 @@ namespace OptiPaie.Desktop.ViewModels
             ParseMonth(_period?.Key, out int? y, out int? m);
             DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, y, m, 30, RetirementPolicyFromSettings());
             var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
-            ApplyOverview(ov, activity, ReadBlockers(companyId, ov));
+            ApplyOverview(ov, activity, BlockersOff ? null : ReadBlockers(companyId, ov));
             IsLoading = false;
             _hasData = true;
         }
@@ -204,7 +204,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     DashboardOverview ov = _services.Dashboard.BuildMonth(companyId, year, month, 30, policy);
                     var activity = _services.Audit.GetRecentForCompany(companyId, 12).ToList();
-                    return new CacheEntry { Overview = ov, Activity = activity, Blockers = ReadBlockers(companyId, ov) };
+                    return new CacheEntry { Overview = ov, Activity = activity, Blockers = BlockersOff ? null : ReadBlockers(companyId, ov) };
                 }).ConfigureAwait(true);
 
                 _cache[key] = fresh;
@@ -421,6 +421,13 @@ namespace OptiPaie.Desktop.ViewModels
             public int Year { get; set; }
             public int Month { get; set; }
         }
+
+        /// <summary>
+        /// 1.64.1: « À traiter » is back to exactly what 1.63.1 showed (the approvals only): the blocker read below
+        /// (company, month-close journal, notifications) is OFF while the customers' « every click lags » reports
+        /// are investigated. Kept, not deleted, to be rebuilt off the click path.
+        /// </summary>
+        private static readonly bool BlockersOff = true;
 
         /// <summary>
         /// What really blocks: the company has no CNAS employer number (no CNAS declaration can be made), the latest
