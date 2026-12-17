@@ -1,49 +1,56 @@
-# What the guide-book work found wrong in the program (1.64.3) — NOT fixed
+# What the guide-book work found wrong in the program — and what 1.64.4 did about it
 
-Found while driving every book step on the sandbox copy of the published 1.64.3 (demo company only).
-Nothing here was changed in the product. Screen size used: 1366 × 768 (the most common office screen).
+Found while driving every book step on a sandbox copy of 1.64.3 (demo company only), screen 1366 × 768.
+Ranked by **what a customer meets first** (first start → first employees → first month → later screens).
+Size of the fix: **≤ 1 day**, **a few days**, **more**.
 
-## Seen on screen by a customer
+| Rank | # | Where | What was wrong | Size | 1.64.4 |
+|---|---|---|---|---|---|
+| 1 | 12 | Welcome window (first screen) | Could not be resized. | ≤ 1 day | **Fixed**: it can be resized (minimum size kept). |
+| 2 | 8 | Owner creation, recovery code, recovery window | Bilingual FR/AR whatever the chosen language. | ≤ 1 day | **Left — owner's decision.** These are the rescue screens of a locked-out owner; bilingual on purpose so a wrong language setting can never lock him out, and they sit on the sign-in path. (The two other windows of this row, Calendrier de travail and Revue avant émission, are fixed: see 26 and 27.) |
+| 3 | 8b | Owner recovery code | Check box text cut: « J'ai enregistré ce code en » (« lieu sûr » missing). | ≤ 1 day | **Fixed**: the sentence wraps (3 windows). |
+| 4 | 11 | Utilisateurs, Pointeuse à empreinte | Windows taller than a 1366 × 768 screen: the bottom « Fermer » was cut. | ≤ 1 day | **Fixed**: the screen cap was never applied (an implicit WPF style does not reach derived windows); every dialog is now capped to the screen and kept on it. |
+| 5 | 6 | Arabic mode, every list | Lists show the French employee and company names even when the Arabic name is filled. | a few days | **Left.** It is the program, not the data: every list and box is bound to the French name fields (e.g. the Paie employee box joins `LastNameFr` + `FirstNameFr`). Fix: one display-name property (Arabic when filled and the screen is Arabic) and every list, box and search switched to it — about 60 places, then a full re-check of searches and sorting. |
+| 6 | 7 | Importer des employés | The preview area stayed empty although the window says « regardez l'aperçu ». | ≤ 1 day | **Fixed**: the employees that will be created are listed row by row. |
+| 7 | 24 | Arabic mode › Importer des employés | File name shown reversed (« employes.xlsx-3-import »). | ≤ 1 day | **Fixed**: shown left to right. |
+| 8 | 13 | Every « Enregistrer » window | Opened in the last folder any program used. | ≤ 1 day | **Fixed**: always opens in Documents (25 windows); any other folder can still be chosen. |
+| 9 | 3 | Pointage | Page title cut: « Pointag… ». | ≤ 1 day | **Fixed**. |
+| 10 | 26 | Arabic mode › Pointage › Calendrier de travail | Window half French (title, day boxes, explanations, buttons). | ≤ 1 day | **Fixed**: fully Arabic in Arabic mode, fully French in French mode. |
+| 11 | 22 | Arabic mode | French month inside Arabic messages (« أجور décembre 2026 … », « employé(s) affiché(s) · décembre 2026 »). | ≤ 1 day | **Fixed** (and the 5 other French messages of the attendance month view). |
+| 12 | 19 | Pointage (screen readers) | Letter chips and « … » buttons had no names. | ≤ 1 day | **Fixed**: they read the status name / « plus ». |
+| 13 | 1 | Paie | Page title cut: « Établir une pa… ». | ≤ 1 day | **Fixed**. |
+| 14 | 2 | Paie | « Employé » label cut. | ≤ 1 day | **Fixed**. |
+| 15 | 23 | Arabic mode › Paie | The loan line kept its French name « Remboursement prêt ». | ≤ 1 day | **Fixed** on screen (« استرجاع قرض »); the payslip itself stays French. |
+| 16 | 27 | Arabic mode › Revue avant émission | Title, columns and buttons stayed French. | ≤ 1 day | **Fixed**. |
+| 17 | 25 | Revue avant émission | Column title cut: « ours dus ». | ≤ 1 day | **Fixed**: columns size to their title. |
+| 18 | 20 | Payslip PDF | Absence unit printed as three empty boxes. | ≤ 1 day | **Fixed**: « 1 jour », « 0,5 jour », « 2 jours ». |
+| 19 | 21 | Payslip PDF in Arabic mode | Frame French, some lines Arabic. | ≤ 1 day | **Fixed by the owner's rule**: the payslip is always entirely French; the same PDF in both modes (tested byte for byte). |
+| 20 | 28 | Arabic mode › Attestations de travail › new | Window title « Nouvelle attestation ». | ≤ 1 day | **Fixed** (the certificate itself stays French). |
+| 21 | 14 | Déclarations CNAS › DAS | The screen warns its file format was copied from 2021 files. | more | **Left.** Needs a current CNAS file specification or a real accepted 2025/2026 file to compare; not a screen fix. |
+| 22 | 5 | Rapports | « Exporter » was a blank green square. | ≤ 1 day | **Fixed**: the button style draws text only; it now gets text (« Exporter ▾ »). |
+| 23 | 4 | Évaluation & promotions | After a period was created, it still said « Aucune évaluation … créez une période ». | ≤ 1 day | **Fixed**: « La période est ouverte : aucune note enregistrée … ». |
+| 24 | 9 | Évaluation grid | 👍/👎 buttons empty; « Aucun comportement … » cut. | ≤ 1 day | **Fixed**: « Positif » / « Négatif », sentence wraps. |
+| 25 | 10 | Nouveau bien | « Détenteur » hidden under the buttons. | ≤ 1 day | **Fixed**: the window sizes to its content (capped to the screen). |
+| 26 | 15 | Recrutement › + Poste | « Département » was free text only. | ≤ 1 day | **Fixed**: the company's departments to pick from; typing another still works. |
+| 27 | 16 | Suivi prêts & avances | The card « Enregistré dans le mois » counts by entry date. | ≤ 1 day | **Left — owner's decision** (entry date or first-deduction month: both are defensible). |
+| 28 | 17 | Screen readers | Lists exposed class names (« OptiPaie.Core.Entities.Employee »…). | ≤ 1 day | **Fixed**. |
+| 29 | 18 | Screen readers | Internal identifiers used as names (DashboardMass…). | ≤ 1 day | **Fixed**: they are now identifiers, the name is the value shown. |
 
-| # | Where | What is wrong |
-|---|---|---|
-| 1 | Paie | The page title is cut: « Établir une pa… ». |
-| 2 | Paie | The « Employé » label above the employee list is cut. |
-| 3 | Pointage | The page title is cut: « Pointag… ». |
-| 4 | Évaluation & promotions | After a period is created, the overview still says « Aucune évaluation pour le moment — créez une période », while the same screen says « Évaluation en retard — … : 34 employé(s) à évaluer ». |
-| 5 | Rapports | The « Exporter » button shows as a blank green square at 1366 × 768 (no text). |
-| 6 | Arabic mode | Lists show the French employee and company names even when the Arabic name is filled. |
-| 7 | Importer des employés | The preview area stays empty although the window text says « regardez l'aperçu ». The counts line at the bottom does work. |
-| 8 | Several windows | Bilingual FR/AR whatever the chosen language: Calendrier de travail, owner creation, recovery code, Revue avant émission. |
-| 8b | Owner recovery code | The check box text is cut: « J'ai enregistré ce code en » (the end, « lieu sûr », is missing). |
-| 9 | Évaluation grid | The 👍 Positif / 👎 Négatif buttons print their icon as an empty box; « Aucun comportement enregistré pour cette période » is cut on the right. |
-| 10 | Nouveau bien | The « Détenteur » field is hidden under the Annuler / Enregistrer buttons until the window is scrolled. |
-| 11 | Utilisateurs, Pointeuse à empreinte | The windows are taller than a 1366 × 768 screen: the bottom buttons (« Fermer ») are cut. |
-| 12 | Welcome window | Cannot be resized. |
-| 13 | Save windows | Every Windows « Enregistrer » window opens in the last folder used, not in a predictable place. |
-| 14 | Déclarations CNAS › DAS | The screen itself warns its file format was copied from 2021 files (the book repeats the warning). |
+**Fixed: 25 of 29. Left: 4** — #6 Arabic names in lists (a few days), #8 the owner's rescue screens (owner's decision),
+#14 DAS format (needs CNAS material), #16 loans card month (owner's decision).
 
-| 20 | Arabic payslip (PDF) | The absence line prints its unit as three empty boxes (« □□□ 1 » where « يوم » is meant): the Base column font has no Arabic letters. Seen on the December payslip of the demo company. |
-| 21 | Arabic payslip (PDF) | The frame of the payslip stays in French in Arabic mode: BULLETIN DE PAIE, Matricule, SALAIRE BRUT, NET À PAYER, Cachet et signature… Only some lines are in Arabic. |
-| 22 | Arabic mode | The month name stays French inside Arabic messages: « أجور décembre 2026 صادرة مسبقًا … » (Traiter tout le mois, the « Oui / Non » question) and « 34 / 34 employé(s) affiché(s) · décembre 2026 » under the attendance month view. |
-| 23 | Arabic mode › Paie | The loan line of the payslip screen keeps its French name « Remboursement prêt ». |
-| 24 | Arabic mode › Importer des employés | The file name is shown reversed: « employes.xlsx-3-import » for « import-3-employes.xlsx ». |
-| 25 | Revue avant émission | A column title is cut: « ours dus » (Jours dus). |
-| 26 | Arabic mode › Pointage › Calendrier de travail | The window is half French: title « Calendrier de travail », the day boxes (Lun, Mar … Dim), the explanations and « Enregistrer / Annuler » stay French beside the Arabic. |
-| 27 | Arabic mode › Paie › Revue avant émission | Title, table columns (Employé, Base, Retenue, Demi, Congé, Absent, Travaillés) and « Confirmer et émettre / Annuler » stay French. |
-| 28 | Arabic mode › Attestations de travail › new | The window title stays « Nouvelle attestation ». |
+**Found while retaking the pictures (not in the 29), fixed:**
+- Arabic mode › Nouvelle demande de congé: the balance line read backwards (« الرصيد 56 ← 60 » = from 56 to 60, while
+  the balance goes from 60 to 56). The line is drawn left to right, so it now uses « → » (« 60 → 56 »).
+- Arabic mode › same window: « 4 يوم محتسب » (wrong plural) is now « الأيام المحتسبة: 4 ».
 
-## Observations (may be intended)
-
-| # | Where | Observation |
-|---|---|---|
-| 15 | Recrutement › + Poste | « Département » is free text, not the company's list of departments. |
-| 16 | Suivi prêts & avances | The card « Enregistré dans le mois » counts by entry date, not by the month of the first deduction. |
-
-## Only visible to screen readers / accessibility tools
-
-| # | What |
-|---|---|
-| 17 | Lists expose class names as item names (OptiPaie.Core.Entities.Employee, CnasCadenceOption, CnasPeriodOption). |
-| 18 | Internal identifiers used as names (DashboardMass, ProfileLeaveCarried, ReportsWholeYear, LeaveYearRight, LeaveBalanceFormula, SettingsCnasRateHint…). |
-| 19 | Attendance letter chips and the « … » popup buttons have no names. |
+**Found in the books themselves while checking every page (not program faults), fixed:**
+- « ⋯ » and « ▾ » are not in the book's font and printed as empty boxes (FR contracts, certificates, reports; AR
+  reports). The text now says « … » and « Exporter » (le bouton à petite flèche) / «تصدير» (ذو السهم الصغير).
+- The Arabic word « العربية » inside a French sentence printed backwards with split letters (the PDF engine has no
+  bidi). The French book now says « l'arabe ».
+- A picture's caption could fall alone at the top of the next page (« Le livre de paie de novembre. »). The builder
+  now keeps every picture and its caption on the same page.
+- AR « already issued » dialog: the step numbers 6 and 7 covered a line of text; they now sit under the buttons.
+- FR loans picture had lost its step number 2 (the field had been given an identifier); retaken.
+- FR « Pointage » caption said « 30 présents » while the demo now shows 34; the caption no longer gives a number.

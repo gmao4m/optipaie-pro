@@ -24,6 +24,17 @@ namespace OptiPaie.Core.Entities
         /// <summary>First name in Arabic.</summary>
         public string FirstNameAr { get; set; }
 
+        /// <summary>
+        /// The name a list item reports to screen readers and accessibility tools (it was the class name,
+        /// « OptiPaie.Core.Entities.Employee »). Display only; nothing is stored or compared through it.
+        /// </summary>
+        public override string ToString()
+        {
+            string fr = ((LastNameFr ?? string.Empty) + " " + (FirstNameFr ?? string.Empty)).Trim();
+            if (fr.Length > 0) return fr;
+            return ((LastNameAr ?? string.Empty) + " " + (FirstNameAr ?? string.Empty)).Trim();
+        }
+
         /// <summary>Gender (for correct honorifics on the payslip).</summary>
         public Gender Gender { get; set; }
 

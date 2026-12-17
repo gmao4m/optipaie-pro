@@ -20,7 +20,9 @@
         <StackPanel Grid.Row="0">
             <TextBlock Style="{StaticResource H1}" Text="{Binding Title}" />
             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Subtitle}" />
-            <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Text="{Binding FileName}" />
+            <!-- A file name reads left to right in both languages (Arabic showed « employes.xlsx-3-import »). -->
+            <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Text="{Binding FileName}"
+                       HorizontalAlignment="Left" FlowDirection="LeftToRight" />
         </StackPanel>
 
         <!-- Mapping: our field (left) ↔ your column (right) -->
@@ -78,6 +80,19 @@
                         <!-- Unknown columns: read, then ignored (never an error) -->
                         <TextBlock Text="{Binding IgnoredText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
                                    Foreground="{DynamicResource TextMuted}" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVis}}" />
+                        <!-- The employees « Importer » will create, row by row -->
+                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Import_NewTitle}" Margin="0,0,0,4"
+                                   Visibility="{Binding HasToCreate, Converter={StaticResource BoolToVis}}" />
+                        <ItemsControl ItemsSource="{Binding ToCreate}" Margin="0,0,0,10" Visibility="{Binding HasToCreate, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Margin="0,2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimary}">
+                                        <Run Text="{loc:Loc Import_RowWord}" /><Run Text=" " /><Run Text="{Binding RowNumber, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text=" · " /><Run Text="{Binding Column, Mode=OneWay}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <!-- Rows with a problem: not imported, each with its reason -->
                         <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Import_ProblemsTitle}" Margin="0,0,0,4"
                                    Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}" />

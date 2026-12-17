@@ -180,7 +180,7 @@ namespace OptiPaie.Desktop.ViewModels
         private string AskFolder(string headerName)
         {
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Title = L("Cnas_Das_ChooseFolder"),
                 Filter = L("Cnas_Das_FileFilter"),
                 FileName = headerName

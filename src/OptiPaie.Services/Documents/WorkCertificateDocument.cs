@@ -12,7 +12,10 @@ using QuestPDF.Infrastructure;
 namespace OptiPaie.Services.Documents
 {
     /// <summary>
-    /// Bilingual (French + Arabic) work / experience / salary certificate — attestation de travail.
+    /// Work / experience / salary certificate — attestation de travail. ALWAYS FRENCH (owner's rule,
+    /// guide-book batch): it leaves the company (bank, administration, embassy), so it is issued in French
+    /// whatever language the program runs in. The program prints no Arabic word of its own; a value the
+    /// user typed only in Arabic (a name with no French spelling, an Arabic purpose) is printed as typed.
     ///
     /// Built to survive QuestPDF 2022.12's lack of real Unicode bidi (see <see cref="ArabicText"/>):
     /// every dynamic value sits in its OWN text element (so an Arabic name, société or adresse keeps
@@ -69,14 +72,15 @@ namespace OptiPaie.Services.Documents
         // ── header : company identity, French then Arabic, each value in its OWN element ──
         private static void Header(ColumnDescriptor col, Company company)
         {
+            // French spelling; the Arabic one only when the company has no French name/address at all.
             if (!string.IsNullOrWhiteSpace(company.NameFr))
                 col.Item().Text(company.NameFr).FontSize(15).SemiBold();
-            if (!string.IsNullOrWhiteSpace(company.NameAr))
+            else if (!string.IsNullOrWhiteSpace(company.NameAr))
                 col.Item().AlignRight().Text(ArabicText.FixRtlDigits(company.NameAr)).FontSize(13).SemiBold();
 
             if (!string.IsNullOrWhiteSpace(company.AddressFr))
                 col.Item().Text(company.AddressFr).FontSize(9).FontColor("#555");
-            if (!string.IsNullOrWhiteSpace(company.AddressAr))
+            else if (!string.IsNullOrWhiteSpace(company.AddressAr))
                 col.Item().AlignRight().Text(ArabicText.FixRtlDigits(company.AddressAr)).FontSize(9).FontColor("#555");
 
             string ids = CompanyIds(company);
@@ -88,9 +92,8 @@ namespace OptiPaie.Services.Documents
 
         private void Body(ColumnDescriptor col, Employee employee, WorkCertificate certificate)
         {
-            // ── bilingual title ──
+            // ── title ──
             col.Item().PaddingTop(6).AlignCenter().Text(HeadingFr(certificate.Type)).FontSize(16).SemiBold();
-            col.Item().AlignCenter().Text(HeadingAr(certificate.Type)).FontSize(15).SemiBold();
             if (!string.IsNullOrWhiteSpace(certificate.Reference))
                 col.Item().AlignCenter().PaddingTop(2).Text("Réf. : " + certificate.Reference).FontSize(9).FontColor("#555");
 
@@ -103,41 +106,40 @@ namespace OptiPaie.Services.Documents
             }
             else
             {
-                // ── bilingual intro (fixed text — no inline dynamic value, so nothing to mangle) ──
+                // ── intro (fixed text — no inline dynamic value, so nothing to mangle) ──
                 col.Item().PaddingTop(18).Text("Nous soussignés attestons ce qui suit :");
-                col.Item().AlignRight().Text("نشهد نحن الموقّعون أدناه بما يلي :");
 
                 // ── identity card : every value isolated in its own element ──
                 col.Item().PaddingTop(10).Border(0.8f).BorderColor("#bbbbbb").Padding(10).Column(card =>
                 {
                     card.Spacing(3);
-                    Field(card, "Nom & prénom", FullName(employee), "الاسم واللقب");
+                    Field(card, "Nom & prénom", FullName(employee));
                     if (!string.IsNullOrWhiteSpace(employee.Nss))
-                        Field(card, "N° sécurité sociale", employee.Nss, "رقم الضمان الاجتماعي");
-                    Field(card, "Fonction", Poste(employee), "الوظيفة");
-                    Field(card, "Date de recrutement", D(employee.HireDate), "تاريخ التوظيف");
+                        Field(card, "N° sécurité sociale", employee.Nss);
+                    Field(card, "Fonction", Poste(employee));
+                    Field(card, "Date de recrutement", D(employee.HireDate));
 
                     if (certificate.Type == CertificateType.WorkExperience && employee.ExitDate.HasValue)
-                        Field(card, "Date de fin de relation", D(employee.ExitDate.Value), "تاريخ نهاية العلاقة");
+                        Field(card, "Date de fin de relation", D(employee.ExitDate.Value));
 
                     string sfr = SeniorityFr();
                     if (sfr.Length > 0)
-                        Field(card, "Ancienneté", sfr, "الأقدمية");
+                        Field(card, "Ancienneté", sfr);
 
                     if (certificate.Type == CertificateType.SalaryCertificate)
                     {
-                        Field(card, "Salaire mensuel de base", SalaryText(_model), "الأجر الشهري القاعدي");
+                        Field(card, "Salaire mensuel de base", SalaryText(_model));
                         // What the employee is actually paid — the latest saved payslip (gross and net).
                         if (_model.PaidGross.HasValue && _model.PaidMonth.HasValue)
                         {
-                            Field(card, "Mois de référence", PaidPeriodFr(_model), "شهر المرجع");
-                            Field(card, "Salaire brut mensuel", PaidText(_model, _model.PaidGross.Value), "الأجر الشهري الإجمالي");
-                            Field(card, "Salaire net mensuel", PaidText(_model, _model.PaidNet ?? 0m), "الأجر الشهري الصافي");
+                            Field(card, "Mois de référence", PaidPeriodFr(_model));
+                            Field(card, "Salaire brut mensuel", PaidText(_model, _model.PaidGross.Value));
+                            Field(card, "Salaire net mensuel", PaidText(_model, _model.PaidNet ?? 0m));
                         }
                     }
                 });
 
-                // ── bilingual closing (fixed text) ──
+                // ── closing (fixed text) ──
                 // A Latin purpose is fine inline; an Arabic purpose must be its OWN element (never mixed
                 // with the French prose) and pass through FixRtlDigits, per the document invariant.
                 string purpose = string.IsNullOrWhiteSpace(certificate.Purpose) ? "" : certificate.Purpose.Trim();
@@ -145,7 +147,6 @@ namespace OptiPaie.Services.Documents
                 col.Item().PaddingTop(16).Text(ClosingFr(certificate.Purpose));
                 if (purpose.Length > 0 && purposeArabic)
                     col.Item().PaddingTop(2).AlignRight().Text(ArabicText.FixRtlDigits(purpose));
-                col.Item().PaddingTop(2).AlignRight().Text("سُلّمت هذه الشهادة للمعني(ة) بالأمر قصد استعمالها عند الحاجة.");
             }
 
             // ── signature block ──
@@ -161,25 +162,19 @@ namespace OptiPaie.Services.Documents
                     r.AutoItem().Text(ArabicText.FixRtlDigits(City()));
                     r.AutoItem().Text(", le " + D(certificate.IssueDate));
                 });
-                sig.Item().AlignRight().Text(ArabicText.FixRtlDigits("حُرّر يوم : " + D(certificate.IssueDate)));
                 sig.Item().PaddingTop(26).AlignRight().Text("La Direction").SemiBold();
-                sig.Item().AlignRight().Text("الإدارة").SemiBold();
             });
         }
 
-        // ── one bilingual field row : FR label + value (isolated) on the left, AR label on the right ──
-        private static void Field(ColumnDescriptor col, string frLabel, string value, string arLabel)
+        // ── one field row : FR label + value (isolated) ──
+        private static void Field(ColumnDescriptor col, string frLabel, string value)
         {
             col.Item().Row(row =>
             {
-                row.RelativeItem().Row(left =>
-                {
-                    left.ConstantItem(150).Text(frLabel + " :").SemiBold();
-                    // The value gets its OWN element: an Arabic value keeps RTL + letter-joining, a Latin
-                    // value stays LTR, a date/number is never reversed. FixRtlDigits guards Arabic+digits.
-                    left.RelativeItem().Text(ArabicText.FixRtlDigits(value ?? string.Empty));
-                });
-                row.ConstantItem(160).AlignRight().Text(arLabel);
+                row.ConstantItem(150).Text(frLabel + " :").SemiBold();
+                // The value gets its OWN element: an Arabic value keeps RTL + letter-joining, a Latin
+                // value stays LTR, a date/number is never reversed. FixRtlDigits guards Arabic+digits.
+                row.RelativeItem().Text(ArabicText.FixRtlDigits(value ?? string.Empty));
             });
         }
 
@@ -219,9 +214,10 @@ namespace OptiPaie.Services.Documents
         // ── helpers ──
         private static string FullName(Employee e)
         {
-            string ar = ((e.LastNameAr ?? "") + " " + (e.FirstNameAr ?? "")).Trim();
-            if (ar.Length > 0) return ar;
-            return ((e.LastNameFr ?? "") + " " + (e.FirstNameFr ?? "")).Trim();
+            // French spelling first (the certificate is French); the Arabic one only when no French name exists.
+            string fr = ((e.LastNameFr ?? "") + " " + (e.FirstNameFr ?? "")).Trim();
+            if (fr.Length > 0) return fr;
+            return ((e.LastNameAr ?? "") + " " + (e.FirstNameAr ?? "")).Trim();
         }
 
         private static string Poste(Employee e) => string.IsNullOrWhiteSpace(e.Poste) ? "—" : e.Poste;
@@ -277,17 +273,6 @@ namespace OptiPaie.Services.Documents
                 case CertificateType.WorkExperience: return "CERTIFICAT DE TRAVAIL";
                 case CertificateType.SalaryCertificate: return "ATTESTATION DE SALAIRE";
                 default: return "ATTESTATION";
-            }
-        }
-
-        private static string HeadingAr(CertificateType type)
-        {
-            switch (type)
-            {
-                case CertificateType.WorkCertificate: return "شهادة عمل";
-                case CertificateType.WorkExperience: return "شهادة نهاية عمل";
-                case CertificateType.SalaryCertificate: return "شهادة أجر";
-                default: return "شهادة";
             }
         }
     }

@@ -50,7 +50,7 @@
                         </Grid>
                         <!-- 1.64.0: what the figure is, in one sentence. -->
                         <TextBlock Style="{StaticResource Caption}" Margin="220,4,0,0" TextWrapping="Wrap" Text="{Binding CnasRateHint}"
-                                   AutomationProperties.Name="SettingsCnasRateHint" />
+                                   AutomationProperties.AutomationId="SettingsCnasRateHint" />
                     </StackPanel>
                 </Border>
 

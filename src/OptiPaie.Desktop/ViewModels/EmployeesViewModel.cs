@@ -90,7 +90,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void DownloadTemplate()
         {
             var dlg = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Excel (*.xlsx)|*.xlsx|CSV (*.csv)|*.csv",
                 FileName = "modele_employes.xlsx"
             };
@@ -107,7 +107,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (SelectedCompany == null) { Dialogs.Error(L("Cnas_NoCompany")); return; }
             var dlg = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Excel (*.xlsx)|*.xlsx|CSV (*.csv)|*.csv",
                 FileName = "employes_" + System.DateTime.Now.ToString("yyyyMMdd") + ".xlsx"
             };

@@ -1,0 +1,66 @@
+@chapter Travailler à plusieurs par Internet
+
+@feature online-switch | Mettre un collègue en ligne
+what: Un « Utilisateur en ligne » travaille dans votre programme depuis un autre PC, dans un autre bureau ou chez lui. Il faut l'abonnement « Utilisateurs en ligne » (une place par personne en plus).
+why: votre PC reste l'original : les données restent chez vous, l'autre PC en reçoit une copie.
+1. Créez d'abord son compte dans « Utilisateurs » (nom d'utilisateur, nom complet, mot de passe initial, rôle), puis cliquez « Ajouter ».
+2. Sur sa ligne, cochez « Utilisateur en ligne ».
+3. La première fois seulement, le programme demande la clé de l'abonnement « Utilisateurs en ligne » : collez la clé reçue de votre fournisseur.
+4. Le bas de la fenêtre montre les places : par exemple « Utilisateurs en ligne : 3 sur 3 · jusqu'au 20/12/2027 ». « Renouveler ou ajouter des places » sert quand elles sont toutes prises ou que la date approche.
+text: Chaque personne en ligne a sa ligne dans « Utilisateurs », avec trois boutons : « Réinitialiser le PC », « Retirer l'accès » et « Supprimer l'utilisateur ».
+terms: utilisateur en ligne; abonnement; places; Internet
+
+@feature online-code | Le code de connexion : où le trouver, quoi envoyer
+what: Dès que la case est cochée, la fenêtre « Code de connexion de … » montre son code sur une ligne, avec « Copier ».
+why: ce code relie son PC à votre programme, et à lui seul.
+1. Cliquez « Copier ».
+2. Envoyez-lui trois choses : le code, son nom d'utilisateur et le mot de passe initial que vous lui avez donné.
+3. Le code reste valable tant que vous ne retirez pas son accès : il n'expire pas. Vous le retrouvez à tout moment en haut de « Utilisateurs », dans la carte « Codes de connexion des utilisateurs en ligne », avec un bouton « Copier » par personne.
+watch: le code donne accès à votre entreprise. Ne l'envoyez qu'à la personne concernée. Dans ce guide, les codes, les clés et les noms des PC sont cachés.
+terms: code de connexion; copier le code
+
+@feature online-join | Son PC rejoint l'entreprise
+what: Sur son PC, il installe OptiPaie PRO depuis le même lien. Il n'a pas besoin d'une licence à lui.
+why: l'accord se donne sur votre écran : personne n'entre sans que vous l'ayez accepté.
+1. Au premier écran, il clique « J'ai un code de mon responsable ».
+2. Il colle le code reçu et clique « OK ».
+3. Son écran attend votre accord.
+4. Sur votre PC apparaît, après une quinzaine de secondes : « … veut rejoindre depuis un nouveau PC (…). Autoriser ? ». Cliquez « Autoriser ». Si vous ne reconnaissez pas le PC, cliquez « Refuser ».
+5. Une quinzaine de secondes après votre accord, son programme s'ouvre : il tape le nom d'utilisateur et le mot de passe que vous lui avez donnés.
+6. Juste après, il choisit son propre mot de passe (10 caractères au moins, deux fois). Ce mot de passe reste sur son PC : vous ne le connaissez jamais.
+img: online-first | Étape 1 : le premier écran sur son PC.
+img: online-type-code | Étape 2 : le code tapé sur son PC (code d'exemple).
+img: online-waiting | Étape 3 : son PC attend votre accord.
+img: online-given | Étape 5 : première ouverture : le nom d'utilisateur et le mot de passe donnés par le responsable.
+img: online-own-password | Étape 6 : il choisit son propre mot de passe.
+text: Ensuite il ne voit que les sections de son rôle, avec son nom et son rôle en haut de l'écran. Mot de passe oublié : cliquez « Réinitialiser le mot de passe » dans « Utilisateurs » ; à sa prochaine ouverture, il en choisit un nouveau.
+terms: rejoindre; nouveau PC; autoriser; refuser; premier écran
+
+@feature online-roles | Ce que chaque rôle ouvre, et les salaires sur son PC
+what: Le rôle choisi dans « Utilisateurs » décide de ce qu'il ouvre, et donc de ce qui est copié sur son PC.
+why: une personne qui ne doit pas voir les salaires ne les reçoit pas du tout sur son PC.
+| Rôle | Ce qu'il ouvre | Salaires sur son PC ? |
+| Administrateur | Tout | Oui |
+| Ressources humaines | Employés, paie, pointage, congés, prêts et avances, contrats, recrutement, évaluation, formation, biens, archive, rapports | Oui |
+| Gestionnaire de paie | Employés, paie, déclarations CNAS, pointage, congés, prêts et avances, contrats, archive, rapports | Oui |
+| Comptable | Employés, paie, déclarations CNAS, pointage, congés, prêts et avances, contrats, formation, biens, archive, rapports | Oui |
+| Consultation | Consultation seulement, sans la paie ni la CNAS | Non : aucun montant de salaire sur son PC |
+watch: tous les rôles, même « Consultation », voient les montants des avances et des prêts. Pour quelqu'un qui ne doit pas voir les salaires, choisissez « Consultation ».
+terms: rôles; salaires; consultation; confidentialité
+
+@feature online-together | Travailler ensemble au quotidien
+what: Ce qu'il enregistre arrive sur votre PC, et ce que vous enregistrez arrive chez lui.
+why: une seule base, la vôtre : pas de fichiers échangés, pas de doubles.
+text: Deux personnes dans la même section : le premier qui l'ouvre enregistre. Le second lit « … utilise cette section en ce moment. Vous pouvez consulter et imprimer. L'enregistrement est bloqué jusqu'à son départ de la section. ». La section se libère quand le premier la quitte, ou après 5 minutes sans clic ni frappe sur son écran.
+text: Votre PC est fermé : il peut quand même ajouter des pointages, des congés et des avances. Ils sont gardés et arrivent au bureau une seule fois, à votre prochaine ouverture.
+text: Pas d'Internet chez lui : il consulte et imprime les dernières données reçues (« Données du … » montre leur date). Il n'enregistre rien jusqu'au retour de la connexion.
+terms: même section; hors ligne; pas d'Internet; bureau fermé
+
+@feature online-end | Changer de PC, retirer l'accès, fin d'abonnement
+what: Tout se règle depuis « Utilisateurs », sur la ligne de la personne.
+why: vous gardez la main : un PC perdu ou un départ se règle en un clic.
+text: Il change de PC : cliquez « Réinitialiser le PC ». L'ancien PC perd les données ; le même code ouvre le nouveau PC.
+text: Il quitte l'entreprise : cliquez « Retirer l'accès ». Sa copie des données est effacée et sa place se libère. Vos données restent chez vous.
+text: Toutes les places sont prises : le programme affiche « Toutes les places en ligne de votre abonnement sont prises… ». Demandez une place de plus à votre fournisseur (« Renouveler ou ajouter des places »), ou retirez l'accès à quelqu'un.
+watch: à la fin de l'abonnement, les personnes en ligne ne peuvent plus enregistrer (elles gardent la consultation et l'impression). Votre programme à vous ne s'arrête jamais : vous calculez la paie, vous imprimez, toutes vos données restent chez vous, sans Internet et pour toujours.
+terms: changer de PC; retirer l'accès; fin d'abonnement; places

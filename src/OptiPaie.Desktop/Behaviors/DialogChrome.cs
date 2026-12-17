@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 
 namespace OptiPaie.Desktop.Behaviors
@@ -36,6 +37,37 @@ namespace OptiPaie.Desktop.Behaviors
             {
                 Apply(window);
             }
+        }
+
+        private static bool _installed;
+
+        /// <summary>
+        /// The implicit Window style in App.xaml never reached a single dialog: WPF looks an implicit style up
+        /// by the element's OWN type (UsersWindow, TimeClockWindow…), not by its base class. So the screen cap
+        /// was never applied and windows taller than a 1366 × 768 screen had their bottom buttons cut
+        /// (« Fermer » on Utilisateurs and Pointeuse à empreinte). Installed once at startup: every window
+        /// except the main shell is capped to the work area when it loads and kept on the screen.
+        /// </summary>
+        public static void InstallForAllWindows()
+        {
+            if (_installed) return;
+            _installed = true;
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler(OnAnyWindowLoaded));
+        }
+
+        private static void OnAnyWindowLoaded(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is Window window) || window is OptiPaie.Desktop.Shell.MainWindow || window.WindowState != WindowState.Normal)
+            {
+                return;
+            }
+
+            Apply(window);
+            window.UpdateLayout();
+            Rect work = SystemParameters.WorkArea;
+            double h = double.IsNaN(window.ActualHeight) ? 0 : window.ActualHeight;
+            if (window.Top + h > work.Bottom) window.Top = Math.Max(work.Top, work.Bottom - h);
+            if (window.Top < work.Top) window.Top = work.Top;
         }
 
         private static void Apply(Window window)

@@ -465,14 +465,28 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
+            // 1.65.0: the ledger stays inside the company, so it follows the program language. In Arabic the
+            // company and the employees appear under their Arabic names when filled (read here, never in the layout).
+            bool arabic = _services.Localization.IsRightToLeft;
+            if (arabic)
+            {
+                var employees = _services.Employees.GetByCompany(_selectedCompany.Id)
+                    .GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+                string ArabicName(long id) => employees.TryGetValue(id, out Employee e)
+                    ? Documents.ArabicPdf.FullName(e.LastNameAr, e.FirstNameAr, e.LastNameFr, e.FirstNameFr) : null;
+                report = Documents.LoanLedgerDocument.WithArabicNames(report, _selectedCompany.NameAr,
+                    employeeId.HasValue ? ArabicName(employeeId.Value) : null,
+                    loanId => { Loan loan = _services.Loans.Get(loanId); return loan != null ? ArabicName(loan.EmployeeId) : null; });
+            }
+
             SavePdf(
-                p => QuestPDF.Fluent.Document.Create(new Documents.LoanLedgerDocument(report).Compose).GeneratePdf(p),
+                p => QuestPDF.Fluent.Document.Create(new Documents.LoanLedgerDocument(report, arabic).Compose).GeneratePdf(p),
                 "Etat_prets_" + _selectedYear);
         }
 
         private void SavePdf(Action<string> generate, string defaultName)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
+            var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
             if (dialog.ShowDialog() != true) return;
 
             try

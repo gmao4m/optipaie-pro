@@ -682,7 +682,7 @@ namespace OptiPaie.Desktop.ViewModels
             bool reviewed = OptiPaie.Core.Payroll.PayrollReviewPolicy.NeedsReview(new[] { reviewRow });
             if (reviewed)
             {
-                var reviewVm = new PayrollReviewViewModel("Revue avant émission  ·  مراجعة قبل الإصدار", new[] { reviewRow });
+                var reviewVm = new PayrollReviewViewModel(T("Review_Title"), new[] { reviewRow });
                 var reviewWin = new OptiPaie.Desktop.Views.PayrollReviewWindow
                 {
                     DataContext = reviewVm, Owner = System.Windows.Application.Current.MainWindow
@@ -780,7 +780,7 @@ namespace OptiPaie.Desktop.ViewModels
             WithFiche(model =>
             {
                 var dialog = new SaveFileDialog
-                {
+                { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                     Filter = "PDF (*.pdf)|*.pdf",
                     FileName = "fiche_paie_" + SelectedMonth.ToString("00", Fr) + "_" + SelectedYear + ".pdf"
                 };

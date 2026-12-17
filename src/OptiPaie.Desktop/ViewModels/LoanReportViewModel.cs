@@ -148,7 +148,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void Print()
         {
             bool ar = _services.Localization.IsRightToLeft;
-            var dialog = new SaveFileDialog { Filter = "PDF (*.pdf)|*.pdf", FileName = FileBase() + ".pdf" };
+            var dialog = new SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "PDF (*.pdf)|*.pdf", FileName = FileBase() + ".pdf" };
             if (dialog.ShowDialog() != true) return;
             try
             {
@@ -169,7 +169,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void Export()
         {
             bool ar = _services.Localization.IsRightToLeft;
-            var dialog = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = FileBase() + ".xlsx" };
+            var dialog = new SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Excel (*.xlsx)|*.xlsx", FileName = FileBase() + ".xlsx" };
             if (dialog.ShowDialog() != true) return;
             try
             {

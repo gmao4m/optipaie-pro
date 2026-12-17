@@ -325,7 +325,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (_report == null || company == null) return;
 
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = L("Common_PdfFilter"),
                 FileName = "DAC_" + Sanitize(company.NameFr) + "_" + _period.Label + "_" +
                            _year.ToString("0000", CultureInfo.InvariantCulture) + ".pdf"
@@ -403,6 +403,7 @@ namespace OptiPaie.Desktop.ViewModels
         public CnasCadenceOption(CnasCadenceMode mode, string label) { Mode = mode; Label = label; }
         public CnasCadenceMode Mode { get; }
         public string Label { get; }
+        public override string ToString() => Label ?? string.Empty; // the name a screen reader reads
     }
 
     public sealed class CnasPeriodOption
@@ -410,6 +411,7 @@ namespace OptiPaie.Desktop.ViewModels
         public CnasPeriodOption(string label, IReadOnlyList<int> months) { Label = label; Months = months; }
         public string Label { get; }
         public IReadOnlyList<int> Months { get; }
+        public override string ToString() => Label ?? string.Empty; // the name a screen reader reads
     }
 
     /// <summary>One official-split branch row (rates + amounts, with copy strings for each amount).</summary>

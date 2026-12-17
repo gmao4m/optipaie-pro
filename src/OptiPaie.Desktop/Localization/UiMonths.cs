@@ -13,5 +13,9 @@ namespace OptiPaie.Desktop.Localization
         /// <summary>The month's name for the current screen language; <paramref name="french"/> when the screen is not in Arabic.</summary>
         public static string Name(int month, string french) =>
             TranslationSource.Instance.IsRightToLeft && month >= 1 && month <= 12 ? Arabic[month - 1] : french;
+
+        /// <summary>1.65.0: the Algerian month name (جانفي … ديسمبر), whatever the screen language — for the
+        /// internal documents printed in Arabic. Empty for a month outside 1..12.</summary>
+        public static string ArabicName(int month) => month >= 1 && month <= 12 ? Arabic[month - 1] : string.Empty;
     }
 }

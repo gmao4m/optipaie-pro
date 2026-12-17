@@ -120,7 +120,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             set { if (Set(ref _selectedYear, value)) { Raise(nameof(PeriodLabel)); Load(); } }
         }
 
-        public string PeriodLabel => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
+        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear;
 
         public string Search
         {
@@ -359,7 +359,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 Rows.Add(row);
             }
 
-            StatusMessage = Rows.Count + " / " + _allRows.Count + " employé(s) affiché(s) · " + PeriodLabel;
+            StatusMessage = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_ShownCount"], Rows.Count, _allRows.Count, PeriodLabel);
         }
 
         // ---------------------------------------------------------------- painting (auto-save)
@@ -376,13 +376,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             if (cell == null) return;
             if (SelectedBrush == null)
             {
-                StatusMessage = "Choisissez d'abord un statut dans la palette.";
+                StatusMessage = OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_PickStatusFirst"];
                 return;
             }
 
             if (cell.IsFuture)
             {
-                StatusMessage = "Impossible de pointer une date future.";
+                StatusMessage = OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_NoFutureDate"];
                 return;
             }
 
@@ -432,9 +432,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             int erased = erasable.Count;
 
             RecomputeKpis();
-            if (erased == 0 && protectedLeave == 0) { StatusMessage = "Aucune modification."; return; }
-            string note = context + " : " + erased + " effacé(s)";
-            if (protectedLeave > 0) note += " — " + protectedLeave + " congé(s) protégé(s) (annulez le congé dans le module Congés)";
+            var t = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+            if (erased == 0 && protectedLeave == 0) { StatusMessage = t["Att_NoChange"]; return; }
+            string note = string.Format(t["Att_CellErased"], erased);
+            if (protectedLeave > 0) note += string.Format(t["Att_ProtectedLeave"], protectedLeave);
             StatusMessage = note;
         }
 

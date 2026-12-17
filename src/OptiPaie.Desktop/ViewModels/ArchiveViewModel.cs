@@ -216,7 +216,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (SelectedCompany == null || Rows.Count == 0) return;
             var dialog = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "PDF (*.pdf)|*.pdf",
                 FileName = string.Format(CultureInfo.InvariantCulture, "Bulletins_{0:0000}-{1:00}.pdf", _selectedYear, _selectedMonth)
             };
@@ -252,7 +252,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (SelectedCompany == null || Rows.Count == 0) return;
             var dialog = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Excel (*.xlsx)|*.xlsx",
                 FileName = string.Format(CultureInfo.InvariantCulture, "Bulletins_{0:0000}-{1:00}.xlsx", _selectedYear, _selectedMonth)
             };

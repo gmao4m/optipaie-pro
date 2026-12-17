@@ -244,9 +244,12 @@ namespace OptiPaie.Desktop.ViewModels
             if (_company == null || _selectedEmployee == null) return;
 
             int count = Math.Min(12, Math.Max(1, _monthCount));
-            // Month labels follow the APP UI language (like the source tool), NOT the DRT-only
-            // language flag — otherwise a French-UI user would get Arabic months on the ATS form.
-            bool arabicMonths = _services.Localization.CurrentLanguage == "ar";
+            // The ATS/DRT LEAVES the company (CNAS): what the program PRINTS on it is French whatever the
+            // program's language (owner's rule, guide-book batch). The table on the SCREEN keeps the
+            // program's language (Algerian month names in Arabic). The form's own language choice on this
+            // screen is the user's and is not touched.
+            bool arabicMonths = false;
+            bool arabicScreen = _services.Localization.CurrentLanguage == "ar";
 
             // Fill the reference table from the employee's ACTUAL payroll history — the SAME persisted
             // contributable base (Payslip.BaseCotisable) the CNAS declarations use. Only months with a
@@ -255,8 +258,14 @@ namespace OptiPaie.Desktop.ViewModels
             List<Cert.MonthlyContribution> grid = _services.AtsDrtDocuments
                 .BuildContributionsFromPayroll(_company.Id, _selectedEmployee.Id, _gridStartDate, count, arabicMonths);
 
-            foreach (Cert.MonthlyContribution row in grid)
-                if (row.IsActive) Contributions.Add(new ContributionRow(row));
+            for (int i = 0; i < grid.Count; i++)
+            {
+                Cert.MonthlyContribution row = grid[i];
+                if (!row.IsActive) continue;
+                DateTime month = _gridStartDate.AddMonths(i);
+                string shown = arabicScreen ? OptiPaie.Desktop.Localization.UiMonths.ArabicName(month.Month) + " " + month.Year : row.MonthLabel;
+                Contributions.Add(new ContributionRow(row, shown));
+            }
         }
 
         private void RaisePreviews()
@@ -304,7 +313,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _stoppageDate.ToString("ddMMyy")).Replace(" ", "_") + ".pdf";
             foreach (char c in Path.GetInvalidFileNameChars()) suggested = suggested.Replace(c, '_');
 
-            var dialog = new SaveFileDialog { Filter = "Document PDF (*.pdf)|*.pdf", FileName = suggested };
+            var dialog = new SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Document PDF (*.pdf)|*.pdf", FileName = suggested };
             if (dialog.ShowDialog() != true) return;
 
             try
@@ -354,16 +363,20 @@ namespace OptiPaie.Desktop.ViewModels
             // Windows locale, and the number is parsed on the fly by FlexibleNumber.
             private string _daysWorked, _contributionBase, _absenceReason;
 
-            public ContributionRow(Cert.MonthlyContribution model)
+            public ContributionRow(Cert.MonthlyContribution model, string shownLabel = null)
             {
-                MonthLabel = model.MonthLabel;
+                PrintLabel = model.MonthLabel;
+                MonthLabel = string.IsNullOrEmpty(shownLabel) ? model.MonthLabel : shownLabel;
                 IsActive = model.IsActive;
                 _daysWorked = Fmt(model.DaysWorked);
                 _absenceReason = model.AbsenceReason;
                 _contributionBase = Fmt(model.ContributionBase);
             }
 
+            /// <summary>The month as the screen shows it (the program's language).</summary>
             public string MonthLabel { get; }
+            /// <summary>The month as the CNAS form prints it: always French.</summary>
+            public string PrintLabel { get; }
             public bool IsActive { get; }
 
             /// <summary>"Nombre de jours travaillés" — a day count (comma or dot accepted).</summary>
@@ -379,7 +392,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             public Cert.MonthlyContribution ToModel() => new Cert.MonthlyContribution
             {
-                MonthLabel = MonthLabel,
+                MonthLabel = PrintLabel,
                 IsActive = IsActive,
                 DaysWorked = ParseNum(_daysWorked),
                 AbsenceReason = _absenceReason,

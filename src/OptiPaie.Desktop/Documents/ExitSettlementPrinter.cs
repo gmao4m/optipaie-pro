@@ -116,7 +116,7 @@ namespace OptiPaie.Desktop.Documents
             string name = emp != null ? (emp.LastNameFr + "_" + emp.FirstNameFr).Replace(' ', '_') : "employe";
 
             var dialog = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Document PDF (*.pdf)|*.pdf",
                 FileName = "Solde_de_tout_compte_" + name + ".pdf"
             };
@@ -128,12 +128,14 @@ namespace OptiPaie.Desktop.Documents
                 ExitLoanSettlement loans = emp != null && emp.ExitDate.HasValue
                     ? services.Loans.SettleForExit(employeeId, exit, s.Amount)
                     : null;
-                bool arabic = services.Localization != null && services.Localization.IsRightToLeft;
+                // The end-of-service paper LEAVES the company (the employee signs it, an inspector may read it):
+                // like the payslip it is always French, whatever language the program runs in.
+                bool arabic = false;
                 string company = companyName;
-                if (arabic && emp != null)
+                if (emp != null)
                 {
                     Company c = services.Companies.Get(emp.CompanyId);
-                    if (c != null && !string.IsNullOrWhiteSpace(c.NameAr)) company = c.NameAr;
+                    if (c != null && !string.IsNullOrWhiteSpace(c.NameFr)) company = c.NameFr;
                 }
 
                 if (withoutContract)

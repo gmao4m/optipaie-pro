@@ -68,9 +68,22 @@ namespace OptiPaie.Desktop.ViewModels
                 HeaderTitle = L("Recruit_NewPosting");
             }
 
+            // The company's departments, offered in the « Département » box (it was free text only).
+            // The box stays editable: a department typed by hand is still accepted, as before.
+            try
+            {
+                if (companyId > 0 && _services?.Departments != null)
+                    foreach (Department d in _services.Departments.GetForCompany(companyId))
+                        if (!string.IsNullOrWhiteSpace(d.Name)) DepartmentChoices.Add(d.Name);
+            }
+            catch (Exception) { /* the list is a convenience: the free text still works without it */ }
+
             SaveCommand = new RelayCommand(Save);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
         }
+
+        /// <summary>The company's departments, for the editable « Département » box.</summary>
+        public ObservableCollection<string> DepartmentChoices { get; } = new ObservableCollection<string>();
 
         public Action<bool> RequestClose { get; set; }
         public string HeaderTitle { get; }

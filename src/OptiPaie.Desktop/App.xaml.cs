@@ -54,6 +54,9 @@ namespace OptiPaie.Desktop
             CrashLog.Install(this);
             CrashLog.Breadcrumb("OnStartup");
 
+            // Every dialog fits the screen (its bottom buttons were cut on a 1366 x 768 screen).
+            OptiPaie.Desktop.Behaviors.DialogChrome.InstallForAllWindows();
+
             // CRITICAL: drive shutdown EXPLICITLY. With the WPF default (OnLastWindowClose) the
             // process dies the instant a login/activation dialog closes while it is the only open
             // window — before MainWindow exists — so a correct sign-in silently closed the app

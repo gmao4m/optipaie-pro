@@ -130,7 +130,7 @@
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_YearRight}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding YearRightText}" AutomationProperties.Name="LeaveYearRight" />
+                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding YearRightText}" AutomationProperties.AutomationId="LeaveYearRight" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
@@ -171,7 +171,7 @@
                         </Border>
                     </WrapPanel>
                     <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding BalanceFormula}"
-                               AutomationProperties.Name="LeaveBalanceFormula" Visibility="{Binding BalanceFormula, Converter={StaticResource NonEmptyToVis}}" />
+                               AutomationProperties.AutomationId="LeaveBalanceFormula" Visibility="{Binding BalanceFormula, Converter={StaticResource NonEmptyToVis}}" />
                 </StackPanel>
 
                 <!-- Requests -->

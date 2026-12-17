@@ -70,21 +70,21 @@
             <Border Grid.Column="0" Style="{StaticResource Figure}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" FontSize="13" Text="{loc:Loc LoanReport_Granted}" TextWrapping="Wrap" />
-                    <TextBlock Style="{StaticResource FigureValue}" Text="{Binding GrantedText}" AutomationProperties.Name="FigureGranted" />
+                    <TextBlock Style="{StaticResource FigureValue}" Text="{Binding GrantedText}" AutomationProperties.AutomationId="FigureGranted" />
                     <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{loc:Loc LoanReport_GrantedCaption}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Figure}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" FontSize="13" Text="{loc:Loc LoanReport_Repaid}" TextWrapping="Wrap" />
-                    <TextBlock Style="{StaticResource FigureValue}" Foreground="{DynamicResource StatusSuccess}" Text="{Binding RepaidText}" AutomationProperties.Name="FigureRepaid" />
+                    <TextBlock Style="{StaticResource FigureValue}" Foreground="{DynamicResource StatusSuccess}" Text="{Binding RepaidText}" AutomationProperties.AutomationId="FigureRepaid" />
                     <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{Binding RepaidDetail}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Figure}" Margin="0">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" FontSize="13" Text="{loc:Loc LoanReport_Owed}" TextWrapping="Wrap" />
-                    <TextBlock Style="{StaticResource FigureValue}" Foreground="{DynamicResource StatusDanger}" Text="{Binding OwedText}" AutomationProperties.Name="FigureOwed" />
+                    <TextBlock Style="{StaticResource FigureValue}" Foreground="{DynamicResource StatusDanger}" Text="{Binding OwedText}" AutomationProperties.AutomationId="FigureOwed" />
                     <TextBlock Style="{StaticResource Caption}" FontSize="11" Margin="0,4,0,0" Text="{loc:Loc LoanReport_OwedCaption}" />
                 </StackPanel>
             </Border>

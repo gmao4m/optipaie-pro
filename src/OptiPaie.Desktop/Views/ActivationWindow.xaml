@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
         Title="{loc:Loc Welcome_Title}"
-        Width="480" SizeToContent="Height" MaxHeight="720" ResizeMode="NoResize"
+        Width="480" SizeToContent="Height" MaxHeight="720" MinWidth="420" MinHeight="360" ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}"
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">

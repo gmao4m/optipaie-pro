@@ -61,13 +61,16 @@ namespace OptiPaie.Desktop.ViewModels
         private string PeriodLabel => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
         private static string L(string k) => OptiPaie.Desktop.Localization.TranslationSource.Instance[k];
 
+        /// <summary>1.65.0: the three prints follow the program language (they stay inside the company).</summary>
+        private bool Arabic => _services.Localization.IsRightToLeft;
+
         // ---- 1 · company sheet ----------------------------------------------
 
         private void ExportSheet()
         {
             AttendanceSheetModel model = BuildSheetModel();
             if (model == null) return;
-            Save(p => Document.Create(new AttendanceSheetDocument(model).Compose).GeneratePdf(p),
+            Save(p => Document.Create(new AttendanceSheetDocument(model, Arabic).Compose).GeneratePdf(p),
                 "Feuille_presence_" + _selectedYear + "_" + _selectedMonth.ToString("00"));
         }
 
@@ -86,25 +89,19 @@ namespace OptiPaie.Desktop.ViewModels
                 .GroupBy(r => r.EmployeeId)
                 .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.WorkDate.Day, r => r));
 
+            bool arabic = Arabic;
             var model = new AttendanceSheetModel
             {
-                CompanyName = company.NameFr,
+                // 1.65.0: in Arabic, the company's Arabic name (when filled), Arabic letters and legend.
+                CompanyName = arabic ? ArabicPdf.Pick(company.NameAr, company.NameFr) : company.NameFr,
                 PeriodLabel = PeriodLabel,
+                Year = _selectedYear,
+                Month = _selectedMonth,
                 Days = days,
-                // French legend: the PDF engine (QuestPDF 2022.12) cannot shape Arabic, so the printed
-                // sheet is French — like every other payroll document in the product.
-                Legend = new List<(string, string)>
-                {
-                    ("P", "Présent"),
-                    ("A", "Absent"),
-                    ("J", "Absence justifiée"),
-                    ("C", "Congé"),
-                    ("½", "Demi-journée"),
-                    ("R", "Retard"),
-                    ("M", "Mission"),
-                    ("T", "Repos travaillé"),
-                }
+                Legend = AttendanceSheetDocument.Legend(arabic)
             };
+            // The letter of a work day with nothing recorded (present by default): « P » in French, « ح » in Arabic.
+            string presentByDefault = arabic ? AttendanceAppearance.Letter(AttendanceStatus.Present, false) : "P";
 
             foreach (Employee e in _services.Employees.GetByCompany(company.Id)
                          .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase))
@@ -123,9 +120,12 @@ namespace OptiPaie.Desktop.ViewModels
                              && (rec.Notes == null || !rec.Notes.StartsWith("[Congé]", StringComparison.Ordinal))))
                         cells[d - 1] = AttendanceAppearance.Letter(rec.Status, false);
                     else
-                        cells[d - 1] = rest ? string.Empty : "P"; // present by default on a work day
+                        cells[d - 1] = rest ? string.Empty : presentByDefault; // present by default on a work day
                 }
-                model.Rows.Add(new AttendanceSheetRow { Name = (e.LastNameFr + " " + e.FirstNameFr).Trim(), Day = cells });
+                string name = arabic
+                    ? ArabicPdf.FullName(e.LastNameAr, e.FirstNameAr, e.LastNameFr, e.FirstNameFr)
+                    : (e.LastNameFr + " " + e.FirstNameFr).Trim();
+                model.Rows.Add(new AttendanceSheetRow { Name = name, Day = cells });
             }
 
             return model;
@@ -137,8 +137,21 @@ namespace OptiPaie.Desktop.ViewModels
         public AttendanceSummaryModel BuildSummaryModel()
         {
             Company company = _services.CompanyContext.Active;
-            var model = new AttendanceSummaryModel { CompanyName = company?.NameFr, PeriodLabel = PeriodLabel };
+            bool arabic = Arabic;
+            var model = new AttendanceSummaryModel
+            {
+                CompanyName = arabic && company != null ? ArabicPdf.Pick(company.NameAr, company.NameFr) : company?.NameFr,
+                PeriodLabel = PeriodLabel,
+                Year = _selectedYear,
+                Month = _selectedMonth
+            };
             if (company == null) return model;
+
+            // 1.65.0: in Arabic, each employee under his Arabic name when it is filled.
+            Dictionary<long, string> arabicNames = arabic
+                ? _services.Employees.GetByCompany(company.Id)
+                    .GroupBy(e => e.Id).ToDictionary(g => g.Key, g => ArabicPdf.FullName(g.First().LastNameAr, g.First().FirstNameAr, g.First().LastNameFr, g.First().FirstNameFr))
+                : null;
 
             var late = _services.Attendance.GetCompanyMonthlySummary(company.Id, _selectedYear, _selectedMonth)
                 .GroupBy(s => s.EmployeeId).ToDictionary(g => g.Key, g => g.First().LateCount);
@@ -148,7 +161,7 @@ namespace OptiPaie.Desktop.ViewModels
                 late.TryGetValue(r.EmployeeId, out int lateCount);
                 model.Rows.Add(new AttendanceSummaryRow
                 {
-                    Name = r.Employee,
+                    Name = arabicNames != null && arabicNames.TryGetValue(r.EmployeeId, out string nameAr) ? nameAr : r.Employee,
                     DaysDue = r.DaysDue,
                     Worked = r.Worked,
                     Absent = r.Absent,
@@ -175,20 +188,20 @@ namespace OptiPaie.Desktop.ViewModels
         private void ExportSummary()
         {
             AttendanceSummaryModel m = BuildSummaryModel();
-            Save(p => Document.Create(new AttendanceSummaryDocument(m).Compose).GeneratePdf(p),
+            Save(p => Document.Create(new AttendanceSummaryDocument(m, Arabic).Compose).GeneratePdf(p),
                 "Recap_presence_" + _selectedYear + "_" + _selectedMonth.ToString("00"));
         }
 
         private void ExportPeriod()
         {
             AttendanceSummaryModel m = BuildSummaryModel();
-            Save(p => Document.Create(new AttendancePeriodSummaryDocument(m).Compose).GeneratePdf(p),
+            Save(p => Document.Create(new AttendancePeriodSummaryDocument(m, Arabic).Compose).GeneratePdf(p),
                 "Synthese_presence_" + _selectedYear + "_" + _selectedMonth.ToString("00"));
         }
 
         private void Save(Action<string> generate, string defaultName)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
+            var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
             if (dialog.ShowDialog() != true) return;
             try
             {

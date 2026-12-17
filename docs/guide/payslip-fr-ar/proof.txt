@@ -1,0 +1,5 @@
+size fr/ar: 435270 435270 | bytes that differ: 6 | at offset 53 b"nDate (D:20261217172533+01'00')\n/ModDate (D:20261217172533+01'"
+fr | pages 1 | Arabic characters 0 | empty boxes 0 | text sha256 efbae8b9c30b37fe
+ar | pages 1 | Arabic characters 0 | empty boxes 0 | text sha256 efbae8b9c30b37fe
+rendered pages pixel-identical: True
+absence line: ['Absence non rémunérée', '1 jour']

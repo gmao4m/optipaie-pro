@@ -101,8 +101,10 @@ namespace OptiPaie.Desktop.Documents
         public static void PrintPersonnelRegister(AppServices services, long companyId)
         {
             Company c = services.Companies.Get(companyId);
-            bool ar = services.Localization != null && services.Localization.IsRightToLeft;
-            string company = ar && c != null && !string.IsNullOrWhiteSpace(c.NameAr) ? c.NameAr : c?.NameFr;
+            // The registre du personnel is read by the labour inspector: always French, whatever the
+            // program's language (owner's rule, guide-book batch).
+            bool ar = false;
+            string company = c != null && string.IsNullOrWhiteSpace(c.NameFr) && !string.IsNullOrWhiteSpace(c.NameAr) ? c.NameAr : c?.NameFr;
             IReadOnlyList<PersonnelRegisterRow> rows = services.Reports.GetPersonnelRegister(companyId);
             Save(services, ar ? "Registre_du_personnel_AR" : "Registre_du_personnel",
                 path => Document.Create(new PersonnelRegisterDocument(rows, company, ar).Compose).GeneratePdf(path),
@@ -111,7 +113,7 @@ namespace OptiPaie.Desktop.Documents
 
         private static void Save(AppServices services, string fileName, Action<string> write, string auditEntity, long auditId, string auditText)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Document PDF (*.pdf)|*.pdf", FileName = fileName + ".pdf" };
+            var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Document PDF (*.pdf)|*.pdf", FileName = fileName + ".pdf" };
             if (dialog.ShowDialog() != true) return;
             try
             {

@@ -163,7 +163,7 @@
                                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{Binding MasseCaption}" />
                                     <!-- 1.64.0: a big payroll mass shrinks to fit its card instead of being sliced (« 4 795 917 D/ »). -->
                                     <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Left">
-                                        <TextBlock Style="{StaticResource HeroValue}" FontSize="22" Text="{Binding MasseSalariale}" AutomationProperties.Name="DashboardMass" />
+                                        <TextBlock Style="{StaticResource HeroValue}" FontSize="22" Text="{Binding MasseSalariale}" AutomationProperties.AutomationId="DashboardMass" />
                                     </Viewbox>
                                     <TextBlock Style="{StaticResource Caption}" FontSize="10.5" TextWrapping="Wrap" Margin="0,2,0,0" Text="{Binding MasseSubtext}" />
                                 </StackPanel>

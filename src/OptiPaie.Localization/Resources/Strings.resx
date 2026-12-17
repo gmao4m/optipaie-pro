@@ -2937,4 +2937,51 @@ Continuer ?</value></data>
   <data name="Diag_NoFile" xml:space="preserve"><value>Rien n'a encore été enregistré. Activez le diagnostic, utilisez le programme quelques minutes, puis réessayez.</value></data>
   <data name="Diag_Saved" xml:space="preserve"><value>Fichier enregistré. Envoyez-le-nous par e-mail ou WhatsApp :</value></data>
   <data name="Diag_FileFilter" xml:space="preserve"><value>Fichier texte</value></data>
+  <data name="Perf_Empty_PeriodOpen" xml:space="preserve"><value>La période est ouverte : aucune note enregistrée pour le moment. Cliquez sur « Évaluer maintenant ».</value></data>
+  <data name="Reports_ExportMenu" xml:space="preserve"><value>Exporter ▾</value></data>
+  <data name="Import_NewTitle" xml:space="preserve"><value>Employés qui seront créés</value></data>
+  <data name="Att_ShownCount" xml:space="preserve"><value>{0} / {1} employé(s) affiché(s) · {2}</value></data>
+  <data name="Att_PickStatusFirst" xml:space="preserve"><value>Choisissez d'abord un statut dans la palette.</value></data>
+  <data name="Att_NoFutureDate" xml:space="preserve"><value>Impossible de pointer une date future.</value></data>
+  <data name="Att_NoChange" xml:space="preserve"><value>Aucune modification.</value></data>
+  <data name="Att_CellErased" xml:space="preserve"><value>Cellule : {0} effacé(s)</value></data>
+  <data name="Att_ProtectedLeave" xml:space="preserve"><value> — {0} congé(s) protégé(s) (annulez le congé dans le module Congés)</value></data>
+  <data name="WorkCal_Title" xml:space="preserve"><value>Calendrier de travail</value></data>
+  <data name="WorkCal_Intro" xml:space="preserve"><value>Jours de travail de la semaine, base de proratisation d'un mois partiel, et travail un jour de repos. Les jours fériés se gèrent dans « Jours fériés ».</value></data>
+  <data name="WorkCal_WeekDays" xml:space="preserve"><value>Jours ouvrés de la semaine</value></data>
+  <data name="WorkCal_BasisTitle" xml:space="preserve"><value>Base de proratisation d'un mois partiel</value></data>
+  <data name="WorkCal_RatesTitle" xml:space="preserve"><value>Heures supplémentaires et jours spéciaux, majoration</value></data>
+  <data name="WorkCal_OtDay" xml:space="preserve"><value>Heures supplémentaires de jour</value></data>
+  <data name="WorkCal_OtNight" xml:space="preserve"><value>Heures supplémentaires de nuit</value></data>
+  <data name="WorkCal_RestWork" xml:space="preserve"><value>Travail le jour de repos</value></data>
+  <data name="WorkCal_HolidayWork" xml:space="preserve"><value>Travail un jour férié</value></data>
+  <data name="WorkCal_MonthHours" xml:space="preserve"><value>Heures par mois, taux horaire = salaire ÷ heures</value></data>
+  <data name="WorkCal_HalfDay" xml:space="preserve"><value>Heures d'une demi-journée</value></data>
+  <data name="WorkCal_LblMonthDays" xml:space="preserve"><value>Jours du mois (÷ les jours réels du mois) — comportement actuel</value></data>
+  <data name="WorkCal_LblThirtieths" xml:space="preserve"><value>Trentièmes fixes (÷ 30, toujours)</value></data>
+  <data name="WorkCal_LblWorkingDays" xml:space="preserve"><value>Jours ouvrables (÷ les jours travaillés du calendrier)</value></data>
+  <data name="WorkCal_FutureOnly" xml:space="preserve"><value>Changer la base n'affecte que les paies FUTURES. Aucune paie déjà émise n'est recalculée.</value></data>
+  <data name="WorkCal_NoEmployee" xml:space="preserve"><value>Aucun employé pour l'exemple.</value></data>
+  <data name="WorkCal_ErrCompany" xml:space="preserve"><value>Sélectionnez une entreprise.</value></data>
+  <data name="WorkCal_ErrRestRate" xml:space="preserve"><value>Taux jour de repos invalide.</value></data>
+  <data name="WorkCal_ErrHalfDay" xml:space="preserve"><value>Heures demi-journée invalides.</value></data>
+  <data name="WorkCal_ErrPercent" xml:space="preserve"><value>Une majoration doit être un pourcentage entre 0 et 400.</value></data>
+  <data name="WorkCal_ErrMonthHours" xml:space="preserve"><value>Heures par mois invalides (ex. 173,33).</value></data>
+  <data name="Review_Title" xml:space="preserve"><value>Revue avant émission</value></data>
+  <data name="Review_TitleBatch" xml:space="preserve"><value>Revue avant émission — paie du mois (lot)</value></data>
+  <data name="Review_Intro" xml:space="preserve"><value>Seule l'absence injustifiée (et la moitié d'une demi-journée) réduit la paie. Vérifiez avant d'émettre.</value></data>
+  <data name="Review_NoData" xml:space="preserve"><value>{0} employé(s) sans pointage → mois complet payé.</value></data>
+  <data name="Review_ColEmployee" xml:space="preserve"><value>Employé</value></data>
+  <data name="Review_ColDaysDue" xml:space="preserve"><value>Jours dus</value></data>
+  <data name="Review_ColWorked" xml:space="preserve"><value>Travaillés</value></data>
+  <data name="Review_ColAbsent" xml:space="preserve"><value>Absent</value></data>
+  <data name="Review_ColLeave" xml:space="preserve"><value>Congé</value></data>
+  <data name="Review_ColHalf" xml:space="preserve"><value>Demi</value></data>
+  <data name="Review_ColDeduction" xml:space="preserve"><value>Retenue</value></data>
+  <data name="Review_ColBasis" xml:space="preserve"><value>Base (÷)</value></data>
+  <data name="Review_NoAttendance" xml:space="preserve"><value>aucun pointage</value></data>
+  <data name="Review_Confirm" xml:space="preserve"><value>Confirmer et émettre</value></data>
+  <data name="CertEdit_TitleEdit" xml:space="preserve"><value>Modifier l'attestation</value></data>
+  <data name="CertEdit_PickEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
+  <data name="CertEdit_PickType" xml:space="preserve"><value>Sélectionnez un type d'attestation.</value></data>
 </root>

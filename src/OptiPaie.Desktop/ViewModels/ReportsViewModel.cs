@@ -171,7 +171,9 @@ namespace OptiPaie.Desktop.ViewModels
 
             try
             {
-                var document = new ReportDocument(_current);
+                // 1.65.0: an internal report follows the program language (the CACOBATPH declarations stay French).
+                bool arabic = PrintsInArabic(_selectedReport?.Key, _services.Localization.IsRightToLeft);
+                var document = new ReportDocument(ForExport(_current, arabic, _selectedCompany), arabic);
                 Document.Create(document.Compose).GeneratePdf(path);
                 Open(path);
             }
@@ -189,14 +191,8 @@ namespace OptiPaie.Desktop.ViewModels
 
             try
             {
-                var sb = new StringBuilder();
-                sb.AppendLine(string.Join(";", _current.Columns.Select(Escape)));
-                foreach (var row in _current.Rows)
-                {
-                    sb.AppendLine(string.Join(";", row.Select(Escape)));
-                }
-
-                File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true)); // BOM for Excel accents
+                bool arabic = PrintsInArabic(_selectedReport?.Key, _services.Localization.IsRightToLeft);
+                File.WriteAllText(path, Csv(ForExport(_current, arabic, _selectedCompany)), new UTF8Encoding(true)); // BOM for Excel accents (and Arabic)
                 Open(path);
             }
             catch (Exception ex)
@@ -209,7 +205,7 @@ namespace OptiPaie.Desktop.ViewModels
         private string AskPath(string filter, string extension)
         {
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = filter,
                 FileName = "Rapport_" + (_selectedReport != null ? _selectedReport.Key : "hr") + "_" +
                            _selectedYear.ToString("0000", CultureInfo.InvariantCulture) + extension
@@ -225,6 +221,41 @@ namespace OptiPaie.Desktop.ViewModels
                 _services.Logger.Warn("Ouverture du fichier impossible : " + ex.Message);
                 Dialogs.Info("Fichier enregistré :" + Environment.NewLine + path);
             }
+        }
+
+        /// <summary>
+        /// 1.65.0: a report printed or exported from an Arabic program comes out in Arabic — except the two
+        /// CACOBATPH declarations, which leave the company and stay in French.
+        /// </summary>
+        public static bool PrintsInArabic(string reportKey, bool programInArabic) =>
+            programInArabic
+            && reportKey != OptiPaie.Services.ReportService.DasCacobatph
+            && reportKey != OptiPaie.Services.ReportService.DacCacobatph;
+
+        /// <summary>
+        /// The table to print or export: as built (French) or, in Arabic, the same Arabic table the screen shows,
+        /// with the company's Arabic name (when filled) in place of its French one in the subtitle.
+        /// </summary>
+        public static ReportTable ForExport(ReportTable table, bool arabic, Company company)
+        {
+            if (!arabic || table == null) return table;
+            ReportTable ar = OptiPaie.Desktop.Localization.ReportArabic.Table(table);
+            if (company != null && !string.IsNullOrWhiteSpace(company.NameAr) && !string.IsNullOrEmpty(company.NameFr)
+                && ar.Subtitle != null && ar.Subtitle.StartsWith(company.NameFr, StringComparison.Ordinal))
+                ar.Subtitle = company.NameAr.Trim() + ar.Subtitle.Substring(company.NameFr.Length);
+            return ar;
+        }
+
+        /// <summary>The CSV text of a table: one header line, one line per row, « ; » between cells.</summary>
+        public static string Csv(ReportTable table)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine(string.Join(";", table.Columns.Select(Escape)));
+            foreach (var row in table.Rows)
+            {
+                sb.AppendLine(string.Join(";", row.Select(Escape)));
+            }
+            return sb.ToString();
         }
 
         private static string Escape(string v)

@@ -1942,7 +1942,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Leave_EditTitle" xml:space="preserve"><value>تعديل الطلب</value></data>
   <data name="Leave_NewTitle" xml:space="preserve"><value>طلب عطلة جديد</value></data>
   <data name="Leave_ZeroDays" xml:space="preserve"><value>0 يوم</value></data>
-  <data name="Leave_DaysCounted" xml:space="preserve"><value>{0} يوم محتسب</value></data>
+  <data name="Leave_DaysCounted" xml:space="preserve"><value>الأيام المحتسبة: {0}</value></data>
   <data name="Leave_SelectType" xml:space="preserve"><value>اختر نوع العطلة.</value></data>
   <data name="Holidays_CountStatus" xml:space="preserve"><value>{0} يوم عطلة رسمية في {1}</value></data>
   <data name="Holidays_AddedMsg" xml:space="preserve"><value>تمت إضافة يوم العطلة.</value></data>
@@ -2937,4 +2937,51 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Diag_NoFile" xml:space="preserve"><value>لم يُسجَّل أيّ شيء بعد. فعّل التشخيص، واستعمل البرنامج بضع دقائق، ثم أعد المحاولة.</value></data>
   <data name="Diag_Saved" xml:space="preserve"><value>تم حفظ الملف. أرسله لنا عبر البريد الإلكتروني أو واتساب:</value></data>
   <data name="Diag_FileFilter" xml:space="preserve"><value>ملف نصي</value></data>
+  <data name="Perf_Empty_PeriodOpen" xml:space="preserve"><value>الفترة مفتوحة: لم تُسجَّل أي نقطة بعد. اضغط على « قيّم الآن ».</value></data>
+  <data name="Reports_ExportMenu" xml:space="preserve"><value>تصدير ▾</value></data>
+  <data name="Import_NewTitle" xml:space="preserve"><value>الموظفون الذين سيُنشؤون</value></data>
+  <data name="Att_ShownCount" xml:space="preserve"><value>الموظفون المعروضون: {0} / {1} · {2}</value></data>
+  <data name="Att_PickStatusFirst" xml:space="preserve"><value>اختر أولًا حالة من اللوحة.</value></data>
+  <data name="Att_NoFutureDate" xml:space="preserve"><value>لا يمكن تسجيل الحضور ليوم لم يأتِ بعد.</value></data>
+  <data name="Att_NoChange" xml:space="preserve"><value>لا يوجد أي تغيير.</value></data>
+  <data name="Att_CellErased" xml:space="preserve"><value>الخانة: حُذف {0}</value></data>
+  <data name="Att_ProtectedLeave" xml:space="preserve"><value> — {0} عطلة محمية (ألغِ العطلة من قسم العطل)</value></data>
+  <data name="WorkCal_Title" xml:space="preserve"><value>تقويم العمل</value></data>
+  <data name="WorkCal_Intro" xml:space="preserve"><value>أيام العمل في الأسبوع، وطريقة احتساب الشهر غير الكامل، والعمل يوم الراحة. تُضبط العطل الرسمية في « الأعياد والعطل الرسمية ».</value></data>
+  <data name="WorkCal_WeekDays" xml:space="preserve"><value>أيام العمل في الأسبوع</value></data>
+  <data name="WorkCal_BasisTitle" xml:space="preserve"><value>طريقة احتساب الشهر غير الكامل</value></data>
+  <data name="WorkCal_RatesTitle" xml:space="preserve"><value>الساعات الإضافية والأيام الخاصة: نسبة الزيادة</value></data>
+  <data name="WorkCal_OtDay" xml:space="preserve"><value>ساعات إضافية في النهار</value></data>
+  <data name="WorkCal_OtNight" xml:space="preserve"><value>ساعات إضافية في الليل</value></data>
+  <data name="WorkCal_RestWork" xml:space="preserve"><value>العمل يوم الراحة</value></data>
+  <data name="WorkCal_HolidayWork" xml:space="preserve"><value>العمل يوم عطلة رسمية</value></data>
+  <data name="WorkCal_MonthHours" xml:space="preserve"><value>ساعات الشهر (أجر الساعة = الأجر ÷ الساعات)</value></data>
+  <data name="WorkCal_HalfDay" xml:space="preserve"><value>ساعات نصف اليوم</value></data>
+  <data name="WorkCal_LblMonthDays" xml:space="preserve"><value>أيام الشهر (÷ عدد أيام الشهر الفعلية) — الطريقة الحالية</value></data>
+  <data name="WorkCal_LblThirtieths" xml:space="preserve"><value>ثلاثون يومًا ثابتة (÷ 30 دائمًا)</value></data>
+  <data name="WorkCal_LblWorkingDays" xml:space="preserve"><value>أيام العمل (÷ أيام العمل في التقويم)</value></data>
+  <data name="WorkCal_FutureOnly" xml:space="preserve"><value>تغيير الطريقة يمسّ الأجور القادمة فقط. لا يُعاد حساب أي أجر صادر.</value></data>
+  <data name="WorkCal_NoEmployee" xml:space="preserve"><value>لا يوجد موظّف للمثال.</value></data>
+  <data name="WorkCal_ErrCompany" xml:space="preserve"><value>اختر مؤسسة.</value></data>
+  <data name="WorkCal_ErrRestRate" xml:space="preserve"><value>نسبة يوم الراحة غير صحيحة.</value></data>
+  <data name="WorkCal_ErrHalfDay" xml:space="preserve"><value>ساعات نصف اليوم غير صحيحة.</value></data>
+  <data name="WorkCal_ErrPercent" xml:space="preserve"><value>يجب أن تكون نسبة الزيادة بين 0 و 400.</value></data>
+  <data name="WorkCal_ErrMonthHours" xml:space="preserve"><value>ساعات الشهر غير صحيحة (مثلًا 173,33).</value></data>
+  <data name="Review_Title" xml:space="preserve"><value>مراجعة قبل الإصدار</value></data>
+  <data name="Review_TitleBatch" xml:space="preserve"><value>مراجعة قبل الإصدار — أجور الشهر كاملة</value></data>
+  <data name="Review_Intro" xml:space="preserve"><value>الغياب غير المبرَّر وحده (ونصف يوم عن كل نصف يوم) يُنقص الأجر. تحقّق قبل الإصدار.</value></data>
+  <data name="Review_NoData" xml:space="preserve"><value>موظّفون دون تسجيل حضور: {0}. يُدفع لهم الشهر كاملًا.</value></data>
+  <data name="Review_ColEmployee" xml:space="preserve"><value>الموظّف</value></data>
+  <data name="Review_ColDaysDue" xml:space="preserve"><value>الأيام المستحقة</value></data>
+  <data name="Review_ColWorked" xml:space="preserve"><value>أيام العمل</value></data>
+  <data name="Review_ColAbsent" xml:space="preserve"><value>الغياب</value></data>
+  <data name="Review_ColLeave" xml:space="preserve"><value>العطلة</value></data>
+  <data name="Review_ColHalf" xml:space="preserve"><value>نصف يوم</value></data>
+  <data name="Review_ColDeduction" xml:space="preserve"><value>الاقتطاع</value></data>
+  <data name="Review_ColBasis" xml:space="preserve"><value>الطريقة (÷)</value></data>
+  <data name="Review_NoAttendance" xml:space="preserve"><value>لا تسجيل حضور</value></data>
+  <data name="Review_Confirm" xml:space="preserve"><value>تأكيد وإصدار</value></data>
+  <data name="CertEdit_TitleEdit" xml:space="preserve"><value>تعديل الشهادة</value></data>
+  <data name="CertEdit_PickEmployee" xml:space="preserve"><value>اختر موظّفًا.</value></data>
+  <data name="CertEdit_PickType" xml:space="preserve"><value>اختر نوع الشهادة.</value></data>
 </root>

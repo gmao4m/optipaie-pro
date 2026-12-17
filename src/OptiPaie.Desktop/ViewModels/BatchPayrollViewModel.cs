@@ -376,7 +376,8 @@ namespace OptiPaie.Desktop.ViewModels
             return true;
         }
 
-        private string PeriodName() => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
+        // The month in the screen's language (the Arabic messages read « أجور décembre 2026 »).
+        private string PeriodName() => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear;
 
         /// <summary>
         /// The reason a payslip was not made, in the user's language (0048). A known code gets its
@@ -417,7 +418,7 @@ namespace OptiPaie.Desktop.ViewModels
             bool reviewed = OptiPaie.Core.Payroll.PayrollReviewPolicy.NeedsReview(review);
             if (reviewed)
             {
-                var reviewVm = new PayrollReviewViewModel("Revue avant émission — paie du mois (lot)  ·  مراجعة قبل الإصدار", review);
+                var reviewVm = new PayrollReviewViewModel(L("Review_TitleBatch"), review);
                 var reviewWin = new OptiPaie.Desktop.Views.PayrollReviewWindow
                 {
                     DataContext = reviewVm, Owner = System.Windows.Application.Current.MainWindow
@@ -552,7 +553,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (_result == null || _result.Succeeded == 0) return;
 
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Document PDF (*.pdf)|*.pdf",
                 FileName = string.Format(Fr, "Paie_{0}_{1:0000}-{2:00}.pdf",
                     Slug(_company.NameFr), _selectedYear, _selectedMonth)

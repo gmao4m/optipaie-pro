@@ -79,6 +79,7 @@ namespace OptiPaie.Desktop.ViewModels
             Mapping = new ObservableCollection<ImportMappingRow>();
             Issues = new ObservableCollection<ImportIssue>();
             Duplicates = new ObservableCollection<ImportIssue>();
+            ToCreate = new ObservableCollection<ImportIssue>();
             ConfirmCommand = new RelayCommand(Confirm);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
 
@@ -94,6 +95,11 @@ namespace OptiPaie.Desktop.ViewModels
 
         /// <summary>Rows already present (or repeated in the file): skipped, each with why.</summary>
         public ObservableCollection<ImportIssue> Duplicates { get; }
+
+        /// <summary>The preview proper: the employees that « Importer » will create, row by row (the window said
+        /// « regardez l'aperçu » but showed nothing when the file had no problem).</summary>
+        public ObservableCollection<ImportIssue> ToCreate { get; }
+        public bool HasToCreate => ToCreate.Count > 0;
 
         /// <summary>« Colonnes ignorées : … » — columns of the file that match none of ours.</summary>
         public string IgnoredText { get => _ignoredText; private set => Set(ref _ignoredText, value); }
@@ -195,6 +201,9 @@ namespace OptiPaie.Desktop.ViewModels
                 Duplicates.Clear();
                 foreach (ImportRowPreview r in preview.Rows.Where(x => x.Status == ImportRowStatus.Duplicate).Take(300))
                     Duplicates.Add(new ImportIssue(r.RowNumber, r.DisplayName, OneLanguage(r.Note)));
+                ToCreate.Clear();
+                foreach (ImportRowPreview r in preview.Rows.Where(x => x.Status == ImportRowStatus.New).Take(300))
+                    ToCreate.Add(new ImportIssue(r.RowNumber, r.DisplayName, string.Empty));
                 IgnoredText = preview.IgnoredColumns.Count > 0
                     ? string.Format(L("Import_IgnoredColumns"), string.Join(", ", preview.IgnoredColumns)) : string.Empty;
 
@@ -255,7 +264,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void RaiseAll()
         {
             Raise(nameof(SummaryText)); Raise(nameof(HasErrors)); Raise(nameof(HasDuplicates)); Raise(nameof(HasIssues));
-            Raise(nameof(HasDuplicateLines)); Raise(nameof(HasIgnored));
+            Raise(nameof(HasDuplicateLines)); Raise(nameof(HasIgnored)); Raise(nameof(HasToCreate));
             Raise(nameof(UnmappedRequired)); Raise(nameof(HasUnmappedRequired)); Raise(nameof(UnmappedRequiredText));
             Raise(nameof(CanConfirm));
         }

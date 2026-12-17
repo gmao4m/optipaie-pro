@@ -594,7 +594,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void ExportDossier()
         {
             var dialog = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Document PDF (*.pdf)|*.pdf",
                 FileName = "Dossier_" + new string(FullName.Where(char.IsLetterOrDigit).ToArray()) + ".pdf"
             };
@@ -602,7 +602,9 @@ namespace OptiPaie.Desktop.ViewModels
 
             try
             {
-                var doc = new EmployeeDossierDocument(BuildDossierData());
+                // 1.65.0: the dossier stays inside the company: it follows the program language.
+                bool arabic = _services.Localization.IsRightToLeft;
+                var doc = new EmployeeDossierDocument(BuildDossierData(arabic), arabic);
                 QuestPDF.Fluent.Document.Create(doc.Compose).GeneratePdf(dialog.FileName);
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
                 catch { /* opening is best-effort */ }
@@ -615,12 +617,17 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         /// <summary>The flattened dossier snapshot (also used to render/verify the PDF).</summary>
-        public EmployeeDossier BuildDossierData()
+        public EmployeeDossier BuildDossierData() => BuildDossierData(false);
+
+        /// <summary>The dossier snapshot; in Arabic (1.65.0) the company and the employee under their Arabic names when filled.</summary>
+        public EmployeeDossier BuildDossierData(bool arabic)
         {
             return new EmployeeDossier
             {
-                CompanyName = _company != null ? _company.NameFr : "—",
-                FullName = FullName,
+                CompanyName = _company != null ? (arabic ? ArabicPdf.Pick(_company.NameAr, _company.NameFr) : _company.NameFr) : "—",
+                FullName = arabic && _employee != null && !string.IsNullOrWhiteSpace(_employee.LastNameAr)
+                    ? ArabicPdf.FullName(_employee.LastNameAr, _employee.FirstNameAr, _employee.LastNameFr, _employee.FirstNameFr)
+                    : FullName,
                 Poste = Poste,
                 Department = Department,
                 Matricule = Matricule,

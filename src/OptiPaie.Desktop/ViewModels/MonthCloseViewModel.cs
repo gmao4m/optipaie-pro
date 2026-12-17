@@ -298,8 +298,22 @@ namespace OptiPaie.Desktop.ViewModels
 
         private string AskPath(string filter, string ext)
         {
-            var dialog = new SaveFileDialog { Filter = filter, FileName = FileBase() + ext };
+            var dialog = new SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = filter, FileName = FileBase() + ext };
             return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
+        /// <summary>
+        /// The language of the PAPER (owner's rule, guide-book batch): a document that leaves the company is
+        /// always French - the livre de paie (inspector) and the bank / CCP lists (the bank, Algérie Poste).
+        /// What stays in the office follows the program: the cash and cheque lists. The IRG / CNAS totals keep
+        /// following the program until the owner decides (it is a worksheet, but read for the G50 and CNAS).
+        /// </summary>
+        private bool PaperArabic()
+        {
+            if (!_arabic) return false;
+            if (_tab == 0) return false;
+            if (_tab == 1) return true;
+            return _channel.Channel == PaymentChannel.Cash || _channel.Channel == PaymentChannel.Cheque;
         }
 
         private void ExportPdf()
@@ -311,9 +325,9 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 switch (_tab)
                 {
-                    case 0: new PayrollJournalDocument(_journal, _arabic).GeneratePdf(path); break;
-                    case 1: new TaxTotalsDocument(_tax, _arabic).GeneratePdf(path); break;
-                    default: new PaymentListDocument(_payments, _channel.Channel, _arabic).GeneratePdf(path); break;
+                    case 0: new PayrollJournalDocument(_journal, PaperArabic()).GeneratePdf(path); break;
+                    case 1: new TaxTotalsDocument(_tax, PaperArabic()).GeneratePdf(path); break;
+                    default: new PaymentListDocument(_payments, _channel.Channel, PaperArabic()).GeneratePdf(path); break;
                 }
                 Status = L("Close_Saved") + "  " + path;
             }
@@ -332,9 +346,9 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 switch (_tab)
                 {
-                    case 0: _services.MonthClose.ExportJournalXlsx(_journal, path, _arabic); break;
-                    case 1: _services.MonthClose.ExportTaxXlsx(_tax, path, _arabic); break;
-                    default: _services.MonthClose.ExportPaymentsXlsx(_payments, _channel.Channel, path, _arabic); break;
+                    case 0: _services.MonthClose.ExportJournalXlsx(_journal, path, PaperArabic()); break;
+                    case 1: _services.MonthClose.ExportTaxXlsx(_tax, path, PaperArabic()); break;
+                    default: _services.MonthClose.ExportPaymentsXlsx(_payments, _channel.Channel, path, PaperArabic()); break;
                 }
                 Status = L("Close_Saved") + "  " + path;
             }

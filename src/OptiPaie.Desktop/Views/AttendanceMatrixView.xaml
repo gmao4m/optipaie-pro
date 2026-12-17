@@ -44,6 +44,8 @@
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="ToolTip" Value="{Binding Label}" />
+            <!-- Screen readers read the status name (the chip itself only draws a letter). -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -78,12 +80,17 @@
         </Grid.RowDefinitions>
 
         <!-- ============ TODAY (primary) ============ -->
+        <!-- The title keeps its own place: on a narrow screen the date bar and the buttons go to a second
+             line instead of covering it (1366 x 768 cut it to « Pointag… »). -->
         <Grid Grid.Row="0">
-            <StackPanel HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Att_Today_Title}" />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="{loc:Loc Att_Today_Subtitle}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" LastChildFill="True">
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource H1}" Text="{loc:Loc Att_Today_Title}" VerticalAlignment="Top" Margin="0,0,16,0" />
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&lt;" FontWeight="Bold" FontSize="14"
                         ToolTip="{loc:Loc Att_Today_PrevDay}" Command="{Binding Daily.PrevDayCommand}" />
                 <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
@@ -97,13 +104,16 @@
                             VerticalContentAlignment="Center" ToolTip="{loc:Loc Att_Today_PickDate}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,0"
                         Content="{loc:Loc Att_Today_GoToday}" Command="{Binding Daily.TodayCommand}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,0" Padding="12,0"
+                </StackPanel>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
                         Content="{loc:Loc Week_Button}" ToolTip="{loc:Loc Week_Intro}" Command="{Binding WorkWeeksCommand}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,0" Padding="12,0"
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
                         Content="{loc:Loc Tc_TimeClockButton}" ToolTip="{loc:Loc Tc_TimeClockTip}" Command="{Binding TimeClockCommand}" />
-                <Button Style="{StaticResource PrimaryButton}" Height="34" Margin="10,0,0,0"
+                <Button Style="{StaticResource PrimaryButton}" Height="34" Margin="10,0,0,4"
                         Content="{loc:Loc Att_Today_Reports}" Command="{Binding ReportsCommand}" />
-            </StackPanel>
+            </WrapPanel>
+            </DockPanel>
+            <TextBlock Grid.Row="1" Style="{StaticResource Caption}" Margin="0,4,0,0" Text="{loc:Loc Att_Today_Subtitle}" TextWrapping="Wrap" />
         </Grid>
 
         <!-- Legend — always visible, every coloured status with its full name -->
@@ -196,7 +206,8 @@
                                             <Button x:Name="MoreBtn" Style="{StaticResource SecondaryButton}" Height="30" Padding="10,0"
                                                     Margin="2,0,0,0" Content="..." FontWeight="Bold"
                                                     Visibility="{Binding ShowChips, Converter={StaticResource BoolToVis}}"
-                                                    ToolTip="{loc:Loc Att_Today_More}" Command="{Binding ToggleMoreCommand}" />
+                                                    ToolTip="{loc:Loc Att_Today_More}" AutomationProperties.Name="{loc:Loc Att_Today_More}"
+                                                    Command="{Binding ToggleMoreCommand}" />
                                             <Popup IsOpen="{Binding MoreOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=MoreBtn}"
                                                    Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
                                                 <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}"

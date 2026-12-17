@@ -427,7 +427,9 @@ namespace OptiPaie.Desktop.ViewModels.Performance
         private void ExportPdf()
         {
             if (IsExportEmpty()) { Dialogs.Info(L.T("Perf_NoData")); return; }
-            var doc = new Documents.PerformanceReportDocument(BuildModel());
+            // 1.65.0: in Arabic the report prints right to left in the Arabic face (no more empty boxes).
+            bool arabic = _services.Localization.IsRightToLeft;
+            var doc = new Documents.PerformanceReportDocument(BuildModel(arabic), arabic);
             string path = SaveDialog("PDF (*.pdf)|*.pdf", ".pdf");
             if (path == null) return;
             try { QuestPDF.Fluent.Document.Create(doc.Compose).GeneratePdf(path); Dialogs.Info(L.T("Perf_Exported")); }
@@ -477,13 +479,14 @@ namespace OptiPaie.Desktop.ViewModels.Performance
             return rows;
         }
 
-        private Documents.PerformanceReportModel BuildModel()
+        private Documents.PerformanceReportModel BuildModel(bool arabic)
         {
+            OptiPaie.Core.Entities.Company active = _services.CompanyContext.Active;
             return new Documents.PerformanceReportModel
             {
                 Title = Headline,
                 Subtitle = Subline,
-                CompanyName = _services.CompanyContext.Active == null ? string.Empty : _services.CompanyContext.Active.NameFr,
+                CompanyName = active == null ? string.Empty : (arabic ? Documents.ArabicPdf.Pick(active.NameAr, active.NameFr) : active.NameFr),
                 // In employee mode the "average/best" band carries the employee's own score + rating.
                 AverageText = _mode == 2 ? EmpScoreText : CompanyAvgText,
                 BestText = _mode == 2 ? EmpBandText : BestText,
@@ -506,7 +509,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
 
         private static string SaveDialog(string filter, string ext)
         {
-            var dlg = new Microsoft.Win32.SaveFileDialog { Filter = filter, DefaultExt = ext, FileName = "rapport-evaluation" + ext };
+            var dlg = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = filter, DefaultExt = ext, FileName = "rapport-evaluation" + ext };
             return dlg.ShowDialog() == true ? dlg.FileName : null;
         }
     }

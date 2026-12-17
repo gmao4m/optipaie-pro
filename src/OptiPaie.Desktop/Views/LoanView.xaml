@@ -53,11 +53,11 @@
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Loan_FloorLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
-                             AutomationProperties.Name="FloorPercent"
+                             AutomationProperties.AutomationId="FloorPercent"
                              Text="{Binding FloorPercentText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanManage}" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Loan_FloorPercentSuffix}" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
-                             AutomationProperties.Name="FloorAmount"
+                             AutomationProperties.AutomationId="FloorAmount"
                              Text="{Binding FloorAmountText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanManage}" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Common_CurrencyDa}" />
                     <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="10,0,0,0" Content="{loc:Loc Common_Save}"
@@ -84,8 +84,8 @@
                 <Border Style="{StaticResource Kpi}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Loan_ActiveCount}" />
-                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding ActiveCountText}" AutomationProperties.Name="LoanActiveCount" />
-                        <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding ActiveSplitText}" AutomationProperties.Name="LoanActiveSplit" />
+                        <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding ActiveCountText}" AutomationProperties.AutomationId="LoanActiveCount" />
+                        <TextBlock Style="{StaticResource Caption}" FontSize="11" Text="{Binding ActiveSplitText}" AutomationProperties.AutomationId="LoanActiveSplit" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Kpi}">
@@ -168,7 +168,7 @@
                         <DataTemplate>
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
                                 <TextBlock Text="{Binding OutstandingText}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold"
-                                           TextAlignment="Right" AutomationProperties.Name="LoanOutstanding">
+                                           TextAlignment="Right" AutomationProperties.AutomationId="LoanOutstanding">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource Deduction}" />

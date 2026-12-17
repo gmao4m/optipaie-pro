@@ -22,7 +22,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         public PayrollReviewViewModel(string title, IEnumerable<PayrollReviewRow> rows)
         {
-            Title = title ?? "Revue avant émission  ·  مراجعة قبل الإصدار";
+            Title = title ?? T("Review_Title");
             foreach (PayrollReviewRow r in rows ?? Enumerable.Empty<PayrollReviewRow>())
             {
                 Rows.Add(new ReviewRowVM(r));
@@ -37,7 +37,9 @@ namespace OptiPaie.Desktop.ViewModels
         public int NoDataCount { get; }
         public bool HasNoData => NoDataCount > 0;
         public string NoDataNote => NoDataCount == 0 ? string.Empty :
-            NoDataCount + " employé(s) sans pointage → mois complet payé.  ·  " + NoDataCount + " موظّف(ون) دون تسجيل → يُدفع الشهر كاملاً.";
+            string.Format(T("Review_NoData"), NoDataCount);
+
+        private static string T(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
 
         /// <summary>Set by the host window: true = confirmed (issue), false = cancelled.</summary>
         public Action<bool> RequestClose { get; set; }
@@ -58,7 +60,7 @@ namespace OptiPaie.Desktop.ViewModels
                 Deduction = r.Deduction.ToString("0.##", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
                 Basis = BasisLabel(r.Basis) + " (÷" + Num(r.Divisor) + ")";
                 NoAttendance = r.NoAttendance;
-                Flag = r.NoAttendance ? "aucun pointage · لا تسجيل" : string.Empty;
+                Flag = r.NoAttendance ? T("Review_NoAttendance") : string.Empty;
             }
 
             public string Employee { get; }
@@ -78,9 +80,9 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 switch (b)
                 {
-                    case ProrationBasis.FixedThirtieths: return "Trentièmes";
-                    case ProrationBasis.WorkingDays: return "Jours ouvrables";
-                    default: return "Jours du mois";
+                    case ProrationBasis.FixedThirtieths: return T("WorkCal_BasisThirtieths");
+                    case ProrationBasis.WorkingDays: return T("WorkCal_BasisWorkingDays");
+                    default: return T("WorkCal_BasisMonthDays");
                 }
             }
         }

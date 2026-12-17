@@ -251,7 +251,8 @@ namespace GuideBook
                 case "img":
                     string path = Path.Combine(_imgDir, blk.Text + ".png");
                     if (!File.Exists(path)) { MissingImages.Add(blk.Text); e.Border(1).BorderColor(Colors.Red.Medium).Padding(10).Text("MISSING PICTURE " + blk.Text).FontColor(Colors.Red.Medium); break; }
-                    e.Column(col =>
+                    // the picture and its caption stay on the same page (a caption alone at the top of the next page read as a stray line)
+                    e.ShowEntire().Column(col =>
                     {
                         // fixed size from the picture's own proportions: it never shrinks, it moves to the next page instead
                         byte[] png = File.ReadAllBytes(path);

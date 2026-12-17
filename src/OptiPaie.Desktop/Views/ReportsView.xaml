@@ -35,7 +35,7 @@
                             Padding="10,0" Visibility="{Binding MonthEnabled, Converter={StaticResource InverseBoolToVis}}"
                             ToolTip="{loc:Loc Reports_WholeYearTip}">
                         <TextBlock Text="{loc:Loc Reports_WholeYear}" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}"
-                                   AutomationProperties.Name="ReportsWholeYear" />
+                                   AutomationProperties.AutomationId="ReportsWholeYear" />
                     </Border>
                 </Grid>
                 <ComboBox Style="{StaticResource AppComboBox}" Width="90" Height="32"
@@ -67,11 +67,9 @@
             <!-- One export action with a format choice, instead of two competing buttons. -->
             <!-- 1.64.0: drawn as a real button (it read as plain text); a click opens the same two formats. -->
             <Button x:Name="ExportButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    Height="32" Padding="14,0" Click="OnExportClick" AutomationProperties.Name="{loc:Loc Common_Export}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{loc:Loc Common_Export}" VerticalAlignment="Center" />
-                    <TextBlock Text="▾" Margin="8,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
+                    Height="32" Padding="14,0" Click="OnExportClick" AutomationProperties.Name="{loc:Loc Common_Export}"
+                    Content="{loc:Loc Reports_ExportMenu}">
+                <!-- The button style draws its Content as text: a StackPanel as Content printed a blank green square. -->
                 <Button.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="{loc:Loc Common_ExportPdf}" Command="{Binding ExportPdfCommand}" />

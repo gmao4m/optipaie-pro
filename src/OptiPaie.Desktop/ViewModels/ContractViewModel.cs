@@ -332,7 +332,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (employee == null) return;
 
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Document PDF (*.pdf)|*.pdf",
                 FileName = "Contrat_" + Sanitize(_selectedContract.EmployeeName) + ".pdf"
             };

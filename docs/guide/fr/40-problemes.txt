@@ -50,5 +50,5 @@ a: Vérifiez qu'elle est allumée et branchée au même réseau que l'ordinateur
 q: 19. Le programme est lent.
 a: Dans « Paramètres », « Diagnostic de lenteur » : cliquez « Activer le diagnostic », travaillez quelques minutes, puis « Enregistrer le fichier » et envoyez-le à votre vendeur.
 q: 20. Je veux le programme en arabe.
-a: « Paramètres », « Langue de l'application », choisissez العربية. Tous les écrans passent en arabe, de droite à gauche.
+a: « Paramètres », « Langue de l'application », choisissez l'arabe. Tous les écrans passent en arabe, de droite à gauche. La fiche de paie, les déclarations, les attestations, les contrats, le livre de paie et le registre restent en français : ce sont des documents officiels.
 terms: nouvel ordinateur; sauvegarde; restaurer; pointeuse; lenteur; langue arabe

@@ -428,7 +428,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void SaveFile(string filter, string defaultName, Action<string> generate)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = filter, FileName = defaultName };
+            var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = filter, FileName = defaultName };
             if (dialog.ShowDialog() != true) return;
             try
             {
@@ -878,7 +878,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void SavePdf(Action<string> generate, string defaultName)
         {
-            var dialog = new Microsoft.Win32.SaveFileDialog { Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
+            var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default, Filter = "Document PDF (*.pdf)|*.pdf", FileName = defaultName + ".pdf" };
             if (dialog.ShowDialog() != true) return;
 
             try

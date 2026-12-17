@@ -450,7 +450,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         {
             if (_attemptReport?.SavedText == null) return;
             var dlg = new Microsoft.Win32.SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 FileName = "rapport-pointeuse-" + _attemptReport.StartedUtc.ToLocalTime().ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".txt",
                 Filter = L("Tc_ReportFileFilter") + "|*.txt"
             };

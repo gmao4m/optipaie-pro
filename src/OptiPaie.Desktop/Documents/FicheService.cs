@@ -47,6 +47,9 @@ namespace OptiPaie.Desktop.Documents
             IEnumerable<PayslipLeaveDay> leave = null)
         {
             PayrollTotals t = result.Totals;
+            // The bulletin de paie is an official paper: always French, whatever the program's language.
+            // Only the simple pay sheet of an employee « sans contrat » (it stays in the office) follows it.
+            isArabic = PrintsInUserLanguage(result.WithoutContract, isArabic);
             var model = new FichePaieModel
             {
                 Company = company,
@@ -177,6 +180,8 @@ namespace OptiPaie.Desktop.Documents
 
         public FichePaieModel FromPayslip(Company company, Employee employee, Payslip payslip, bool isArabic, int year, int month, string revisionMark = null)
         {
+            // The bulletin de paie is an official paper: always French, whatever the program's language.
+            isArabic = PrintsInUserLanguage(payslip.WithoutContract, isArabic);
             var model = new FichePaieModel
             {
                 Company = company,
@@ -201,7 +206,9 @@ namespace OptiPaie.Desktop.Documents
                 // 1.63.0: « sans contrat » as frozen on THIS payslip - it reprints as the simple pay sheet.
                 WithoutContract = payslip.WithoutContract,
                 // A corrected version (it supersedes an earlier payslip) prints the rectificatif badge.
-                RevisionMark = payslip.SupersedesPayslipId.HasValue ? revisionMark : null
+                // The mark is the program's own text, in the paper's language (never the screen's bilingual string).
+                RevisionMark = payslip.SupersedesPayslipId.HasValue && revisionMark != null
+                    ? (isArabic ? RectificatifAr : RectificatifFr) : null
             };
 
             foreach (PayrollDetail line in payslip.Details)
@@ -232,6 +239,17 @@ namespace OptiPaie.Desktop.Documents
 
             return model;
         }
+
+        /// <summary>The corrected-version badge (a bulletin replacing an earlier one).</summary>
+        public const string RectificatifFr = "BULLETIN DE PAIE RECTIFICATIF — remplace une version antérieure";
+        public const string RectificatifAr = "كشف راتب مُصحَّح — يحلّ محلّ نسخة سابقة";
+
+        /// <summary>
+        /// THE RULE for this paper: a payslip LEAVES the company (employee, bank, CNAS, inspector), so the
+        /// bulletin de paie is always French. The simple pay sheet « sans contrat » stays in the office and
+        /// follows the language the user chose.
+        /// </summary>
+        public static bool PrintsInUserLanguage(bool withoutContract, bool isArabic) => withoutContract && isArabic;
 
         public void Preview(FichePaieModel model)
         {
@@ -303,7 +321,8 @@ namespace OptiPaie.Desktop.Documents
         /// payslip is not left with a lone French line. User-named rubrics keep their own text.</summary>
         private static string LineLabel(string labelFr, string labelAr, bool isArabic)
         {
-            if (!isArabic) return labelFr;
+            // A rubric the user named only in Arabic keeps that name (it is his text, not the program's).
+            if (!isArabic) return string.IsNullOrWhiteSpace(labelFr) && !string.IsNullOrWhiteSpace(labelAr) ? labelAr : labelFr;
             string fr = (labelFr ?? string.Empty).Trim();
             if (!string.IsNullOrWhiteSpace(labelAr) && labelAr.Trim() != fr) return labelAr;
             switch (fr)
@@ -315,11 +334,17 @@ namespace OptiPaie.Desktop.Documents
             }
         }
 
-        /// <summary>1.52.0: the days of the absence line (« 1 j » / « 1 يوم »).</summary>
-        private static string AbsenceDaysText(decimal? days, bool isArabic)
+        /// <summary>
+        /// The days of the absence line, with the word written out: « 1 jour », « 0,5 jour », « 2 jours ».
+        /// (Up to 1.64.3 the Arabic unit sat in the figures' font, which has no Arabic letters, and printed
+        /// as three empty boxes.) The Arabic word is only for the simple pay sheet, which uses an Arabic font.
+        /// </summary>
+        public static string AbsenceDaysText(decimal? days, bool isArabic)
         {
             if (!days.HasValue) return string.Empty;
-            return days.Value.ToString("0.##", Fr) + (isArabic ? " يوم" : " j");
+            string n = days.Value.ToString("0.##", Fr);
+            if (isArabic) return n + " " + (days.Value >= 3m && days.Value <= 10m ? "أيام" : "يوم");
+            return n + (days.Value >= 2m ? " jours" : " jour");
         }
 
         private static string BaseText(decimal? @base, decimal? quantity, decimal amount)

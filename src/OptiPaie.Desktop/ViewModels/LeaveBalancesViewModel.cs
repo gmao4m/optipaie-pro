@@ -84,12 +84,15 @@ namespace OptiPaie.Desktop.ViewModels
 
             try
             {
+                // 1.65.0: the team balances stay inside the company: they follow the program language.
+                bool arabic = _services.Localization.IsRightToLeft;
                 var document = new LeaveBalanceReportDocument(new LeaveBalanceReportModel
                 {
-                    CompanyName = _company.NameFr,
+                    CompanyName = arabic ? ArabicPdf.Pick(_company.NameAr, _company.NameFr) : _company.NameFr,
                     Year = _year,
-                    Rows = Rows.ToList()
-                });
+                    Rows = Rows.ToList(),
+                    Names = arabic ? ArabicNames() : null
+                }, arabic);
 
                 Document.Create(document.Compose).GeneratePdf(path);
                 Open(path);
@@ -108,18 +111,9 @@ namespace OptiPaie.Desktop.ViewModels
 
             try
             {
-                var sb = new StringBuilder();
-                sb.AppendLine("Employé;Droit annuel;Pris;En attente;Restant;Autres congés;Sans solde");
-                foreach (LeaveBalance r in Rows)
-                {
-                    sb.AppendLine(string.Join(";",
-                        Escape(r.EmployeeName),
-                        Num(r.Entitlement), Num(r.Taken), Num(r.Pending),
-                        Num(r.Available), Num(r.OtherLeaveDays), Num(r.UnpaidDays)));
-                }
-
-                // UTF-8 with BOM so Excel opens the accents correctly.
-                File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+                bool arabic = _services.Localization.IsRightToLeft;
+                // UTF-8 with BOM so Excel opens the accents (and the Arabic) correctly.
+                File.WriteAllText(path, Csv(Rows, arabic, arabic ? ArabicNames() : null), new UTF8Encoding(true));
                 Open(path);
             }
             catch (Exception ex)
@@ -129,10 +123,38 @@ namespace OptiPaie.Desktop.ViewModels
             }
         }
 
+        /// <summary>
+        /// The CSV text: French headers and names as before, or (1.65.0) Arabic headers and the Arabic names
+        /// (when filled) when the program runs in Arabic. Figures are the same.
+        /// </summary>
+        public static string Csv(IEnumerable<LeaveBalance> rows, bool arabic, IDictionary<long, string> arabicNames = null)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine(arabic
+                ? "الموظف;الحق السنوي;المأخوذة;قيد الانتظار;المتبقي;عطل أخرى;بدون أجر"
+                : "Employé;Droit annuel;Pris;En attente;Restant;Autres congés;Sans solde");
+            foreach (LeaveBalance r in rows)
+            {
+                string name = arabic && arabicNames != null && arabicNames.TryGetValue(r.EmployeeId, out string ar) && !string.IsNullOrWhiteSpace(ar)
+                    ? ar : r.EmployeeName;
+                sb.AppendLine(string.Join(";",
+                    Escape(name),
+                    Num(r.Entitlement), Num(r.Taken), Num(r.Pending),
+                    Num(r.Available), Num(r.OtherLeaveDays), Num(r.UnpaidDays)));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Employee id → name as printed in Arabic (Arabic spelling when filled, else French).</summary>
+        private Dictionary<long, string> ArabicNames() =>
+            _services.Employees.GetByCompany(_company.Id)
+                .GroupBy(e => e.Id)
+                .ToDictionary(g => g.Key, g => ArabicPdf.FullName(g.First().LastNameAr, g.First().FirstNameAr, g.First().LastNameFr, g.First().FirstNameFr));
+
         private string AskPath(string filter, string extension)
         {
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = filter,
                 FileName = "Conges_" + Sanitize(_company.NameFr) + "_" +
                            _year.ToString("0000", CultureInfo.InvariantCulture) + extension

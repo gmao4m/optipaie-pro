@@ -5,7 +5,7 @@ what: « Rapports » rassemble des rapports prêts à l'emploi : effectif, et d'
 why: la liste que demande l'inspection du travail ou la banque sort en deux clics, toujours à jour.
 1. Cliquez « Rapports ».
 2. Choisissez le rapport dans la liste du haut : l'aperçu s'affiche dessous.
-3. Cliquez le bouton vert en bas à droite (« Exporter »), puis « Exporter PDF » ou « Exporter CSV (Excel) ».
+3. Cliquez « Exporter » (le bouton à petite flèche) en bas à droite, puis « Exporter PDF » ou « Exporter CSV (Excel) ».
 img: reports | Le rapport de l'effectif et le menu d'export.
-watch: sur un petit écran, le bouton d'export n'affiche pas son nom : c'est le carré vert en bas à droite de la liste.
+text: Le PDF et le fichier CSV sortent dans la langue du programme : ce sont des documents internes.
 terms: rapports; effectif; export Excel

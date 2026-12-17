@@ -73,6 +73,16 @@ namespace OptiPaie.Desktop.ViewModels
         {
             get
             {
+                // The two lines the PROGRAM writes (loan instalment, advance) read in Arabic on the Arabic
+                // screen; the label sent to the engine and printed stays the French one (the payslip is French).
+                if (IsLoan && OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft)
+                {
+                    switch ((_rubrique ?? string.Empty).Trim())
+                    {
+                        case OptiPaie.Core.Payroll.LoanLines.LoanLabel: return "استرجاع قرض";
+                        case OptiPaie.Core.Payroll.LoanLines.AdvanceLabel: return "استرجاع تسبيق على الأجر";
+                    }
+                }
                 return _rubrique ?? string.Empty;
             }
         }

@@ -128,7 +128,12 @@
                             <Border Margin="0,40" HorizontalAlignment="Center" Visibility="{Binding HasData, Converter={StaticResource InverseBoolToVis}}">
                                 <StackPanel HorizontalAlignment="Center" MaxWidth="380">
                                     <TextBlock Text="📋" FontSize="34" HorizontalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource EmptyStateMessage}" Margin="0,10,0,12" Text="{loc:Loc Perf_Empty_NoEval}" />
+                                    <!-- No period yet: create one. A period already open: it only has no score yet (it used to say
+                                         « créez une période » next to « 34 employé(s) à évaluer »). -->
+                                    <TextBlock Style="{StaticResource EmptyStateMessage}" Margin="0,10,0,12" Text="{loc:Loc Perf_Empty_NoEval}"
+                                               Visibility="{Binding HasActivePeriod, Converter={StaticResource InverseBoolToVis}}" />
+                                    <TextBlock Style="{StaticResource EmptyStateMessage}" Margin="0,10,0,12" Text="{loc:Loc Perf_Empty_PeriodOpen}"
+                                               Visibility="{Binding HasActivePeriod, Converter={StaticResource BoolToVis}}" />
                                     <Button Style="{StaticResource PrimaryButton}" Height="40" HorizontalAlignment="Center" MinWidth="200"
                                             Content="{loc:Loc Perf_NewPeriod}" Command="{Binding NewPeriodCommand}" />
                                 </StackPanel>

@@ -40,19 +40,21 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Title + selectors -->
-        <Grid Grid.Row="0">
-            <TextBlock Style="{StaticResource H2}" Text="{loc:Loc Dashboard_NewPayroll}" VerticalAlignment="Center" HorizontalAlignment="Left" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <!-- Title + selectors. The title keeps its own place; the buttons and selectors go to a second
+             line on a narrow screen instead of covering it (1366 x 768 cut it to « Établir une pa… »). -->
+        <DockPanel Grid.Row="0" LastChildFill="True">
+            <TextBlock DockPanel.Dock="Left" Style="{StaticResource H2}" Text="{loc:Loc Dashboard_NewPayroll}" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <!-- Company selection is global (header selector) -->
 
-                <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Payroll_MonthClose}"
+                <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,2,8,2" Content="{loc:Loc Payroll_MonthClose}"
                         ToolTip="{loc:Loc Payroll_MonthClose_Tip}" Command="{Binding MonthCloseCommand}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Payroll_Primes}"
+                <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,2,8,2" Content="{loc:Loc Payroll_Primes}"
                         ToolTip="{loc:Loc Payroll_Primes_Tip}" Command="{Binding PrimesCommand}" />
-                <Button Style="{StaticResource PrimaryButton}" Height="32" Content="{loc:Loc Batch_Title}" Command="{Binding BatchCommand}"
+                <Button Style="{StaticResource PrimaryButton}" Height="32" Margin="0,2,0,2" Content="{loc:Loc Batch_Title}" Command="{Binding BatchCommand}"
                         Visibility="{Binding CanEditPayroll, Converter={StaticResource BoolToVis}}" />
 
+                <StackPanel Orientation="Horizontal" Margin="0,2">
                 <TextBlock Text="{loc:Loc Payroll_Employee}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="14,0,6,0" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="170" Height="32" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}">
                     <ComboBox.ItemTemplate>
@@ -68,12 +70,15 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,2">
                 <TextBlock Text="{loc:Loc Payroll_Month}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="14,0,6,0" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32" ItemsSource="{Binding Months}" SelectedValue="{Binding SelectedMonth}" SelectedValuePath="Value" DisplayMemberPath="Label" />
                 <TextBlock Text="{loc:Loc Payroll_Year}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="14,0,6,0" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="80" Height="32" ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
-            </StackPanel>
-        </Grid>
+                </StackPanel>
+            </WrapPanel>
+        </DockPanel>
 
         <!-- Element toolbar -->
         <Grid Grid.Row="1" Margin="0,16,0,8">

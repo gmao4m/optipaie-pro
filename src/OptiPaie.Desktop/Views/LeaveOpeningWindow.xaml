@@ -28,7 +28,7 @@
                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc LeaveOpen_AllValue}" />
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <TextBox Style="{StaticResource AppTextBox}" Width="80" Text="{Binding AllValue, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="AllValue" />
+                             AutomationProperties.AutomationId="AllValue" />
                     <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="8,0,0,0" Content="{loc:Loc LeaveOpen_ApplyAll}"
                             Command="{Binding ApplyAllCommand}" />
                 </StackPanel>
@@ -50,7 +50,7 @@
         </Grid>
 
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource Border}" BorderThickness="1">
-            <ItemsControl ItemsSource="{Binding Rows}" KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="OpeningRows">
+            <ItemsControl ItemsSource="{Binding Rows}" KeyboardNavigation.TabNavigation="Continue" AutomationProperties.AutomationId="OpeningRows">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Background="{DynamicResource Surface}">

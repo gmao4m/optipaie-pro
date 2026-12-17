@@ -179,7 +179,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (model == null) return;
 
             var dialog = new SaveFileDialog
-            {
+            { InitialDirectory = OptiPaie.Desktop.Common.SaveFolder.Default,
                 Filter = "Document PDF (*.pdf)|*.pdf",
                 FileName = (_selectedCertificate.Reference ?? "Attestation") + ".pdf"
             };

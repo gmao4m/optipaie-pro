@@ -28,7 +28,10 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Users_ColDepartment}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
+                        <!-- The company's departments to pick from; typing another name still works (IsEditable). -->
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" Margin="0,4,0,0" IsEditable="True" IsTextSearchEnabled="True"
+                                  ItemsSource="{Binding DepartmentChoices}" Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}"
+                                  AutomationProperties.Name="{loc:Loc Users_ColDepartment}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc AtsEdit_PositionCount}" />

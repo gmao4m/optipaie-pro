@@ -106,13 +106,11 @@ namespace OptiPaie.Desktop.ViewModels
         public bool IsFixedThirtieths { get => _basis == ProrationBasis.FixedThirtieths; set { if (value) SetBasis(ProrationBasis.FixedThirtieths); } }
         public bool IsWorkingDays { get => _basis == ProrationBasis.WorkingDays; set { if (value) SetBasis(ProrationBasis.WorkingDays); } }
 
-        public string MonthDaysLabel => "Jours du mois (÷ les jours réels du mois) — comportement actuel  ·  أيام الشهر (÷ الأيام الفعلية) — الحالي";
-        public string FixedThirtiethsLabel => "Trentièmes fixes (÷ 30, toujours)  ·  أثلاث ثابتة (÷ 30 دائماً)";
-        public string WorkingDaysLabel => "Jours ouvrables (÷ les jours travaillés du calendrier)  ·  أيام العمل (÷ الأيام القابلة للعمل)";
+        public string MonthDaysLabel => T("WorkCal_LblMonthDays");
+        public string FixedThirtiethsLabel => T("WorkCal_LblThirtieths");
+        public string WorkingDaysLabel => T("WorkCal_LblWorkingDays");
 
-        public string FutureOnlyNote =>
-            "Changer la base n'affecte que les paies FUTURES. Aucune paie déjà émise n'est recalculée." + Environment.NewLine +
-            "تغيير الأساس يؤثّر فقط على الرواتب المستقبلية. لا يُعاد حساب أيّ راتب صادر.";
+        public string FutureOnlyNote => T("WorkCal_FutureOnly");
 
         public string ExampleText { get => _exampleText; private set => Set(ref _exampleText, value); }
 
@@ -132,7 +130,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 Employee emp = _services.Employees.GetByCompany(_companyId, false).FirstOrDefault(e => e.IsActive)
                                ?? _services.Employees.GetByCompany(_companyId, false).FirstOrDefault();
-                if (emp == null) { ExampleText = "Aucun employé pour l'exemple.  ·  لا يوجد موظّف للمثال."; return; }
+                if (emp == null) { ExampleText = T("WorkCal_NoEmployee"); return; }
 
                 DateTime today = DateTime.Today;
                 ProrationExample ex = _services.WorkCalendar.BuildExample(emp.Id, today.Year, today.Month, 3);
@@ -175,25 +173,25 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Save()
         {
-            if (_companyId <= 0) { Dialogs.Error("Sélectionnez une entreprise."); return; }
+            if (_companyId <= 0) { Dialogs.Error(T("WorkCal_ErrCompany")); return; }
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_restDayRate, out decimal rate) || rate < 0m)
             {
-                Dialogs.Error("Taux jour de repos invalide.  ·  معدّل يوم الراحة غير صالح."); return;
+                Dialogs.Error(T("WorkCal_ErrRestRate")); return;
             }
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_halfDayHours, out decimal half) || half < 0m)
             {
-                Dialogs.Error("Heures demi-journée invalides.  ·  ساعات نصف اليوم غير صالحة."); return;
+                Dialogs.Error(T("WorkCal_ErrHalfDay")); return;
             }
 
             if (!TryPercent(_overtimePercent, out decimal ot) || !TryPercent(_nightOvertimePercent, out decimal night)
                 || !TryPercent(_restDayPercent, out decimal rest) || !TryPercent(_holidayPercent, out decimal holiday))
             {
-                Dialogs.Error("Une majoration doit être un pourcentage entre 0 et 400.  ·  يجب أن تكون الزيادة نسبة بين 0 و 400.");
+                Dialogs.Error(T("WorkCal_ErrPercent"));
                 return;
             }
             if (!OptiPaie.Common.Text.FlexibleNumber.TryParse(_monthlyHours, out decimal monthly) || monthly <= 0m || monthly > 400m)
             {
-                Dialogs.Error("Heures par mois invalides (ex. 173,33).  ·  ساعات الشهر غير صالحة (مثلًا 173,33).");
+                Dialogs.Error(T("WorkCal_ErrMonthHours"));
                 return;
             }
 

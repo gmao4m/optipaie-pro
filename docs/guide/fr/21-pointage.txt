@@ -6,7 +6,7 @@ why: vous ne touchez que les exceptions ; pour 30 employés, le pointage d'une j
 1. Cliquez « Pointage » : la phrase du haut le rappelle, tout le monde est présent par défaut et l'enregistrement est automatique.
 2. Pour un autre jour, utilisez les flèches « < » et « > », ou cliquez « Aujourd'hui » pour revenir au jour même.
 3. La ligne des totaux compte les présents, les absents, les congés et les demi-journées.
-img: today | Le pointage du jeudi : 30 présents.
+img: today | Le pointage du jour : tout le monde est présent par défaut.
 text: La légende rappelle les lettres : P présent, A absent, C congé payé, ½ demi-journée, J absence justifiée, R retard, M mission.
 terms: pointage; présence; légende; jour
 

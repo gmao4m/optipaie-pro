@@ -52,7 +52,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _reference = existing.Reference;
                 _purpose = existing.Purpose;
                 _body = existing.Body;
-                Title = "Modifier l'attestation";
+                Title = T("CertEdit_TitleEdit");
             }
             else
             {
@@ -60,12 +60,16 @@ namespace OptiPaie.Desktop.ViewModels
                 _selectedType = Types.FirstOrDefault(o => o.Value == CertificateType.WorkCertificate);
                 _issueDate = DateTime.Today;
                 _purpose = "pour servir et valoir ce que de droit";
-                Title = "Nouvelle attestation";
+                // The window title follows the screen language (it stayed French in Arabic); the
+                // certificate itself, and its default purpose above, stay French: it leaves the company.
+                Title = T("Cert_New");
             }
 
             SaveCommand = new RelayCommand(Save);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
         }
+
+        private static string T(string key) => OptiPaie.Desktop.Localization.TranslationSource.Instance[key];
 
         public Action<bool> RequestClose { get; set; }
         public string Title { get; }
@@ -98,13 +102,13 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (_selectedEmployee == null)
             {
-                Dialogs.Error("Sélectionnez un employé.");
+                Dialogs.Error(T("CertEdit_PickEmployee"));
                 return;
             }
 
             if (_selectedType == null)
             {
-                Dialogs.Error("Sélectionnez un type d'attestation.");
+                Dialogs.Error(T("CertEdit_PickType"));
                 return;
             }
 

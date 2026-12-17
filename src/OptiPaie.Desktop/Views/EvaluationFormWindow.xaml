@@ -90,12 +90,11 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Style="{StaticResource Caption}" Text="{loc:Loc Perf_Behaviors}" />
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,10">
-                        <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="0,0,8,0" Command="{Binding AddPositiveCommand}">
-                            <TextBlock><Run Text="👍 " /><Run Text="{loc:Loc Perf_Positive}" /></TextBlock>
-                        </Button>
-                        <Button Style="{StaticResource SecondaryButton}" Height="30" Command="{Binding AddNegativeCommand}">
-                            <TextBlock><Run Text="👎 " /><Run Text="{loc:Loc Perf_Negative}" /></TextBlock>
-                        </Button>
+                        <!-- The button style draws its Content as text: a TextBlock as Content printed an empty button. -->
+                        <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="0,0,8,0" Padding="14,0" Command="{Binding AddPositiveCommand}"
+                                Content="{loc:Loc Perf_Positive}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="14,0" Command="{Binding AddNegativeCommand}"
+                                Content="{loc:Loc Perf_Negative}" />
                     </StackPanel>
                     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                         <StackPanel>
@@ -112,7 +111,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Perf_NoBehavior}" Margin="0,8,0,0"
+                            <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Perf_NoBehavior}" Margin="0,8,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding HasBehaviors, Converter={StaticResource InverseBoolToVis}}" />
                         </StackPanel>
                     </ScrollViewer>

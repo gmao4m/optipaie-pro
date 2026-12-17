@@ -21,6 +21,11 @@ namespace OptiPaie.Desktop.Documents
     ///
     /// PRESENTATION ONLY — every number comes from the already-computed model; the payroll engine
     /// and its formulas are untouched, so the net is byte-for-byte the same as before.
+    ///
+    /// ALWAYS FRENCH. The bulletin is an official paper in Algeria: it is issued in French whatever
+    /// language the program runs in. The program never writes an Arabic word on it - no heading, line
+    /// name, unit, month or footer. Only what the user typed in Arabic and nowhere else (a name with no
+    /// French spelling, a rubric named in Arabic) is printed as typed, in a font that has the letters.
     /// </summary>
     public sealed class FichePaieDocument
     {
@@ -77,7 +82,7 @@ namespace OptiPaie.Desktop.Documents
             {
                 page.Size(PageSizes.A4);
                 page.Margin(24);
-                page.DefaultTextStyle(t => t.FontFamily(_m.IsArabic ? PdfFonts.SansArabic : PdfFonts.Sans).FontSize(9).FontColor(Ink));
+                page.DefaultTextStyle(t => t.FontFamily(PdfFonts.Sans).FontSize(9).FontColor(Ink));
 
                 page.Content().Column(col =>
                 {
@@ -121,8 +126,8 @@ namespace OptiPaie.Desktop.Documents
 
                     row.RelativeItem().PaddingLeft(logo != null ? 14 : 0).AlignMiddle().Column(cc =>
                     {
-                        cc.Item().Text(CompanyName()).FontSize(16).Bold().FontColor(Navy);
-                        cc.Item().PaddingTop(1).Text(CompanyAddress()).FontSize(9).FontColor(Muted);
+                        Typed(cc.Item().Text(CompanyName()).FontSize(16).Bold().FontColor(Navy), CompanyName());
+                        Typed(cc.Item().PaddingTop(1).Text(CompanyAddress()).FontSize(9).FontColor(Muted), CompanyAddress());
                         if (!string.IsNullOrWhiteSpace(_m.Company?.CnasEmployerNumber))
                             cc.Item().Text("N° Adhérent CNAS : " + _m.Company.CnasEmployerNumber).FontSize(8.5f).FontColor(Muted);
                     });
@@ -163,7 +168,7 @@ namespace OptiPaie.Desktop.Documents
                     // "24 / 31": why a partial month's pay is lower. Only on payslips that know the divisor.
                     if (_m.WorkableDays.HasValue && _m.WorkableDays.Value > 0m)
                     {
-                        Id(left, _m.IsArabic ? "أيام العمل" : "Jours travaillés",
+                        Id(left, "Jours travaillés",
                             _m.WorkedDays.ToString("0.##", Fr) + " / " + _m.WorkableDays.Value.ToString("0.##", Fr));
                     }
                 });
@@ -183,7 +188,8 @@ namespace OptiPaie.Desktop.Documents
             {
                 row.ConstantItem(96).Text(label).FontSize(8.5f).SemiBold().FontColor(Muted);
                 row.AutoItem().Text(":").FontSize(8.5f).FontColor(Muted);
-                row.RelativeItem().PaddingLeft(6).Text(string.IsNullOrWhiteSpace(value) ? "—" : value).FontSize(9).FontColor(Ink);
+                string v = string.IsNullOrWhiteSpace(value) ? "—" : value;
+                Typed(row.RelativeItem().PaddingLeft(6).Text(v).FontSize(9).FontColor(Ink), v);
             });
         }
 
@@ -301,11 +307,10 @@ namespace OptiPaie.Desktop.Documents
         /// </summary>
         private void LeaveBlock(IContainer c)
         {
-            bool ar = _m.IsArabic;
             c.Border(0.6f).BorderColor(Divider).Column(col =>
             {
                 col.Item().Background(HeadFill).PaddingVertical(4).PaddingHorizontal(8)
-                    .Text(ar ? "العطل والغيابات خلال الشهر" : "Congés et absences du mois").FontSize(8.5f).Bold().FontColor(Navy);
+                    .Text("Congés et absences du mois").FontSize(8.5f).Bold().FontColor(Navy);
                 col.Item().Table(t =>
                 {
                     t.ColumnsDefinition(cols =>
@@ -316,10 +321,10 @@ namespace OptiPaie.Desktop.Documents
                         cols.RelativeColumn(1.5f);
                     });
                     uint r = 1;
-                    Th(t.Cell().Row(r).Column(1), ar ? "النوع" : "Type", false);
-                    Th(t.Cell().Row(r).Column(2), ar ? "الأيام" : "Jours", true);
-                    Th(t.Cell().Row(r).Column(3), ar ? "التكفل" : "Prise en charge", false);
-                    Th(t.Cell().Row(r).Column(4), ar ? "المقتطع" : "Retenue", true);
+                    Th(t.Cell().Row(r).Column(1), "Type", false);
+                    Th(t.Cell().Row(r).Column(2), "Jours", true);
+                    Th(t.Cell().Row(r).Column(3), "Prise en charge", false);
+                    Th(t.Cell().Row(r).Column(4), "Retenue", true);
                     r++;
                     foreach (FicheLeaveLine l in _m.LeaveLines)
                     {
@@ -340,11 +345,10 @@ namespace OptiPaie.Desktop.Documents
         /// </summary>
         private void LoanBlock(IContainer c)
         {
-            bool ar = _m.IsArabic;
             c.Border(0.6f).BorderColor(Divider).Column(col =>
             {
                 col.Item().Background(HeadFill).PaddingVertical(4).PaddingHorizontal(8)
-                    .Text(ar ? "القروض والتسبيقات" : "Prêts et avances").FontSize(8.5f).Bold().FontColor(Navy);
+                    .Text("Prêts et avances").FontSize(8.5f).Bold().FontColor(Navy);
                 col.Item().Table(t =>
                 {
                     t.ColumnsDefinition(cols =>
@@ -356,11 +360,11 @@ namespace OptiPaie.Desktop.Documents
                         cols.RelativeColumn(1.6f);
                     });
                     uint r = 1;
-                    Th(t.Cell().Row(r).Column(1), ar ? "النوع" : "Type", false);
-                    Th(t.Cell().Row(r).Column(2), ar ? "القسط" : "Échéance", true);
-                    Th(t.Cell().Row(r).Column(3), ar ? "المقتطع" : "Retenu", true);
-                    Th(t.Cell().Row(r).Column(4), ar ? "المؤجّل" : "Reporté", true);
-                    Th(t.Cell().Row(r).Column(5), ar ? "الباقي" : "Reste dû", true);
+                    Th(t.Cell().Row(r).Column(1), "Type", false);
+                    Th(t.Cell().Row(r).Column(2), "Échéance", true);
+                    Th(t.Cell().Row(r).Column(3), "Retenu", true);
+                    Th(t.Cell().Row(r).Column(4), "Reporté", true);
+                    Th(t.Cell().Row(r).Column(5), "Reste dû", true);
                     r++;
                     foreach (FicheLoanLine l in _m.LoanLines)
                     {
@@ -395,7 +399,7 @@ namespace OptiPaie.Desktop.Documents
                 row.AutoItem().AlignMiddle().Text(suffix).FontSize(9).FontColor(Ink);
                 row.ConstantItem(4);
                 // The words take the remaining width and may wrap: a very long Arabic label never breaks the layout.
-                row.RelativeItem().AlignMiddle().Text(arabic).FontSize(9).FontColor(Ink);
+                row.RelativeItem().AlignMiddle().Text(arabic).FontSize(9).FontColor(Ink).FontFamily(PdfFonts.SansArabic);
             });
         }
 
@@ -428,7 +432,23 @@ namespace OptiPaie.Desktop.Documents
             IContainer cell = c.BorderBottom(0.6f).BorderColor(Divider).PaddingVertical(3.5f).PaddingHorizontal(8);
             if (right) cell = cell.AlignRight();
             var span = cell.Text(text ?? string.Empty).FontSize(9).FontColor(Ink);
-            if (mono) span.FontFamily(Mono);
+            if (HasArabic(text)) span.FontFamily(PdfFonts.SansArabic);   // typed by the user in Arabic: keep its letters
+            else if (mono) span.FontFamily(Mono);
+        }
+
+        /// <summary>True when the text holds Arabic letters (only ever text the user typed, never the program's).</summary>
+        internal static bool HasArabic(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            foreach (char ch in text)
+                if ((ch >= '\u0600' && ch <= '\u06FF') || (ch >= '\u0750' && ch <= '\u077F') || (ch >= '\uFB50' && ch <= '\uFEFF')) return true;
+            return false;
+        }
+
+        /// <summary>A user-typed Arabic value (no French spelling exists) keeps a font that has its letters.</summary>
+        private static void Typed(TextSpanDescriptor span, string text)
+        {
+            if (HasArabic(text)) span.FontFamily(PdfFonts.SansArabic);
         }
 
         /// <summary>A full-width intermediate-total band spanning every column, at row <paramref name="r"/>.
@@ -483,24 +503,26 @@ namespace OptiPaie.Desktop.Documents
         {
             Company c = _m.Company;
             if (c == null) return string.Empty;
-            // An Arabic text holding digits is fixed once (the PDF library has no bidi): « رقم 24 » must not print « رقم 42 ».
-            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.NameAr) ? OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.NameAr) : c.NameFr;
+            // French spelling first (the bulletin is French). Only a company with no French name prints its Arabic one;
+            // an Arabic text holding digits is fixed once (the PDF library has no bidi): « رقم 24 » must not print « رقم 42 ».
+            return !string.IsNullOrWhiteSpace(c.NameFr) || string.IsNullOrWhiteSpace(c.NameAr)
+                ? c.NameFr ?? string.Empty : OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.NameAr);
         }
 
         private string CompanyAddress()
         {
             Company c = _m.Company;
             if (c == null) return string.Empty;
-            return _m.IsArabic && !string.IsNullOrWhiteSpace(c.AddressAr) ? OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.AddressAr) : (c.AddressFr ?? string.Empty);
+            return !string.IsNullOrWhiteSpace(c.AddressFr) || string.IsNullOrWhiteSpace(c.AddressAr)
+                ? c.AddressFr ?? string.Empty : OptiPaie.Common.Text.ArabicText.FixRtlDigits(c.AddressAr);
         }
 
         private string EmployeeName()
         {
             Employee e = _m.Employee;
             if (e == null) return string.Empty;
-            return _m.IsArabic && !string.IsNullOrWhiteSpace(e.LastNameAr)
-                ? (e.LastNameAr + " " + e.FirstNameAr).Trim()
-                : (e.LastNameFr + " " + e.FirstNameFr).Trim();
+            string fr = (e.LastNameFr + " " + e.FirstNameFr).Trim();
+            return fr.Length > 0 ? fr : (e.LastNameAr + " " + e.FirstNameAr).Trim();
         }
 
         private string Matricule()

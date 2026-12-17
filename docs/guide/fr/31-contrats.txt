@@ -4,7 +4,7 @@
 what: « Contrats » liste les contrats en vigueur, avec leur fin et le nombre de jours avant l'échéance.
 why: un CDD qui se termine sans que personne ne le voie, c'est un salarié qui travaille sans contrat ; ici l'échéance se lit en jours.
 1. Cliquez « Contrats ». En haut, « Contrats en vigueur » compte vos contrats et « À renouveler (30 j) » ceux qui finissent dans les 30 jours. La colonne « Échéance » donne les jours restants.
-2. Sur la ligne d'un contrat, cliquez « ⋯ » pour ouvrir ses actions.
+2. Sur la ligne d'un contrat, cliquez « … » pour ouvrir ses actions.
 3. Choisissez « Renouveler le contrat », « Résilier le contrat », « Modifier » ou « Exporter PDF ».
 img: contracts-menu | Les actions d'un contrat.
 text: « Nouveau contrat » crée un contrat : type, salaire de base, poste, date de début, période d'essai, préavis.
