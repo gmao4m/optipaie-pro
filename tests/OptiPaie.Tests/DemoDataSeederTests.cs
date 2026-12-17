@@ -156,6 +156,8 @@ namespace OptiPaie.Tests
             var all = new List<LeaveRequest>();
             all.AddRange(_leave.GetByCompanyYear(companyId, DateTime.Today.Year));
             all.AddRange(_leave.GetByCompanyYear(companyId, DateTime.Today.Year - 1));
+            // the pending requests are dated today + 15 and + 30 days: from mid-December they fall in January
+            all.AddRange(_leave.GetByCompanyYear(companyId, DateTime.Today.Year + 1));
 
             Assert.That(all.Any(r => r.Status == LeaveStatus.Approved), Is.True);
             Assert.That(all.Any(r => r.Status == LeaveStatus.Pending), Is.True);

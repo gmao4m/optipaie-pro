@@ -110,6 +110,8 @@ namespace OptiPaie.UiTests
             if (!string.IsNullOrEmpty(summary)) File.AppendAllText(summary, report.ToString());
             TestContext.Progress.WriteLine(report.ToString());
             try { Directory.Delete(root, true); } catch { }
+            foreach (string d in Leftovers) { try { Directory.Delete(d, true); } catch { } }
+            Leftovers.Clear();
 
             if (Environment.GetEnvironmentVariable("SPEED_CHECK_ACCEPT") == "1") return;     // the owner was told in the first line and accepted
             Assert.That(problems, Is.Empty, "Section clicks lag - tell the owner in the FIRST LINE before shipping:\n" + string.Join("\n", problems));
@@ -165,6 +167,8 @@ namespace OptiPaie.UiTests
                        " late evaluations, " + contracts.Count + " contracts ending, " + leave.Count + " leave requests waiting, " + loans + " advances/loans running";
             }
         }
+
+        private static readonly List<string> Leftovers = new List<string>();
 
         private static bool Software => Environment.GetEnvironmentVariable("CLICK_CHECK_SOFTWARE") == "1";
 
@@ -250,7 +254,9 @@ namespace OptiPaie.UiTests
                 Study3Timing.Pump();
 
                 SQLiteConnection.ClearAllPools();
-                try { Directory.Delete(dir, true); } catch { }
+                // kept until the whole check ends: a closed window's commands can still ask the database whether they
+                // may run (WPF re-queries them) while the next language runs - deleting the copy now fails that query
+                Leftovers.Add(dir);
             }
             return result;
         }
