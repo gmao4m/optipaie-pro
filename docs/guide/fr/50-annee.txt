@@ -1,0 +1,21 @@
+@part Cinquième partie | Le rythme de l'année
+@chapter Le calendrier de votre paie
+
+@feature year | Ce qu'il faut faire, et quand
+what: le même petit nombre de gestes revient chaque mois ; quelques-uns seulement reviennent par trimestre ou une fois l'an.
+why: un geste oublié, c'est une pénalité ou une fiche refaite. Gardez ce tableau près de l'ordinateur.
+| Quand | Ce qu'il faut faire | Où, dans le programme |
+| Chaque jour | Seulement les exceptions : absence, retard, heures | « Pointage » |
+| Dans le mois | Nouvelles avances, congés demandés | « Prêts & avances » ; « Gestion des congés » |
+| Fin du mois | Calculer, vérifier, émettre la paie de tous | « Paie », « Traiter tout le mois » |
+| Fin du mois | Imprimer les fiches de paie | « Archive », « Imprimer le mois » |
+| Fin du mois | Livre de paie, IRG et CNAS, listes de paiement | « Paie », « Clôture du mois » |
+| Fin du mois | Le récapitulatif DAC pour le portail CNAS | « Déclarations CNAS », « DAC » |
+| Fin du mois | Une sauvegarde, copiée sur clé USB | « Paramètres », « Sauvegarder maintenant » |
+| Chaque trimestre | La DAC, si votre cadence est trimestrielle | « Déclarations CNAS », « DAC » |
+| Chaque trimestre | Les contrats à renouveler sous 30 jours | « Contrats », « À renouveler (30 j) » |
+| Fin d'année | Les deux fichiers de la DAS | « Déclarations CNAS », « DAS » |
+| Fin d'année | Le livre de paie de toute l'année | « Clôture du mois », « Toute l'année » |
+| Fin d'année | Soldes de congés, évaluations | « Gestion des congés », « Soldes » ; « Évaluation & promotions » |
+watch: le programme ne dépose rien à la CNAS : il prépare les fichiers, vous les déposez sur le portail.
+terms: calendrier; fin de mois; fin d'année; trimestre; DAS; DAC

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds the customer guide books (French + Arabic PDF) from docs/guide/.
+    Uses the SAME PDF engine and the SAME embedded Arabic font as the program's own documents
+    (QuestPDF 2022.12.1 + IBM Plex Sans Arabic), so Arabic letters are shaped exactly as on the
+    printed leave papers and certificates. Version on the cover = $(Version) from Directory.Build.props.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>GuideBook</AssemblyName>
+    <RootNamespace>GuideBook</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2022.12.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\OptiPaie.Common\Text\ArabicText.cs" Link="Shared\ArabicText.cs" />
+    <None Include="..\..\src\OptiPaie.Services\Assets\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

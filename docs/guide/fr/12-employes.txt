@@ -1,0 +1,27 @@
+@chapter Vos employés
+
+@feature employee-new | Ajouter votre premier employé
+what: la fiche de l'employé garde son identité, son contrat, son poste, son salaire et son mode de paiement.
+why: tout part de cette fiche : la paie, les congés, les attestations. Un salaire de base juste ici, c'est une paie juste chaque mois.
+1. Cliquez « Employés », puis « Nouvel employé ».
+2. Tapez le nom et le prénom en français, puis en arabe, « Nom (AR) » et « Prénom (AR) ».
+3. Dans « Situation », laissez « Avec contrat », choisissez le « Type de contrat » et la « Date de recrutement ».
+4. Tapez le « Poste » et choisissez le « Département ».
+5. Tapez le « Salaire de base ».
+img: employee-new-2 | Le poste et le salaire de base.
+6. Plus bas, choisissez le « Mode de paiement » et tapez le RIB si le salaire est viré.
+7. Cliquez « Enregistrer » : l'employé apparaît dans la liste, avec son contrat.
+watch: « Garder en brouillon » enregistre la fiche avec un contrat en brouillon, pas encore en vigueur. Le moment venu, activez-le dans « Contrats ».
+terms: nouvel employé; salaire de base; contrat; RIB; mode de paiement; brouillon
+
+@feature employee-import | Importer tous vos employés depuis Excel
+what: l'import crée en une fois tous les employés d'un fichier Excel.
+why: 30 employés tapés un par un, c'est une demi-journée ; avec l'import, c'est cinq minutes, sans faute de frappe.
+1. Dans « Employés », cliquez « Modèle d'import (Excel) » et enregistrez le modèle.
+2. Remplissez une ligne par employé dans Excel, puis enregistrez le fichier.
+3. Cliquez « Importer » et choisissez votre fichier.
+4. Lisez la ligne du bas : combien d'employés seront créés, combien sont déjà là, combien de lignes sont à corriger.
+5. Cliquez « Importer » : un message confirme le nombre d'employés créés.
+img: import-preview | La fenêtre « Importer des employés » avant d'importer.
+watch: rien n'est enregistré avant le dernier « Importer ». Un employé déjà présent est ignoré : vous pouvez importer le même fichier corrigé sans créer de doublon.
+terms: import Excel; modèle d'import; doublon; Excel

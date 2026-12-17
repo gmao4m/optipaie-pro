@@ -1,0 +1,22 @@
+@chapter Le tableau de bord et le recrutement
+
+@feature dashboard | Le tableau de bord
+what: le « Tableau de bord » montre en un écran la masse salariale, l'effectif, les présents du jour, ce qui reste à traiter et les échéances à venir.
+why: en ouvrant le programme le matin, vous voyez tout de suite ce qui demande votre attention, sans chercher.
+1. Cliquez « Tableau de bord ». Choisissez le « Mois » : les montants viennent des fiches enregistrées de ce mois.
+2. Lisez les lignes du haut : avances à retenir, paie du mois calculée ou non.
+3. Les cadres « À traiter » et « Échéances à venir » listent ce qu'il faut faire et ce qui arrive dans les 30 prochains jours.
+4. Plus bas, la partie « Effectif » donne l'âge moyen, les départs en retraite, les entrées, les sorties et le taux de rotation.
+img: dashboard | Le tableau de bord.
+text: Les boutons du haut ouvrent directement « Nouvel employé », « Pointage », « Congés » et « Établir une paie ».
+terms: tableau de bord; masse salariale; effectif; taux de rotation; échéances
+
+@feature recruitment | Le recrutement
+what: « Recrutement » suit les postes ouverts et les candidats, étape par étape.
+why: aucun candidat n'est oublié entre deux entretiens, et chaque poste sait où en est sa recherche.
+1. Cliquez « Recrutement », puis « + Poste » : tapez l'« Intitulé du poste », le « Département » et le « Nombre de postes », puis « Enregistrer ».
+2. Choisissez le poste, cliquez « + Candidat » : tapez le « Nom », le « Prénom », le « Téléphone », puis « Enregistrer ».
+3. Le bouton sur la ligne du candidat le fait passer à l'étape suivante : « Présélection », puis « Entretien »…
+img: recruitment | Un poste ouvert et une candidate en présélection.
+text: Une fois le candidat enregistré, sa fiche permet d'ajouter les entretiens et le CV.
+terms: recrutement; poste ouvert; candidat; présélection; entretien

@@ -1,0 +1,13 @@
+@chapter La pointeuse à empreinte
+
+@feature device | Lier une pointeuse à empreinte
+what: « Lier une pointeuse » lit les pointages de votre pointeuse à empreinte et les place dans le pointage du programme.
+why: plus de recopie des heures d'arrivée à la main ; les retards et les absences viennent de la pointeuse elle-même.
+1. Cliquez « Pointage », puis « Lier une pointeuse ».
+2. Cliquez « Rechercher sur le réseau », ou « Taper l'adresse » si vous la connaissez.
+3. Sans réseau, cliquez « Fichier (clé USB) » et choisissez le fichier exporté par la pointeuse.
+4. Une fois la pointeuse liée, « Lire toutes les pointeuses » récupère les nouveaux pointages.
+img: device | La fenêtre « Pointeuse à empreinte ».
+text: Rien n'est supprimé ni modifié sur la pointeuse. Si elle ne répond pas : « Réessayer » ou « Passer par la clé USB ».
+watch: ce qui est lu dans cette fenêtre n'est pas encore enregistré. Vérifiez la liste avant de la garder.
+terms: pointeuse; empreinte; clé USB; réseau; adresse de la pointeuse

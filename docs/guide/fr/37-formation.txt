@@ -1,0 +1,10 @@
+@chapter La formation
+
+@feature training | Organiser une formation
+what: « Formation & cours » organise les formations et suit les participants et leurs attestations.
+why: le budget de formation est visible d'un coup d'œil, et chaque participant garde sa trace.
+1. Cliquez « Formation & cours », puis « Nouvelle formation ».
+2. Tapez l'« Intitulé », le « Domaine », l'« Organisme », les dates, le « Lieu » et le « Coût ».
+3. Cliquez « Enregistrer » : la formation entre dans « Planifiées / en cours » et dans le « Budget total (DA) ».
+img: training-new | Une nouvelle formation.
+terms: formation; organisme; budget de formation; participants

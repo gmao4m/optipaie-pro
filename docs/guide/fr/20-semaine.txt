@@ -1,0 +1,24 @@
+@part Deuxième partie | Le premier mois
+@chapter La semaine de travail
+
+@feature week-company | Les jours de travail et de repos de l'entreprise
+what: le « Calendrier de travail » dit quels jours on travaille, comment se compte un mois incomplet et la majoration des heures en plus.
+why: un vendredi travaillé compté comme un jour normal, ou une absence retirée sur la mauvaise base, ce sont des dinars en trop ou en moins sur chaque fiche.
+1. Cliquez « Pointage », ouvrez « Révision du mois (matrice) », puis cliquez « Calendrier de travail ».
+2. Dans « Jours ouvrés de la semaine », cochez les jours travaillés : ici dimanche à jeudi, vendredi et samedi décochés.
+3. Choisissez la « Base de proratisation d'un mois partiel » ; la fenêtre montre un exemple chiffré avec un de vos employés.
+4. Vérifiez les majorations : heures supplémentaires de jour 50 %, de nuit 75 %, travail le jour de repos 100 %.
+5. Cliquez « Enregistrer ».
+img: week-company | La fenêtre « Calendrier de travail ».
+watch: changer la base ne touche que les paies futures. Aucune paie déjà émise n'est recalculée.
+terms: calendrier de travail; jours de repos; proratisation; majoration; heures supplémentaires
+
+@feature week-employee | Un employé qui travaille d'autres jours
+what: la « Semaine de travail de chaque employé » donne à un employé ses propres jours, par exemple un gardien qui travaille le vendredi.
+why: son jour de repos n'est jamais compté comme une absence : pas de retenue injuste, pas de dispute en fin de mois.
+1. Dans « Pointage », cliquez « Semaines de travail ».
+2. Cochez l'employé, puis cochez ses jours de travail (ici le vendredi).
+3. Cliquez « Appliquer aux cochés » : la ligne du haut compte les employés qui ont leur propre semaine.
+img: week-employees | La semaine propre d'un agent de sécurité.
+text: « Comme l'entreprise » remet un employé sur la semaine de l'entreprise.
+terms: semaine de travail; gardien; jour de repos

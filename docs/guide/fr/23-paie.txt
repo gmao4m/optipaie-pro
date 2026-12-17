@@ -1,0 +1,52 @@
+@chapter La paie
+
+@feature payslip-one | Calculer la fiche de paie d'un employé
+what: l'écran « Paie » calcule la fiche d'un employé pour un mois, à partir de son salaire, de son pointage, de ses primes et de ses retenues.
+why: la CNAS, l'abattement et l'IRG sont calculés pour vous ; plus d'erreur de barème, plus de fiche refaite à la main.
+1. Cliquez « Paie » et choisissez l'« Employé ».
+2. Choisissez le « Mois » et l'« Année » : la fiche se calcule tout de suite, « Calcul à jour ».
+3. Pour une prime ou une retenue en plus, cliquez « Ajouter » dans « Éléments de paie ».
+4. Lisez le « Net à payer » en bas à droite.
+5. Cliquez « Enregistrer la paie ».
+img: payslip | La fiche de décembre de HADDAD Farid : 1 absence, un prêt repris.
+text: « Primes fixes » donne une même prime à plusieurs employés, d'un mois à un autre ; « Gérer les rubriques » crée vos propres primes et retenues.
+terms: fiche de paie; net à payer; IRG; CNAS; abattement; primes; rubriques
+
+@feature payslip-review | Vérifier avant d'émettre
+what: avant de garder une fiche, le programme montre la « Revue avant émission » : jours dus, jours travaillés, absences, congés, retenue.
+why: une absence saisie par erreur se voit ici, avant que la fiche soit émise, et non pas quand l'employé vient se plaindre.
+6. Lisez la ligne de chaque employé : seule l'absence injustifiée réduit la paie.
+7. Cliquez « Confirmer et émettre » : la fiche est enregistrée. « Annuler » revient sans rien garder.
+img: payslip-review | La revue avant émission.
+watch: une fiche émise n'est plus recalculée. Pour la corriger, refaites la paie du mois : l'ancienne fiche est annulée et reste visible dans l'« Archive ».
+terms: revue avant émission; émettre; corriger une fiche
+
+@feature payslip-month | Calculer la paie de tout le personnel
+what: « Traiter tout le mois » établit en une seule action la paie de tous les employés du mois.
+why: 30 fiches en une seule action au lieu d'une matinée ; les avances et les échéances du mois sont reprises toutes seules.
+1. Dans « Paie », cliquez « Traiter tout le mois » et choisissez le mois.
+2. Lisez les cases : employés, à calculer, bloqués, à vérifier. La liste du bas montre les avances et échéances retenues ce mois.
+3. Cliquez « Lancer le traitement ».
+4. La « Revue avant émission » montre chaque employé ; vérifiez-la.
+5. Cliquez « Confirmer et émettre ».
+img: month-run | La fenêtre « Traiter tout le mois ».
+text: Pour ne pas reprendre une échéance ce mois-ci, décochez sa ligne : elle passe au mois suivant.
+terms: traiter tout le mois; paie du mois; bloqués; échéance reportée
+
+@feature payslip-again | Quand une partie de la paie est déjà émise
+what: si certaines fiches du mois existent déjà, le programme demande quoi en faire.
+why: vous ne payez jamais deux fois la même personne, et une avance n'est jamais retenue deux fois.
+6. « Non » garde les fiches déjà émises et ne traite que les employés sans fiche.
+7. « Oui » refait leurs fiches : les anciennes sont annulées et restent dans l'« Archive » ; leurs retenues de prêts et d'avances sont rendues puis reprises une seule fois.
+img: month-already | La question posée quand des fiches existent déjà.
+terms: paie déjà émise; refaire la paie; archive
+
+@feature payslip-print | Voir et imprimer les fiches de paie
+what: la fiche de paie sort en PDF, avec le logo, l'adresse et le N° CNAS de l'entreprise.
+why: une fiche claire, toujours la même, que l'employé signe sans poser de questions.
+1. Dans « Paie », « Aperçu » ouvre la fiche dans votre lecteur PDF.
+2. « Imprimer » l'imprime ; « Exporter PDF » l'enregistre dans le dossier que vous choisissez.
+3. Pour revoir une ancienne fiche, cliquez « Archive », puis le bouton « › » au bout de sa ligne : elle s'ouvre dans votre lecteur PDF.
+4. Pour imprimer tout un mois, choisissez l'« Année » et le « Mois » dans « Archive », puis « Imprimer le mois ».
+img: payslip-pdf | La fiche de paie telle qu'elle s'imprime.
+terms: imprimer; aperçu; PDF; archive

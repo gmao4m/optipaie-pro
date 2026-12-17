@@ -1,0 +1,12 @@
+@chapter Biens et équipements
+
+@feature assets | Suivre les biens remis aux employés
+what: « Biens & équipements » suit les biens de l'entreprise (ordinateurs, téléphones, tenues) et qui les détient.
+why: au départ d'un employé, vous savez exactement ce qu'il doit rendre ; rien ne se perd entre deux services.
+1. Cliquez « Biens & équipements », puis « Nouveau bien ».
+2. Tapez le « Nom du bien », la « Catégorie », la « Valeur », le « N° série » et la « Date d'acquisition ».
+3. Pour le remettre tout de suite, choisissez le « Détenteur » sous « Attribuer à un employé maintenant (optionnel) ».
+4. Cliquez « Enregistrer ».
+img: asset-new | Un nouveau bien.
+text: Cochez « Bien partagé (plusieurs détenteurs simultanés) » pour un bien utilisé par plusieurs personnes. Les compteurs du haut donnent les biens disponibles, attribués et leur valeur totale.
+terms: biens; équipements; détenteur; inventaire; numéro de série

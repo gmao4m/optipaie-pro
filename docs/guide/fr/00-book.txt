@@ -1,0 +1,30 @@
+# The book's own words (French). One "key: value" per line. "want: text -> feature id".
+title: Guide de l'utilisateur
+subtitle: La paie et les ressources humaines de votre entreprise, pas à pas
+language: Édition en français
+version-label: Version du programme
+year-label: Année
+cover-note: Toutes les images de ce guide montrent une entreprise de démonstration. Aucune donnée réelle.
+toc: Sommaire
+want-title: Je veux…
+index-title: Index
+what-label: Ce que c'est :
+why-label: Pourquoi c'est important :
+how-label: Comment faire
+watch-label: Attention :
+howto-title: Comment lire ce guide
+howto-1: Le guide suit votre travail, pas le menu : la première heure, puis le premier mois, puis tout le reste.
+howto-2: Chaque fonction tient sur une page : ce que c'est, pourquoi c'est important, les étapes, l'image.
+howto-3: Les numéros verts sur les images correspondent aux numéros des étapes.
+howto-4: Les noms des boutons sont écrits « entre guillemets », exactement comme à l'écran.
+howto-watch: un cadre noir comme celui-ci signale un vrai piège. Lisez-le avant de cliquer.
+want: Commencer avec le programme -> start
+want: Mettre tous mes employés depuis Excel -> employee-import
+want: Dire qu'un employé est absent aujourd'hui -> exceptions
+want: Donner une avance sur salaire -> loan-new
+want: Calculer la paie de tout le personnel -> payslip-month
+want: Imprimer les fiches de paie -> payslip-print
+want: Sortir le livre de paie et les totaux IRG / CNAS -> month-close
+want: Préparer la déclaration CNAS -> decl-cnas
+want: Enregistrer un congé -> leave
+want: Faire une sauvegarde -> backup

@@ -1,0 +1,35 @@
+@chapter Les déclarations CNAS
+
+@feature decl-cnas | Contrôler, puis préparer la DAC
+what: « Déclarations CNAS » vérifie vos dossiers, puis prépare le récapitulatif DAC à recopier sur le portail de la CNAS.
+why: un N° de sécurité sociale manquant ou une date de naissance absente, c'est une déclaration rejetée ; le contrôle les trouve avant le dépôt.
+1. Cliquez « Déclarations CNAS ». L'onglet « Contrôle de préparation » liste les salariés prêts et ceux « à corriger », avec le problème de chacun.
+2. Corrigez chaque problème dans la fiche de l'employé.
+3. Ouvrez l'onglet « DAC » et choisissez l'année et le mois en haut à droite.
+4. Recopiez sur le portail le N° employeur, l'effectif, l'assiette cotisable et les cotisations ; l'icône à côté de chaque chiffre le copie.
+img: decl-check | Le contrôle : cinq salariés à corriger.
+img: decl-dac | Le récapitulatif DAC du mois.
+text: Les « Mouvements de la période (entrées / sorties) » listent les entrées et les sorties du mois.
+watch: le programme ne dépose rien : recopiez chaque ligne telle qu'elle est affichée. Additionner des lignes arrondies peut donner 0,01 DA d'écart.
+terms: DAC; contrôle de préparation; N° de sécurité sociale; effectif; assiette cotisable; mouvements
+
+@feature decl-das | La déclaration annuelle (DAS)
+what: l'onglet « DAS » prépare les deux fichiers annuels des salaires à déposer sur le portail CNAS.
+why: les salaires de toute l'année sont repris des fiches émises : pas de tableau de fin d'année à remplir à la main.
+1. Dans « Déclarations CNAS », ouvrez l'onglet « DAS » et choisissez l'année.
+2. Lisez les messages : un trimestre non payé reste vide ; les salariés dont les heures sont estimées sont listés.
+3. Cliquez « Générer les fichiers DAS ».
+img: decl-das | L'onglet DAS.
+watch: le programme le rappelle lui-même : vérifiez votre premier dépôt sur le portail, le format a été reproduit à partir de fichiers de 2021.
+terms: DAS; déclaration annuelle; fichiers DAS
+
+@feature ats-drt | Attestation de travail et de salaire (ATS) et déclaration de reprise (DRT)
+what: « ATS / DRT (CNAS) » remplit l'attestation de travail et de salaire, ou la déclaration de reprise, à partir du dossier de l'employé.
+why: le tableau des douze mois de salaire se construit seul à partir des fiches : l'employé repart avec un papier juste le jour même.
+1. Cliquez « ATS / DRT (CNAS) » et choisissez l'« Employé ».
+2. Choisissez le « Type de document » : ATS ou DRT.
+3. Si l'attestation concerne un arrêt de travail, cochez la case de la partie 2.
+4. Dans la partie 3, vérifiez le « Mois de début » et le « Nombre de mois », puis cliquez « Construire le tableau ».
+5. Cliquez « Générer l'attestation ».
+img: atsdrt | L'attestation ATS d'un employé.
+terms: ATS; DRT; attestation de travail et de salaire; déclaration de reprise; arrêt de travail

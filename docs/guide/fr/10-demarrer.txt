@@ -1,0 +1,47 @@
+@part Première partie | La première heure
+@chapter Installer et ouvrir le programme
+
+@feature install | Installer le programme
+what: OptiPaie PRO s'installe avec un seul fichier : OptiPaie-PRO-Setup.exe.
+why: une installation propre prend cinq minutes ; vos données restent sur votre ordinateur, pas sur Internet.
+1. Double-cliquez sur le fichier OptiPaie-PRO-Setup.exe reçu de votre vendeur.
+2. Suivez les écrans de Windows jusqu'à la fin de l'installation.
+3. Ouvrez OptiPaie PRO avec l'icône créée sur le bureau ou dans le menu Démarrer.
+text: Le programme fonctionne sur Windows 7, 8, 10 et 11.
+watch: installez le programme une seule fois par ordinateur. Pour un deuxième poste, voyez le chapitre sur les utilisateurs.
+terms: installation; Setup.exe; Windows 7
+
+@feature start | Le premier écran : votre clé ou l'essai gratuit
+what: au premier lancement, le programme demande qui vous êtes, une seule fois.
+why: c'est ce qui lie le programme à votre entreprise ; ensuite il s'ouvre directement, sans rien redemander.
+1. Tapez « Votre adresse e-mail ».
+2. Choisissez un « Mot de passe ».
+3. Tapez le « Nom de votre entreprise ».
+4. Tapez « Votre clé (reçue à l'achat) », telle que votre vendeur vous l'a donnée.
+5. Cliquez « Commencer » : le programme s'ouvre sur le tableau de bord.
+img: welcome-top | Le premier écran : e-mail, mot de passe, entreprise, clé.
+text: Pas d'Internet ? Cliquez « Pas d'Internet ? Ouvrir avec un code de mon vendeur » et tapez le code que votre vendeur vous donne.
+terms: clé de licence; premier écran; activation; mot de passe
+
+@feature trial | Essayer le programme pendant 48 heures
+what: l'essai gratuit ouvre tous les modules pendant 48 heures, sans clé.
+why: vous voyez votre vraie paie, avec vos vrais employés, avant de payer quoi que ce soit.
+1. « J'ai un code de mon responsable » sert à un collègue invité par l'administrateur.
+2. « Je réinstalle sur un autre ordinateur » sert quand vous changez d'ordinateur.
+3. Pour essayer, cliquez « Démarrer l'essai gratuit — 48 h, tous les modules » : le programme s'ouvre tout de suite.
+img: welcome-bottom | Le bas du premier écran : les autres façons d'entrer.
+watch: à la fin des 48 heures, il faut une clé pour continuer. Ce que vous avez saisi reste enregistré sur l'ordinateur.
+terms: essai gratuit; changer d'ordinateur
+
+@feature owner | Créer le compte du propriétaire
+what: le propriétaire est le compte qui garde la main sur tout le programme.
+why: si vous oubliez votre mot de passe, seul ce compte et son code de récupération vous rendent l'accès.
+1. Si vous avez commencé par l'essai, cliquez « Créer un propriétaire » en bas du menu de gauche.
+2. Tapez l'e-mail, le nom de l'entreprise et un mot de passe d'au moins 10 caractères, deux fois.
+3. Cliquez « Créer le compte » : le programme affiche votre code de récupération.
+4. Cliquez « Imprimer » (ou « Copier ») et rangez le papier en lieu sûr.
+5. Cochez « J'ai enregistré ce code en lieu sûr ».
+6. Cliquez « Terminer » : le menu affiche maintenant « Se déconnecter ».
+img: owner-recovery-code | Le code de récupération (caché sur l'image) ne s'affiche qu'une fois.
+watch: ce code n'est montré qu'une seule fois. Sans lui, un mot de passe oublié bloque le compte propriétaire.
+terms: propriétaire; code de récupération; mot de passe oublié

@@ -1,0 +1,31 @@
+@chapter Votre entreprise
+
+@feature company-create | Créer votre entreprise
+what: l'écran « Entreprises » garde l'identité de chaque entreprise que vous gérez.
+why: le nom, l'adresse et les numéros de l'entreprise s'impriment sur chaque fiche de paie et chaque déclaration ; une erreur ici se répète sur des centaines de papiers.
+1. Cliquez « Entreprises » dans le menu de gauche, puis « Nouvelle entreprise » pour en ajouter une.
+2. Pour corriger celle qui existe, choisissez-la dans la liste et cliquez « Modifier ».
+img: companies-list | L'écran « Entreprises ».
+text: Si vous gérez plusieurs entreprises, choisissez celle du jour dans « Entreprise active », en haut de l'écran.
+terms: entreprise; entreprise active; plusieurs entreprises
+
+@feature company-details | Les informations de l'entreprise
+what: la fenêtre « Modifier l'entreprise » regroupe l'identité, les coordonnées et les numéros légaux.
+why: le N° CNAS employeur figure sur la DAC et sur chaque fiche de paie ; un NIF faux revient sur tous vos papiers officiels.
+1. Tapez le nom en français, « Nom (FR) ».
+2. Tapez le nom en arabe, « Nom (AR) » : il sert aux papiers en arabe.
+3. Tapez l'adresse, puis descendez dans la fenêtre.
+4. Dans « Identifiants légaux », tapez le « NIF », le « NIS », le « RC » et l'« Article d'imposition ».
+5. Tapez le « N° CNAS employeur ».
+img: company-edit-2 | Les identifiants légaux.
+watch: le « N° CNAS employeur » est repris tel quel sur la DAC et sur chaque fiche de paie : vérifiez-le chiffre par chiffre.
+terms: NIF; NIS; RC; N° CNAS employeur; adresse
+
+@feature company-logo | Le logo, les départements, et enregistrer
+what: le bas de la même fenêtre garde vos départements et le logo imprimé sur les fiches de paie.
+why: le logo donne à vos fiches un aspect officiel ; les départements servent aux listes, aux rapports et aux évaluations.
+text: Pour ajouter un département : tapez son nom dans « Nom du nouveau département », puis « Ajouter ».
+6. Cliquez « Choisir un logo… » et choisissez l'image de votre logo.
+7. Cliquez « Enregistrer » : la fenêtre se ferme, les informations sont gardées.
+img: company-edit-3 | Les départements, le logo, et « Enregistrer ».
+terms: logo; départements; BTPH; CACOBATPH

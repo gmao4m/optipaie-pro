@@ -1,0 +1,11 @@
+@chapter Les rapports
+
+@feature reports | Le centre de rapports
+what: « Rapports » rassemble des rapports prêts à l'emploi : effectif, et d'autres listes, à voir, à exporter en PDF ou en Excel.
+why: la liste que demande l'inspection du travail ou la banque sort en deux clics, toujours à jour.
+1. Cliquez « Rapports ».
+2. Choisissez le rapport dans la liste du haut : l'aperçu s'affiche dessous.
+3. Cliquez le bouton vert en bas à droite (« Exporter »), puis « Exporter PDF » ou « Exporter CSV (Excel) ».
+img: reports | Le rapport de l'effectif et le menu d'export.
+watch: sur un petit écran, le bouton d'export n'affiche pas son nom : c'est le carré vert en bas à droite de la liste.
+terms: rapports; effectif; export Excel

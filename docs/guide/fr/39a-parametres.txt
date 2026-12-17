@@ -1,0 +1,30 @@
+@chapter Paramètres, langue et sauvegardes
+
+@feature settings | La langue et les réglages généraux
+what: « Paramètres » règle la langue de l'application, le taux CNAS salarié, la licence et la sécurité des données.
+why: un seul écran pour tout ce qui ne change presque jamais ; vous savez où regarder quand une question se pose.
+1. Cliquez « Paramètres ».
+2. Dans « Langue de l'application », choisissez Français ou العربية : tous les écrans changent de langue.
+3. Le cadre « Licence » montre le type de licence, l'expiration et les modules ; « Renouveler / Activer » sert à taper une nouvelle clé.
+4. « Vérifier les mises à jour » cherche une nouvelle version du programme.
+img: settings-top | Le haut de l'écran « Paramètres ».
+watch: « Calcul de l'IRG et de la CNAS » est activé. Ne le désactivez que si votre entreprise n'applique pas les retenues légales.
+terms: paramètres; langue; arabe; licence; mise à jour; taux CNAS
+
+@feature backup | Faire une sauvegarde, et la restaurer
+what: la sauvegarde copie toute votre base (entreprises, employés, paies) dans un seul fichier.
+why: un disque qui lâche, un ordinateur volé : sans sauvegarde, c'est une année de paie à refaire. Avec, c'est dix minutes.
+1. Dans « Paramètres », cadre « Données et sécurité », cliquez « Sauvegarder maintenant ».
+2. Windows demande où enregistrer le fichier : choisissez un dossier, puis copiez le fichier sur une clé USB rangée hors du bureau.
+3. Pour revenir à une sauvegarde, cliquez « Restaurer une sauvegarde » et choisissez le fichier dans la fenêtre de Windows.
+img: settings-backup | Le cadre « Données et sécurité ».
+watch: restaurer remplace les données actuelles par celles de la sauvegarde. Faites d'abord une sauvegarde du jour.
+terms: sauvegarde; restaurer; clé USB; base de données
+
+@feature slowness | Le diagnostic de lenteur
+what: « Diagnostic de lenteur » enregistre, pendant que vous travaillez, ce qui prend du temps dans le programme.
+why: au lieu de décrire au téléphone “ça rame”, vous envoyez un fichier qui montre exactement où.
+1. Dans « Paramètres », cliquez « Activer le diagnostic ».
+2. Travaillez quelques minutes comme d'habitude.
+3. Cliquez « Enregistrer le fichier » et envoyez-le à votre vendeur.
+terms: lenteur; diagnostic

@@ -1,0 +1,32 @@
+@chapter Avances et prêts
+
+@feature loan-new | Donner une avance ou un prêt
+what: une avance est reprise en une fois ; un prêt est repris par mensualités sur les fiches de paie.
+why: le programme retient la bonne somme chaque mois et tient le reste dû à jour : plus de cahier, plus d'oubli, plus de double retenue.
+1. Cliquez « Prêts & avances », puis « Nouvelle avance ou prêt », et choisissez l'« Employé ».
+2. Choisissez « Avance » ou « Prêt ».
+3. Tapez le « Montant ».
+4. Pour un prêt, tapez la « Mensualité » : le cadre vert montre l'échéancier et le net qui restera à l'employé.
+5. Choisissez le mois du « Premier prélèvement ».
+6. Tapez un « Motif / référence », puis cliquez « Enregistrer ».
+img: loan-new | Un prêt de 60 000 DA repris 10 000 DA par mois.
+watch: si le net du mois ne suffit pas, le programme ne retient que ce qui est possible et reporte le reste au mois suivant.
+terms: avance; prêt; mensualité; échéancier; retenue
+
+@feature loan-floor | Le minimum que l'employé garde
+what: en haut de « Prêts & avances », « Minimum que l'employé garde toujours » fixe la part du net qui n'est jamais retenue.
+why: un employé qui touche zéro dinar à cause d'un prêt, c'est une dispute assurée ; ce minimum la rend impossible.
+1. Cliquez « Prêts & avances ».
+2. Tapez le pourcentage du net et, si vous voulez, un montant minimum en DA, puis cliquez « Enregistrer » à côté.
+img: loans-list | La liste des avances et prêts, avec le reste dû de chacun.
+text: « Calculer sa paie », sur une ligne, ouvre directement la paie de l'employé. « Rapport PDF » donne la liste à imprimer.
+terms: minimum garanti; reste dû; rapport des prêts
+
+@feature loan-follow | Le suivi des prêts et avances
+what: « Suivi prêts & avances » donne, pour un mois, ce qui a été accordé, remboursé, et ce qui reste dû.
+why: en une page, vous répondez tout de suite au gérant qui demande combien les employés doivent encore.
+1. Cliquez « Suivi prêts & avances ».
+2. Choisissez le mois et l'année en haut ; tapez un nom dans « Rechercher un nom » pour un seul employé.
+img: loans-follow | Le suivi des prêts et avances.
+text: Le bouton « Exporter (Excel) » sort la liste ; « Imprimer » l'imprime.
+terms: suivi des prêts; total encore dû

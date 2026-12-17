@@ -1,0 +1,20 @@
+@chapter L'archive et le dossier de l'employé
+
+@feature archive | L'archive des fiches de paie
+what: « Archive » garde toutes les fiches de paie émises, mois par mois, pour les revoir, les réimprimer ou les exporter.
+why: un employé demande sa fiche de mars de l'an dernier : elle est là, identique à celle qu'il a signée.
+1. Cliquez « Archive ».
+2. Choisissez l'« Année » et le « Mois » ; « Rechercher un employé » filtre par nom.
+3. Le bouton « › » au bout d'une ligne ouvre la fiche dans votre lecteur PDF ; « Imprimer le mois » imprime toutes les fiches du mois ; « Exporter Excel » sort la liste.
+img: archive | L'archive des fiches de paie.
+text: Les fiches annulées par une correction restent visibles, à part, sous « Bulletins annulés / corrigés ».
+terms: archive; réimprimer; fiches annulées
+
+@feature employee-file | Le dossier complet d'un employé
+what: le dossier d'un employé réunit sur un seul écran son pointage du mois, son solde de congés, son contrat, ses dernières fiches, ses avances, ses biens, ses formations et ses évaluations.
+why: avant un entretien avec un employé, vous avez toute sa situation devant vous, sans ouvrir dix écrans.
+1. Cliquez « Employés », puis le bouton « › » au bout de la ligne de l'employé.
+2. Lisez chaque cadre ; « Voir tout → » ouvre l'écran complet du cadre.
+3. « Exporter le dossier » enregistre le dossier ; « Modifier » ouvre sa fiche.
+img: employee-file | Le dossier d'une employée.
+terms: dossier de l'employé; fiche employé

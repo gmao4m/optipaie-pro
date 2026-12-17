@@ -1,0 +1,13 @@
+@chapter Évaluation et promotions
+
+@feature evaluation | Évaluer les employés
+what: « Évaluation & promotions » note chaque employé sur une période, avec la même grille de critères pour tous.
+why: une augmentation ou une promotion s'appuie sur une note écrite, la même pour tous.
+1. Cliquez « Évaluation & promotions », puis « Nouvelle période ». Tapez le « Nom de la période », choisissez la « Récurrence » et les dates, puis cliquez « Enregistrer ».
+2. Cliquez « Évaluer maintenant » : les employés s'affichent, chacun « En attente ».
+3. Sur la ligne d'un employé, cliquez « Évaluer ». Pour chaque critère, faites glisser la note de 0 à 5 : le « Score global » sur 100 se calcule seul.
+4. Cliquez « Enregistrer » pour reprendre plus tard, ou « Finaliser » quand l'évaluation est terminée.
+5. Quand tout le monde est évalué, cliquez « Clôturer » pour fermer la période.
+img: eval-grid | La grille d'évaluation d'un employé.
+text: « Enregistrer un comportement » note un fait positif ou négatif ; il apparaît dans la grille.
+terms: évaluation; période d'évaluation; promotion; critères; score global; comportement

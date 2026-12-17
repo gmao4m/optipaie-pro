@@ -1,0 +1,11 @@
+@chapter Les employés sans contrat
+
+@feature without-contract | Ce que deviennent les employés sans contrat
+what: un employé peut être enregistré « sans contrat » ; « Paramètres », cadre « Employés sans contrat », décide où il apparaît.
+why: vous payez tout le monde dans le même programme, et vous choisissez, document par document, ce qui sort pour ces employés.
+1. Dans « Paramètres », descendez jusqu'au cadre « Employés sans contrat ».
+2. Cochez ou décochez chaque document : « Livre de paie », « Registre du personnel », « Attestation de salaire », « Listes de paiement », « Solde de tout compte », « Export Excel des employés »…
+3. Le texte sous chaque case dit exactement ce qu'elle change.
+img: settings-nocontract | Le cadre « Employés sans contrat ».
+watch: ces employés restent toujours hors des déclarations officielles : DAC, DAS, mouvements CNAS, ATS/DRT et totaux IRG/CNAS du mois.
+terms: sans contrat; registre du personnel; solde de tout compte

@@ -1,0 +1,54 @@
+@part Quatrième partie | Quand quelque chose ne va pas
+@chapter Vingt questions de clients
+
+@feature faq-1 | Saisie et enregistrement
+q: 1. Le programme refuse d'enregistrer une fiche ou une paie.
+a: Lisez le message affiché : il nomme le champ ou la raison du refus. Corrigez ce point, puis cliquez de nouveau « Enregistrer ».
+q: 2. L'import Excel laisse des lignes de côté.
+a: La fenêtre les compte parmi les lignes à corriger, qui ne sont pas importées. Corrigez ces lignes dans le fichier et importez-le de nouveau : les employés déjà créés sont ignorés, sans doublon.
+q: 3. Un employé a été noté absent par erreur.
+a: Dans « Pointage », allez à ce jour et cliquez « P ». Si sa paie du mois est déjà émise, refaites-la avec « Traiter tout le mois », puis « Oui » à la question.
+q: 4. Le gardien est compté absent chaque vendredi.
+a: Donnez-lui sa propre semaine : « Pointage », « Semaines de travail », cochez-le, cochez ses jours, « Appliquer aux cochés ».
+q: 5. Je dois corriger une fiche de paie déjà émise.
+a: Refaites la paie du mois pour cet employé et répondez « Oui ». L'ancienne fiche est annulée et reste visible dans l'« Archive », sous « Bulletins annulés / corrigés ».
+terms: refus d'enregistrer; correction; lignes à corriger
+
+@feature faq-2 | Paie, prêts et clôture
+q: 6. Le net d'un employé est trop bas à cause d'un prêt.
+a: Réglez « Minimum que l'employé garde toujours » dans « Prêts & avances ». Ce qui ne peut pas être retenu est reporté au mois suivant.
+q: 7. Je ne veux pas retenir une échéance ce mois-ci.
+a: Dans « Traiter tout le mois », décochez la ligne de cette échéance avant « Lancer le traitement ». Elle passe au mois suivant.
+q: 8. La « Clôture du mois » est vide.
+a: La clôture se fait à partir des fiches déjà émises ; rien n'y est recalculé. Émettez d'abord la paie du mois (« Traiter tout le mois », « Confirmer et émettre »).
+q: 9. Le contrôle des déclarations CNAS est en rouge.
+a: Le contrôle nomme chaque problème, salarié par salarié : N° de sécurité sociale manquant, date de naissance manquante… Corrigez la fiche de l'employé, puis revenez au contrôle.
+q: 10. La DAC du mois ne montre rien.
+a: Elle se construit à partir des fiches émises du mois choisi. Vérifiez le mois en haut à droite, et que la paie de ce mois est émise.
+terms: clôture vide; DAC vide; échéance reportée; minimum garanti
+
+@feature faq-3 | Accès, mots de passe et licence
+q: 11. J'ai oublié le mot de passe du propriétaire.
+a: Le code de récupération, imprimé à la création du compte, sert à reprendre la main. Gardez-le avec vos papiers importants. Sans ce code, contactez votre vendeur.
+q: 12. Un collègue a oublié son mot de passe.
+a: L'administrateur ouvre « Utilisateurs », choisit le collègue et clique « Réinitialiser le mot de passe ».
+q: 13. Une partie du programme est fermée pour moi.
+a: Votre rôle ne donne pas accès à cette partie : demandez à l'administrateur. Si c'est la licence, ouvrez « Paramètres » et regardez le cadre « Licence ».
+q: 14. L'essai gratuit est terminé.
+a: Il faut une clé. Dans « Paramètres », cadre « Licence », cliquez « Renouveler / Activer ».
+q: 15. Je n'ai pas Internet pour activer.
+a: Sur le premier écran, cliquez « Pas d'Internet ? Ouvrir avec un code de mon vendeur » et tapez le code qu'il vous donne.
+terms: mot de passe oublié; rôle; licence; essai terminé; activation sans Internet
+
+@feature faq-4 | Ordinateur, pointeuse et lenteur
+q: 16. J'ai changé d'ordinateur.
+a: Installez le programme sur le nouvel ordinateur et choisissez « Je réinstalle sur un autre ordinateur ». Puis, dans « Paramètres », « Restaurer une sauvegarde » avec la sauvegarde de l'ancien.
+q: 17. Je n'ai plus de sauvegarde récente.
+a: Faites-en une tout de suite : « Paramètres », « Sauvegarder maintenant ». Copiez ensuite le fichier sur une clé USB rangée hors du bureau.
+q: 18. La pointeuse ne répond pas.
+a: Vérifiez qu'elle est allumée et branchée au même réseau que l'ordinateur, puis essayez « Taper l'adresse ». Sinon, utilisez « Fichier (clé USB) ».
+q: 19. Le programme est lent.
+a: Dans « Paramètres », « Diagnostic de lenteur » : cliquez « Activer le diagnostic », travaillez quelques minutes, puis « Enregistrer le fichier » et envoyez-le à votre vendeur.
+q: 20. Je veux le programme en arabe.
+a: « Paramètres », « Langue de l'application », choisissez العربية. Tous les écrans passent en arabe, de droite à gauche.
+terms: nouvel ordinateur; sauvegarde; restaurer; pointeuse; lenteur; langue arabe

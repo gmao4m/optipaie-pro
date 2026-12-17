@@ -1,0 +1,30 @@
+# The book's own words (Arabic, simple standard Arabic matching the program's Arabic screens). One "key: value" per line.
+title: دليل المستخدم
+subtitle: أجور مؤسستك ومواردها البشرية، خطوة بخطوة
+language: النسخة العربية
+version-label: إصدار البرنامج
+year-label: سنة
+cover-note: كل الصور في هذا الدليل لمؤسسة تجريبية. لا توجد فيها أي معطيات حقيقية.
+toc: الفهرس
+want-title: أريد أن…
+index-title: فهرس المصطلحات
+what-label: ما هي:
+why-label: لماذا هي مهمة:
+how-label: كيف أفعل ذلك
+watch-label: انتبه:
+howto-title: كيف تقرأ هذا الدليل
+howto-1: يتبع الدليل عملك وليس ترتيب القائمة: الساعة الأولى، ثم الشهر الأول، ثم كل الباقي.
+howto-2: كل وظيفة في صفحة واحدة: ما هي، لماذا هي مهمة، الخطوات، ثم الصورة.
+howto-3: الأرقام الخضراء على الصور هي أرقام الخطوات نفسها.
+howto-4: أسماء الأزرار مكتوبة «بين علامتين» كما تظهر على الشاشة تمامًا.
+howto-watch: إطار أسود مثل هذا ينبّه إلى خطأ حقيقي يقع فيه الناس. اقرأه قبل أن تضغط.
+want: أبدأ العمل بالبرنامج -> start
+want: أُدخل كل موظفيّ من ملف Excel -> employee-import
+want: أسجّل غياب موظف اليوم -> exceptions
+want: أعطي تسبيقًا على الأجر -> loan-new
+want: أحسب أجور كل الموظفين -> payslip-month
+want: أطبع كشوف الرواتب -> payslip-print
+want: أُخرج دفتر الأجور ومجاميع الضريبة والضمان الاجتماعي -> month-close
+want: أحضّر تصريح الضمان الاجتماعي -> decl-cnas
+want: أسجّل عطلة -> leave
+want: أحفظ نسخة احتياطية -> backup

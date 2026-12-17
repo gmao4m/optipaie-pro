@@ -1,0 +1,24 @@
+@part Troisième partie | Tout le reste
+@chapter Les congés
+
+@feature leave | Enregistrer un congé
+what: « Gestion des congés » enregistre les demandes de congé et tient le solde de chaque employé.
+why: un congé approuvé passe tout seul dans le pointage et dans la paie : pas de jour compté deux fois, pas de dispute sur le solde.
+1. Cliquez « Gestion des congés », puis « Nouvelle demande », et choisissez l'« Employé ».
+2. Choisissez le « Type de congé ».
+3. Tapez les dates « Du » et « Au » : le programme compte les jours et montre le « Solde ».
+4. Lisez le nombre de jours décomptés.
+5. Cliquez « Soumettre ». « Enregistrer le brouillon » garde la demande sans l'envoyer.
+img: leave-new | Une demande de congé annuel de cinq jours.
+text: Le cadre de droite montre la situation de l'employé : « Reliquat », « Droit de l'année », « Jours pris », « Réservé », « Disponible ».
+watch: un congé maladie est « Non décompté » du solde de congé annuel : choisissez le bon type.
+terms: congé; demande de congé; solde de congé; reliquat; congé maladie; brouillon
+
+@feature leave-balances | Les soldes de congé de tout le personnel
+what: l'onglet « Soldes » donne, pour chaque employé, le reliquat, le droit de l'année, les jours pris, planifiés et disponibles.
+why: quand un employé demande “il me reste combien ?”, la réponse est sur une ligne, et elle se prouve sur papier.
+1. Dans « Gestion des congés », ouvrez l'onglet « Soldes ».
+2. « Exporter PDF » ou « Excel » sort la liste ; « Attestation de solde » imprime le solde d'un employé.
+3. « Soldes d'ouverture » sert à reprendre les soldes de votre ancien système, une seule fois.
+img: leave-balances | Les soldes de congé.
+terms: soldes de congé; attestation de solde; soldes d'ouverture

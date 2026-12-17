@@ -1,0 +1,14 @@
+@chapter La clôture du mois
+
+@feature month-close | Livre de paie, IRG, CNAS et paiements du mois
+what: la « Clôture du mois » sort, à partir des fiches déjà émises, le livre de paie, les totaux IRG et CNAS et les listes de paiement.
+why: rien n'est recalculé ni retapé : les totaux sont exactement ceux des fiches. Plus d'écart entre le livre de paie, la déclaration et le virement.
+1. Dans « Paie », cliquez « Clôture du mois » et choisissez le « Mois ». « Toute l'année » donne les douze mois d'un coup.
+2. L'onglet « Livre de paie » montre une ligne par employé, et les totaux en haut : bulletins, brut, CNAS, IRG retenu, net à payer.
+3. L'onglet « IRG et cotisations » donne l'IRG retenu à verser (G50) et les cotisations CNAS de la même période.
+4. L'onglet « Paiements » sépare les employés payés par « Banque », « CCP », « Espèces » et « Chèque », avec le total de chaque liste.
+5. « Exporter PDF » ou « Exporter Excel » enregistre l'onglet ouvert ; « Fichier CSV » sort la liste de virement.
+img: close-book | Le livre de paie de novembre.
+img: close-irg | L'IRG retenu et les cotisations CNAS du mois.
+watch: un employé payé par virement sans RIB est signalé en orange sous la liste « Paiements » : complétez sa fiche avant d'envoyer le virement.
+terms: clôture du mois; livre de paie; G50; IRG retenu; virement; CCP; espèces; chèque; RIB

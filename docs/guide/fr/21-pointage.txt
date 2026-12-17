@@ -1,0 +1,23 @@
+@chapter Le pointage
+
+@feature today | Le pointage du jour
+what: l'écran « Pointage » montre la journée : chaque employé est « Présent » d'office.
+why: vous ne touchez que les exceptions ; pour 30 employés, le pointage d'une journée normale prend moins d'une minute.
+1. Cliquez « Pointage » : la phrase du haut le rappelle, tout le monde est présent par défaut et l'enregistrement est automatique.
+2. Pour un autre jour, utilisez les flèches « < » et « > », ou cliquez « Aujourd'hui » pour revenir au jour même.
+3. La ligne des totaux compte les présents, les absents, les congés et les demi-journées.
+img: today | Le pointage du jeudi : 30 présents.
+text: La légende rappelle les lettres : P présent, A absent, C congé payé, ½ demi-journée, J absence justifiée, R retard, M mission.
+terms: pointage; présence; légende; jour
+
+@feature exceptions | Une absence, un retard, des heures supplémentaires
+what: sur la ligne de l'employé, un clic change sa journée.
+why: seule l'absence injustifiée (et la moitié d'une demi-journée) réduit la paie ; tout le reste est noté sans rien retirer. Le bon clic évite une retenue contestée.
+1. Absence : cliquez « A » sur la ligne de l'employé.
+2. Retard : cliquez « ... » (plus de statuts), puis « R ». « J » donne une absence justifiée, « M » une mission.
+3. Heures supplémentaires : cliquez « h+ », tapez le nombre d'heures (et les heures de nuit s'il y en a), puis « OK ».
+4. Les totaux se mettent à jour tout de suite ; rien à enregistrer.
+img: today-after | Une absence (1), un retard (2) et 2 heures supplémentaires (3).
+text: Les heures supplémentaires sont payées +50 %, et +75 % la nuit, selon le « Calendrier de travail ».
+watch: un employé noté « A » perd une journée de salaire. Pour une absence avec justificatif, choisissez « J ».
+terms: absence; retard; heures supplémentaires; absence justifiée; mission; demi-journée

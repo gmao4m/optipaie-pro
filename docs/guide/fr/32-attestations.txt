@@ -1,0 +1,12 @@
+@chapter Documents et attestations
+
+@feature certificates | Attestation de travail et attestation de salaire
+what: « Attestations de travail » établit les attestations à partir de la fiche de l'employé : poste, salaire, ancienneté.
+why: l'employé qui demande une attestation pour sa banque l'a en deux minutes, avec un numéro suivi.
+1. Cliquez « Attestations de travail », puis « Nouvelle attestation ».
+2. Choisissez l'« Employé » et le « Type d'attestation ».
+3. Laissez la « Référence » vide : le programme numérote seul.
+4. Tapez l'« Objet / destinataire », par exemple Banque.
+5. Cliquez « Enregistrer ». L'attestation s'ajoute à la liste ; le bouton « ⋯ » de sa ligne donne ses actions.
+img: certificate-new | Une nouvelle attestation.
+terms: attestation de travail; attestation de salaire; référence; ancienneté

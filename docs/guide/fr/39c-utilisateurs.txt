@@ -1,0 +1,13 @@
+@chapter Plusieurs utilisateurs
+
+@feature users | Les comptes des utilisateurs
+what: « Utilisateurs » crée un compte pour chaque personne qui travaille dans le programme, avec son rôle.
+why: chacun ne voit que ce que son rôle permet, et chaque modification garde le nom de son auteur.
+1. Cliquez « Utilisateurs » en haut de l'écran.
+2. Sous « Ajouter un utilisateur », tapez le « Nom d'utilisateur », le « Nom complet » et un « Mot de passe initial », puis choisissez le « Rôle ».
+3. Cliquez « Ajouter ».
+4. Mot de passe oublié : choisissez le collègue et cliquez « Réinitialiser le mot de passe ».
+img: users | La fenêtre « Utilisateurs & accès ».
+text: « Activer / Désactiver » bloque un compte sans l'effacer.
+watch: « Exiger une connexion au démarrage » demande un mot de passe à chaque ouverture : créez d'abord un administrateur actif.
+terms: utilisateurs; rôle; administrateur; mot de passe; connexion
