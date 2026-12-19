@@ -76,6 +76,12 @@ namespace OptiPaie.Services.TimeClock
             public DateTime? EmployedTo { get; set; }
             /// <summary>The first day the device (or our own record of its punches) can speak for; before it, nothing is inferred.</summary>
             public DateTime? CoveredFrom { get; set; }
+            /// <summary>
+            /// Days after <see cref="CoveredFrom"/> that no reading ever held: the device's log was emptied (by another
+            /// program) between two of our readings, or the door was not read again. A day in here with no punch is NOT
+            /// an absence — nobody can tell.
+            /// </summary>
+            public ISet<DateTime> NotCovered { get; set; }
             /// <summary>The last day that may be decided (yesterday by default: today is still in progress).</summary>
             public DateTime LastDecidable { get; set; } = DateTime.Today.AddDays(-1);
             public bool[] OwnWorkDays { get; set; }
@@ -145,7 +151,8 @@ namespace OptiPaie.Services.TimeClock
 
             bool employed = (!ctx.EmployedFrom.HasValue || day >= ctx.EmployedFrom.Value.Date) && (!ctx.EmployedTo.HasValue || day <= ctx.EmployedTo.Value.Date);
             bool decidable = day <= ctx.LastDecidable.Date;
-            bool covered = ctx.CoveredFrom.HasValue && day >= ctx.CoveredFrom.Value.Date;
+            bool covered = ctx.CoveredFrom.HasValue && day >= ctx.CoveredFrom.Value.Date
+                           && (ctx.NotCovered == null || !ctx.NotCovered.Contains(day));
             bool holiday = ctx.Holidays != null && ctx.Holidays.Contains(day);
             bool leave = ctx.LeaveDays != null && ctx.LeaveDays.Contains(day);
 

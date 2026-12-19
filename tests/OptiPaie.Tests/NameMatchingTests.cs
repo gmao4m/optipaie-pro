@@ -292,10 +292,11 @@ namespace OptiPaie.Tests
             var m = new NameMatcher(roster, links, learned);
             // the same device user next month: certain, by its number
             Assert.That(m.Match("sn:A", cut).Level, Is.EqualTo(MatchLevel.Certain));
-            // another name cut at the same length on the same device is now very strong (pattern learned)
+            // another name cut at the same length on the same device: recognised, but ASKED (1.64.4 - a cut name is never linked by itself)
             MatchVerdict other = m.Match("sn:A", new ClockUser { Number = "237", Name = "BELHADJ ABDERRAHMA" });
             Assert.That(other.Reason, Is.EqualTo(MatchReason.TruncatedLearned));
-            Assert.That(other.IsAutomatic, Is.True);
+            Assert.That(other.IsAutomatic, Is.False);
+            Assert.That(other.Level, Is.EqualTo(MatchLevel.Likely));
             Assert.That(other.EmployeeId, Is.EqualTo(37));
 
             // 2. The user confirms « BELGACEM DJAMEL » = BELKACEM Djamel: the spelling is learned word by word.
@@ -316,6 +317,60 @@ namespace OptiPaie.Tests
             MatchVerdict renumbered = m.Match("sn:A", new ClockUser { Number = "9001", Name = "BOUMEDIENE ABDELKR" });
             Assert.That(renumbered.EmployeeId, Is.EqualTo(17));
             Assert.That(renumbered.Reason, Is.EqualTo(MatchReason.SameNamePairConfirmed));
+            Assert.That(renumbered.IsAutomatic, Is.False, "the name is cut: asked again under its new number");
+        }
+
+        /// <summary>
+        /// Audit 2026-12-09: once one cut name was confirmed, « BOUZIDI MOHAMED AMI » (a night guard, BOUZIDI Mohamed
+        /// Amir, not on the payroll) was linked by itself to the employee BOUZIDI Mohamed Amine. 1.64.4: whatever else
+        /// agrees - learned length, same number, same badge, another door, an old automatic link - a cut name is asked.
+        /// </summary>
+        [Test]
+        public void ACutName_IsNeverLinkedByItself_WhateverElseAgrees()
+        {
+            var roster = new List<NameMatcher.Person>
+            {
+                P(12, "BOUZIDI", "Mohamed Amine", "بوزيدي", "محمد أمين"),
+                P(13, "BELHADJ", "Abderrahmane", "بلحاج", "عبد الرحمن"),
+                P(14, null, null, "بوزيدي", "عبد الرحمن"),
+            };
+            const string cut = "BOUZIDI MOHAMED AMI";
+            var learned = new NameMatcher.Learned();
+            NameMatcher.Learn(learned, "sn:A", new ClockUser { Number = "40", Name = "BELHADJ ABDERRAHMAN" }, roster[1]);
+            Assert.That(learned.CutLength["sn:A"], Is.EqualTo(cut.Length), "the trap is set: same cut length");
+
+            ClockLink L(string door, string n, bool byUser, string card = null) => new ClockLink { SourceKey = door, UserNumber = n, DeviceName = cut, EmployeeId = 12, ByUser = byUser, Card = card };
+            void Asks(string why, MatchVerdict v)
+            {
+                Assert.That(v.IsAutomatic, Is.False, why);
+                Assert.That(v.Level, Is.EqualTo(MatchLevel.Likely), why);
+                Assert.That(v.EmployeeId, Is.EqualTo(12), why + ": proposed, one click");
+            }
+            var none = new List<ClockLink>();
+            Asks("learned cut length", new NameMatcher(roster, none, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut }));
+            Asks("same number as the employee", new NameMatcher(roster, none, learned).Match("sn:A", new ClockUser { Number = "12", Name = cut }));
+            Asks("same badge", new NameMatcher(roster, new List<ClockLink> { L("sn:B", "7", true, "998877") }, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut, Card = "998877" }));
+            Asks("same number and name on another door", new NameMatcher(roster, new List<ClockLink> { L("sn:B", "900", true) }, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut }));
+            Asks("the same cut name confirmed under another number", new NameMatcher(roster, new List<ClockLink> { L("sn:B", "7", true) }, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut }));
+            Asks("linked by itself by an earlier version", new NameMatcher(roster, new List<ClockLink> { L("sn:A", "900", false) }, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut }));
+            // Arabic cut on the device, and a cut Latin name against a record kept only in Arabic, with the same number.
+            Assert.That(new NameMatcher(roster, none, learned).Match("sn:A", new ClockUser { Number = "12", Name = "بوزيدي محمد أم" }).IsAutomatic, Is.False);
+            Assert.That(new NameMatcher(roster, none, learned).Match("sn:A", new ClockUser { Number = "14", Name = "BOUZIDI ABDERRAH" }).IsAutomatic, Is.False);
+
+            // Confirmed by a person for THIS number: followed, never asked again.
+            MatchVerdict ok = new NameMatcher(roster, new List<ClockLink> { L("sn:A", "900", true) }, learned).Match("sn:A", new ClockUser { Number = "900", Name = cut });
+            Assert.That(ok.Level, Is.EqualTo(MatchLevel.Certain));
+            // A full name is still linked by itself.
+            Assert.That(new NameMatcher(roster, none, learned).Match("sn:A", new ClockUser { Number = "900", Name = "BOUZIDI MOHAMED AMINE" }).IsAutomatic, Is.True);
+        }
+
+        [Test]
+        public void OnTheWholeSet_NoCutNameIsAutomatic()
+        {
+            var learned = new NameMatcher.Learned();
+            foreach (string door in new[] { "sn:A", "sn:B", "sn:C", "sn:D" }) learned.CutLength[door] = door == "sn:D" ? 8 : 17;
+            foreach (Outcome o in RunAll(null, learned).Where(x => x.Case.Kind.Contains("truncated")))
+                Assert.That(o.Verdict.IsAutomatic, Is.False, o.Case.Name + " " + o.Verdict.Reason);
         }
 
         [Test]

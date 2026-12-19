@@ -227,6 +227,14 @@ namespace OptiPaie.Data.Repositories
             return ParseTime(s);
         }
 
+        public DateTime? LastPunch(long companyId, string sourceKey)
+        {
+            string s = Connection.ExecuteScalar<string>(
+                "SELECT MAX(PunchTime) FROM TimeClockPunches WHERE CompanyId = @companyId AND SourceKey = @sourceKey;",
+                new { companyId, sourceKey }, Transaction);
+            return ParseTime(s);
+        }
+
         public int CountPunches(long companyId)
         {
             return Connection.ExecuteScalar<int>("SELECT COUNT(*) FROM TimeClockPunches WHERE CompanyId = @companyId;", new { companyId }, Transaction);

@@ -366,6 +366,35 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void ALogEmptiedBetweenTwoOfOurReadings_InventsNoAbsenceForTheLostDays()
+        {
+            // Audit 2026-12-09: we read up to the 10th; the other program then downloads and CLEARS the device, so the
+            // device now starts on the 16th. The 11th-13th were working days nobody can speak for: before the fix every
+            // employee was written « Absent » for them (and lost the days on the payslip).
+            using (ZkSimulator sim = Month())
+            {
+                var full = sim.Punches.ToList();
+                sim.Punches.RemoveAll(x => x.Time >= new DateTime(2026, 11, 11));
+                ClockDevice dev = Link(sim);
+                ClockReading first = _svc.ReadDevice(dev);
+                _svc.Commit(_svc.Preview(_company, new[] { first }, MonthStart, new DateTime(2026, 11, 10)), new[] { first });
+
+                sim.Punches.Clear();
+                sim.Punches.AddRange(full.Where(x => x.Time >= new DateTime(2026, 11, 16)));   // emptied, then new punches
+                ClockReading after = _svc.ReadDevice(dev);
+                ClockImportPreview p = _svc.Preview(_company, new[] { after }, new DateTime(2026, 11, 11), MonthEnd);
+
+                Assert.That(p.Days.Where(d => d.Date.Day >= 11 && d.Date.Day <= 15).All(d => d.Action == DayPlanAction.Nothing), Is.True,
+                    "the emptied days are not decided: no absence invented");
+                Assert.That(p.Messages.Any(m => m.Contains("vidée") && m.Contains("11/11/2026") && m.Contains("15/11/2026")), Is.True, "the user is told which days are lost");
+                Assert.That(p.Days.Any(d => d.Date.Day == 17 && d.Action == DayPlanAction.New && d.Result.Finding == DayFinding.Absent), Is.False);
+                Assert.That(p.Days.Any(d => d.Date.Day >= 16 && d.Action == DayPlanAction.New), Is.True, "the days the device holds are still imported");
+                // a real absence on a day the device holds is still found (k = 5 is absent on the 5th only, so check a held day stays exact)
+                Assert.That(p.Days.Where(d => d.Date.Day >= 16 && d.Result.Finding == DayFinding.Absent).Count(), Is.EqualTo(0));
+            }
+        }
+
+        [Test]
         public void ADeviceHeldByAnotherProgram_GivesOneCalmSentence_AndChangesNothing()
         {
             using (ZkSimulator sim = Month(maxSessions: 1))

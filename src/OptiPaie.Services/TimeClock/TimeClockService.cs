@@ -986,6 +986,9 @@ namespace OptiPaie.Services.TimeClock
             // Who is who: re-checked before every import.
             var doorUsers = new Dictionary<string, Dictionary<string, long>>();
             int unmatched = 0;
+            // Employees a device user with punches is only PROPOSED for: until the user answers, some of their punches
+            // may be waiting there, so a day without a punch is not an absence for them.
+            var waiting = new HashSet<long>();
             var doors = readings.Select(r => r.SourceKey).Concat(all.Values.Select(s => s.SourceKey)).Where(k => k != null).Distinct().ToList();
             foreach (string door in doors)
             {
@@ -1008,7 +1011,11 @@ namespace OptiPaie.Services.TimeClock
                         map[(v.User.Number ?? "").Trim()] = v.EmployeeId.Value;
                         if (v.Reason != MatchReason.AlreadyLinked) { p.AutoLinks.Add(v); p.DoorOf[v] = door; }
                     }
-                    else if (!v.Ignored && hasPunches) unmatched++;
+                    else if (!v.Ignored && hasPunches)
+                    {
+                        unmatched++;
+                        if (v.EmployeeId.HasValue) waiting.Add(v.EmployeeId.Value);
+                    }
                 }
                 doorUsers[door] = map;
             }
@@ -1021,14 +1028,30 @@ namespace OptiPaie.Services.TimeClock
                 list.Add(s.Time);
             }
 
-            // What each door can speak for: from its first punch (ours or the device's) onward.
+            // What each door can speak for: from its first punch (ours or the device's) onward, EXCEPT the days no
+            // reading ever held. When the device now starts after the last punch we already stored from it, its log
+            // was emptied in between (another program's "clear after download"); when a door is not read now, we know
+            // nothing after its last stored punch. A day in such a gap with no punch must not become an absence.
             var coverage = new Dictionary<string, DateTime>();
+            var gaps = new Dictionary<string, KeyValuePair<DateTime, DateTime?>>();   // door -> (last known day, first day held again)
+            var readDoors = new HashSet<string>(readings.Where(r => r.Problem == null).Select(r => r.SourceKey));
             foreach (string door in doors)
             {
-                DateTime? first = uow.TimeClock.FirstPunch(companyId, door);
+                DateTime? ledgerFirst = uow.TimeClock.FirstPunch(companyId, door);
+                DateTime? ledgerLast = uow.TimeClock.LastPunch(companyId, door);
+                DateTime? deviceFirst = null;
                 foreach (StoredPunch s in p.Pending.Where(x => x.SourceKey == door))
-                    if (!first.HasValue || s.Time < first.Value) first = s.Time;
+                    if (!deviceFirst.HasValue || s.Time < deviceFirst.Value) deviceFirst = s.Time;
+                DateTime? first = ledgerFirst;
+                if (deviceFirst.HasValue && (!first.HasValue || deviceFirst.Value < first.Value)) first = deviceFirst;
                 if (first.HasValue) coverage[door] = first.Value.Date;
+                if (ledgerLast.HasValue)
+                {
+                    if (!readDoors.Contains(door) || !deviceFirst.HasValue)
+                        gaps[door] = new KeyValuePair<DateTime, DateTime?>(ledgerLast.Value.Date, null);
+                    else if (deviceFirst.Value > ledgerLast.Value && deviceFirst.Value.Date > ledgerLast.Value.Date.AddDays(1))
+                        gaps[door] = new KeyValuePair<DateTime, DateTime?>(ledgerLast.Value.Date, deviceFirst.Value.Date);
+                }
             }
 
             var holidays = new HashSet<DateTime>(uow.Holidays.GetForCompanyRange(companyId, from.Date.AddDays(-1), to.Date).Where(h => !h.IsDeleted).Select(h => h.HolidayDate.Date));
@@ -1047,6 +1070,17 @@ namespace OptiPaie.Services.TimeClock
                         preview.Messages.Add("L'horloge de « " + DoorName(p.C, r.SourceKey) + " » a " + Math.Abs(off.Value) + " minutes d'écart avec l'ordinateur : les heures lues peuvent être décalées. Vous pouvez la régler avec le bouton « Mettre l'heure à jour ». / ساعة « "
                             + DoorName(p.C, r.SourceKey) + " » تختلف بـ " + Math.Abs(off.Value) + " دقيقة عن الحاسوب: قد تكون الساعات المقروءة منزاحة. يمكنك ضبطها بزر « ضبط الساعة ».");
                 }
+                foreach (var g in gaps.Where(g => readDoors.Contains(g.Key) && g.Value.Value.HasValue))
+                {
+                    DateTime gFrom = g.Value.Key.AddDays(1), gTo = g.Value.Value.Value.AddDays(-1);
+                    if (gTo < from.Date || gFrom > to.Date) continue;
+                    preview.Messages.Add("La mémoire de « " + DoorName(p.C, g.Key) + " » a été vidée depuis notre dernière lecture (sans doute par un autre programme) : du "
+                        + gFrom.ToString("dd/MM/yyyy", Inv) + " au " + gTo.ToString("dd/MM/yyyy", Inv) + ", nous n'avons aucun pointage. Ces jours ne sont pas décidés (aucune absence inventée) : saisissez-les à la main. / ذاكرة « "
+                        + DoorName(p.C, g.Key) + " » مُسحت منذ آخر قراءة لنا (غالبا من برنامج آخر): من " + gFrom.ToString("dd/MM/yyyy", Inv) + " إلى " + gTo.ToString("dd/MM/yyyy", Inv)
+                        + " ليس لدينا أي بصمة. هذه الأيام لا تُحسم (لا غياب مخترع): أدخلها يدويا.");
+                }
+                foreach (string notice in readings.Select(r => r.Notice).Where(n => !string.IsNullOrEmpty(n)).Distinct())
+                    preview.Messages.Add(notice);
                 if (unmatched > 0)
                     preview.Messages.Add(unmatched + " utilisateur(s) de la pointeuse ne sont pas encore reliés : leurs pointages ne vont nulle part tant que vous ne les reliez pas (étape « Correspondances »). / "
                         + unmatched + " مستخدم(ين) في الجهاز غير مربوطين بعد: بصماتهم لا تذهب إلى أي مكان حتى تربطهم (خطوة « المطابقة »).");
@@ -1057,14 +1091,30 @@ namespace OptiPaie.Services.TimeClock
             {
                 if (!p.ById.TryGetValue(emp, out Employee e)) continue;
                 DateTime? cov = null;
-                foreach (var kv in doorUsers.Where(d => d.Value.ContainsValue(emp)))
-                    if (coverage.TryGetValue(kv.Key, out DateTime c0) && (!cov.HasValue || c0 < cov.Value)) cov = c0;
+                var empDoors = doorUsers.Where(d => d.Value.ContainsValue(emp)).Select(d => d.Key).ToList();
+                foreach (string dk in empDoors)
+                    if (coverage.TryGetValue(dk, out DateTime c0) && (!cov.HasValue || c0 < cov.Value)) cov = c0;
+                // A day is spoken for when at least one of his doors held it.
+                HashSet<DateTime> notCovered = null;
+                if (cov.HasValue)
+                    for (DateTime d = from.Date; d <= to.Date; d = d.AddDays(1))
+                    {
+                        bool held = false;
+                        foreach (string dk in empDoors)
+                        {
+                            if (!coverage.TryGetValue(dk, out DateTime c1) || d < c1) continue;
+                            if (gaps.TryGetValue(dk, out var g) && d > g.Key && (!g.Value.HasValue || d < g.Value.Value)) continue;
+                            held = true; break;
+                        }
+                        if ((!held || waiting.Contains(emp)) && d >= cov.Value) (notCovered = notCovered ?? new HashSet<DateTime>()).Add(d);
+                    }
                 p.Contexts[emp] = new PunchDays.DayContext
                 {
                     Holidays = holidays,
                     EmployedFrom = e.HireDate == default(DateTime) ? (DateTime?)null : e.HireDate.Date,
                     EmployedTo = e.ExitDate?.Date,
                     CoveredFrom = cov,
+                    NotCovered = notCovered,
                     LastDecidable = Today().AddDays(-1),
                     OwnWorkDays = e.UsesOwnSchedule ? new[] { e.SchedSun, e.SchedMon, e.SchedTue, e.SchedWed, e.SchedThu, e.SchedFri, e.SchedSat } : null
                 };

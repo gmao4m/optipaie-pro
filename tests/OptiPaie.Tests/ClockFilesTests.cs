@@ -106,6 +106,49 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void AShortMonthFirstExport_WhereEveryDayIsUpTo12_IsNotPutInTheWrongMonths()
+        {
+            // Audit 2026-12-09: an English-language export (month first) of the 1st-12th of November was read day
+            // first: the 1st of November became the 11th of January, and every real day became an absence.
+            var sb = new StringBuilder("ID,Name,Date,Time\r\n");
+            for (int d = 1; d <= 12; d++)
+            {
+                sb.Append("13,BENALI KARIM,11/" + d.ToString("00") + "/2026,07:55\r\n");
+                sb.Append("13,BENALI KARIM,11/" + d.ToString("00") + "/2026,17:04\r\n");
+            }
+            ClockFiles.Result us = ClockFiles.Read(Write("us-export.csv", sb.ToString()), ReadTable);
+            ClockFiles.ApplyMapping(us, us.Mapping);
+            Assert.That(us.NotUnderstood, Is.Empty, string.Join("\n", us.NotUnderstood));
+            Assert.That(us.Reading.Punches.Select(x => x.Time.Date).Distinct().ToList(),
+                Is.EqualTo(Enumerable.Range(1, 12).Select(d => new DateTime(2026, 11, d)).ToList()), "the 1st to the 12th of November");
+
+            // The same days written day first stay day first.
+            var sb2 = new StringBuilder("ID,Name,Date,Time\r\n");
+            for (int d = 1; d <= 12; d++) sb2.Append("13,BENALI KARIM," + d.ToString("00") + "/11/2026,07:55\r\n");
+            ClockFiles.Result dz = ClockFiles.Read(Write("dz-export.csv", sb2.ToString()), ReadTable);
+            ClockFiles.ApplyMapping(dz, dz.Mapping);
+            Assert.That(dz.Reading.Punches.Select(x => x.Time.Date).Distinct().Count(), Is.EqualTo(12));
+            Assert.That(dz.Reading.Punches.All(x => x.Time.Month == 11), Is.True);
+            Assert.That(us.Reading.Notice, Is.Null.Or.Empty, "the file itself settles it: nothing to ask");
+            Assert.That(dz.Reading.Notice, Is.Null.Or.Empty);
+        }
+
+        [Test]
+        public void AFileOfOneDay_ThatReadsTwoWays_SaysWhichDayWasRead()
+        {
+            // 1.64.4: one single day such as 03/12 can be the 3rd of December or the 12th of March. The nearest to
+            // today is taken and SAID in full letters with the preview, before anything is saved.
+            DateTime day = DateTime.Today.AddDays(-1);
+            while (day.Day > 12 || day.Day == day.Month) day = day.AddDays(-1);
+            string csv = "ID,Name,Date,Time\r\n13,BENALI KARIM," + day.ToString("dd'/'MM'/'yyyy") + ",07:55\r\n13,BENALI KARIM," + day.ToString("dd'/'MM'/'yyyy") + ",17:04\r\n";
+            ClockFiles.Result r = ClockFiles.Read(Write("one-day.csv", csv), ReadTable);
+            ClockFiles.ApplyMapping(r, r.Mapping);
+            Assert.That(r.NotUnderstood, Is.Empty);
+            DateTime read = r.Reading.Punches[0].Time.Date;
+            Assert.That(r.Reading.Notice, Does.Contain(read.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))));
+        }
+
+        [Test]
         public void ATextTable_WithAHeader_GoesThroughTheMapping()
         {
             string p = Write("pointages.txt", "AC-No.\tName\tTime\r\n101\tBENALI MOHAMED\t2026-11-02 07:58:00\r\n");

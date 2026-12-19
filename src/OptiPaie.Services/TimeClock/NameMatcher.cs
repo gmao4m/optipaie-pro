@@ -92,7 +92,44 @@ namespace OptiPaie.Services.TimeClock
             return all;
         }
 
-        public MatchVerdict Match(string sourceKey, ClockUser user)
+        public MatchVerdict Match(string sourceKey, ClockUser user) => AskWhenCut(sourceKey, user, Decide(sourceKey, user));
+
+        /// <summary>
+        /// 1.64.4 — a name CUT by the device is never linked by itself, whatever else agrees (same number, same badge,
+        /// the cut length learned from another name, the same cut name on another door): « BOUZIDI MOHAMED AMI » is
+        /// both « BOUZIDI Mohamed Amine » and « BOUZIDI Mohamed Amir », and a wrong link sends one worker's attendance
+        /// to another worker's payslip. It is proposed; only a link a PERSON confirmed for this device number is
+        /// followed. A link an earlier version made by itself on a cut name is asked once more for the same reason.
+        /// </summary>
+        private MatchVerdict AskWhenCut(string sourceKey, ClockUser user, MatchVerdict v)
+        {
+            if (!v.IsAutomatic || !IsCut(user.Name, v.EmployeeId.Value)) return v;
+            if (v.Reason == MatchReason.AlreadyLinked
+                && _links.Any(l => l.ByUser && !l.Ignored && l.EmployeeId == v.EmployeeId && SameText(l.SourceKey, sourceKey) && SameText(l.UserNumber, user.Number))) return v;
+            v.Level = MatchLevel.Likely;
+            if (v.Reason != MatchReason.SameNamePairConfirmed && v.Reason != MatchReason.TruncatedLearned) v.Reason = MatchReason.Truncated;
+            return v;
+        }
+
+        /// <summary>True when the device's name is only the beginning of this employee's name (Latin or Arabic, either order).</summary>
+        private bool IsCut(string deviceName, long employeeId)
+        {
+            if (!_forms.TryGetValue(employeeId, out Forms f)) return false;
+            string raw = (deviceName ?? string.Empty).Trim();
+            if (HasArabic(raw)) return Cut(ArabicText(raw), f.ArabicTextLF, f.ArabicTextFL);
+            if (f.LatinLF.Length == 0)
+            {
+                string ds = Skeleton(raw);
+                return Cut(ds, f.ArabicLF, f.ArabicFL) && Cut(ds, f.ArabicLF2, f.ArabicFL2);
+            }
+            return Cut(Normalize(raw), f.LatinLF, f.LatinFL) || Cut(Canonical(raw), f.CanonLF, f.CanonFL);
+        }
+
+        private static bool Cut(string d, string lastFirst, string firstLast) =>
+            d.Length > 0 && d != lastFirst && d != firstLast
+            && (lastFirst.StartsWith(d, StringComparison.Ordinal) || firstLast.StartsWith(d, StringComparison.Ordinal));
+
+        private MatchVerdict Decide(string sourceKey, ClockUser user)
         {
             var v = new MatchVerdict { User = user, Level = MatchLevel.Ambiguous, Reason = MatchReason.NothingClose };
             string number = (user.Number ?? string.Empty).Trim();
