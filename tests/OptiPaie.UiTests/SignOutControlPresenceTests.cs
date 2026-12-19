@@ -36,5 +36,26 @@ namespace OptiPaie.UiTests
             Assert.That(xaml, Does.Contain("{Binding CanSignOut"),
                 "The sign-out button's visibility must stay bound to CanSignOut (shown when a session exists), never hard-coded.");
         }
+
+        /// <summary>1.65.0: « Créer un propriétaire » is the office's. On an online user's PC (its copy never carries the
+        /// office's account, so it looks like « data without an owner ») the entry was shown from 1.63.0 to 1.64.4.</summary>
+        [Test]
+        public void An_online_users_PC_never_offers_the_owner_account()
+        {
+            string root = Path.GetFullPath(Path.Combine(MainWindowFolder(), ".."));
+            string shell = File.ReadAllText(Path.Combine(root, "Shell", "ShellViewModel.cs"));
+            string can = shell.Substring(shell.IndexOf("public bool CanCreateOwner", System.StringComparison.Ordinal), 400);
+            Assert.That(can, Does.Contain("_services.OnlineMember != null) return false"), "the menu entry");
+            string app = File.ReadAllText(Path.Combine(root, "App.xaml.cs"));
+            string open = app.Substring(app.IndexOf("public bool CreateOwnerAccountFromMenu", System.StringComparison.Ordinal), 400);
+            Assert.That(open, Does.Contain("Services.OnlineMember != null"), "the window itself");
+        }
+
+        private static string MainWindowFolder()
+        {
+            var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+            while (dir != null && !File.Exists(Path.Combine(dir.FullName, "OptiPaie.sln"))) dir = dir.Parent;
+            return Path.Combine(dir.FullName, "src", "OptiPaie.Desktop", "Shell");
+        }
     }
 }

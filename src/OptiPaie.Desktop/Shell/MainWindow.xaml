@@ -141,7 +141,7 @@
                             AutomationProperties.Name="{loc:Loc Shell_ChangePassword}" ToolTip="{loc:Loc Pwd_Intro}">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0">
+                                <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0,2,0">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource TextSecondary}" Data="{StaticResource IconKey}" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc Shell_ChangePassword}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" FontSize="13.5" TextTrimming="CharacterEllipsis" />

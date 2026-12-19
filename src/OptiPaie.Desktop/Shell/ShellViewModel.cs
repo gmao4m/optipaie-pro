@@ -177,6 +177,7 @@ namespace OptiPaie.Desktop.Shell
         {
             get
             {
+                if (_services.OnlineMember != null) return false; // 1.65.0: an online user's PC: the owner account is the office's
                 try { return _services.OwnerSetup != null && _services.OwnerSetup.DecideAction() == OptiPaie.Services.Startup.OwnerSetupAction.CreateOwnerRequired; }
                 catch { return false; }
             }

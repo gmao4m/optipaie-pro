@@ -707,7 +707,7 @@ namespace OptiPaie.Desktop
         public bool CreateOwnerAccountFromMenu()
         {
             OwnerSetupService setup = Services.OwnerSetup;
-            if (setup == null || setup.DecideAction() != OwnerSetupAction.CreateOwnerRequired) return false;
+            if (setup == null || Services.OnlineMember != null || setup.DecideAction() != OwnerSetupAction.CreateOwnerRequired) return false;
             try { return RunOwnerSetupWizard(setup, optional: true); }
             catch (Exception ex) { CrashLog.Breadcrumb("owner account from the menu failed: " + ex.Message); return false; }
         }
