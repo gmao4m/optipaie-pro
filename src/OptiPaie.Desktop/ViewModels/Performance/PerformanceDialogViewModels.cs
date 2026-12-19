@@ -217,7 +217,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
             _s = s; _score = score; _changed = changed;
         }
 
-        public string Name => _s.CriterionName;
+        public string Name => UiNames.Criterion(_s.CriterionName);
         public string CategoryLabel => PerfLabels.CategoryLabel(_s.Category);
         public bool IsKpi => _s.Category == CriterionCategory.Kpi;
         public bool IsRating => !IsKpi;
@@ -380,7 +380,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
             new ScoreTypeOption { Value = ScoreType.Percent }
         };
 
-        public string Name { get => _c.Name; set { _c.Name = value; Raise(nameof(Name)); } }
+        public string Name { get => UiNames.Criterion(_c.Name); set { _c.Name = value; Raise(nameof(Name)); } }
 
         public CriterionCategory SelectedCategory
         {

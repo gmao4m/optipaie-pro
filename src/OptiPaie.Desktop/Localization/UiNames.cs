@@ -30,5 +30,38 @@ namespace OptiPaie.Desktop.Localization
             Arabic && !string.IsNullOrWhiteSpace(nameAr) ? nameAr.Trim() : nameFr;
 
         public static string Item(PayrollElement element) => element == null ? string.Empty : Item(element.NameFr, element.NameAr);
+
+        // The evaluation criteria and the base model the program itself writes (migration 0028, the demo company).
+        // Stored in French; on an Arabic screen they show in Arabic. What the customer typed is never touched.
+        private static readonly System.Collections.Generic.Dictionary<string, string> Criteria =
+            new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Modèle de base"] = "النموذج الأساسي",
+            ["Qualité du travail"] = "جودة العمل",
+            ["Respect des délais"] = "احترام الآجال",
+            ["Travail d'équipe"] = "العمل الجماعي",
+            ["Initiative"] = "روح المبادرة",
+            ["Assiduité et discipline"] = "المواظبة والانضباط",
+            ["Productivité (pièces / objectif)"] = "الإنتاجية (القطع / الهدف)",
+            ["Respect des consignes de sécurité"] = "احترام تعليمات السلامة",
+            ["Assiduité"] = "المواظبة",
+            ["Objectifs de vente (réalisé / cible)"] = "أهداف البيع (المحقق / المستهدف)",
+            ["Relation client"] = "العلاقة مع الزبائن",
+            ["Esprit d'équipe"] = "روح الفريق",
+            ["Exactitude des tâches"] = "دقة إنجاز المهام",
+            ["Respect des délais (%)"] = "احترام الآجال (%)",
+            ["Réactivité"] = "سرعة الاستجابة",
+            ["Qualité du travail / du code"] = "جودة العمل / البرمجة",
+            ["Incidents résolus (réalisé / cible)"] = "الأعطال المعالجة (المحقق / المستهدف)",
+            ["Respect des délais de projet"] = "احترام آجال المشروع",
+            ["Évolution des compétences"] = "تطور الكفاءات"
+        };
+
+        /// <summary>True for a criterion or a model name written by the program, not by the customer.</summary>
+        public static bool IsProgramCriterion(string name) => name != null && Criteria.ContainsKey(name.Trim());
+
+        /// <summary>An evaluation criterion (or the base model) on screen, in the program's language.</summary>
+        public static string Criterion(string name) =>
+            Arabic && name != null && Criteria.TryGetValue(name.Trim(), out string ar) ? ar : name;
     }
 }

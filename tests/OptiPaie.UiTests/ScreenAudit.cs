@@ -501,6 +501,8 @@ namespace OptiPaie.UiTests
             void Add(string v)
             {
                 if (string.IsNullOrWhiteSpace(v)) return;
+                // 1.65.0: the criteria the program ships are the program's words, not the customer's: they must be in Arabic.
+                if (OptiPaie.Desktop.Localization.UiNames.IsProgramCriterion(v)) return;
                 set.Add(v.Trim());
                 foreach (string part in Regex.Split(v, @"[\s,;:/()\-]+")) if (part.Length >= 2) set.Add(part);
             }

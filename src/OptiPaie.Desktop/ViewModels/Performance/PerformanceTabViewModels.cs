@@ -242,7 +242,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
         {
             if (_selected == null) return;
             Result<long> r = _services.Performance.DuplicateTemplate(_selected.T.TemplateId, _companyId,
-                _selected.Name + " (copie)", _selected.T.Department);
+                string.Format(L.T("Perf_CopyName"), _selected.Name), _selected.T.Department);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
             Refresh();
             var vm = new TemplateEditorViewModel(_services, _companyId, r.Value);
@@ -272,7 +272,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
     {
         public TemplateRowViewModel(TemplateSummary t) { T = t; }
         public TemplateSummary T { get; }
-        public string Name => T.Name;
+        public string Name => UiNames.Criterion(T.Name);
         public string Department => string.IsNullOrEmpty(T.Department) ? L.T("Perf_AllDepartments") : T.Department;
         public string ModeLabel => PerfLabels.WeightingLabel(T.WeightingMode);
         public string CountText => T.CriteriaCount.ToString(L.Fr);
@@ -420,9 +420,11 @@ namespace OptiPaie.Desktop.ViewModels.Performance
             EmpRecommendation = PerfLabels.RecommendationLabel(_employee.RecommendationKey);
             EmpBehaviorText = string.Format(L.T("Perf_BehaviorCount"), _employee.PositiveBehaviors, _employee.NegativeBehaviors);
             foreach (var t in _employee.Trend) TrendRows.Add(t);
-            foreach (var s in _employee.Strengths) StrengthRows.Add(s);
-            foreach (var w in _employee.Weaknesses) WeaknessRows.Add(w);
+            foreach (var s in _employee.Strengths) StrengthRows.Add(OnScreen(s));
+            foreach (var w in _employee.Weaknesses) WeaknessRows.Add(OnScreen(w));
         }
+
+        private static CriterionScore OnScreen(CriterionScore c) => new CriterionScore { Name = UiNames.Criterion(c.Name), Score = c.Score };
 
         private void ExportPdf()
         {

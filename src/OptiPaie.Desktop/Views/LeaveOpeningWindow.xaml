@@ -27,7 +27,7 @@
             <StackPanel Margin="0,0,8,6">
                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc LeaveOpen_AllValue}" />
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                    <TextBox Style="{StaticResource AppTextBox}" Width="80" Text="{Binding AllValue, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="80" Text="{Binding AllValue, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.AutomationId="AllValue" />
                     <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="8,0,0,0" Content="{loc:Loc LeaveOpen_ApplyAll}"
                             Command="{Binding ApplyAllCommand}" />

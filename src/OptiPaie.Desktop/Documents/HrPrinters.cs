@@ -87,7 +87,7 @@ namespace OptiPaie.Desktop.Documents
                 Note = d.Evaluation.Note,
                 Lines = d.Scores.OrderBy(s => s.SortOrder).Select(s => new EvaluationSheetLine
                 {
-                    Criterion = s.CriterionName,
+                    Criterion = Localization.UiNames.Criterion(s.CriterionName),
                     WeightPercent = s.WeightPercent,
                     Score = s.NormalizedScore,
                     Note = s.Note

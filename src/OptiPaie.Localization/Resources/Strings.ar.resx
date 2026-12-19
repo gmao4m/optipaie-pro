@@ -404,8 +404,8 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>الأرشيف</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>التقارير</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>تصريحات CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)</value></data>
-  <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
+  <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>أنشئ شهادة العمل والأجر (ATS) وتصريح استئناف العمل (DRT) — تُملأ تلقائيًا من ملف الموظف.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>التحقق من جاهزية CNAS</value></data>
   <data name="Cnas_Subtitle" xml:space="preserve"><value>تأكّد من اكتمال البيانات قبل إنتاج DAC/DAS.</value></data>
@@ -659,9 +659,9 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
 
   <!-- Reports view -->
   <data name="Reports_Title" xml:space="preserve"><value>مركز التقارير</value></data>
-  <data name="Reports_Subtitle" xml:space="preserve"><value>تقارير جاهزة للاستخدام — معاينة وتصدير PDF وExcel (CSV).</value></data>
+  <data name="Reports_Subtitle" xml:space="preserve"><value>تقارير جاهزة للاستخدام — معاينة وتصدير PDF وExcel (CSV)‎.</value></data>
   <data name="Reports_Generate" xml:space="preserve"><value>إنشاء</value></data>
-  <data name="Reports_ExportCsv" xml:space="preserve"><value>تصدير CSV (Excel)</value></data>
+  <data name="Reports_ExportCsv" xml:space="preserve"><value>تصدير CSV (Excel)‎</value></data>
 
   <!-- Archive view -->
   <data name="Archive_EmptyState" xml:space="preserve"><value>لا يوجد كشف لهذه الفترة.</value></data>
@@ -3009,4 +3009,5 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Leave_NotEditable" xml:space="preserve"><value>لا يمكن تعديل إلا طلب في الانتظار أو مسودة.</value></data>
   <data name="Leave_NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
   <data name="LeaveTypes_Count" xml:space="preserve"><value>عدد الأنواع: {0}</value></data>
+  <data name="Perf_CopyName" xml:space="preserve"><value>{0} (نسخة)</value></data>
 </root>

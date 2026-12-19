@@ -199,9 +199,9 @@
                             <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Address}" />
                             <TextBox Style="{StaticResource AppTextBox}" Width="160" Height="30" Margin="8,0" Text="{Binding TypedAddress, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                             <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Port}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0" Text="{Binding TypedPort}" FlowDirection="LeftToRight" />
+                            <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" Margin="8,0" Text="{Binding TypedPort}" FlowDirection="LeftToRight" />
                             <TextBlock VerticalAlignment="Center" Text="{loc:Loc Tc_Code}" ToolTip="{loc:Loc Tc_CodeHint}" />
-                            <TextBox Style="{StaticResource AppTextBox}" Width="90" Height="30" Margin="8,0" Text="{Binding TypedCode}" FlowDirection="LeftToRight" ToolTip="{loc:Loc Tc_CodeHint}" />
+                            <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="90" Height="30" Margin="8,0" Text="{Binding TypedCode}" FlowDirection="LeftToRight" ToolTip="{loc:Loc Tc_CodeHint}" />
                             <Button Style="{StaticResource PrimaryButton}" Height="30" Padding="12,0" Content="{loc:Loc Tc_Try}" Command="{Binding ProbeCommand}" />
                         </StackPanel>
                     </StackPanel>
@@ -421,9 +421,9 @@
                                         <TextBox Grid.Column="4" Style="{StaticResource AppTextBox}" Height="30" Margin="0,0,8,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" IsEnabled="{Binding Works}" />
                                         <StackPanel Grid.Column="5" Orientation="Horizontal" IsEnabled="{Binding Works}">
                                             <CheckBox VerticalAlignment="Center" IsChecked="{Binding Split}" Content="{loc:Loc Tc_SplitDay}" />
-                                            <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="8,0,4,0" FlowDirection="LeftToRight" Text="{Binding SplitEnd}" IsEnabled="{Binding Split}" />
+                                            <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="84" Height="30" Margin="8,0,4,0" FlowDirection="LeftToRight" Text="{Binding SplitEnd}" IsEnabled="{Binding Split}" />
                                             <TextBlock VerticalAlignment="Center" Text="→" />
-                                            <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="4,0" FlowDirection="LeftToRight" Text="{Binding SplitStart}" IsEnabled="{Binding Split}" />
+                                            <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="84" Height="30" Margin="4,0" FlowDirection="LeftToRight" Text="{Binding SplitStart}" IsEnabled="{Binding Split}" />
                                         </StackPanel>
                                     </Grid>
                                 </DataTemplate>
@@ -450,8 +450,8 @@
                             <TextBlock Grid.Row="2" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_OtHint}" />
                             <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="{loc:Loc Tc_Rule_Night}" />
                             <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
-                                <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding NightStart}" />
-                                <TextBox Style="{StaticResource AppTextBox}" Width="84" Height="30" Margin="6,3,0,3" FlowDirection="LeftToRight" Text="{Binding NightEnd}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="84" Height="30" Margin="0,3" FlowDirection="LeftToRight" Text="{Binding NightStart}" />
+                                <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="84" Height="30" Margin="6,3,0,3" FlowDirection="LeftToRight" Text="{Binding NightEnd}" />
                             </StackPanel>
                             <TextBlock Grid.Row="3" Grid.Column="2" Margin="10,0" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{loc:Loc Tc_Rule_NightHint}" />
                             <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Margin="0,6" VerticalAlignment="Center" IsChecked="{Binding NoPunchMeansAbsent}" Content="{loc:Loc Tc_Rule_Absent}" />
@@ -476,9 +476,9 @@
                                         <TextBox Style="{StaticResource AppTextBox}" Width="140" Height="30" Text="{Binding Label}" />
                                         <DatePicker Width="130" Height="30" Margin="8,0,0,0" SelectedDate="{Binding From}" />
                                         <DatePicker Width="130" Height="30" Margin="8,0,0,0" SelectedDate="{Binding To}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding Start}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding Start}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
                                         <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="8,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Remove}"
                                                 Command="{Binding DataContext.RemoveOverrideCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
                                     </StackPanel>
@@ -504,9 +504,9 @@
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Margin="0,3">
                                         <TextBlock Width="220" VerticalAlignment="Center" Text="{Binding Name}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" FlowDirection="LeftToRight" Text="{Binding Start}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
-                                        <TextBox Style="{StaticResource AppTextBox}" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" FlowDirection="LeftToRight" Text="{Binding Start}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding End}" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="60" Height="30" Margin="8,0,0,0" FlowDirection="LeftToRight" Text="{Binding BreakMinutes}" ToolTip="{loc:Loc Tc_Col_Break}" />
                                         <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="8,0" Margin="8,0,0,0" Content="{loc:Loc Tc_Remove}"
                                                 Command="{Binding DataContext.RemovePersonCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
                                     </StackPanel>

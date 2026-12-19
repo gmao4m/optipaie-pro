@@ -66,7 +66,7 @@
                                                   Visibility="{Binding IsRating, Converter={StaticResource BoolToVis}}" />
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,6,0"
                                                     Visibility="{Binding IsKpi, Converter={StaticResource BoolToVis}}">
-                                            <TextBox Style="{StaticResource AppTextBox}" Height="32" Width="74"
+                                            <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Height="32" Width="74"
                                                      ToolTip="{loc:Loc Perf_KpiTarget}"
                                                      Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
                                             <CheckBox Content="{loc:Loc Perf_LowerIsBetter}" IsChecked="{Binding LowerIsBetter}"
