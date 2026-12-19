@@ -2783,7 +2783,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Kind_PeriodSince" xml:space="preserve"><value>{0}: منذ {1}</value></data>
   <data name="Leave_BalanceFormula" xml:space="preserve"><value>المتاح = المتبقي من السنوات السابقة {0} + حق السنة {1} − المأخوذ {2} − المحجوز {3} = {4} يوم</value></data>
   <data name="Leave_EarnedToDateInfo" xml:space="preserve"><value>منه المكتسب إلى اليوم</value></data>
-  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>حسب تاريخ تسجيلها في البرنامج</value></data>
+  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>تُحسب في شهر أول اقتطاع، لا في يوم تسجيلها</value></data>
   <data name="Loan_ActiveSplit" xml:space="preserve"><value>منها {0} سلفة · {1} قرض</value></data>
   <data name="Legal_StateOn" xml:space="preserve"><value>مفعّل</value></data>
   <data name="Legal_StateOff" xml:space="preserve"><value>معطّل</value></data>

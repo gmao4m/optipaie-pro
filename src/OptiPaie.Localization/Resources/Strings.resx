@@ -2783,7 +2783,7 @@ Continuer ?</value></data>
   <data name="Kind_PeriodSince" xml:space="preserve"><value>{0} : depuis {1}</value></data>
   <data name="Leave_BalanceFormula" xml:space="preserve"><value>Disponible = reliquat {0} + droit de l'année {1} − pris {2} − réservé {3} = {4} jours</value></data>
   <data name="Leave_EarnedToDateInfo" xml:space="preserve"><value>Dont acquis à ce jour</value></data>
-  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>Selon la date de saisie dans le programme</value></data>
+  <data name="LoanReport_GrantedCaption" xml:space="preserve"><value>Comptés au mois de la première retenue, pas au jour de la saisie</value></data>
   <data name="Loan_ActiveSplit" xml:space="preserve"><value>dont {0} avance(s) · {1} prêt(s)</value></data>
   <data name="Legal_StateOn" xml:space="preserve"><value>Activé</value></data>
   <data name="Legal_StateOff" xml:space="preserve"><value>Désactivé</value></data>

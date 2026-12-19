@@ -63,12 +63,17 @@ function Find-Private([string]$line) {
         if ($m.Value -match '[0-9]' -and $m.Value -match '[A-Z]' -and $m.Value -notmatch '^(PAY-)?X{4}') { $found += 'code (letters and digits in groups)' }
     }
     foreach ($m in [regex]::Matches($tight, '(?i)(?<![0-9A-Z])[0-9A-FO]{20,}(?![0-9A-Z])')) { if ($m.Value -match '[A-Fa-f]') { $found += 'device id' } }
-    foreach ($m in [regex]::Matches($tight, '(?i)[A-Z0-9._%+-]{2,}@[A-Z0-9-]{2,}[.,][A-Z]{2,}')) { if ($m.Value -notmatch '(?i)@ex[ea]mp[l1i]e[.,]dz') { $found += 'e-mail' } }
+    foreach ($m in [regex]::Matches($tight, '(?i)[A-Z0-9._%+-]{2,}@[A-Z0-9-]{2,}[.,][A-Z]{2,}')) { if ($m.Value -notmatch '(?i)@ex[ea]mp[l1i]e[.,]dz' -and $m.Value -notmatch '(?i)@[O0Q.,]+$') {  # « 24@OO,OO » = an amount, 24 000,00
+        $found += 'e-mail' } }
     if ($tight -match '(?i)(gmail|yahoo|outlook|hotmail|icloud|proton(mail)?)[.,](com|fr|me)') { $found += 'e-mail' }
     if ($machine -and $tight -match ('(?i)' + [regex]::Escape($machine))) { $found += "this PC's name" }
     if ($user.Length -ge 4 -and $tight -match ('(?i)' + [regex]::Escape($user))) { $found += 'the Windows user' }
     if ($tight -match '(?<![A-Za-z])(DESKTOP|LAPTOP|WIN|PC)-[0-9A-Z]{4,}') { $found += 'a PC name' }
-    if ($line -match '(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9.])') { $found += 'IP address' }
+    # an address of a local network (192.168., 10., 172.16-31.), or any other one of 7 digits or more:
+    # icons misread as « 39.3.9.11 » are not addresses
+    foreach ($m in [regex]::Matches($line, '(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9.])')) {
+        if ($m.Value -match '^(192\.168|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)' -or ($m.Value -replace '[^0-9]', '').Length -ge 7) { $found += 'IP address' }
+    }
     if ($tight -match '(?i)[A-Z]:[\\/]Users[\\/]') { $found += "a user's folder" }
     $found | Select-Object -Unique
 }
