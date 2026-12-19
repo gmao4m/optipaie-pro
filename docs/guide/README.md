@@ -14,6 +14,12 @@ powershell -ExecutionPolicy Bypass -File tools\GuideBook\build-guide.ps1
 The version on the cover comes from the program's own version (`Directory.Build.props`), read at build time.
 The build stops with an error if a chapter names a picture that is not in `images/`.
 
+**Privacy check (always first).** `tools/GuideBook/check-pictures.ps1` reads EVERY picture in `images/` (Windows text
+recognition, three sizes, three languages) and every chapter file, and no book is built while one is refused. It looks for:
+a licence key, an offline code, a joining / transfer / recovery code, a device id, an e-mail that is not `...@exemple.dz`,
+this computer's name and Windows user, any `DESKTOP-` / `LAPTOP-` name, an IP address, a `C:\Users` folder, and a picture in
+which nothing could be read. It first draws its own test pictures with invented private data and stops if it misses one.
+
 ## Where things are
 
 | What | Where |

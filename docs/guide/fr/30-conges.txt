@@ -9,16 +9,17 @@ why: un congé approuvé passe tout seul dans le pointage et dans la paie : pas 
 3. Tapez les dates « Du » et « Au » : le programme compte les jours et montre le « Solde ».
 4. Lisez le nombre de jours décomptés.
 5. Cliquez « Soumettre ». « Enregistrer le brouillon » garde la demande sans l'envoyer.
-img: leave-new | Une demande de congé annuel de cinq jours.
+img: leave-new | Une demande de congé annuel de quatre jours de travail.
 text: Le cadre de droite montre la situation de l'employé : « Reliquat », « Droit de l'année », « Jours pris », « Réservé », « Disponible ».
 watch: un congé maladie est « Non décompté » du solde de congé annuel : choisissez le bon type.
+text: Qui paie les jours de congé maladie et de maternité ? Dans « Paramètres des congés », une case le dit : « Congé maladie et maternité : l'employeur ne paie pas ces jours, la CNAS les paie ». Case décochée, l'entreprise continue de payer. C'est le choix de l'entreprise ; votre comptable le confirme.
 terms: congé; demande de congé; solde de congé; reliquat; congé maladie; brouillon
 
 @feature leave-balances | Les soldes de congé de tout le personnel
 what: l'onglet « Soldes » donne, pour chaque employé, le reliquat, le droit de l'année, les jours pris, planifiés et disponibles.
 why: quand un employé demande “il me reste combien ?”, la réponse est sur une ligne, et elle se prouve sur papier.
 1. Dans « Gestion des congés », ouvrez l'onglet « Soldes ».
-2. « Exporter PDF » ou « Excel » sort la liste ; « Attestation de solde » imprime le solde d'un employé.
+2. « Exporter PDF » ou « Excel » sort la liste ; « Attestation de solde » imprime le solde d'un employé (ce papier est toujours en français).
 3. « Soldes d'ouverture » sert à reprendre les soldes de votre ancien système, une seule fois.
 img: leave-balances | Les soldes de congé.
 terms: soldes de congé; attestation de solde; soldes d'ouverture

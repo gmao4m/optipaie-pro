@@ -4,7 +4,7 @@
 what: la fiche de l'employé garde son identité, son contrat, son poste, son salaire et son mode de paiement.
 why: tout part de cette fiche : la paie, les congés, les attestations. Un salaire de base juste ici, c'est une paie juste chaque mois.
 1. Cliquez « Employés », puis « Nouvel employé ».
-2. Tapez le nom et le prénom en français, puis en arabe, « Nom (AR) » et « Prénom (AR) ».
+2. Tapez le nom et le prénom en français, puis en arabe, « Nom (AR) » et « Prénom (AR) ». Le nom en français est obligatoire : le bulletin de paie est toujours en français.
 3. Dans « Situation », laissez « Avec contrat », choisissez le « Type de contrat » et la « Date de recrutement ».
 4. Tapez le « Poste » et choisissez le « Département ».
 5. Tapez le « Salaire de base ».

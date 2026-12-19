@@ -23,7 +23,7 @@ text: « Calculer sa paie », sur une ligne, ouvre directement la paie de l'empl
 terms: minimum garanti; reste dû; rapport des prêts
 
 @feature loan-follow | Le suivi des prêts et avances
-what: « Suivi prêts & avances » donne, pour un mois, ce qui a été accordé, remboursé, et ce qui reste dû.
+what: « Suivi prêts & avances » donne, pour un mois, les avances et prêts dont la première retenue est ce mois-ci, ce qui a été remboursé, et ce qui reste dû.
 why: en une page, vous répondez tout de suite au gérant qui demande combien les employés doivent encore.
 1. Cliquez « Suivi prêts & avances ».
 2. Choisissez le mois et l'année en haut ; tapez un nom dans « Rechercher un nom » pour un seul employé.
