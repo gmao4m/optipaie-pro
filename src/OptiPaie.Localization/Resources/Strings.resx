@@ -2937,4 +2937,12 @@ Continuer ?</value></data>
   <data name="Diag_NoFile" xml:space="preserve"><value>Rien n'a encore été enregistré. Activez le diagnostic, utilisez le programme quelques minutes, puis réessayez.</value></data>
   <data name="Diag_Saved" xml:space="preserve"><value>Fichier enregistré. Envoyez-le-nous par e-mail ou WhatsApp :</value></data>
   <data name="Diag_FileFilter" xml:space="preserve"><value>Fichier texte</value></data>
+  <data name="Leave_NoWorkingDay" xml:space="preserve"><value>La période ne contient aucun jour décompté (repos ou fériés uniquement).</value></data>
+  <data name="Leave_DatesRequired" xml:space="preserve"><value>Les dates de début et de fin sont obligatoires.</value></data>
+  <data name="Leave_EndBeforeStart" xml:space="preserve"><value>La date de fin doit suivre la date de début.</value></data>
+  <data name="Leave_RangeTooLong" xml:space="preserve"><value>La période ne peut pas dépasser une année.</value></data>
+  <data name="Leave_EmployeeInactive" xml:space="preserve"><value>L'employé ne travaille pas dans l'entreprise à ces dates (pas encore recruté, ou déjà parti).</value></data>
+  <data name="Leave_EmployeeNotFound" xml:space="preserve"><value>Employé introuvable.</value></data>
+  <data name="Leave_NotEditable" xml:space="preserve"><value>Seule une demande en attente ou un brouillon peut être modifié.</value></data>
+  <data name="Leave_NotFound" xml:space="preserve"><value>Demande introuvable.</value></data>
 </root>

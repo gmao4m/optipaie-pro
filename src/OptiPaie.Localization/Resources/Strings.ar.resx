@@ -2937,4 +2937,12 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Diag_NoFile" xml:space="preserve"><value>لم يُسجَّل أيّ شيء بعد. فعّل التشخيص، واستعمل البرنامج بضع دقائق، ثم أعد المحاولة.</value></data>
   <data name="Diag_Saved" xml:space="preserve"><value>تم حفظ الملف. أرسله لنا عبر البريد الإلكتروني أو واتساب:</value></data>
   <data name="Diag_FileFilter" xml:space="preserve"><value>ملف نصي</value></data>
+  <data name="Leave_NoWorkingDay" xml:space="preserve"><value>هذه الفترة لا تحتوي على أي يوم محتسب (أيام راحة أو أعياد فقط).</value></data>
+  <data name="Leave_DatesRequired" xml:space="preserve"><value>تاريخ البداية وتاريخ النهاية إجباريان.</value></data>
+  <data name="Leave_EndBeforeStart" xml:space="preserve"><value>يجب أن يكون تاريخ النهاية بعد تاريخ البداية.</value></data>
+  <data name="Leave_RangeTooLong" xml:space="preserve"><value>لا يمكن أن تتجاوز الفترة سنة واحدة.</value></data>
+  <data name="Leave_EmployeeInactive" xml:space="preserve"><value>الموظف لا يعمل في المؤسسة في هذه التواريخ (لم يُوظَّف بعد أو غادر).</value></data>
+  <data name="Leave_EmployeeNotFound" xml:space="preserve"><value>الموظف غير موجود.</value></data>
+  <data name="Leave_NotEditable" xml:space="preserve"><value>لا يمكن تعديل إلا طلب في الانتظار أو مسودة.</value></data>
+  <data name="Leave_NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
 </root>
