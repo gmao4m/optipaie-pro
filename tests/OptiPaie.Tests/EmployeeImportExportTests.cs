@@ -151,6 +151,39 @@ namespace OptiPaie.Tests
             }
         }
 
+        /// <summary>1.65.0 (owner's rule): the payslip is always French, so a new employee needs the name in French letters.</summary>
+        [Test]
+        public void A_name_in_Arabic_letters_in_the_French_column_is_refused_with_its_line()
+        {
+            IDictionary<string, string> arabic = Person("بن علي", "كريم");
+            ImportTable table = Table(Person("ZERAD", "Sara"), arabic);
+
+            ImportPreview preview = _io.BuildPreview(_companyId, table, null);
+            Assert.That(preview.ErrorCount, Is.EqualTo(1));
+
+            Result<ImportSummary> result = _io.Commit(_companyId, table, null, DuplicateResolution.SkipDuplicates, "staff.xlsx");
+            Assert.That(result.IsSuccess, Is.True, result.Error);
+            Assert.That(ActiveEmployees(_companyId).Select(e => e.LastNameFr), Is.EqualTo(new[] { "ZERAD" }));
+        }
+
+        [Test]
+        public void An_employee_already_saved_with_an_Arabic_name_can_still_be_changed()
+        {
+            // saved before 1.65.0: straight in the table
+            long id;
+            using (var uow = _uow.Create())
+                id = uow.Employees.Insert(new Employee
+                {
+                    CompanyId = _companyId, LastNameFr = "بن علي", FirstNameFr = "كريم", Gender = Gender.Male, MaritalStatus = MaritalStatus.Single,
+                    PaymentMode = PaymentMode.Cash, ContractType = ContractType.Cdi, HireDate = new DateTime(2022, 1, 1), BaseSalary = 50000m, IsActive = true
+                });
+            Employee e = _employees.Get(id);
+            e.BaseSalary = 52000m;
+            Result saved = _employees.Update(e);
+            Assert.That(saved.IsSuccess, Is.True, saved.Error);
+            Assert.That(_employees.Get(id).LastNameFr, Is.EqualTo("بن علي"), "the name stays as it was typed");
+        }
+
         [Test]
         public void FileWithErrors_ImportsTheGoodRows_AndListsEachBadRowWithItsColumn()
         {

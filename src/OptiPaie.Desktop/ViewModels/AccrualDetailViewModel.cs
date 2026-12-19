@@ -13,7 +13,7 @@ namespace OptiPaie.Desktop.ViewModels
     {
         public AccrualMonthRow(AccrualMonth m)
         {
-            MonthName = CultureInfo.GetCultureInfo("fr-FR").DateTimeFormat.GetMonthName(m.Month);
+            MonthName = OptiPaie.Desktop.Localization.UiMonths.Name(m.Month, CultureInfo.GetCultureInfo("fr-FR").DateTimeFormat.GetMonthName(m.Month));
             Present = m.Present ? "✔" : "—";
             UnpaidDays = m.UnpaidDays.ToString("0.##", CultureInfo.InvariantCulture);
             Accrued = m.Accrued.ToString("0.##", CultureInfo.InvariantCulture);

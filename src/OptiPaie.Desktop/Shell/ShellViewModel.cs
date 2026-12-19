@@ -381,6 +381,7 @@ namespace OptiPaie.Desktop.Shell
                 UpdateSelection(_activeKey ?? "dashboard");
                 Raise(nameof(ThemeToggleText));
                 Raise(nameof(SessionUserText));
+                RefreshNotifications(); // 1.65.0: the bell follows the language
 
                 // Re-activate the current module so its own (VM-built) labels re-read
                 // in the new language, not just the shell chrome.

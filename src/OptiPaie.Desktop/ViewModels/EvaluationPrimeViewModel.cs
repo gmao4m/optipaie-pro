@@ -43,7 +43,7 @@ namespace OptiPaie.Desktop.ViewModels
             _selectedPrime = Primes.Count == 1 ? Primes[0] : null; // the user chooses: never a rubrique picked for him
             DateTime now = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
             Months = Enumerable.Range(-1, 7).Select(i => now.AddMonths(i))
-                .Select(m => new PrimeMonthOption(m, Fr.TextInfo.ToTitleCase(m.ToString("MMMM yyyy", Fr)))).ToList();
+                .Select(m => new PrimeMonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m.Month, Fr.TextInfo.ToTitleCase(m.ToString("MMMM", Fr))) + " " + m.Year)).ToList();
             _selectedMonth = Months[1];
             ConfirmCommand = new RelayCommand(Confirm);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
@@ -75,7 +75,7 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
             if (_selectedMonth == null) return;
-            string ask = string.Format(Fr, L("EvalPrime_Confirm"), _selectedPrime.NameFr, amount.ToString("N2", Fr),
+            string ask = string.Format(Fr, L("EvalPrime_Confirm"), OptiPaie.Desktop.Localization.UiNames.Item(_selectedPrime.NameFr, _selectedPrime.NameAr), amount.ToString("N2", Fr),
                 _evaluation.EmployeeName, _selectedMonth.Label);
             if (!Dialogs.Confirm(ask)) return;
 

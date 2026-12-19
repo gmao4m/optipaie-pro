@@ -77,7 +77,7 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (DayOfWeek day in order)
             {
                 bool off = current.WeekendDays != null && current.WeekendDays.Contains(day);
-                WeekendDays.Add(new WeekendDayToggle(day, fr.DateTimeFormat.GetDayName(day), off));
+                WeekendDays.Add(new WeekendDayToggle(day, OptiPaie.Desktop.Localization.UiNames.Day(day, fr.DateTimeFormat.GetDayName(day)), off));
             }
 
             SaveCommand = new RelayCommand(Save);

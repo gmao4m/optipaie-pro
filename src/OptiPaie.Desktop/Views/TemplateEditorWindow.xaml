@@ -24,7 +24,7 @@
                 <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,4,0,0" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Perf_Department}" />
+                <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Department}" />
                 <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,4,0,0" Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
         </Grid>

@@ -36,7 +36,7 @@
                     <DataGridTextColumn Header="{loc:Loc Leave_ColPayment}" Binding="{Binding PaymentLabel}" Width="130" />
                     <DataGridTextColumn Header="{loc:Loc Leave_ColBalance}" Binding="{Binding DecrementsLabel}" Width="120" />
                     <DataGridTextColumn Header="{loc:Loc LeaveTypes_Duration}" Binding="{Binding DurationText}" Width="70" />
-                    <DataGridCheckBoxColumn Header="{loc:Loc LeaveTypes_Active}" Binding="{Binding IsActive}" Width="60" />
+                    <DataGridCheckBoxColumn Header="{loc:Loc LeaveTypes_Active}" Binding="{Binding IsActive, Mode=OneWay}" Width="60" />
                 </DataGrid.Columns>
             </DataGrid>
 

@@ -60,7 +60,18 @@ namespace OptiPaie.Desktop.ViewModels
         public string Rubrique
         {
             get => _rubrique;
-            set { if (Set(ref _rubrique, value)) Raise(nameof(RubriqueDisplay)); }
+            set { if (Set(ref _rubrique, value)) { _rubriqueAr = null; Raise(nameof(RubriqueDisplay)); } }
+        }
+
+        private string _rubriqueAr;
+
+        /// <summary>1.65.0: the Arabic name of a catalogue item, shown on the Arabic screen only. Typing another
+        /// label drops it. What is stored, sent to the engine and printed stays <see cref="Rubrique"/> (French).
+        /// Set it after <see cref="Rubrique"/>.</summary>
+        public string RubriqueAr
+        {
+            get => _rubriqueAr;
+            set { if (Set(ref _rubriqueAr, value)) Raise(nameof(RubriqueDisplay)); }
         }
 
         /// <summary>
@@ -83,7 +94,7 @@ namespace OptiPaie.Desktop.ViewModels
                         case OptiPaie.Core.Payroll.LoanLines.AdvanceLabel: return "استرجاع تسبيق على الأجر";
                     }
                 }
-                return _rubrique ?? string.Empty;
+                return OptiPaie.Desktop.Localization.UiNames.Item(_rubrique, _rubriqueAr) ?? string.Empty;
             }
         }
 

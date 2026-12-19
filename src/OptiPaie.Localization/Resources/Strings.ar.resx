@@ -2141,7 +2141,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Prime_Col_Base" xml:space="preserve"><value>الأجر القاعدي</value></data>
   <data name="Prime_Col_Value" xml:space="preserve"><value>القيمة</value></data>
   <data name="Prime_Col_Period" xml:space="preserve"><value>الفترة</value></data>
-  <data name="Prime_RowHint" xml:space="preserve"><value>اكتب 5000 أو 15% ثم Entrée. فارغ = إزالة المنحة.</value></data>
+  <data name="Prime_RowHint" xml:space="preserve"><value>اكتب 5000 أو 15% ثم اضغط Enter. فارغ = إزالة المنحة.</value></data>
   <data name="Prime_ProrateOn" xml:space="preserve"><value>هذه المنحة تتبع الآن أيام العمل.</value></data>
   <data name="Prime_ProrateOff" xml:space="preserve"><value>تُصرف هذه المنحة كاملة حتى في شهر جزئي.</value></data>
   <data name="Prime_ValueInvalid" xml:space="preserve"><value>اكتب مبلغًا (مثلًا 5000) أو نسبة من الأجر القاعدي (مثلًا 15%).</value></data>
@@ -2158,7 +2158,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Att_Hours_SavedOvertime" xml:space="preserve"><value>إضافية مسجَّلة</value></data>
   <data name="Att_Hours_SavedSpecial" xml:space="preserve"><value>مسجَّلة (يوم راحة / عطلة)</value></data>
   <data name="Att_Hours_Removed" xml:space="preserve"><value>أُزيلت الساعات</value></data>
-  <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>هل عمل أحد اليوم؟ انقر على ساعاته، اكتب العدد ثم Entrée. ستُدفع مع أجرة الشهر.</value></data>
+  <data name="Att_Hours_SpecialIntro" xml:space="preserve"><value>هل عمل أحد اليوم؟ انقر على ساعاته، اكتب العدد ثم اضغط Enter. ستُدفع مع أجرة الشهر.</value></data>
   <data name="Att_Hours_PaidAt" xml:space="preserve"><value>تُدفع</value></data>
   <data name="Att_Hours_NightShort" xml:space="preserve"><value>ليلًا</value></data>
   <data name="Payroll_MonthClose" xml:space="preserve"><value>إقفال الشهر</value></data>
@@ -3008,4 +3008,5 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Leave_EmployeeNotFound" xml:space="preserve"><value>الموظف غير موجود.</value></data>
   <data name="Leave_NotEditable" xml:space="preserve"><value>لا يمكن تعديل إلا طلب في الانتظار أو مسودة.</value></data>
   <data name="Leave_NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
+  <data name="LeaveTypes_Count" xml:space="preserve"><value>عدد الأنواع: {0}</value></data>
 </root>

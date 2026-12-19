@@ -66,6 +66,17 @@ namespace OptiPaie.Desktop.Converters
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
+    /// <summary>1.65.0: a pay item (PayrollElement) → its name in the program's language.</summary>
+    public sealed class ElementNameConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is OptiPaie.Core.Dtos.StandingElementSummary s
+                ? OptiPaie.Desktop.Localization.UiNames.Item(s.NameFr, s.NameAr)
+                : OptiPaie.Desktop.Localization.UiNames.Item(value as OptiPaie.Core.Entities.PayrollElement);
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    }
+
     /// <summary>Employee → two-letter initials (last + first) for the avatar badge.</summary>
     public sealed class InitialsConverter : IValueConverter
     {

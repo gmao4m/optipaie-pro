@@ -95,7 +95,7 @@ namespace OptiPaie.Tests
                 new[] { "اللقب", "الاسم", "تاريخ التوظيف", "الأجر", "رقم الضمان" },
                 new List<IReadOnlyList<string>>
                 {
-                    new[] { "بن علي", "كريم", "2020-01-01", "50000", "123456789012" },
+                    new[] { "BEN ALI", "Karim", "2020-01-01", "50000", "123456789012" } // 1.65.0: Arabic headers, the name itself in French letters,
                 });
             var mapping = new Dictionary<string, string>
             {
@@ -112,7 +112,7 @@ namespace OptiPaie.Tests
 
             Result<ImportSummary> result = _io.Commit(_companyId, table, mapping, DuplicateResolution.SkipDuplicates, "ملف.xlsx");
             Assert.That(result.IsSuccess, Is.True, result.Error);
-            Assert.That(Active().Single().LastNameFr, Is.EqualTo("بن علي"));
+            Assert.That(Active().Single().LastNameFr, Is.EqualTo("BEN ALI"));
         }
 
         [Test]

@@ -123,9 +123,10 @@ namespace OptiPaie.UiTests
                 string only = Environment.GetEnvironmentVariable("SHOTS_ONLY");
                 if (!string.IsNullOrEmpty(only) && !only.Split(',').Contains(name)) continue;
                 Log(name);
+                Window w = null;
                 try
                 {
-                    Window w = make();
+                    w = make();
                     w.WindowStartupLocation = WindowStartupLocation.Manual;
                     w.Left = -32000; w.Top = -32000; w.ShowActivated = false; w.ShowInTaskbar = false;
                     App.ApplyFlowDirection(w);
@@ -140,7 +141,12 @@ namespace OptiPaie.UiTests
                     w.Close();
                     Pump();
                 }
-                catch (Exception ex) { findings.Add(new Finding { Screen = name, Kind = "ERROR", Text = ex.GetType().Name + ": " + ex.Message }); }
+                catch (Exception ex)
+                {
+                    findings.Add(new Finding { Screen = name, Kind = "ERROR", Text = ex.GetType().Name + ": " + ex.Message });
+                    // A window whose layout throws (1.65.0: « Types de congé ») throws again at every layout pass: take it away.
+                    try { if (w != null) { w.Content = null; w.Close(); } } catch { }
+                }
             }
 
             if (everyWindow)
@@ -202,7 +208,8 @@ namespace OptiPaie.UiTests
             yield return ("w29-behaviour", () => new BehaviorQuickWindow { DataContext = new BehaviorQuickViewModel(s, cid, someone.Id) });
             yield return ("w30-evaluation-period", () => new PeriodEditWindow { DataContext = new PeriodEditViewModel(s, cid) });
             yield return ("w31-evaluation-model", () => new TemplateEditorWindow { DataContext = new TemplateEditorViewModel(s, cid, 0) });
-            foreach (var e in s.Performance.GetByEmployee(someone.Id).Take(1))
+            var periods = s.Performance.GetPeriods(cid);
+            foreach (var e in periods.SelectMany(p => s.Performance.GetEvaluationBoard(p.PeriodId)).Where(x => x.EvaluationId > 0).Take(1))
             {
                 yield return ("w32-evaluation", () => new EvaluationFormWindow { DataContext = new EvaluationFormViewModel(s, e.EvaluationId) });
                 yield return ("w33-evaluation-prime", () => new EvaluationPrimeWindow { DataContext = new EvaluationPrimeViewModel(s, cid, e) });
@@ -338,7 +345,9 @@ namespace OptiPaie.UiTests
         {
             "OptiPaie", "PRO", "CNAS", "CASNOS", "IRG", "NIF", "NIS", "NSS", "RIB", "RIP", "CCP", "ATS", "DRT", "DAC", "DAS", "SNMG", "PDF", "Excel",
             "CSV", "xlsx", "xls", "ZKTeco", "IP", "TCP", "USB", "CDI", "CDD", "OK", "ID", "N°", "Windows", "Word", "BNA", "CPA", "BEA", "BADR", "BDL", "CNEP",
-            "SARL", "EURL", "SPA", "SNC", "Algérie", "Poste", "CACOBATPH", "MAJ", "AM", "PM", "dd", "MM", "yyyy", "e", "mail", "email", "www", "http", "https"
+            "SARL", "EURL", "SPA", "SNC", "Algérie", "Poste", "CACOBATPH", "MAJ", "AM", "PM", "dd", "MM", "yyyy", "e", "mail", "email", "www", "http", "https",
+            // 1.65.0: the language switch names each language in itself; the key as it is printed on the keyboard; the licence key's shape
+            "Français", "Enter", "PAY-XXXX-XXXX-XXXX"
         };
 
         public static IEnumerable<Finding> Read(Window w, string screen, string lang, HashSet<string> data)

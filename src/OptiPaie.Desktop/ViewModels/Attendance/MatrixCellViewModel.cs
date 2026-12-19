@@ -92,9 +92,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         {
             get
             {
-                string date = Date.ToString("dddd d MMMM yyyy", new System.Globalization.CultureInfo("fr-FR"));
+                string date = OptiPaie.Desktop.Localization.UiNames.FullDate(Date);
                 string status = _status.HasValue ? AttendanceAppearance.Label(_status.Value)
-                    : (IsWeekend ? "Repos / week-end" : "—");
+                    : (IsWeekend ? OptiPaie.Desktop.Localization.ServiceText.Show("Repos / عطلة أسبوعية") : "—");
                 return date + " · " + status;
             }
         }

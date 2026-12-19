@@ -117,7 +117,7 @@ namespace OptiPaie.Desktop.ViewModels
             Types.Clear();
             foreach (LeaveTypeDefinition t in _services.LeaveTypes.GetAll(_companyId).OrderBy(t => t.SortOrder))
                 Types.Add(new LeaveTypeRowViewModel(t));
-            StatusMessage = Types.Count + " type(s)";
+            StatusMessage = string.Format(TranslationSource.Instance["LeaveTypes_Count"], Types.Count);
         }
 
         private void Populate(LeaveTypeDefinition t)

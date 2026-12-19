@@ -393,7 +393,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     // A sanity block keeps its details (which line, which amount) after the sentence.
                     return r.Code == OptiPaie.Core.Constants.PayrollErrorCodes.SanityBlocked && !string.IsNullOrEmpty(r.Message)
-                        ? text + "  —  " + r.Message.Replace(Environment.NewLine, " ")
+                        ? text + "  —  " + OptiPaie.Desktop.Localization.ServiceText.Show(r.Message).Replace(Environment.NewLine, " ")
                         : text;
                 }
             }

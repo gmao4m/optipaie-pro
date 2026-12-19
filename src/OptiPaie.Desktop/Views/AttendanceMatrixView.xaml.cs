@@ -227,7 +227,7 @@ namespace OptiPaie.Desktop.Views
             });
             panel.Children.Add(new TextBlock
             {
-                Text = Fr.DateTimeFormat.GetShortestDayName(date.DayOfWeek),
+                Text = OptiPaie.Desktop.Localization.UiNames.ShortDay(date.DayOfWeek, Fr.DateTimeFormat.GetShortestDayName(date.DayOfWeek)),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 FontSize = 9,
                 Foreground = weekend ? Brushes.Firebrick : (Brush)new SolidColorBrush(Color.FromRgb(0x8A, 0x94, 0xA2))

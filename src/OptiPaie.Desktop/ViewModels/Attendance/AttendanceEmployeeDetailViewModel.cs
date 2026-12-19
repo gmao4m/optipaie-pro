@@ -73,7 +73,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public Action RequestClose { get; set; }
 
         public string EmployeeName { get; }
-        public string[] WeekdayHeaders { get; } = { "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam" };
+        public string[] WeekdayHeaders { get; } =
+            new[] { "Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam" }.Select((fr, i) => OptiPaie.Desktop.Localization.UiNames.Day((DayOfWeek)i, fr)).ToArray();
 
         public ObservableCollection<DetailDayViewModel> Days { get; } = new ObservableCollection<DetailDayViewModel>();
         public ObservableCollection<MonthOption> Months { get; } = new ObservableCollection<MonthOption>();
@@ -91,7 +92,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             set { if (Set(ref _year, value)) Load(); }
         }
 
-        public string PeriodLabel => Fr.DateTimeFormat.GetMonthName(_month) + " " + _year;
+        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_month, Fr.DateTimeFormat.GetMonthName(_month)) + " " + _year;
         public string StatsText { get => _statsText; private set => Set(ref _statsText, value); }
         public string LateText { get => _lateText; private set => Set(ref _lateText, value); }
         public string AbsenceText { get => _absenceText; private set => Set(ref _absenceText, value); }

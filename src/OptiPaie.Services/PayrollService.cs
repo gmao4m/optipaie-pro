@@ -109,7 +109,8 @@ namespace OptiPaie.Services
             if (report.HasWarnings && !acknowledgeWarnings)
             {
                 return Result.Fail<long>(
-                    "Paie suspecte, émission bloquée :" + Environment.NewLine + report.SummaryFr,
+                    "Paie suspecte, émission bloquée :" + Environment.NewLine + report.SummaryFr + Environment.NewLine
+                        + "كشف مشكوك فيه، تم إيقاف الإصدار:" + Environment.NewLine + report.SummaryAr,
                     PayrollErrorCodes.SanityBlocked);
             }
 

@@ -58,7 +58,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         public Action RequestClose { get; set; }
 
-        private string PeriodLabel => Fr.DateTimeFormat.GetMonthName(_selectedMonth) + " " + _selectedYear;
+        private string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear;
         private static string L(string k) => OptiPaie.Desktop.Localization.TranslationSource.Instance[k];
 
         /// <summary>1.65.0: the three prints follow the program language (they stay inside the company).</summary>

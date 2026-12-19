@@ -31,7 +31,7 @@
                   HorizontalGridLinesBrush="{DynamicResource Border}"
                   MouseDoubleClick="OnRowDoubleClick">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="{loc:Loc Payroll_Col_Label}" Binding="{Binding NameFr}" Width="*" />
+                <DataGridTextColumn Header="{loc:Loc Payroll_Col_Label}" Binding="{Binding Converter={StaticResource ElementName}, Mode=OneWay}" Width="*" />
                 <DataGridTextColumn Header="{loc:Loc Common_Nature}" Binding="{Binding ElementType, Converter={StaticResource ElementNature}}" Width="100" />
                 <DataGridCheckBoxColumn Header="{loc:Loc PayItem_Contributable}" Binding="{Binding IsCnasApplicable}" Width="90" />
                 <DataGridCheckBoxColumn Header="{loc:Loc PayItem_Taxable}" Binding="{Binding IsIrgApplicable}" Width="90" />

@@ -40,7 +40,7 @@
                       Background="Transparent" BorderThickness="0" RowBackground="Transparent"
                       HorizontalGridLinesBrush="{DynamicResource Border}" VerticalGridLinesBrush="{DynamicResource Border}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="{loc:Loc Payroll_Col_Label}" Binding="{Binding Rubrique}" Width="*" IsReadOnly="True" />
+                    <DataGridTextColumn Header="{loc:Loc Payroll_Col_Label}" Binding="{Binding RubriqueDisplay, Mode=OneWay}" Width="*" IsReadOnly="True" />
                     <DataGridTextColumn Header="{loc:Loc Payroll_Col_Base}" Width="130"
                                         Binding="{Binding Base, UpdateSourceTrigger=PropertyChanged}" />
                     <DataGridTextColumn Header="{loc:Loc Payroll_Col_Rate}" Width="100"

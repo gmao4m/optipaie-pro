@@ -3008,4 +3008,5 @@ Continuer ?</value></data>
   <data name="Leave_EmployeeNotFound" xml:space="preserve"><value>Employé introuvable.</value></data>
   <data name="Leave_NotEditable" xml:space="preserve"><value>Seule une demande en attente ou un brouillon peut être modifié.</value></data>
   <data name="Leave_NotFound" xml:space="preserve"><value>Demande introuvable.</value></data>
+  <data name="LeaveTypes_Count" xml:space="preserve"><value>{0} type(s)</value></data>
 </root>

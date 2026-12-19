@@ -109,7 +109,7 @@ namespace OptiPaie.Desktop.ViewModels
                     IsLoan = isManual && OptiPaie.Core.Payroll.LoanLines.IsRecovery(d.LabelFr),
                     ElementId = d.ElementId ?? 0,
                     IsGain = isGain,
-                    Rubrique = d.LabelFr,
+                    Rubrique = d.LabelFr, RubriqueAr = d.LabelAr,
                     Base = d.Amount.ToString("0.00", Fr)
                 });
             }

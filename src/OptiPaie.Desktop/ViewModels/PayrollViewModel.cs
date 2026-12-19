@@ -365,7 +365,7 @@ namespace OptiPaie.Desktop.ViewModels
                         ElementId = s.ElementId,
                         IsGain = s.IsGain,
                         IsManual = s.Kind == StandingLineKind.Hours,
-                        Rubrique = s.LabelFr,
+                        Rubrique = s.LabelFr, RubriqueAr = s.LabelAr,
                         Base = FmtBase(s.DisplayBase),
                         Taux = s.DisplayTaux
                     };
@@ -398,7 +398,7 @@ namespace OptiPaie.Desktop.ViewModels
                     {
                         ElementId = el.Id,
                         IsGain = el.ElementType == ElementType.Gain,
-                        Rubrique = el.NameFr,
+                        Rubrique = el.NameFr, RubriqueAr = el.NameAr,
                         Base = FmtBase(assignment.Amount ?? el.DefaultAmount ?? 0m)
                     });
                 }
@@ -427,7 +427,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 ElementId = el.Id,
                 IsGain = el.ElementType == ElementType.Gain,
-                Rubrique = el.NameFr,
+                Rubrique = el.NameFr, RubriqueAr = el.NameAr,
                 Base = FmtBase(el.DefaultAmount ?? 0m)
             });
 

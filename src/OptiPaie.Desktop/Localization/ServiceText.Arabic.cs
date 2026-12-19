@@ -255,13 +255,25 @@ namespace OptiPaie.Desktop.Localization
             [@"Mensuelle"] = @"شهري",
             [@"Démonstration"] = @"عرض توضيحي",
             [@"Entreprise"] = @"مؤسسة",
+            [@"Aucune offre."] = @"لا يوجد عرض عمل.",
+            [@"Aucun candidat."] = @"لا يوجد مترشح.",
+            [@"Aucun contrat."] = @"لا يوجد عقد.",
+            [@"Service indisponible."] = @"الخدمة غير متاحة.",
+            [@"Aucune demande."] = @"لا يوجد طلب.",
+            [@"Type manquant."] = @"النوع ناقص.",
+            [@"Template requis."] = @"نموذج التقييم مطلوب.",
+            [@"Aucune formation."] = @"لا يوجد تكوين.",
+            [@"Identifiants invalides."] = @"اسم المستخدم أو كلمة السر غير صحيحة.",
+            [@"Entreprise manquante."] = @"المؤسسة ناقصة.",
+            [@"Aucune attestation."] = @"لا توجد شهادة.",
         };
 
         private static readonly (Regex Fr, string Ar)[] Patterns =
         {
+            (new Regex(@"^Fichier enregistré :\s*([\s\S]+)$"), @"تم حفظ الملف: $1"),
             (new Regex(@"^Ce matériel est attribué à (.+) — enregistrez d'abord son retour\.$"), @"هذا العتاد مُسلَّم إلى $1 — سجّل إرجاعه أولًا."),
             (new Regex(@"^Une autre demande couvre déjà cette période \((.+)\)\.$"), @"يوجد طلب آخر يغطي هذه الفترة ($1)."),
-            (new Regex(@"^Ce prêt a déjà été remboursé \((.+?) DA(?: : (.+?))?\)\. Il ne peut plus être supprimé, .*$"), @"سُدِّد من هذا القرض $1 دج ($2). لا يمكن حذفه حتى لا يضيع أثر المبلغ المقتطع. لإيقاف الاقتطاع، علّقه أو ألغِه."),
+            (new Regex(@"^Ce prêt a déjà été remboursé \((.+?) DA(?: : )?(.*?)\)\. Il ne peut plus être supprimé, .*$"), @"سُدِّد من هذا القرض $1 دج ($2). لا يمكن حذفه حتى لا يضيع أثر المبلغ المقتطع. لإيقاف الاقتطاع، علّقه أو ألغِه."),
             (new Regex(@"^Ce remboursement a été retenu sur le bulletin de (\S+)\. Il ne peut pas être supprimé ici, .*$"), @"هذا التسديد اقتُطع من كشف راتب $1. لا يمكن حذفه هنا حتى لا يُقتطع القسط نفسه مرتين. لإلغائه، صحّح هذا الكشف أو احذفه من الأرشيف."),
             (new Regex(@"^L'import n'a pas été enregistré ; rien n'a changé\. \((.+)\)$"), @"لم يُحفظ الاستيراد؛ لم يتغيّر شيء. ($1)"),
             (new Regex(@"^(\d+) bulletin\(s\) exporté\(s\) dans un seul PDF\.$"), @"تم تصدير $1 كشف راتب في ملف PDF واحد."),

@@ -103,6 +103,30 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void In_an_Arabic_program_the_bell_speaks_Arabic()
+        {
+            ((NotificationService)_notifications).IsArabic = () => true;
+            long c = _contracts.Save(new EmploymentContract
+            {
+                EmployeeId = _employeeId, Type = ContractType.Cdd, BaseSalary = 60000m, Position = "X",
+                StartDate = DateTime.Today.AddMonths(-6), EndDate = DateTime.Today.AddDays(3)
+            }).Value;
+            _contracts.Activate(c);
+            DateTime start = NextSunday();
+            _leave.Save(new LeaveRequest { EmployeeId = _employeeId, Type = LeaveType.Annual, StartDate = start, EndDate = start.AddDays(1) });
+            _training.Save(new TrainingSession { CompanyId = _companyId, Title = "HSE", StartDate = DateTime.Today.AddDays(3) });
+
+            var n = _notifications.GetNotifications(_companyId, 30);
+
+            Assert.That(n.Select(x => x.Kind), Is.SupersetOf(new[] { "contract", "leave", "training" }));
+            foreach (Notification x in n)
+            {
+                string words = (x.Title + " " + x.Detail).Replace("BENALI", "").Replace("Karim", "").Replace("HSE", "").Replace("CDD", "");
+                Assert.That(System.Text.RegularExpressions.Regex.IsMatch(words, "[A-Za-zÀ-ÿ]{2,}"), Is.False, x.Title + " | " + x.Detail);
+            }
+        }
+
+        [Test]
         public void GetNotifications_RanksUrgentFirst()
         {
             long c = _contracts.Save(new EmploymentContract

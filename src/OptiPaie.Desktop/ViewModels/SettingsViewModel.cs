@@ -608,7 +608,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Restore()
         {
-            var dialog = new OpenFileDialog { Filter = "Base OptiPaie (*.db)|*.db", Title = "Restaurer une sauvegarde" };
+            var dialog = new OpenFileDialog { Filter = "Base OptiPaie (*.db)|*.db", Title = OptiPaie.Desktop.Localization.ServiceText.Show("Restaurer une sauvegarde / استعادة نسخة احتياطية") };
             if (dialog.ShowDialog() != true)
             {
                 return;
