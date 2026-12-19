@@ -183,8 +183,11 @@ namespace OptiPaie.Desktop.ViewModels
                 : "—";
 
             HasAlert = !p.Ok;
-            AlertText = p.Ok ? string.Empty : p.Reason;
+            AlertText = p.Ok ? string.Empty : Refusal(p.Reason, p.ReasonCode);
         }
+
+        /// <summary>1.64.4: a refusal in the program's language (the service writes it in French).</summary>
+        private string Refusal(string error, string code) => ResultText.Localize(_services.Localization, error, code);
 
         private static string L(string key) => TranslationSource.Instance[key];
 
@@ -213,7 +216,7 @@ namespace OptiPaie.Desktop.ViewModels
             Result<long> result = _services.Leave.Save(_request);
             if (result.IsFailure)
             {
-                Dialogs.Error(result.Error);
+                Dialogs.Error(Refusal(result.Error, result.ErrorCode));
                 return;
             }
 

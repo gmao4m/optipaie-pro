@@ -3000,4 +3000,12 @@ Continuer ?</value></data>
   <data name="Perf_LowerIsBetterTip" xml:space="preserve"><value>Cochez pour un indicateur où une valeur PLUS BASSE est meilleure (absentéisme, retards, coûts, défauts).</value></data>
   <data name="Lic_MoveTip" xml:space="preserve"><value>À utiliser uniquement pour déplacer votre licence vers un autre ordinateur.</value></data>
   <data name="Att_DoubleClickHistory" xml:space="preserve"><value>Double-cliquer : historique de l'employé</value></data>
+  <data name="Leave_NoWorkingDay" xml:space="preserve"><value>La période ne contient aucun jour décompté (repos ou fériés uniquement).</value></data>
+  <data name="Leave_DatesRequired" xml:space="preserve"><value>Les dates de début et de fin sont obligatoires.</value></data>
+  <data name="Leave_EndBeforeStart" xml:space="preserve"><value>La date de fin doit suivre la date de début.</value></data>
+  <data name="Leave_RangeTooLong" xml:space="preserve"><value>La période ne peut pas dépasser une année.</value></data>
+  <data name="Leave_EmployeeInactive" xml:space="preserve"><value>L'employé ne travaille pas dans l'entreprise à ces dates (pas encore recruté, ou déjà parti).</value></data>
+  <data name="Leave_EmployeeNotFound" xml:space="preserve"><value>Employé introuvable.</value></data>
+  <data name="Leave_NotEditable" xml:space="preserve"><value>Seule une demande en attente ou un brouillon peut être modifié.</value></data>
+  <data name="Leave_NotFound" xml:space="preserve"><value>Demande introuvable.</value></data>
 </root>
