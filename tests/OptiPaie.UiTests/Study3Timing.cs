@@ -177,9 +177,14 @@ namespace OptiPaie.UiTests
 
                 Open(vm, "attendance", "open: attendance (this month + today)", warm, null, record: false);
                 M("attendance: switch to another month (November)", () => { SetProp(att, "SelectedMonth", 11); return 0; }, warm);
+                // On a rest day or a holiday nobody has status buttons (the check failed on a Saturday, 2026-12-19): the day
+                // measured is the last working day. Not timed.
+                object daily = Prop(att, "Daily");
+                for (int back = 0; back < 15 && !((IEnumerable)Prop(daily, "Rows")).Cast<object>().Any(r => ((IEnumerable)Prop(r, "PrimaryChips")).Cast<object>().Any()); back++)
+                    SetProp(daily, "Date", ((DateTime)Prop(daily, "Date")).AddDays(-1));
+                Pump();
                 M("attendance: save one day (one employee absent today)", () =>
                 {
-                    object daily = Prop(att, "Daily");
                     object row = ((IEnumerable)Prop(daily, "Rows")).Cast<object>().First();
                     object chip = ((IEnumerable)Prop(row, "PrimaryChips")).Cast<object>().First(c => !Equals(Prop(c, "Status"), AttendanceStatus.Present));
                     ((ICommand)Prop(chip, "PickCommand")).Execute(null);
@@ -292,6 +297,7 @@ namespace OptiPaie.UiTests
             _stalled = false;
             Pump(done);
             sw.Stop();
+            Settle();
             var stmts = new List<string>();
             while (Sql.TryDequeue(out string q)) stmts.Add(q);
             int real = stmts.Count(q => !q.Substring(2).TrimStart().StartsWith("PRAGMA", StringComparison.OrdinalIgnoreCase));
@@ -301,6 +307,23 @@ namespace OptiPaie.UiTests
                 if (_rep == 1) _sqlByAction[name] = stmts;
             }
             return r;
+        }
+
+        /// <summary>1.65.0: a screen may finish loading in the background (the dashboard does, so the window opens at once).
+        /// Its reads used to be counted on whichever action was being measured when they arrived, so the same program
+        /// gave different counts from one run to the next. They are now waited for, after the clock has stopped, and
+        /// counted on the action that asked for them.</summary>
+        private static void Settle()
+        {
+            var limit = Stopwatch.StartNew();
+            var quiet = Stopwatch.StartNew();
+            int seen = Sql.Count;
+            while (quiet.ElapsedMilliseconds < 250 && limit.ElapsedMilliseconds < 10000)
+            {
+                Thread.Sleep(20);
+                IdleFrame();
+                if (Sql.Count != seen) { seen = Sql.Count; quiet.Restart(); }
+            }
         }
 
         private static void Note(string t) => File.AppendAllText(Path.Combine(ProgressDir, "progress.txt"), DateTime.Now.ToString("HH:mm:ss.fff") + "   " + t + Environment.NewLine);
