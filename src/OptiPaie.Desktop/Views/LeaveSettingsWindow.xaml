@@ -55,6 +55,7 @@
                           Content="{loc:Loc LeaveSet_AccrualExcludesUnpaid}" />
                 <CheckBox Margin="0,6,0,0" IsChecked="{Binding StrictCnasTreatment}"
                           Content="{loc:Loc LeaveSet_StrictCnas}" />
+                <TextBlock Style="{StaticResource Caption}" Margin="24,2,0,4" Text="{loc:Loc LeaveSet_StrictCnasHint}" TextWrapping="Wrap" />
                 <CheckBox Margin="0,6,0,0" IsChecked="{Binding FirstMonthRule}"
                           Content="{loc:Loc LeaveSet_FirstMonthRule}" />
 

@@ -18,6 +18,7 @@ using OptiPaie.Desktop.Composition;
 using OptiPaie.Desktop.Shell;
 using OptiPaie.Desktop.ViewModels;
 using OptiPaie.Desktop.Views;
+using OptiPaie.Desktop.ViewModels.Performance;
 using static OptiPaie.UiTests.Study3Timing;
 
 namespace OptiPaie.UiTests
@@ -47,7 +48,7 @@ namespace OptiPaie.UiTests
         }
 
         /// <summary>Walks every section and dialog; calls <paramref name="onScreen"/> with each window while it is shown.</summary>
-        public static List<Finding> Walk(string dbFile, string lang, Action<string, Window> onScreen)
+        public static List<Finding> Walk(string dbFile, string lang, Action<string, Window> onScreen, bool everyWindow = false)
         {
             if (dbFile.IndexOf("OptiPaie DZ", StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("never the live folder");
             if (Application.Current == null) { var app = new App(); typeof(App).GetMethod("InitializeComponent")?.Invoke(app, null); }
@@ -95,6 +96,7 @@ namespace OptiPaie.UiTests
                     Pump();
                     Log(name + " loaded " + t.ElapsedMilliseconds + " ms");
                     findings.AddRange(Read(shell, name, lang, data));
+                    if (everyWindow) findings.AddRange(Tabs(shell, name, lang, data));
                     Log(name + " read " + t.ElapsedMilliseconds + " ms");
                     onScreen?.Invoke(name, shell);
                 }
@@ -115,6 +117,7 @@ namespace OptiPaie.UiTests
                 ("d08-new-contract", () => new ContractEditWindow { DataContext = new ContractEditViewModel(s, roster, null) }),
                 ("d09-fingerprint-device", () => new TimeClockWindow { DataContext = new OptiPaie.Desktop.ViewModels.Attendance.TimeClockViewModel(s, s.TimeClock, cid) }),
             };
+            if (everyWindow) dialogs.AddRange(OtherWindows(s, cid, roster, someone));
             foreach ((string name, Func<Window> make) in dialogs)
             {
                 string only = Environment.GetEnvironmentVariable("SHOTS_ONLY");
@@ -130,6 +133,7 @@ namespace OptiPaie.UiTests
                     Pump(() => !(Prop(w.DataContext, "IsLoading") is bool b) || !b);
                     Pump();
                     findings.AddRange(Read(w, name, lang, data));
+                    if (everyWindow) findings.AddRange(Tabs(w, name, lang, data));
                     string title = TitleCut(w);
                     if (title != null) findings.Add(new Finding { Screen = name, Kind = "CUT", Text = title });
                     onScreen?.Invoke(name, w);
@@ -139,10 +143,94 @@ namespace OptiPaie.UiTests
                 catch (Exception ex) { findings.Add(new Finding { Screen = name, Kind = "ERROR", Text = ex.GetType().Name + ": " + ex.Message }); }
             }
 
+            if (everyWindow)
+            {
+                // The bell: what the program itself writes in it (names are data).
+                foreach (OptiPaie.Core.Dtos.Notification n in s.Notifications.GetNotifications(cid, 400))
+                    foreach (string t in new[] { n.Title, n.Detail })
+                        if (lang == "ar" && HasFrench(t, data, out string word))
+                            findings.Add(new Finding { Screen = "bell", Kind = "FRENCH", Word = word, Text = t + "  [" + word + "]" });
+                ScreensRead = i + dialogs.Count + 1;
+            }
+
             shell.Close();
             Pump();
             try { System.Data.SQLite.SQLiteConnection.ClearAllPools(); Directory.Delete(dir, true); } catch { }
             return findings;
+        }
+
+        /// <summary>How many screens the last full walk read (sections + windows + the bell).</summary>
+        public static int ScreensRead;
+
+        /// <summary>1.65.0: every other window of the program. Left out on purpose: the owner's rescue windows (owner
+        /// creation, recovery code, recovery, repair), which stay in both languages by the owner's decision.</summary>
+        private static IEnumerable<(string, Func<Window>)> OtherWindows(AppServices s, long cid, List<Employee> roster, Employee someone)
+        {
+            Company company = s.Companies.Get(cid);
+            int y = DateTime.Today.Year, m = DateTime.Today.Month;
+            yield return ("w01-company", () => new CompanyEditWindow { DataContext = new CompanyEditViewModel(s, company, false) });
+            yield return ("w02-standing-primes", () => new StandingPrimesWindow { DataContext = new StandingPrimesViewModel(s, cid) });
+            yield return ("w03-payroll-items", () => new PayrollItemsWindow { DataContext = new PayrollItemsViewModel(s) });
+            yield return ("w04-payroll-item", () => new PayrollItemEditWindow { DataContext = new PayrollItemEditViewModel(s, new PayrollElement { IsEnabled = true }, true) });
+            yield return ("w05-payslip-history", () => new PayslipHistoryWindow { DataContext = new PayslipHistoryViewModel(s, cid, y, null) });
+            yield return ("w06-asset", () => new AssetEditWindow { DataContext = new AssetEditViewModel(s, cid, null) });
+            yield return ("w07-asset-assign", () => new AssetAssignWindow { DataContext = new AssetAssignViewModel(roster) });
+            yield return ("w08-asset-return", () => new AssetReturnWindow { DataContext = new AssetReturnViewModel() });
+            foreach (var a in s.Assets.GetByCompany(cid).Take(1))
+                yield return ("w09-asset-history", () => new AssetHistoryWindow { DataContext = new AssetHistoryViewModel(s, cid, a.AssetId) });
+            yield return ("w10-job", () => new AtsPostingEditWindow { DataContext = new AtsPostingEditViewModel(s, cid, null) });
+            yield return ("w11-candidate", () => new AtsCandidateEditWindow { DataContext = new AtsCandidateEditViewModel(s, 0, null) });
+            yield return ("w12-attendance-reports", () => new AttendanceReportsWindow { DataContext = new AttendanceReportsViewModel(s, y, m) });
+            yield return ("w13-attendance-employee", () => new AttendanceEmployeeDetailWindow { DataContext = new OptiPaie.Desktop.ViewModels.Attendance.AttendanceEmployeeDetailViewModel(s, someone.Id, someone.ToString(), y, m) });
+            yield return ("w14-attendance-settings", () => new AttendanceSettingsWindow { DataContext = new AttendanceSettingsViewModel(s.Attendance) });
+            yield return ("w15-work-calendar", () => new WorkCalendarWindow { DataContext = new WorkCalendarViewModel(s) });
+            yield return ("w16-work-weeks", () => new WorkWeeksWindow { DataContext = new OptiPaie.Desktop.ViewModels.Attendance.WorkWeeksViewModel(s, cid) });
+            yield return ("w17-payroll-review", () => new PayrollReviewWindow { DataContext = new PayrollReviewViewModel("—", new List<OptiPaie.Core.Dtos.PayrollReviewRow> { new OptiPaie.Core.Dtos.PayrollReviewRow { Employee = "—", DaysDue = 22, Worked = 20, Absent = 2 } }) });
+            yield return ("w18-certificate", () => new CertificateEditWindow { DataContext = new CertificateEditViewModel(s, roster, null) });
+            yield return ("w19-contract-end", () => new ContractTerminateWindow { DataContext = new ContractTerminateViewModel(30) });
+            foreach (var c in s.Contracts.GetByCompany(cid).Take(1))
+                yield return ("w20-contract-renew", () => new ContractRenewWindow { DataContext = new ContractRenewViewModel(s.Contracts.Get(c.ContractId)) });
+            foreach (var l in s.Loans.GetByCompany(cid).Take(1))
+                yield return ("w21-loan", () => new LoanDetailWindow { DataContext = new LoanDetailViewModel(s, l.LoanId, someone.ToString()) });
+            yield return ("w22-leave-opening", () => new LeaveOpeningWindow { DataContext = new LeaveOpeningViewModel(s, company) });
+            yield return ("w23-leave-settings", () => new LeaveSettingsWindow { DataContext = new LeaveSettingsViewModel(s.Leave, cid) });
+            yield return ("w24-leave-types", () => new LeaveTypesWindow { DataContext = new LeaveTypesViewModel(s, cid) });
+            yield return ("w25-holidays", () => new HolidaysWindow { DataContext = new HolidaysViewModel(s, cid) });
+            yield return ("w26-leave-balances", () => new LeaveBalancesWindow { DataContext = new LeaveBalancesViewModel(s, company, y) });
+            yield return ("w27-leave-accrual", () => new AccrualDetailWindow { DataContext = new AccrualDetailViewModel(s, someone.Id, someone.ToString(), y) });
+            yield return ("w28-absence-calendar", () => new AbsenceCalendarWindow { DataContext = new AbsenceCalendarViewModel(s, company, y) });
+            yield return ("w29-behaviour", () => new BehaviorQuickWindow { DataContext = new BehaviorQuickViewModel(s, cid, someone.Id) });
+            yield return ("w30-evaluation-period", () => new PeriodEditWindow { DataContext = new PeriodEditViewModel(s, cid) });
+            yield return ("w31-evaluation-model", () => new TemplateEditorWindow { DataContext = new TemplateEditorViewModel(s, cid, 0) });
+            foreach (var e in s.Performance.GetByEmployee(someone.Id).Take(1))
+            {
+                yield return ("w32-evaluation", () => new EvaluationFormWindow { DataContext = new EvaluationFormViewModel(s, e.EvaluationId) });
+                yield return ("w33-evaluation-prime", () => new EvaluationPrimeWindow { DataContext = new EvaluationPrimeViewModel(s, cid, e) });
+            }
+            yield return ("w34-training", () => new TrainingEditWindow { DataContext = new TrainingEditViewModel(s, cid, null) });
+            foreach (var t in s.Training.GetByCompany(cid).Take(1))
+                yield return ("w35-training-people", () => new TrainingParticipantsWindow { DataContext = new TrainingParticipantsViewModel(s, t.SessionId, t.Title, roster) });
+            yield return ("w36-legal-deductions", () => new LegalDeductionsConfirmWindow());
+            yield return ("w37-activation", () => new ActivationWindow { DataContext = new ActivationViewModel(s) });
+            yield return ("w38-sign-in", () => new LoginWindow { DataContext = new LoginViewModel(s) });
+            yield return ("w39-companies", () => new CompanySelectionWindow { DataContext = new CompanySelectionViewModel(s) });
+            yield return ("w40-joining-code", () => new JoinCodeWindow("—", "0000-0000-0000", "—"));
+            yield return ("w41-employee-list", () => new EmployeeListWindow { DataContext = new EmployeeListViewModel(s, "—", cid, roster.Take(3).Select(x => x.Id).ToList()) });
+            yield return ("w42-update", () => new UpdateWindow { DataContext = new UpdateViewModel(s, new OptiPaie.Core.Updates.AppUpdateCheck(true, "OptiPaie PRO", "1.0.0", "2.0.0", "", false)) });
+        }
+
+        /// <summary>Every tab of a window, one after the other (a first reading sees only the open one).</summary>
+        private static IEnumerable<Finding> Tabs(Window w, string screen, string lang, HashSet<string> data)
+        {
+            var found = new List<Finding>();
+            foreach (TabControl tabs in Descendants<TabControl>(w).Where(t => t.IsVisible).ToList())
+                for (int k = 0; k < tabs.Items.Count; k++)
+                {
+                    tabs.SelectedIndex = k;
+                    Pump();
+                    found.AddRange(Read(w, screen + "/" + (k + 1), lang, data));
+                }
+            return found;
         }
 
         /// <summary>
@@ -200,6 +288,9 @@ namespace OptiPaie.UiTests
         internal static void Log(string line)
         {
             NUnit.Framework.TestContext.Progress.WriteLine(DateTime.Now.ToString("HH:mm:ss") + " " + line);
+            // A crash of the test host loses the lines above: SCREEN_LOG=<file> keeps them, so the screen is known.
+            string f = Environment.GetEnvironmentVariable("SCREEN_LOG");
+            if (!string.IsNullOrEmpty(f)) File.AppendAllText(f, DateTime.Now.ToString("HH:mm:ss") + " " + line + Environment.NewLine);
         }
 
         private static void Size(Window w)
@@ -257,6 +348,8 @@ namespace OptiPaie.UiTests
                 yield return new Finding { Screen = screen, Kind = "FRENCH", Word = tf, Text = "window title: " + w.Title + "  [" + tf + "]" };
             foreach (FrameworkElement e in Descendants<FrameworkElement>(w))
             {
+                if (lang == "ar" && e.IsVisible && e.ToolTip is string tip && HasFrench(tip, data, out string tw) && seen.Add("T" + tip))
+                    yield return new Finding { Screen = screen, Kind = "FRENCH", Word = tw, Text = "tooltip: " + tip + "  [" + tw + "]" };
                 if (!(e is TextBlock) && !(e is AccessText)) continue;
                 if (!e.IsVisible || e.ActualWidth <= 0) continue;
                 string text = e is TextBlock tb ? tb.Text : ((AccessText)e).Text;

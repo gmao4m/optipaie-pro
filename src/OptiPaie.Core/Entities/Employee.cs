@@ -18,6 +18,15 @@ namespace OptiPaie.Core.Entities
         /// <summary>Last name in Arabic.</summary>
         public string LastNameAr { get; set; }
 
+        /// <summary>1.65.0: Arabic letters typed in the French name — they would print on the (always French) payslip.</summary>
+        public bool FrenchNameIsArabic() => HasArabicLetter(LastNameFr) || HasArabicLetter(FirstNameFr);
+
+        private static bool HasArabicLetter(string s)
+        {
+            foreach (char c in s ?? string.Empty) if (c >= '\u0600' && c <= '\u06FF') return true;
+            return false;
+        }
+
         /// <summary>First name in French.</summary>
         public string FirstNameFr { get; set; }
 

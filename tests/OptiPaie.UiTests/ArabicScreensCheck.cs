@@ -36,7 +36,7 @@ namespace OptiPaie.UiTests
                 string db = Path.Combine(root, "db-10", "optipaie.db");
                 Assert.That(File.Exists(db), Is.True, "the test company was built");
 
-                List<ScreenAudit.Finding> findings = ScreenAudit.Walk(db, "ar", null);
+                List<ScreenAudit.Finding> findings = ScreenAudit.Walk(db, "ar", null, everyWindow: true);
 
                 HashSet<string> known = Known();
                 List<string> french = findings.Where(f => f.Kind == "FRENCH")
@@ -45,7 +45,7 @@ namespace OptiPaie.UiTests
                     .Distinct().ToList();
                 List<string> errors = findings.Where(f => f.Kind == "ERROR").Select(f => f.ToString()).ToList();
 
-                TestContext.Progress.WriteLine("Arabic screens: " + findings.Count(f => f.Kind == "FRENCH") + " French word(s), "
+                TestContext.Progress.WriteLine("Arabic screens read: " + ScreenAudit.ScreensRead + " - " + findings.Count(f => f.Kind == "FRENCH") + " French word(s), "
                     + known.Count + " known, " + errors.Count + " screen error(s)");
                 Assert.That(errors, Is.Empty, "a screen could not be opened in Arabic:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
                 Assert.That(french, Is.Empty, "French left on an Arabic screen (screen<TAB>word):" + Environment.NewLine

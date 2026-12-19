@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.Threading;
 using System.Threading.Tasks;
@@ -575,7 +575,7 @@ namespace OptiPaie.Desktop.ViewModels
                 else
                 {
                     _services.Logger.Warn("Reinstall: backup not put back: " + restored.Error);
-                    System.Windows.MessageBox.Show(string.Format(U("First_RestoreFailed"), restored.Error), ProductName,
+                    System.Windows.MessageBox.Show(string.Format(U("First_RestoreFailed"), OptiPaie.Desktop.Localization.ServiceText.Show(restored.Error)), ProductName,
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 }
             }
@@ -673,7 +673,7 @@ namespace OptiPaie.Desktop.ViewModels
                 case LicenseResultKind.WrongProduct:
                 case LicenseResultKind.UnknownProduct:
                     // Key/device problems belong under the license-key field.
-                    KeyError = U("Welcome_KeyRefused") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + result.Message);
+                    KeyError = U("Welcome_KeyRefused") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + OptiPaie.Desktop.Localization.ServiceText.Show(result.Message));
                     break;
 
                 case LicenseResultKind.Offline:
@@ -681,7 +681,7 @@ namespace OptiPaie.Desktop.ViewModels
                     break;
 
                 default:
-                    SetStatus(U("Welcome_ActivateFailed") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + result.Message), true);
+                    SetStatus(U("Welcome_ActivateFailed") + (string.IsNullOrWhiteSpace(result.Message) ? string.Empty : " " + OptiPaie.Desktop.Localization.ServiceText.Show(result.Message)), true);
                     break;
             }
         }

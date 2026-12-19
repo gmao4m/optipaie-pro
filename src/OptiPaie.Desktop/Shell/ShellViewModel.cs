@@ -670,7 +670,7 @@ namespace OptiPaie.Desktop.Shell
 
         /// <summary>Shows a licence-scope change to the user. Replaceable so it can be exercised headless.</summary>
         public Action<string> AnnounceLicenseChange { get; set; } =
-            message => OptiPaie.Desktop.Common.Dialogs.Info(message, "Licence · الترخيص");
+            message => OptiPaie.Desktop.Common.Dialogs.Info(message, (OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? "الترخيص" : "Licence"));
 
         private void OnLicenseChanged(object sender, EventArgs e)
         {

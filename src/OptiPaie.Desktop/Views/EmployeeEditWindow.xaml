@@ -33,6 +33,7 @@
                 <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Loc Employee_GroupIdentity}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,10" Text="{loc:Loc EmpEdit_FrenchNameNote}" TextWrapping="Wrap" />
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,8,14">
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Loc EmpEdit_LastNameFr}" />

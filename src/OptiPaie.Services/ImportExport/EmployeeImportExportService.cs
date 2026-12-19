@@ -206,6 +206,10 @@ namespace OptiPaie.Services.ImportExport
                     if (issues.Any(i => i.Column == column)) continue;
                     issues.Add(new ImportIssue(rowNumber, column, BilingualValidation(m)));
                 }
+                if (e.FrenchNameIsArabic())
+                {
+                    issues.Add(new ImportIssue(rowNumber, EmployeeImportColumns.ByKey(EmployeeImportColumns.LastNameFr).Header, EmployeeCreation.FrenchNameNeeded));
+                }
                 bool stillEmployed = e.IsActive && !e.ExitDate.HasValue;
                 if (stillEmployed && e.ContractType == Core.Enums.ContractType.Cdd && !x.ContractEnd.HasValue)
                 {

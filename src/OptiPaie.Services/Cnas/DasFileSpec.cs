@@ -233,10 +233,12 @@ namespace OptiPaie.Services.Cnas
             /// zero salaries all sat on the right edge of a 7-char field, and the largest real amount,
             /// 84 000 DA/quarter, already filled 84% of it). We DO NOT KNOW whether the current portal
             /// widened it — our two files carry only modest salaries.</para>
-            /// <para>STATUS: UNCONFIRMED — pending real deposit. This is the field most likely to hit a
-            /// real customer. The day a deposit tells us the true width, change THIS number only: the
-            /// four salary columns widen, every field after them shifts, the detail line length grows,
-            /// and the export guard (<see cref="QuarterSalaryLength"/>) all follow automatically.</para>
+            /// <para>2026-12-19: the official CNAS guide (docs/cnas-official/README.md) gives 10 characters here and 12
+            /// for the annual total. STATUS: UNCONFIRMED — no deposit yet. When it is confirmed, change these TOGETHER,
+            /// never this number alone (the fillers are part of the official widths): this 7 → 10 with
+            /// <see cref="InterQuarterFillerWidth"/> 3 → 0, <see cref="DetailAnnualTotalWidth"/> 8 → 12 with
+            /// <see cref="DetailAnnualTrailingFillerWidth"/> 4 → 0, and in the header <see cref="DenominationWidth"/>
+            /// 109 → 110 with <see cref="HeaderTotalToAnnualFillerWidth"/> 1 → 0.</para>
             /// </summary>
             public const int QuarterSalaryWidth = 7;
 

@@ -1,4 +1,4 @@
-using OptiPaie.Localization;
+﻿using OptiPaie.Localization;
 
 namespace OptiPaie.Desktop.Localization
 {
@@ -20,7 +20,7 @@ namespace OptiPaie.Desktop.Localization
                 }
             }
 
-            return error;
+            return ServiceText.Show(error);
         }
     }
 }

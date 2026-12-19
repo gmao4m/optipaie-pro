@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -495,7 +495,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (_lastResult == null || !_lastResult.IsSuccess)
                 {
                     PayrollMessage error = _lastResult?.Errors.FirstOrDefault();
-                    Status = error != null ? error.Text : T("Payroll_CalcFailed");
+                    Status = error != null ? OptiPaie.Desktop.Localization.ServiceText.Show(error.Text) : T("Payroll_CalcFailed");
                     return;
                 }
 
@@ -702,12 +702,11 @@ namespace OptiPaie.Desktop.ViewModels
             bool acknowledged = false;
             if (sanity.HasWarnings)
             {
-                string msg =
-                    "Ce bulletin a déclenché " + sanity.Warnings.Count + " alerte(s) de contrôle :" + Environment.NewLine
-                    + sanity.SummaryFr + Environment.NewLine + Environment.NewLine
-                    + "أثار هذا الكشف " + sanity.Warnings.Count + " تنبيه(ات) للمراقبة:" + Environment.NewLine
-                    + sanity.SummaryAr + Environment.NewLine + Environment.NewLine
-                    + "Émettre quand même ? / أتريد إصداره رغم ذلك؟";
+                string msg = OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft
+                    ? "أثار هذا الكشف " + sanity.Warnings.Count + " تنبيه(ات) للمراقبة:" + Environment.NewLine
+                      + sanity.SummaryAr + Environment.NewLine + Environment.NewLine + "أتريد إصداره رغم ذلك؟"
+                    : "Ce bulletin a déclenché " + sanity.Warnings.Count + " alerte(s) de contrôle :" + Environment.NewLine
+                      + sanity.SummaryFr + Environment.NewLine + Environment.NewLine + "Émettre quand même ?";
                 if (!Dialogs.Confirm(msg))
                 {
                     Status = T("Payroll_IssueCancelled");
@@ -734,7 +733,8 @@ namespace OptiPaie.Desktop.ViewModels
             Status = reviewed
                 ? OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedStatus"]
                 : OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedStatus"] + "  ·  " + OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_AttendanceChecked"];
-            Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedDialog"] + loanNote);
+            Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_SavedDialog"] + loanNote
+                + (SelectedEmployee != null && SelectedEmployee.FrenchNameIsArabic() ? Environment.NewLine + string.Format(T("Payroll_ArabicNameOnPayslip"), SelectedEmployee) : string.Empty));
         }
 
         /// <summary>
@@ -770,8 +770,11 @@ namespace OptiPaie.Desktop.ViewModels
             decimal postponed = lines.Sum(l => l.Postponed);
             if (taken <= 0m && postponed <= 0m) return string.Empty;
 
-            string note = Environment.NewLine + "Remboursement de prêt enregistré : " + taken.ToString("N2", Fr) + " DA.";
-            if (postponed > 0m) note += Environment.NewLine + "Net insuffisant : " + postponed.ToString("N2", Fr) + " DA reportés au mois suivant.";
+            bool ar = OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft;
+            string note = Environment.NewLine + (ar ? "سُجِّل تسديد القرض: " + taken.ToString("N2", Fr) + " دج."
+                                                    : "Remboursement de prêt enregistré : " + taken.ToString("N2", Fr) + " DA.");
+            if (postponed > 0m) note += Environment.NewLine + (ar ? "الصافي غير كافٍ: أُجِّل " + postponed.ToString("N2", Fr) + " دج إلى الشهر القادم."
+                                                                         : "Net insuffisant : " + postponed.ToString("N2", Fr) + " DA reportés au mois suivant.");
             return note;
         }
 

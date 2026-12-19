@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -139,8 +139,15 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             while (Days.Count % 7 != 0) Days.Add(new DetailDayViewModel(0, false, null, false));
 
             AttendanceSummary summary = _services.Attendance.GetMonthlySummary(_employeeId, _year, _month);
-            StatsText =
-                "Présents : " + summary.PresentDays + "   ·   Absents : " + summary.AbsentDays +
+            bool ar = OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft;
+            StatsText = ar
+                ? "الحضور: " + summary.PresentDays + "   ·   الغياب: " + summary.AbsentDays +
+                  "   ·   التأخر: " + summary.LateCount + "   ·   العطل: " + summary.LeaveDays +
+                  "   ·   الأعياد: " + summary.HolidayDays + Environment.NewLine +
+                  "ساعات العمل: " + summary.WorkedHours.ToString("0.##", Fr) +
+                  "   ·   الساعات الإضافية: " + summary.OvertimeHours.ToString("0.##", Fr) +
+                  "   ·   دقائق التأخر: " + summary.LateMinutes
+                : "Présents : " + summary.PresentDays + "   ·   Absents : " + summary.AbsentDays +
                 "   ·   Retards : " + summary.LateCount + "   ·   Congés : " + summary.LeaveDays +
                 "   ·   Fériés : " + summary.HolidayDays + Environment.NewLine +
                 "Heures travaillées : " + summary.WorkedHours.ToString("0.##", Fr) +
@@ -152,8 +159,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             List<int> absenceDays = month.Where(x => x.Status == AttendanceStatus.Absent)
                 .Select(x => x.WorkDate.Day).OrderBy(d => d).ToList();
 
-            LateText = lateDays.Count == 0 ? "Aucun retard ce mois." : "Retards : les " + string.Join(", ", lateDays);
-            AbsenceText = absenceDays.Count == 0 ? "Aucune absence ce mois." : "Absences : les " + string.Join(", ", absenceDays);
+            LateText = lateDays.Count == 0 ? (ar ? "لا يوجد تأخر هذا الشهر." : "Aucun retard ce mois.") : (ar ? "أيام التأخر: " : "Retards : les ") + string.Join(", ", lateDays);
+            AbsenceText = absenceDays.Count == 0 ? (ar ? "لا يوجد غياب هذا الشهر." : "Aucune absence ce mois.") : (ar ? "أيام الغياب: " : "Absences : les ") + string.Join(", ", absenceDays);
         }
     }
 }

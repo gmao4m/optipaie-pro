@@ -1,4 +1,4 @@
-using OptiPaie.Core.Entities;
+﻿using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
 
 namespace OptiPaie.Desktop.Composition
@@ -25,11 +25,13 @@ namespace OptiPaie.Desktop.Composition
         public string Department => Current != null ? Current.Department : null;
 
         public string DisplayName =>
-            Current == null ? "Administrateur"
+            Current == null ? Word("Administrateur", "مدير")
             : (string.IsNullOrWhiteSpace(Current.FullName) ? Current.Username : Current.FullName);
 
+        private static string Word(string fr, string ar) => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? ar : fr;
+
         public string RoleLabel =>
-            Current == null ? "Accès complet"
-            : (Current.Role == UserRole.Admin ? "Administrateur" : "Responsable");
+            Current == null ? Word("Accès complet", "صلاحية كاملة")
+            : (Current.Role == UserRole.Admin ? Word("Administrateur", "مدير") : Word("Responsable", "مسؤول"));
     }
 }

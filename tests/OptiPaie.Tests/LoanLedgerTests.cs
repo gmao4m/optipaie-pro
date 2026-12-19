@@ -612,6 +612,7 @@ namespace OptiPaie.Tests
             Assert.That(july.RepaidThisMonth, Is.EqualTo(18000m));
             Assert.That(july.RepaidThisMonth, Is.EqualTo(july.Rows.Sum(r => r.Repaid)));
             Assert.That(july.GrantedThisMonth, Is.EqualTo(july.Rows.Sum(r => r.Granted)));
+            Assert.That(july.GrantedThisMonth, Is.EqualTo(8000m), "only BENALI's advance starts in July, whatever day it was typed");
             Assert.That(july.OwedToday, Is.EqualTo(july.Rows.Sum(r => r.Owed)));
             Assert.That(july.OwedToday, Is.EqualTo(10000m), "AMRANI owes the last instalment; the others are settled");
             Assert.That(july.OwedToday, Is.EqualTo(_loans.CheckCompany(_companyId).TotalRemaining), "the same balance as the ledger check");
@@ -621,6 +622,7 @@ namespace OptiPaie.Tests
             Assert.That(july.Rows.Any(r => r.EmployeeId == c), Is.False);
 
             LoanMonthReport june = _loans.BuildMonthReport(_companyId, Year, 6);
+            Assert.That(june.GrantedThisMonth, Is.EqualTo(35000m), "AMRANI 30 000 + CHERIF 5 000: first deduction in June");
             Assert.That(june.RepaidOnPayslips, Is.EqualTo(15000m));
             Assert.That(june.RepaidThisMonth, Is.EqualTo(june.Rows.Sum(r => r.Repaid)));
             AssertLedgerCloses();

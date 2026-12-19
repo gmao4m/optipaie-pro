@@ -1958,7 +1958,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="LeaveSet_CalendarDayCount" xml:space="preserve"><value>الاحتساب بالأيام التقويمية (بدل أيام العمل)</value></data>
   <data name="LeaveSet_RefJulyJune" xml:space="preserve"><value>السنة المرجعية من جويلية إلى جوان</value></data>
   <data name="LeaveSet_AccrualExcludesUnpaid" xml:space="preserve"><value>عدم اكتساب العطلة أثناء عطلة بدون أجر</value></data>
-  <data name="LeaveSet_StrictCnas" xml:space="preserve"><value>معالجة CNAS الصارمة (عطل على حساب الضمان الاجتماعي)</value></data>
+  <data name="LeaveSet_StrictCnas" xml:space="preserve"><value>عطلة المرض والأمومة: صاحب العمل لا يدفع هذه الأيام، يدفعها CNAS</value></data>
   <data name="LeaveSet_FirstMonthRule" xml:space="preserve"><value>الشهر الأول للتوظيف: أكثر من 15 يوم عمل (المادة 44)</value></data>
   <data name="LeaveSet_MaternityDays" xml:space="preserve"><value>عطلة الأمومة (أيام)</value></data>
   <data name="Loan_CountStatus" xml:space="preserve"><value>{0} قرض · {1} قيد السداد</value></data>
@@ -2301,7 +2301,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>تعذّر تأجيل قسط {0}: {1}</value></data>
   <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>متابعة القروض والتسبيقات</value></data>
   <data name="LoanReport_Title" xml:space="preserve"><value>متابعة القروض والتسبيقات</value></data>
-  <data name="LoanReport_Granted" xml:space="preserve"><value>المسجَّل خلال الشهر — سلف وقروض</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>تسبيقات وقروض يبدأ اقتطاعها هذا الشهر</value></data>
   <data name="LoanReport_Repaid" xml:space="preserve"><value>مجموع المسدَّد هذا الشهر</value></data>
   <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>من الأجر {0} · نقدًا {1} · عند المغادرة {2}</value></data>
   <data name="LoanReport_Owed" xml:space="preserve"><value>مجموع الباقي</value></data>
@@ -2984,4 +2984,20 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="CertEdit_TitleEdit" xml:space="preserve"><value>تعديل الشهادة</value></data>
   <data name="CertEdit_PickEmployee" xml:space="preserve"><value>اختر موظّفًا.</value></data>
   <data name="CertEdit_PickType" xml:space="preserve"><value>اختر نوع الشهادة.</value></data>
+  <data name="LeaveSet_StrictCnasHint" xml:space="preserve"><value>بدون علامة: تواصل المؤسسة دفع الأجر في هذه الأيام. هذا اختيار المؤسسة، ويؤكده محاسبك.</value></data>
+  <data name="EmpEdit_FrenchNameNote" xml:space="preserve"><value>الاسم بالفرنسية إلزامي: كشف الراتب يُطبع دائمًا بالفرنسية.</value></data>
+  <data name="EmpEdit_FrenchNameMissing" xml:space="preserve"><value>اكتب أيضًا اللقب والاسم بالحروف الفرنسية: كشف الراتب يُطبع دائمًا بالفرنسية.</value></data>
+  <data name="Payroll_ArabicNameOnPayslip" xml:space="preserve"><value>للإكمال: الاسم بالفرنسية للموظف {0} مكتوب بالعربية، وسيُطبع هكذا على كشف الراتب.</value></data>
+  <data name="AttMatrix_PaintHint" xml:space="preserve"><value>اختر حالة ثم انقر يومًا. نقرتان على الاسم = شهر الموظف.</value></data>
+  <data name="AttRep_Sheet" xml:space="preserve"><value>ورقة الحضور</value></data>
+  <data name="AttRep_SheetHint" xml:space="preserve"><value>المؤسسة: الموظفون × الأيام، حرف لكل يوم.</value></data>
+  <data name="AttRep_Summary" xml:space="preserve"><value>ملخص لكل موظف</value></data>
+  <data name="AttRep_SummaryHint" xml:space="preserve"><value>الأيام المستحقة، المعمولة، الغياب، العطل، نصف يوم، التأخر، الاقتطاع.</value></data>
+  <data name="AttRep_Period" xml:space="preserve"><value>حوصلة الفترة</value></data>
+  <data name="AttRep_PeriodHint" xml:space="preserve"><value>المؤسسة كلها، بالمجموع.</value></data>
+  <data name="PayItem_LabelAr" xml:space="preserve"><value>التسمية بالعربية (اختياري)</value></data>
+  <data name="Perf_LowerIsBetter" xml:space="preserve"><value>↓ الأقل أفضل</value></data>
+  <data name="Perf_LowerIsBetterTip" xml:space="preserve"><value>ضع علامة للمؤشر الذي تكون فيه القيمة الأقل أفضل (الغياب، التأخر، التكاليف، العيوب).</value></data>
+  <data name="Lic_MoveTip" xml:space="preserve"><value>يُستعمل فقط لنقل ترخيصك إلى جهاز آخر.</value></data>
+  <data name="Att_DoubleClickHistory" xml:space="preserve"><value>نقرتان: سجل الموظف</value></data>
 </root>

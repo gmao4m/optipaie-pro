@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -30,7 +30,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
         }
 
         public static string Err(Result r) =>
-            string.IsNullOrEmpty(r.ErrorCode) ? r.Error : TranslationSource.Instance[r.ErrorCode];
+            string.IsNullOrEmpty(r.ErrorCode) ? OptiPaie.Desktop.Localization.ServiceText.Show(r.Error) : TranslationSource.Instance[r.ErrorCode];
     }
 
     // Enum option carriers for the combo boxes (localised label + value).

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -35,7 +35,7 @@ namespace OptiPaie.Desktop.ViewModels
         private string _activatedText = string.Empty;
         private string _deviceIdText = string.Empty;
         private string _modulesText = string.Empty;
-        private string _lastUpdateCheckText = "Dernière vérification : jamais";
+        private string _lastUpdateCheckText = OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? "آخر تحقق: لم يتم بعد" : "Dernière vérification : jamais";
 
         public SettingsViewModel(AppServices services)
         {
@@ -406,7 +406,7 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         /// <summary>Shows the check report. Replaceable so the flow can be exercised headless.</summary>
-        public Action<string> ShowLicenseReport { get; set; } = message => Dialogs.Info(message, "Licence · الترخيص");
+        public Action<string> ShowLicenseReport { get; set; } = message => Dialogs.Info(message, (OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? "الترخيص" : "Licence"));
 
         /// <summary>Completes when the last licence check finished (lets a test await the button).</summary>
         public System.Threading.Tasks.Task LastLicenseSync { get; private set; } = System.Threading.Tasks.Task.CompletedTask;
@@ -467,7 +467,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             CustomerText = licensed && !string.IsNullOrWhiteSpace(lic.CustomerName) ? lic.CustomerName : "—";
             LicenseTypeText = licensed
-                ? LicenseTypes.DisplayName(lic.Type)
+                ? OptiPaie.Desktop.Localization.ServiceText.Show(LicenseTypes.DisplayName(lic.Type))
                 : (trial.IsActive ? OptiPaie.Desktop.Localization.TranslationSource.Instance["Lic_Trial"] : "—");
             LicenseKeyText = licensed ? Mask(lic.LicenseKey) : "—";
             ProductText = "OptiPaie PRO";

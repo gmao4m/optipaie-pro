@@ -1958,7 +1958,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="LeaveSet_CalendarDayCount" xml:space="preserve"><value>Décompter en jours calendaires (au lieu des jours ouvrés)</value></data>
   <data name="LeaveSet_RefJulyJune" xml:space="preserve"><value>Année de référence de juillet à juin</value></data>
   <data name="LeaveSet_AccrualExcludesUnpaid" xml:space="preserve"><value>Ne pas acquérir de congé pendant un congé sans solde</value></data>
-  <data name="LeaveSet_StrictCnas" xml:space="preserve"><value>Traitement CNAS strict (congés à charge de la sécurité sociale)</value></data>
+  <data name="LeaveSet_StrictCnas" xml:space="preserve"><value>Congé maladie et maternité : l'employeur ne paie pas ces jours, la CNAS les paie</value></data>
   <data name="LeaveSet_FirstMonthRule" xml:space="preserve"><value>1er mois de recrutement : &gt; 15 jours ouvrables (art. 44)</value></data>
   <data name="LeaveSet_MaternityDays" xml:space="preserve"><value>Congé de maternité (jours)</value></data>
   <data name="Loan_CountStatus" xml:space="preserve"><value>{0} prêt(s) · {1} en cours</value></data>
@@ -2301,7 +2301,7 @@ Non : garder ces bulletins et ne traiter que les {2} employé(s) sans bulletin.<
   <data name="Batch_LoanDeferralFailed" xml:space="preserve"><value>L'échéance de {0} n'a pas pu être reportée : {1}</value></data>
   <data name="Shell_Nav_LoansReport" xml:space="preserve"><value>Suivi prêts &amp; avances</value></data>
   <data name="LoanReport_Title" xml:space="preserve"><value>Suivi prêts &amp; avances</value></data>
-  <data name="LoanReport_Granted" xml:space="preserve"><value>Enregistré dans le mois — avances et prêts</value></data>
+  <data name="LoanReport_Granted" xml:space="preserve"><value>Avances et prêts dont la première retenue est ce mois-ci</value></data>
   <data name="LoanReport_Repaid" xml:space="preserve"><value>Total remboursé ce mois</value></data>
   <data name="LoanReport_RepaidDetail" xml:space="preserve"><value>sur la paie {0} · en espèces {1} · au départ {2}</value></data>
   <data name="LoanReport_Owed" xml:space="preserve"><value>Total encore dû</value></data>
@@ -2984,4 +2984,20 @@ Continuer ?</value></data>
   <data name="CertEdit_TitleEdit" xml:space="preserve"><value>Modifier l'attestation</value></data>
   <data name="CertEdit_PickEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
   <data name="CertEdit_PickType" xml:space="preserve"><value>Sélectionnez un type d'attestation.</value></data>
+  <data name="LeaveSet_StrictCnasHint" xml:space="preserve"><value>Case décochée : l'entreprise continue de payer le salaire pendant ces jours. C'est le choix de l'entreprise ; votre comptable le confirme.</value></data>
+  <data name="EmpEdit_FrenchNameNote" xml:space="preserve"><value>Le nom en français est obligatoire : le bulletin de paie est toujours en français.</value></data>
+  <data name="EmpEdit_FrenchNameMissing" xml:space="preserve"><value>Écrivez aussi le nom et le prénom en lettres françaises : le bulletin de paie est toujours en français.</value></data>
+  <data name="Payroll_ArabicNameOnPayslip" xml:space="preserve"><value>À compléter : le nom en français de {0} est écrit en arabe. Il s'imprimera ainsi sur le bulletin.</value></data>
+  <data name="AttMatrix_PaintHint" xml:space="preserve"><value>Choisissez un statut puis cliquez un jour. Double-clic sur un nom = son mois.</value></data>
+  <data name="AttRep_Sheet" xml:space="preserve"><value>Feuille de présence</value></data>
+  <data name="AttRep_SheetHint" xml:space="preserve"><value>Entreprise — employés × jours, une lettre par jour.</value></data>
+  <data name="AttRep_Summary" xml:space="preserve"><value>Récapitulatif par employé</value></data>
+  <data name="AttRep_SummaryHint" xml:space="preserve"><value>Jours dus, travaillés, absents, congé, demi, retards, retenue.</value></data>
+  <data name="AttRep_Period" xml:space="preserve"><value>Synthèse de la période</value></data>
+  <data name="AttRep_PeriodHint" xml:space="preserve"><value>Toute l'entreprise, totalisée.</value></data>
+  <data name="PayItem_LabelAr" xml:space="preserve"><value>Libellé en arabe (optionnel)</value></data>
+  <data name="Perf_LowerIsBetter" xml:space="preserve"><value>↓ moins = mieux</value></data>
+  <data name="Perf_LowerIsBetterTip" xml:space="preserve"><value>Cochez pour un indicateur où une valeur PLUS BASSE est meilleure (absentéisme, retards, coûts, défauts).</value></data>
+  <data name="Lic_MoveTip" xml:space="preserve"><value>À utiliser uniquement pour déplacer votre licence vers un autre ordinateur.</value></data>
+  <data name="Att_DoubleClickHistory" xml:space="preserve"><value>Double-cliquer : historique de l'employé</value></data>
 </root>

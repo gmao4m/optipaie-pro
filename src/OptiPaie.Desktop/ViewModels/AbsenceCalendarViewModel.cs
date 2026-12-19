@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -73,7 +73,7 @@ namespace OptiPaie.Desktop.ViewModels
                 Absences.Add(new AbsenceRow(r, name ?? "—"));
             }
 
-            StatusMessage = Absences.Count + " absence(s) approuvée(s) en " + _year;
+            StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show(Absences.Count + " absence(s) approuvée(s) en " + _year);
         }
     }
 }

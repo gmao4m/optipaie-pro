@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -26,7 +26,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
     public sealed class AttendanceMatrixViewModel : ObservableObject, IActivable, IReloadable
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
-        private const string AllDepartments = "Tous les départements";
+        private static string AllDepartments => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? "كل الأقسام" : "Tous les départements";
 
         private readonly AppServices _services;
         private readonly List<MatrixRowViewModel> _allRows = new List<MatrixRowViewModel>();
@@ -64,7 +64,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             _selectedBrush = Palette.FirstOrDefault(b => b.Status == AttendanceStatus.Present && !b.IsEraser);
             if (_selectedBrush != null) _selectedBrush.IsSelected = true;
 
-            StatusFilters.Add(new StatusFilterOption("Tous les statuts", null));
+            StatusFilters.Add(new StatusFilterOption(OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? "كل الحالات" : "Tous les statuts", null));
             foreach (AttendanceStatus s in AttendanceAppearance.Palette)
             {
                 StatusFilters.Add(new StatusFilterOption(AttendanceAppearance.Label(s), s));

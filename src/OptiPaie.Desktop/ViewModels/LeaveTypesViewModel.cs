@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -187,7 +187,7 @@ namespace OptiPaie.Desktop.ViewModels
 
             _editId = result.Value;
             Load();
-            StatusMessage = "Type enregistré.";
+            StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show("Type enregistré.");
         }
 
         private void Deactivate()
@@ -198,7 +198,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (r.IsFailure) { Dialogs.Error(r.Error); return; }
             EditActive = false;
             Load();
-            StatusMessage = "Type désactivé.";
+            StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show("Type désactivé.");
         }
     }
 }

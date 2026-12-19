@@ -138,10 +138,10 @@ namespace OptiPaie.Desktop.Views
         /// <summary>Employee name column; a double-click opens the attendance history.</summary>
         private static DataGridTemplateColumn NameColumn()
         {
-            const string xaml =
+            string xaml =
                 "<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
                 "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>" +
-                "<Border Background='Transparent' Cursor='Hand' ToolTip='Double-cliquer : historique de l&apos;employé'>" +
+                "<Border Background='Transparent' Cursor='Hand' ToolTip='" + System.Security.SecurityElement.Escape(OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_DoubleClickHistory"]) + "'>" +
                 "<Border.InputBindings>" +
                 "<MouseBinding MouseAction='LeftDoubleClick' " +
                 "Command='{Binding DataContext.EmployeeDetailCommand, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}' " +

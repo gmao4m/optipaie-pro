@@ -157,7 +157,7 @@
                     <DataGridTemplateColumn Width="36" CanUserResize="False">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Button Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Supprimer" Padding="0"
+                                <Button Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="{loc:Loc Common_Delete}" Padding="0"
                                         Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}"
                                         Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                         CommandParameter="{Binding}">

@@ -39,8 +39,8 @@
             <Border Style="{StaticResource RepCard}">
                 <Grid>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Feuille de présence · ورقة الحضور" FontWeight="SemiBold" FontSize="13.5" />
-                        <TextBlock Text="Entreprise — employés × jours, une lettre par jour." Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="{loc:Loc AttRep_Sheet}" FontWeight="SemiBold" FontSize="13.5" />
+                        <TextBlock Text="{loc:Loc AttRep_SheetHint}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Button Style="{StaticResource PrimaryButton}" Height="34" HorizontalAlignment="Right" Content="PDF" Command="{Binding SheetCommand}" />
                 </Grid>
@@ -48,8 +48,8 @@
             <Border Style="{StaticResource RepCard}">
                 <Grid>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Récapitulatif par employé · ملخّص لكل موظف" FontWeight="SemiBold" FontSize="13.5" />
-                        <TextBlock Text="Jours dus, travaillés, absents, congé, demi, retards, retenue." Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="{loc:Loc AttRep_Summary}" FontWeight="SemiBold" FontSize="13.5" />
+                        <TextBlock Text="{loc:Loc AttRep_SummaryHint}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Button Style="{StaticResource PrimaryButton}" Height="34" HorizontalAlignment="Right" Content="PDF" Command="{Binding SummaryCommand}" />
                 </Grid>
@@ -57,8 +57,8 @@
             <Border Style="{StaticResource RepCard}">
                 <Grid>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Synthèse de la période · حوصلة الفترة" FontWeight="SemiBold" FontSize="13.5" />
-                        <TextBlock Text="Toute l'entreprise, totalisée." Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="{loc:Loc AttRep_Period}" FontWeight="SemiBold" FontSize="13.5" />
+                        <TextBlock Text="{loc:Loc AttRep_PeriodHint}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                     <Button Style="{StaticResource PrimaryButton}" Height="34" HorizontalAlignment="Right" Content="PDF" Command="{Binding PeriodCommand}" />
                 </Grid>

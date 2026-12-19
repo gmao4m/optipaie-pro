@@ -31,7 +31,7 @@
             </StackPanel>
 
             <StackPanel Margin="0,0,0,14">
-                <TextBlock Style="{StaticResource Fl}" Text="Libellé (arabe) — optionnel / التسمية بالعربية (اختياري)" />
+                <TextBlock Style="{StaticResource Fl}" Text="{loc:Loc PayItem_LabelAr}" />
                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="RightToLeft"
                          Text="{Binding LibelleAr, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>

@@ -11,6 +11,9 @@ que d'en produire un faux. Un refus n'est donc pas une panne — c'est le logici
 d'une déclaration incorrecte. Chaque point ci-dessous est un endroit où un vrai dépôt nous
 apprendrait quelque chose qu'on ne peut pas savoir aujourd'hui.*
 
+**Mise à jour du 19/12/2026 :** le guide officiel de la CNAS a été trouvé. Il donne un champ « salaire du trimestre » de
+**10 caractères** (pas 7). Comparaison champ par champ, verdict et ce qu'il faut obtenir : `docs/cnas-official/README.md`.
+
 ---
 
 ## 1. ⚠️ LE PLAFOND DE 99 999,99 DA PAR TRIMESTRE — le point qui peut bloquer des clients réels
@@ -114,8 +117,8 @@ apprendrait quelque chose qu'on ne peut pas savoir aujourd'hui.*
 La conception protège l'avenir : **toute la spec (largeur des champs, alignement, unité, centre
 payeur) est une donnée dans un seul fichier** (`DasFileSpec.cs`), pas du code éparpillé.
 
-- Champ trimestriel plus large → changer **un seul nombre** (la longueur du champ). L'encodeur et
-  le test juge de paix ne bougent pas.
+- Champ trimestriel plus large → **plusieurs valeurs à changer ensemble** (corrigé le 19/12/2026 : ce document
+  disait « un seul nombre », ce qui aurait décalé tous les champs suivants). Voir `docs/cnas-official/README.md`.
 - Zone dénomination à remplir → la remplir (elle est déjà paramétrable).
 - Indicateur de fin différent → changer **une constante**.
 

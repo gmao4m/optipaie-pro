@@ -350,7 +350,7 @@
                         </ItemsControl>
                         <Border Width="1" Background="{DynamicResource Border}" Margin="10,2" />
                         <TextBlock VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TextMuted}"
-                                   Text="Choisissez un statut puis cliquez un jour · اختر حالة ثمّ انقر يوماً. Double-clic sur un nom = son mois." />
+                                   Text="{loc:Loc AttMatrix_PaintHint}" />
                         <Border Width="1" Background="{DynamicResource Border}" Margin="10,2" />
                         <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{loc:Loc Shell_Nav_Settings}" Command="{Binding SettingsCommand}" />
                     </WrapPanel>

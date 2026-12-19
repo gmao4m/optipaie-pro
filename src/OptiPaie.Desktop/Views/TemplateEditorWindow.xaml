@@ -69,9 +69,9 @@
                                             <TextBox Style="{StaticResource AppTextBox}" Height="32" Width="74"
                                                      ToolTip="{loc:Loc Perf_KpiTarget}"
                                                      Text="{Binding TargetText, UpdateSourceTrigger=PropertyChanged}" />
-                                            <CheckBox Content="↓ moins = mieux" IsChecked="{Binding LowerIsBetter}"
+                                            <CheckBox Content="{loc:Loc Perf_LowerIsBetter}" IsChecked="{Binding LowerIsBetter}"
                                                       VerticalAlignment="Center" Margin="8,0,0,0"
-                                                      ToolTip="Cochez pour un indicateur où une valeur PLUS BASSE est meilleure (absentéisme, retards, coûts, défauts)." />
+                                                      ToolTip="{loc:Loc Perf_LowerIsBetterTip}" />
                                         </StackPanel>
                                         <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
                                                  Text="{Binding WeightText, UpdateSourceTrigger=PropertyChanged}"

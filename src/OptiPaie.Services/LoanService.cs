@@ -441,8 +441,8 @@ namespace OptiPaie.Services
                         {
                             case LoanMovementKind.Granted:
                             case LoanMovementKind.Adjusted:
-                                DateTime local = DateTime.SpecifyKind(m.CreatedAtUtc, DateTimeKind.Utc).ToLocalTime();
-                                if (local.Year == year && local.Month == month) granted += m.Amount;
+                                // 1.65.0 (owner's decision): counted in the month of its FIRST DEDUCTION, not the day it was typed.
+                                if (loan.StartYear == year && loan.StartMonth == month) granted += m.Amount;
                                 break;
                             case LoanMovementKind.Deducted: if (period) onPayslips += m.Amount; break;
                             case LoanMovementKind.Reversed: if (period) onPayslips -= m.Amount; break;

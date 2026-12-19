@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -20,6 +20,11 @@ namespace OptiPaie.Services
     public sealed class NotificationService : INotificationService
     {
         private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+
+        /// <summary>1.65.0: true when the program is shown in Arabic (set once by the composition root). French otherwise.</summary>
+        public Func<bool> IsArabic { get; set; }
+
+        private bool Ar => IsArabic != null && IsArabic();
 
         private readonly ICompanyService _companies;
         private readonly IEmployeeService _employees;
@@ -82,8 +87,8 @@ namespace OptiPaie.Services
                     Severity = days <= 7 ? NotificationSeverity.Urgent
                              : days <= 15 ? NotificationSeverity.Warning
                              : NotificationSeverity.Info,
-                    Title = "Contrat — " + (c.EmployeeName ?? "—"),
-                    Detail = "Fin le " + (c.EndDate.HasValue ? c.EndDate.Value.ToString("dd/MM/yyyy", Fr) : "—") +
+                    Title = (Ar ? "عقد — " : "Contrat — ") + (c.EmployeeName ?? "—"),
+                    Detail = (Ar ? "ينتهي في " : "Fin le ") + (c.EndDate.HasValue ? c.EndDate.Value.ToString("dd/MM/yyyy", Fr) : "—") +
                              " · " + Countdown(days),
                     ModuleKey = ModuleKeys.Contracts,
                     Date = c.EndDate
@@ -99,8 +104,10 @@ namespace OptiPaie.Services
                 {
                     Kind = "leave",
                     Severity = NotificationSeverity.Warning,
-                    Title = "Congé à approuver — " + (name ?? "—"),
-                    Detail = l.StartDate.ToString("dd/MM/yyyy", Fr) + " → " + l.EndDate.ToString("dd/MM/yyyy", Fr),
+                    Title = (Ar ? "عطلة تنتظر الموافقة — " : "Congé à approuver — ") + (name ?? "—"),
+                    Detail = Ar
+                        ? "من " + l.StartDate.ToString("dd/MM/yyyy", Fr) + " إلى " + l.EndDate.ToString("dd/MM/yyyy", Fr)
+                        : l.StartDate.ToString("dd/MM/yyyy", Fr) + " → " + l.EndDate.ToString("dd/MM/yyyy", Fr),
                     ModuleKey = ModuleKeys.Leave,
                     Date = l.StartDate
                 });
@@ -117,8 +124,8 @@ namespace OptiPaie.Services
                 {
                     Kind = "training",
                     Severity = NotificationSeverity.Info,
-                    Title = "Formation — " + (t.Title ?? "—"),
-                    Detail = "Débute le " + t.StartDate.ToString("dd/MM/yyyy", Fr) + " · " + Countdown(days),
+                    Title = (Ar ? "تكوين — " : "Formation — ") + (t.Title ?? "—"),
+                    Detail = (Ar ? "يبدأ في " : "Débute le ") + t.StartDate.ToString("dd/MM/yyyy", Fr) + " · " + Countdown(days),
                     ModuleKey = ModuleKeys.Training,
                     Date = t.StartDate
                 });
@@ -133,21 +140,31 @@ namespace OptiPaie.Services
                     Severity = r.IsOverdue ? NotificationSeverity.Urgent
                              : r.DaysLeft <= 3 ? NotificationSeverity.Warning
                              : NotificationSeverity.Info,
-                    Title = "Évaluation à finaliser — " + (r.EmployeeName ?? "—"),
+                    Title = (Ar ? "تقييم يجب إنهاؤه — " : "Évaluation à finaliser — ") + (r.EmployeeName ?? "—"),
                     Detail = (string.IsNullOrEmpty(r.PeriodName) ? string.Empty : r.PeriodName + " · ") +
-                             "Échéance le " + r.DueDate.ToString("dd/MM/yyyy", Fr) + " · " + Countdown(r.DaysLeft),
+                             (Ar ? "آخر أجل " : "Échéance le ") + r.DueDate.ToString("dd/MM/yyyy", Fr) + " · " + Countdown(r.DaysLeft),
                     ModuleKey = ModuleKeys.Performance,
                     Date = r.DueDate
                 });
             }
         }
 
-        private static string Countdown(int days)
+        private string Countdown(int days)
         {
+            if (Ar)
+            {
+                if (days < 0) return "متأخر بـ " + ArDays(-days);
+                if (days == 0) return "اليوم";
+                if (days == 1) return "غدًا";
+                return "بعد " + ArDays(days);
+            }
             if (days < 0) return "en retard de " + (-days) + " j";
             if (days == 0) return "aujourd'hui";
             if (days == 1) return "demain";
             return "dans " + days + " j";
         }
+
+        private static string ArDays(int n) =>
+            n == 1 ? "يوم" : n == 2 ? "يومين" : n % 100 >= 3 && n % 100 <= 10 ? n + " أيام" : n + " يومًا";
     }
 }

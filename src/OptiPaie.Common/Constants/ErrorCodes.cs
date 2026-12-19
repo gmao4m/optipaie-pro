@@ -21,6 +21,7 @@ namespace OptiPaie.Common.Constants
         public const string EmployeeCompanyNotFound = "Employee_CompanyNotFound";
         public const string EmployeeLastNameRequired = "Employee_LastNameRequired";
         public const string EmployeeFirstNameRequired = "Employee_FirstNameRequired";
+        public const string EmployeeFrenchNameInArabic = "Employee_FrenchNameInArabic";
         public const string EmployeeBaseSalaryInvalid = "Employee_BaseSalaryInvalid";
         public const string EmployeeHireDateRequired = "Employee_HireDateRequired";
         public const string EmployeeExitBeforeHire = "Employee_ExitBeforeHire";

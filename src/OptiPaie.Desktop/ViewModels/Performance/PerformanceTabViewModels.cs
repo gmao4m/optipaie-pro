@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -161,7 +161,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
         }
 
         private static string Err(Result r) =>
-            string.IsNullOrEmpty(r.ErrorCode) ? r.Error : TranslationSource.Instance[r.ErrorCode];
+            string.IsNullOrEmpty(r.ErrorCode) ? OptiPaie.Desktop.Localization.ServiceText.Show(r.Error) : TranslationSource.Instance[r.ErrorCode];
     }
 
     /// <summary>One employee row on the evaluations board.</summary>
@@ -265,7 +265,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
         }
 
         private static string Err(Result r) =>
-            string.IsNullOrEmpty(r.ErrorCode) ? r.Error : TranslationSource.Instance[r.ErrorCode];
+            string.IsNullOrEmpty(r.ErrorCode) ? OptiPaie.Desktop.Localization.ServiceText.Show(r.Error) : TranslationSource.Instance[r.ErrorCode];
     }
 
     public sealed class TemplateRowViewModel

@@ -17,7 +17,7 @@ namespace OptiPaie.Core.Dtos
         public int Month { get; set; }
         public DateTime AsOf { get; set; }
 
-        /// <summary>1. Advances and loans granted this month (amount granted, changes of amount included).</summary>
+        /// <summary>1. Advances and loans whose FIRST DEDUCTION is this month (amount granted, changes of amount included).</summary>
         public decimal GrantedThisMonth { get; set; }
 
         /// <summary>2. Repaid this month: payslips + cash + end-of-service amounts.</summary>

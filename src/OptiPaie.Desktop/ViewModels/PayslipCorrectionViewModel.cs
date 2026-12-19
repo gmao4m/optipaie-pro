@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -138,7 +138,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (result == null || !result.IsSuccess)
                 {
                     PayrollMessage error = result?.Errors.FirstOrDefault();
-                    Status = error != null ? error.Text : "Le calcul a échoué.";
+                    Status = OptiPaie.Desktop.Localization.ServiceText.Show(error != null ? error.Text : "Le calcul a échoué.");
                     return;
                 }
 

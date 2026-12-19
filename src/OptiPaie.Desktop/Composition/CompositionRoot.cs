@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using OptiPaie.Common.Configuration;
 using OptiPaie.Common.Constants;
@@ -203,6 +203,7 @@ namespace OptiPaie.Desktop.Composition
             cnasDeclarationService.Rules = withoutContractRules;
             var backupService = new BackupService(backupProvider, unitOfWorkFactory, configuration, logger, access);
             var localizationService = new LocalizationService();
+            notificationService.IsArabic = () => localizationService.IsRightToLeft; // the bell speaks the language of the program
             var userService = new UserService(unitOfWorkFactory, settingsService, access);
             userService.Audit = auditService;        // user management + login-gate changes
 

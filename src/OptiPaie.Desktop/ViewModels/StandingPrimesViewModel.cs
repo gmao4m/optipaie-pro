@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -178,7 +178,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 if (_selected == null || _loadingProrate || _selected.Prorates == value) return;
                 Result r = _services.StandingPay.SetProration(_selected.ElementId, value);
-                if (r.IsFailure) { Message = r.Error; Raise(nameof(Prorates)); return; }
+                if (r.IsFailure) { Message = OptiPaie.Desktop.Localization.ServiceText.Show(r.Error); Raise(nameof(Prorates)); return; }
                 _selected.Prorates = value;
                 Raise(nameof(Prorates));
                 Message = value ? L("Prime_ProrateOn") : L("Prime_ProrateOff");
@@ -253,7 +253,7 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
-            if (result.IsFailure) { Message = result.Error; return; }
+            if (result.IsFailure) { Message = OptiPaie.Desktop.Localization.ServiceText.Show(result.Error); return; }
             RefreshRows(new[] { row.EmployeeId });
             Message = row.Name + " · " + _selected.Name + " : " + (text.Length == 0 ? L("Prime_Removed") : text);
         }
@@ -272,7 +272,7 @@ namespace OptiPaie.Desktop.ViewModels
             if (!_services.StandingPay.TryParseValue(_bulkValue, out StandingValue value)) { Message = L("Prime_ValueInvalid"); return; }
 
             Result result = _services.StandingPay.Assign(_selected.ElementId, ids, value, _startChoice?.Month, _endChoice?.Month);
-            if (result.IsFailure) { Message = result.Error; return; }
+            if (result.IsFailure) { Message = OptiPaie.Desktop.Localization.ServiceText.Show(result.Error); return; }
             RefreshRows(ids);
             Message = string.Format(Fr, L("Prime_Applied"), _selected.Name, ids.Count);
         }
@@ -283,7 +283,7 @@ namespace OptiPaie.Desktop.ViewModels
             List<long> ids = Rows.Where(r => r.IsChecked && r.HasPrime).Select(r => r.EmployeeId).ToList();
             if (ids.Count == 0) { Message = L("Prime_NoneChecked"); return; }
             Result result = _services.StandingPay.Unassign(_selected.ElementId, ids);
-            if (result.IsFailure) { Message = result.Error; return; }
+            if (result.IsFailure) { Message = OptiPaie.Desktop.Localization.ServiceText.Show(result.Error); return; }
             RefreshRows(ids);
             Message = string.Format(Fr, L("Prime_RemovedMany"), _selected.Name, ids.Count);
         }

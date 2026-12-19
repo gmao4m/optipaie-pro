@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using System.Windows;
 using OptiPaie.Desktop.ViewModels;
 using OptiPaie.Desktop.Views;
@@ -19,9 +19,12 @@ namespace OptiPaie.Desktop.Common
         private static MessageBoxOptions Reading => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft
             ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None;
 
+        /// <summary>1.65.0: the message in the language of the program only.</summary>
+        private static string One(string message) => OptiPaie.Desktop.Localization.ServiceText.Show(message);
+
         public static void Error(string message)
         {
-            MessageBox.Show(message, Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
+            MessageBox.Show(One(message), Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
         }
 
         /// <summary>
@@ -35,7 +38,7 @@ namespace OptiPaie.Desktop.Common
         public static void Busy(OptiPaie.Core.Online.SectionBusyException busy)
         {
             CrashLog.Breadcrumb("Save not made: " + busy.Reason);
-            MessageBox.Show(busy.Message, Caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
+            MessageBox.Show(One(busy.Message), Caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
             ((Application.Current?.MainWindow)?.DataContext as OptiPaie.Desktop.Shell.ShellViewModel)?.ShowCurrentData();
         }
 
@@ -53,7 +56,7 @@ namespace OptiPaie.Desktop.Common
             {
                 try { Logger?.Error(businessMessage + " — " + payslip.Employee + " " + payslip.Period, payslip.InnerException ?? payslip); } catch { }
                 try { CrashLog.Fatal(businessMessage + " — " + payslip.Employee + " " + payslip.Period, payslip.InnerException ?? payslip); } catch { }
-                MessageBox.Show(payslip.Message, "Fiche de paie · كشف الراتب", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(One(payslip.Message), Caption, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, Reading);
                 return;
             }
 
@@ -69,13 +72,13 @@ namespace OptiPaie.Desktop.Common
             catch
             {
                 // The rich dialog must never itself swallow the error — fall back to a plain box.
-                MessageBox.Show(businessMessage, Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
+                MessageBox.Show(One(businessMessage), Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
             }
         }
 
         public static void Info(string message, string caption = Caption)
         {
-            MessageBox.Show(message, caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
+            MessageBox.Show(One(message), caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
         }
 
         public static bool Confirm(string message)
@@ -94,7 +97,7 @@ namespace OptiPaie.Desktop.Common
             System.Windows.Threading.Dispatcher ui = Application.Current?.Dispatcher;
             if (ui != null && !ui.CheckAccess()) return ui.Invoke(() => Ask(message, yes, no));
             Window owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
-            var window = new ConfirmWindow(message, yes, no);
+            var window = new ConfirmWindow(One(message), yes, no);
             if (owner != null && owner.IsVisible) window.Owner = owner;
             else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             App.ApplyFlowDirection(window);

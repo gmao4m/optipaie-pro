@@ -135,7 +135,15 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (string.IsNullOrWhiteSpace(Employee.LastNameFr) || string.IsNullOrWhiteSpace(Employee.FirstNameFr))
             {
-                Dialogs.Error("Le nom et le prénom sont obligatoires.");
+                bool typedInArabic = !string.IsNullOrWhiteSpace(Employee.LastNameAr) || !string.IsNullOrWhiteSpace(Employee.FirstNameAr);
+                Dialogs.Error(typedInArabic ? L("EmpEdit_FrenchNameMissing") : "Le nom et le prénom sont obligatoires.");
+                return;
+            }
+
+            // 1.65.0: the payslip is always French - Arabic letters in the French field would print on it.
+            if (Employee.FrenchNameIsArabic())
+            {
+                Dialogs.Error(L("EmpEdit_FrenchNameMissing"));
                 return;
             }
 

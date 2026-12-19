@@ -1063,7 +1063,7 @@ namespace OptiPaie.Desktop
             }
 
             MessageBox.Show(
-                "Votre essai gratuit de 48 heures est terminé. Veuillez activer une licence pour continuer.",
+                OptiPaie.Desktop.Localization.ServiceText.Show("Votre essai gratuit de 48 heures est terminé. Veuillez activer une licence pour continuer."),
                 "OptiPaie PRO", MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown();
         }

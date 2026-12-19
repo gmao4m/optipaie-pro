@@ -78,7 +78,7 @@ namespace OptiPaie.Services.Documents
                         row.Spacing(10);
                         var boxes = new[]
                         {
-                            new { Fr = "Enregistré dans le mois — avances et prêts", Ar = "المسجَّل خلال الشهر — سلف وقروض", V = _r.GrantedThisMonth },
+                            new { Fr = "Avances et prêts dont la première retenue est ce mois-ci", Ar = "تسبيقات وقروض يبدأ اقتطاعها هذا الشهر", V = _r.GrantedThisMonth },
                             new { Fr = "Total remboursé ce mois", Ar = "مجموع المسدَّد هذا الشهر", V = _r.RepaidThisMonth },
                             new { Fr = "Total encore dû", Ar = "مجموع الباقي", V = _r.OwedToday }
                         };

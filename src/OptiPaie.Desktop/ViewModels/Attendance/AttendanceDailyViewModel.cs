@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -421,7 +421,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Result result = _services.Attendance.SetDayHours(row.EmployeeId, Date, hours, night, row.IsSpecialDay);
             if (result.IsFailure)
             {
-                StatusMessage = result.Error;
+                StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show(result.Error);
                 return;
             }
 
@@ -444,7 +444,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
             if (result.IsFailure)
             {
-                StatusMessage = result.Error;
+                StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show(result.Error);
                 return;
             }
 

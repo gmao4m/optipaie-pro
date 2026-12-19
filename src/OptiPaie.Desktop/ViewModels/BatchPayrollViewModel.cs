@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -398,7 +398,7 @@ namespace OptiPaie.Desktop.ViewModels
                 }
             }
 
-            return string.IsNullOrEmpty(r.Message) ? r.Code : r.Message;
+            return string.IsNullOrEmpty(r.Message) ? r.Code : OptiPaie.Desktop.Localization.ServiceText.Show(r.Message);
         }
 
         // -- run --------------------------------------------------------------
@@ -425,7 +425,7 @@ namespace OptiPaie.Desktop.ViewModels
                 };
                 App.ApplyFlowDirection(reviewWin);
                 reviewVm.RequestClose = ok => { try { reviewWin.DialogResult = ok; } catch { reviewWin.Close(); } };
-                if (reviewWin.ShowDialog() != true) { StatusMessage = "Émission annulée."; return; }
+                if (reviewWin.ShowDialog() != true) { StatusMessage = OptiPaie.Desktop.Localization.ServiceText.Show("Émission annulée."); return; }
                 _services.Audit.Record("PayrollRun", 0, OptiPaie.Core.Auditing.AuditAction.Approved,
                     "Paie du mois (lot) émise après revue : " + review.Count + " employé(s), " + noteworthy + " à vérifier, " + noData + " sans pointage.");
             }
@@ -511,7 +511,7 @@ namespace OptiPaie.Desktop.ViewModels
                     EmployeeName = r.EmployeeName,
                     StatusLabel = OutcomeLabel(r.Outcome),
                     StatusKind = r.Code == BatchPayrollService.AlreadyIssuedCode ? "pending" : OutcomeKind(r.Outcome),
-                    Message = r.Outcome == BatchOutcome.Succeeded ? r.Message : Reason(r),
+                    Message = r.Outcome == BatchOutcome.Succeeded ? Paid(r) : Reason(r),
                     NetText = r.Outcome == BatchOutcome.Succeeded ? r.Net.ToString("N2", Fr) + " " + OptiPaie.Desktop.Localization.UiMoney.Da : "—"
                 });
             }
@@ -529,6 +529,15 @@ namespace OptiPaie.Desktop.ViewModels
                 + (string.IsNullOrEmpty(reasons) ? string.Empty : "  ·  " + string.Format(Fr, L("Batch_ResultReasons"), reasons))
                 + (reviewed ? string.Empty : "  ·  " + L("Payroll_AttendanceChecked"));
             RaiseResults();
+        }
+
+        /// <summary>The note of a payslip that was made; 1.65.0: says when the French name is written in Arabic letters.</summary>
+        private static string Paid(BatchEmployeeResult r)
+        {
+            string note = OptiPaie.Desktop.Localization.ServiceText.Show(r.Message);
+            if (r.EmployeeName == null || !r.EmployeeName.Any(c => c >= '\u0600' && c <= '\u06FF')) return note;
+            return (string.IsNullOrEmpty(note) ? string.Empty : note + "  ·  ")
+                + string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Payroll_ArabicNameOnPayslip"], r.EmployeeName);
         }
 
         // -- drill-in ---------------------------------------------------------
@@ -588,14 +597,11 @@ namespace OptiPaie.Desktop.ViewModels
                 else
                 {
                     string names = string.Join(Environment.NewLine, exported.Failed.Select(f => "  • " + f.Employee + " (" + f.Period + ")"));
-                    System.Windows.MessageBox.Show(
-                        exported.Exported + " bulletin(s) exporté(s). " + exported.Failed.Count + " fiche(s) n'ont pas pu être produites :" +
-                        Environment.NewLine + names + Environment.NewLine +
-                        "Les détails techniques ont été enregistrés : transmettez-les au support." +
-                        Environment.NewLine + Environment.NewLine +
-                        "صُدِّر " + exported.Exported + " كشف. تعذّر إنتاج " + exported.Failed.Count + " كشف (انظر الأسماء أعلاه). " +
-                        "سُجّلت التفاصيل التقنية: أرسلها إلى الدعم.",
-                        "Fiches de paie · كشوف الرواتب", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    Dialogs.Info(OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft
+                        ? "صُدِّر " + exported.Exported + " كشف. تعذّر إنتاج " + exported.Failed.Count + " كشف:" + Environment.NewLine + names
+                          + Environment.NewLine + "سُجّلت التفاصيل التقنية: أرسلها إلى الدعم."
+                        : exported.Exported + " bulletin(s) exporté(s). " + exported.Failed.Count + " fiche(s) n'ont pas pu être produites :"
+                          + Environment.NewLine + names + Environment.NewLine + "Les détails techniques ont été enregistrés : transmettez-les au support.");
                 }
 
                 if (exported.Exported > 0)

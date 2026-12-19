@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -41,6 +41,7 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>true = updating/restarting; false = postponed.</summary>
         public Action<bool> CloseRequested { get; set; }
 
+        private static bool Ar => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft;
         public string AppName => _info.AppName;
         public string CurrentVersion => _info.CurrentVersion;
         public string LatestVersion => _info.LatestVersion;
@@ -48,7 +49,7 @@ namespace OptiPaie.Desktop.ViewModels
         public bool CanPostpone => true;
 
         public string ReleaseNotes => string.IsNullOrWhiteSpace(_info.ReleaseNotes)
-            ? "• Améliorations et corrections de bugs"
+            ? (Ar ? "• تحسينات وإصلاحات" : "• Améliorations et corrections de bugs")
             : _info.ReleaseNotes;
 
         /// <summary>Celebratory headline in the popup header ("La version X.X.X est prête…"), localized.</summary>
@@ -60,7 +61,7 @@ namespace OptiPaie.Desktop.ViewModels
                 if (string.IsNullOrWhiteSpace(template) || template == "Upd_Headline" ||
                     template.IndexOf("{0}", StringComparison.Ordinal) < 0)
                 {
-                    template = "La version {0} est prête.";
+                    template = Ar ? "النسخة {0} جاهزة." : "La version {0} est prête.";
                 }
 
                 try { return string.Format(template, _info.LatestVersion); }
@@ -69,7 +70,8 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public string MandatoryText => _info.Mandatory
-            ? "Mise à jour importante : installez-la dès que possible. En attendant, le logiciel continue de fonctionner normalement."
+            ? (Ar ? "تحديث مهم: ثبّته في أقرب وقت. في انتظار ذلك يواصل البرنامج عمله بشكل عادي."
+                  : "Mise à jour importante : installez-la dès que possible. En attendant, le logiciel continue de fonctionner normalement.")
             : string.Empty;
 
         public int Progress { get => _progress; private set => Set(ref _progress, value); }

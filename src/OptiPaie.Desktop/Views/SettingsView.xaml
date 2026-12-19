@@ -139,7 +139,7 @@
 
                         <!-- Discreet: transfer the license to another computer (deactivates it here). -->
                         <Button Command="{Binding DeactivateCommand}" Cursor="Hand" HorizontalAlignment="Left" Margin="0,14,0,0"
-                                ToolTip="À utiliser uniquement pour déplacer votre licence vers un autre ordinateur.">
+                                ToolTip="{loc:Loc Lic_MoveTip}">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <TextBlock Text="{loc:Loc Settings_Deactivate}" Foreground="{DynamicResource TextSecondary}"

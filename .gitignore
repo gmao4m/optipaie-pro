@@ -60,3 +60,7 @@ installer/redist/
 
 # graphify code-graph output (local, regenerated)
 graphify-out/
+
+# Local only: third-party document, and the accountant sheet (the repository is public)
+docs/cnas-official/*.pdf
+docs/comptable/
