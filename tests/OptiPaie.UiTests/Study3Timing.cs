@@ -177,9 +177,14 @@ namespace OptiPaie.UiTests
 
                 Open(vm, "attendance", "open: attendance (this month + today)", warm, null, record: false);
                 M("attendance: switch to another month (November)", () => { SetProp(att, "SelectedMonth", 11); return 0; }, warm);
+                // On a rest day or a holiday nobody has status buttons (the check failed on a Saturday, 2026-12-19): the day
+                // measured is the last working day. Not timed.
+                object daily = Prop(att, "Daily");
+                for (int back = 0; back < 15 && !((IEnumerable)Prop(daily, "Rows")).Cast<object>().Any(r => ((IEnumerable)Prop(r, "PrimaryChips")).Cast<object>().Any()); back++)
+                    SetProp(daily, "Date", ((DateTime)Prop(daily, "Date")).AddDays(-1));
+                Pump();
                 M("attendance: save one day (one employee absent today)", () =>
                 {
-                    object daily = Prop(att, "Daily");
                     object row = ((IEnumerable)Prop(daily, "Rows")).Cast<object>().First();
                     object chip = ((IEnumerable)Prop(row, "PrimaryChips")).Cast<object>().First(c => !Equals(Prop(c, "Status"), AttendanceStatus.Present));
                     ((ICommand)Prop(chip, "PickCommand")).Execute(null);
