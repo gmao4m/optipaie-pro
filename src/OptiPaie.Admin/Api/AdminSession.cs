@@ -16,17 +16,7 @@ namespace OptiPaie.Admin.Api
     {
         private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("OptiPaie.PRO.Admin.Session.v1");
 
-        private static string FilePath
-        {
-            get
-            {
-                string dir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "OptiPaie PRO Admin");
-                Directory.CreateDirectory(dir);
-                return Path.Combine(dir, "session.dat");
-            }
-        }
+        private static string FilePath => Path.Combine(AdminPaths.Local, "session.dat");
 
         public static void Save(string email, string refreshToken)
         {

@@ -2411,7 +2411,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_Renew" xml:space="preserve"><value>تجديد أو إضافة أماكن</value></data>
   <data name="Online_NotJoined" xml:space="preserve"><value>لم يتصل بعد</value></data>
   <data name="Online_LastSeen" xml:space="preserve"><value>آخر ظهور {0}</value></data>
-  <data name="Online_AskKey" xml:space="preserve"><value>مفتاح تفعيل اشتراك « المستخدمون أونلاين »</value></data>
+  <data name="Online_AskKey" xml:space="preserve"><value>مفتاح الأونلاين (يبدأ بكلمة ONLINE):</value></data>
   <data name="Online_JoinAsk" xml:space="preserve"><value>{0} يريد الانضمام من جهاز جديد ({1}). هل تسمح؟</value></data>
   <data name="Online_RevokeAsk" xml:space="preserve"><value>سحب الوصول أونلاين من « {0} »؟ ستُحذف نسخته من البيانات. بياناتك تبقى هنا.</value></data>
   <data name="Online_ResetAsk" xml:space="preserve"><value>هل غيّر « {0} » جهازه؟ الجهاز القديم يفقد البيانات، ونفس الرمز يفتح الجهاز الجديد.</value></data>
@@ -2442,8 +2442,8 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_SeatsNoEnd" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1}</value></data>
   <data name="Online_EndsOn" xml:space="preserve"><value>ينتهي الاشتراك أونلاين يوم {0}.</value></data>
   <data name="Online_EndedHost" xml:space="preserve"><value>انتهى الاشتراك أونلاين: جدّده من «المستخدمون».</value></data>
-  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>انتهى الاشتراك أونلاين للمؤسسة: يمكنك الاطلاع والطباعة. اطلب من المدير تجديده.</value></data>
-  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>مكانك أونلاين لم يعد ضمن الاشتراك: يمكنك الاطلاع والطباعة. راجع المدير.</value></data>
+  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>انتهى الاشتراك أونلاين: اطّلاع وطباعة فقط.</value></data>
+  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>انتهى مكانك أونلاين: اطّلاع وطباعة فقط.</value></data>
   <data name="Online_Busy_Ended" xml:space="preserve"><value>انتهى الاشتراك أونلاين للمؤسسة. لم يُحفظ شيء: اطلب من المدير تجديده.</value></data>
   <data name="Online_Busy_NoPlace" xml:space="preserve"><value>مكانك أونلاين لم يعد ضمن الاشتراك. لم يُحفظ شيء: راجع المدير.</value></data>
   <data name="Online_KeyRefused" xml:space="preserve"><value>لم يُقبل هذا المفتاح. تحقّق منه أو اطلب مفتاحًا جديدًا.</value></data>
@@ -3010,4 +3010,22 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Leave_NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
   <data name="LeaveTypes_Count" xml:space="preserve"><value>عدد الأنواع: {0}</value></data>
   <data name="Perf_CopyName" xml:space="preserve"><value>{0} (نسخة)</value></data>
+  <data name="Online_EnterKey" xml:space="preserve"><value>عندي مفتاح أونلاين</value></data>
+  <data name="Online_Have" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0}، حتى {1}.</value></data>
+  <data name="Online_HaveOne" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0}، حتى {1}.</value></data>
+  <data name="Online_HaveNoEnd" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0}.</value></data>
+  <data name="Online_HaveOneNoEnd" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0}.</value></data>
+  <data name="Online_KeyIsLicence" xml:space="preserve"><value>هذا مفتاح رخصتك، وبرنامجك مفعّل به من قبل. هنا يلزم مفتاح الأونلاين الذي يبدأ بكلمة ONLINE. اطلبه من مزوّدك.</value></data>
+  <data name="Online_KeyUsed" xml:space="preserve"><value>هذا المفتاح استُعمل من قبل: كل مفتاح يُستعمل مرة واحدة فقط. اطلب مفتاحًا جديدًا من مزوّدك.</value></data>
+  <data name="Online_KeyCancelled" xml:space="preserve"><value>هذا المفتاح أُلغي. اطلب مفتاحًا جديدًا من مزوّدك.</value></data>
+  <data name="Online_HaveFirst" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0} — أول {1} منهم حتى {2}.</value></data>
+  <data name="Online_HaveFirstOne" xml:space="preserve"><value>عدد المستخدمين أونلاين عندك: {0} — الأول منهم حتى {2}.</value></data>
+  <data name="Online_SeatsFirst" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1} — أول {2} منهم حتى {3}</value></data>
+  <data name="Online_SeatsFirstOne" xml:space="preserve"><value>المستخدمون أونلاين: {0} من {1} — الأول منهم حتى {3}</value></data>
+  <data name="Online_EndsSome" xml:space="preserve"><value>{0} من أصل {1} من أماكنك أونلاين تنتهي يوم {2}.</value></data>
+  <data name="Online_WarnSome" xml:space="preserve"><value>يوم {0} تنتهي {1} من أصل {2} من أماكنك أونلاين. الباقي ({3}) يواصل.</value></data>
+  <data name="Online_WarnAll" xml:space="preserve"><value>يوم {0} تنتهي أماكنك أونلاين ({1}).</value></data>
+  <data name="Online_WarnWho" xml:space="preserve"><value>بعد ذلك اليوم لن يستطيع الحفظ أونلاين: {0}. يبقى لهم الاطّلاع والطباعة.</value></data>
+  <data name="Online_WarnHow" xml:space="preserve"><value>للاحتفاظ بها، اطلب مفتاح أونلاين جديدًا من مزوّدك. برنامجك على هذا الجهاز يواصل كالعادة.</value></data>
+  <data name="Common_ListSeparator" xml:space="preserve"><value>، </value></data>
 </root>

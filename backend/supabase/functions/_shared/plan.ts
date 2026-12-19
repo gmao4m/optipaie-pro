@@ -47,3 +47,37 @@ export function seatsOf(row: PlanRow | null): number {
   const n = Number(row?.seats);
   return n >= 1 ? Math.floor(n) : 0;
 }
+
+// ---- 1.66.0: every key made on demand is a batch of its own: its places, until ITS date. Nothing a key carries ever extends
+// places it did not pay for. What was sold the old way (the module row itself) is one more batch, with its own date.
+
+export interface KeyRow { on_demand?: boolean | null; status?: string | null; seats?: number | null; seats_until?: string | null }
+
+/**
+ * Places end at 23:59:59 in Algiers; they are really closed at 04:00 in the morning after. Somebody still working at
+ * midnight finishes what he is doing; nobody loses a save in the middle of it.
+ */
+export const GRACE_MS = 4 * 3_600_000;
+
+/** seats = the places paid for now · until = the first end to come (null = none) · ending = how many end that day. */
+export interface PlanNow { seats: number; until: string | null; ending: number; running: boolean }
+
+export function planNow(row: PlanRow | null, keys: KeyRow[], now = new Date()): PlanNow {
+  const all = keys.filter((k) => k.on_demand && k.status === "used" && Number(k.seats) >= 1 && k.seats_until)
+    .map((k) => ({ seats: Number(k.seats), until: k.seats_until as string | null }));
+  if (seatsOf(row)) all.push({ seats: seatsOf(row), until: row!.expires_at ?? null });
+  const at = (u: string | null) => (u === null ? Infinity : new Date(u).getTime());
+  const live = all.filter((b) => at(b.until) + GRACE_MS >= now.getTime());
+  if (!live.length) { // all ended: the last of them, so that the customer reads what he had and when it ended
+    const last = all.sort((a, b) => at(b.until) - at(a.until))[0];
+    const same = last ? all.filter((b) => at(b.until) === at(last.until)).reduce((n, b) => n + b.seats, 0) : 0;
+    return { seats: same, until: last?.until ?? null, ending: same, running: false };
+  }
+  const first = Math.min(...live.map((b) => at(b.until)));
+  return {
+    seats: live.reduce((n, b) => n + b.seats, 0),
+    until: live.find((b) => at(b.until) === first)!.until,
+    ending: first === Infinity ? 0 : live.filter((b) => at(b.until) === first).reduce((n, b) => n + b.seats, 0),
+    running: true,
+  };
+}

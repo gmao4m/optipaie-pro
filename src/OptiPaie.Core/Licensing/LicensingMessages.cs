@@ -44,5 +44,13 @@ namespace OptiPaie.Core.Licensing
         public string[] Modules { get; set; }
         public string ErrorCode { get; set; }
         public string ErrorMessage { get; set; }
+
+        /// <summary>
+        /// 1.66.0, an online key was accepted: how many online users he has now, the first end to come (null = no end) and how
+        /// many of them end that day. Every key keeps its own date.
+        /// </summary>
+        public int? OnlineSeats { get; set; }
+        public System.DateTime? OnlineUntilUtc { get; set; }
+        public int? OnlineEnding { get; set; }
     }
 }

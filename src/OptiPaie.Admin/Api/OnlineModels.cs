@@ -51,6 +51,38 @@ namespace OptiPaie.Admin.Api
         [JsonIgnore] public string StorageDisplay => OnlineText.Size(StorageBytes);
     }
 
+    /// <summary>1.66.0 — one online key that was made (admin_online_keys, migration 0017).</summary>
+    public sealed class OnlineKeyRow
+    {
+        [JsonProperty("id")] public string Id { get; set; }
+        [JsonProperty("key_code")] public string KeyCode { get; set; }
+        [JsonProperty("seats")] public int? Seats { get; set; }
+        [JsonProperty("months")] public int? Months { get; set; }
+        [JsonProperty("created_at")] public string CreatedAt { get; set; }
+        [JsonProperty("status")] public string Status { get; set; }
+        [JsonProperty("on_demand")] public bool OnDemand { get; set; }
+        [JsonProperty("company_name")] public string CompanyName { get; set; }
+        [JsonProperty("license_key")] public string LicenseKey { get; set; }
+        [JsonProperty("used_at")] public string UsedAt { get; set; }
+        [JsonProperty("expires_at")] public string ExpiresAt { get; set; }
+
+        [JsonIgnore] public bool IsUnused => Status == "unused";
+        [JsonIgnore] public string MonthsDisplay => Months == null ? "—" : Months + " mois";
+        [JsonIgnore] public string CreatedDisplay => OnlineText.AlgiersDay(CreatedAt) ?? "—";
+        [JsonIgnore] public string WhoDisplay
+        {
+            get
+            {
+                string who = string.IsNullOrWhiteSpace(CompanyName) ? LicenseKey : CompanyName;
+                if (Status == "used") return who;
+                if (Status == "unused") return OnDemand ? "Pas encore utilisée" : "Pas encore utilisée (faite pour " + who + ")";
+                return "Annulée";
+            }
+        }
+        [JsonIgnore] public string UsedDisplay => OnlineText.AlgiersDay(UsedAt) ?? string.Empty;
+        [JsonIgnore] public string ExpiresDisplay => Status == "used" ? OnlineText.AlgiersDay(ExpiresAt) ?? "—" : string.Empty;
+    }
+
     /// <summary>One online PC of a customer (admin_online_members). The server never knows its user's name.</summary>
     public sealed class OnlineMemberRow
     {
@@ -99,6 +131,8 @@ namespace OptiPaie.Admin.Api
                 switch (Action)
                 {
                     case "module_key.generate": return "Clé créée : " + seats + " utilisateur(s), " + months + " mois";
+                    case "module.activate" when Details != null && Details["key_seats"] != null:
+                        return "Clé tapée par le client : +" + (string)Details["key_seats"] + " siège(s), maintenant " + seats + " en tout, première fin le " + (OnlineText.AlgiersDay((string)Details?["expires_at"]) ?? "—");
                     case "module.activate": return "Clé tapée par le client : " + seats + " utilisateur(s), jusqu'au " + (OnlineText.AlgiersDay((string)Details?["expires_at"]) ?? "—");
                     case "online.seats": return "Places ajoutées : " + (string)Details?["from"] + " → " + (string)Details?["to"] + " (fin inchangée : " + (OnlineText.AlgiersDay((string)Details?["expires_at"]) ?? "—") + ")";
                     case "online.suspend": return "Suspendu (" + seats + " place(s))";
@@ -119,7 +153,7 @@ namespace OptiPaie.Admin.Api
     public static class OnlineText
     {
         /// <summary>Price of one online user for one year, in dinars (the owner's price list).</summary>
-        public const int PricePerSeatYear = 1500;
+        public const int PricePerSeatYear = 2000; // 1.66.0 (was 1 500)
         /// <summary>Supabase Free plan limits the online layer uses (checked 2026-12-10): Edge Function calls / month, database size.</summary>
         public const long FreeCalls = 500000, FreeDatabaseBytes = 500L * 1024 * 1024;
 

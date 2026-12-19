@@ -40,13 +40,13 @@ namespace OptiPaie.AdminTests
         }
 
         [Test]
-        public void The_cost_line_counts_only_running_places_at_1500_DA_a_year()
+        public void The_cost_line_counts_only_running_places_at_2000_DA_a_year()
         {
             var rows = new[] { Row("A", "active", 3, 200), Row("B", "soon", 1, 10), Row("C", "expired", 5, -1), Row("D", "suspended", 2, 50) };
             var u = new OnlineUsageRow { Calls = 12345, BytesIn = 1000, OnlineBytes = 2 * 1024 * 1024, DatabaseBytes = 50L * 1024 * 1024 };
             string line = OnlineText.CostLine(u, rows);
-            StringAssert.Contains("4 place(s) × 1", line);              // 3 + 1 running; ended and suspended are not charged
-            StringAssert.Contains("= 500 DA/mois", line);               // 4 × 1 500 / 12
+            StringAssert.Contains("4 place(s) × 2", line);              // 3 + 1 running; ended and suspended are not charged
+            StringAssert.Contains("= 666 DA/mois", line);               // 4 × 2 000 / 12
             StringAssert.Contains("12", line);
             StringAssert.Contains("coût serveur : 0 DA", line);
             StringAssert.Contains("Non mesuré ici", line);

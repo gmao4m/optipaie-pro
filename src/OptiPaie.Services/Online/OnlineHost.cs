@@ -114,8 +114,11 @@ namespace OptiPaie.Services.Online
         /// </summary>
         public int? Seats { get { lock (_who) return _file?.Seats; } }
 
-        /// <summary>1.55.0: the end of the subscription (UTC), or null (no end, or not known yet).</summary>
+        /// <summary>1.55.0: the end of the subscription (UTC), or null (no end, or not known yet). 1.66.0: the first end to come.</summary>
         public DateTime? Until { get { lock (_who) return _file?.UntilUtc; } }
+
+        /// <summary>1.66.0: how many places end on that day; the others go on until their own key's date.</summary>
+        public int? Ending { get { lock (_who) return _file?.Ending ?? _file?.Seats; } }
 
         /// <summary>The first users switched on, within the number of the key, may work; the others wait for a place.</summary>
         private bool Allowed(OnlineUser u)
@@ -191,11 +194,14 @@ namespace OptiPaie.Services.Online
             DateTime? until = end == null || end.Type == JTokenType.Null ? (DateTime?)null
                 : end.Type == JTokenType.Date ? ((DateTime)end).ToUniversalTime()
                 : DateTimeOffset.Parse((string)end, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime;
+            JToken some = r["ending"];
+            int? ending = some == null || some.Type != JTokenType.Integer ? (int?)null : (int)some;
             lock (_who)
             {
-                if (f.Seats == (int)max && f.UntilUtc == until) return false;
+                if (f.Seats == (int)max && f.UntilUtc == until && f.Ending == ending) return false;
                 f.Seats = (int)max;
                 f.UntilUtc = until;
+                f.Ending = ending;
                 return true;
             }
         }

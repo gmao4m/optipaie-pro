@@ -134,9 +134,9 @@ namespace OptiPaie.Desktop.Common
         /// 1.61.2: a box for a code (« ABCD-EFGH-… »). The code always reads left to right, even on an Arabic screen:
         /// in a right-to-left box its five groups showed in reverse order.
         /// </summary>
-        public static string PromptCode(string title, string label)
+        public static string PromptCode(string title, string label, string initial = null)
         {
-            var window = new TextPromptWindow(title, label, null, true)
+            var window = new TextPromptWindow(title, label, initial, true)
             {
                 Owner = Application.Current.MainWindow
             };

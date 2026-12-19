@@ -1,7 +1,9 @@
 # Selling online users — the owner's page
 
 Everything happens in the admin program, screen **« 🌐 Abonnements en ligne »** (left menu, under « Licences »).
-Price: 1 500 DA per online user per year. Every button asks first and names the customer. Every action is written in the
+**Since 1.66.0 the everyday way is one button: « Licences » → « Nouvelle clé en ligne » — see [CLE-EN-LIGNE-AR.pdf](CLE-EN-LIGNE-AR.pdf).
+This page is the older way, per customer; it still works.**
+Price: 2 000 DA per online user per year. Every button asks first and names the customer. Every action is written in the
 customer's « Historique » (what, for whom, how many places, how many months, when, by whom).
 
 The customer's own program **never stops** because of anything on this page: only his online users stop syncing.

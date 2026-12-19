@@ -28,6 +28,7 @@ namespace OptiPaie.Admin.ViewModels
             RefreshCommand = new RelayCommand(() => { _page = 0; Reload(); });
             NewCommand = new RelayCommand(() => OpenEditor(null));
             BulkCommand = new RelayCommand(OpenBulk);
+            OnlineKeysCommand = new RelayCommand(OpenOnlineKeys);
             OpenCommand = new RelayCommand(o => OpenEditor(o as License));
             PrevCommand = new RelayCommand(() => { if (_page > 0) { _page--; Reload(); } }, () => _page > 0);
             NextCommand = new RelayCommand(() => { _page++; Reload(); }, () => (_page + 1) * PageSize < _total);
@@ -48,6 +49,7 @@ namespace OptiPaie.Admin.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand NewCommand { get; }
         public ICommand BulkCommand { get; }
+        public ICommand OnlineKeysCommand { get; }
         public ICommand OpenCommand { get; }
         public ICommand PrevCommand { get; }
         public ICommand NextCommand { get; }
@@ -99,6 +101,14 @@ namespace OptiPaie.Admin.ViewModels
             vm.RequestClose = () => window.Close();
             window.ShowDialog();
             Reload();
+        }
+
+        /// <summary>1.66.0: a key for N places and M months, for nobody in particular, and the record of the keys made.</summary>
+        private void OpenOnlineKeys()
+        {
+            var vm = new OnlineKeysViewModel();
+            _ = vm.ReloadAsync();
+            new OnlineKeysWindow { DataContext = vm, Owner = Application.Current.MainWindow }.ShowDialog();
         }
 
         private void OpenBulk()

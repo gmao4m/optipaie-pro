@@ -12,7 +12,7 @@
 // This file has NO Deno or Supabase import on purpose (_shared/plan.ts is plain code too): the very same code runs in the deployed function
 // (index.ts) and in the local test server (backend/scripts/online-dev-server.ts).
 
-import { running, seatsOf } from "../_shared/plan.ts";
+import { planNow } from "../_shared/plan.ts";
 
 export type Row = Record<string, any>;
 
@@ -39,22 +39,24 @@ async function sha(value: string): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-interface Plan { error: string | null; seats: number; until: string | null }
+interface Plan { error: string | null; seats: number; until: string | null; ending: number }
 
 /** The subscription: an active licence whose « online » module is switched on and not expired, and its plan. */
 async function subscription(db: Store, licenseId: string): Promise<Plan> {
   const lic = await db.one("licenses", { id: licenseId });
-  const none = (error: string): Plan => ({ error, seats: 0, until: null });
+  const none = (error: string): Plan => ({ error, seats: 0, until: null, ending: 0 });
   if (!lic || lic.status !== "active") return none("license_inactive");
   if (lic.expires_at && new Date(lic.expires_at).getTime() < Date.now()) return none("license_inactive");
   const mod = await db.one("license_modules", { license_id: licenseId, module_key: MODULE_KEY });
   if (!mod || !mod.enabled) return none("module_inactive");
-  const plan = { seats: seatsOf(mod), until: (mod.expires_at as string) ?? null };
-  return { ...plan, error: running(mod) ? null : "subscription_ended" };
+  // 1.66.0: the places sold the old way (the row itself) and each key made on demand, every one until its own date.
+  const keys = await db.list("activation_keys", { license_id: licenseId, module_key: MODULE_KEY, on_demand: true, status: "used" });
+  const now = planNow(mod, keys);
+  return { seats: now.seats, until: now.until, ending: now.ending, error: now.running ? null : "subscription_ended" };
 }
 
-/** What the administrator's PC shows: « 2 sur 3 · jusqu'au 05/12/2027 ». */
-const shown = (p: Plan) => ({ maxUsers: p.seats, until: p.until });
+/** What the administrator's PC shows: « 2 sur 4 — les 2 premiers jusqu'au 19/06/2027 ». « until » = the first end to come. */
+const shown = (p: Plan) => ({ maxUsers: p.seats, until: p.until, ending: p.ending });
 
 /** The members in the order they were switched on: the first ones within the number of the key may work. */
 function ordered(all: Row[]): Row[] {

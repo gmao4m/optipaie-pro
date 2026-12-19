@@ -76,6 +76,16 @@ namespace OptiPaie.Core.Licensing
         /// <summary>The license state after the call (may be null for hard errors).</summary>
         public LicenseSnapshot Snapshot { get; }
 
+        /// <summary>1.66.0: the server accepted an online key; the users he has now, the first end to come (UTC, null = none), and how many end then.</summary>
+        public int? OnlineSeats { get; private set; }
+        public System.DateTime? OnlineUntilUtc { get; private set; }
+        public int? OnlineEnding { get; private set; }
+
+        public LicenseResult WithOnline(int? seats, System.DateTime? untilUtc, int? ending)
+        {
+            return new LicenseResult(Kind, Message, Snapshot) { OnlineSeats = seats, OnlineUntilUtc = untilUtc, OnlineEnding = ending };
+        }
+
         public bool IsSuccess => Kind == LicenseResultKind.Ok;
 
         public static LicenseResult Ok(LicenseSnapshot snapshot)

@@ -25,5 +25,18 @@ namespace OptiPaie.Admin.Shell
             Loaded += async (s, e) =>
                 await AdminUpdater.CheckAsync(ConfigurationManager.AppSettings["Admin.UpdateUrl"]);
         }
+
+        /// <summary>
+        /// 1.66.0: a section chosen without the mouse (a screen reader selects the button, which never runs its command) opens too.
+        /// After a real click the command has already run when this looks: nothing is loaded twice.
+        /// </summary>
+        private void Nav_Checked(object sender, RoutedEventArgs e)
+        {
+            var key = (e.OriginalSource as System.Windows.Controls.RadioButton)?.CommandParameter as string;
+            Dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                if (key != null && DataContext is ShellViewModel vm && vm.ActiveKey != key) vm.NavigateCommand.Execute(key);
+            }), System.Windows.Threading.DispatcherPriority.Background);
+        }
     }
 }

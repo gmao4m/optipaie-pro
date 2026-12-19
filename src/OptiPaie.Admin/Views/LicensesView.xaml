@@ -12,6 +12,8 @@
         <DockPanel Grid.Row="0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="Génération en lot" Style="{StaticResource SecondaryButton}" Command="{Binding BulkCommand}" Margin="0,0,8,0" />
+                <Button Content="Nouvelle clé en ligne" Style="{StaticResource SecondaryButton}" Command="{Binding OnlineKeysCommand}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="NewOnlineKey" />
                 <Button Content="+ Nouvelle licence" Style="{StaticResource PrimaryButton}" Command="{Binding NewCommand}" />
             </StackPanel>
             <TextBlock Text="Licences" Style="{StaticResource H1}" VerticalAlignment="Center" />

@@ -170,8 +170,8 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10"
                         Visibility="{Binding ShowSubscription, Converter={StaticResource BoolToVis}}">
                 <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{Binding SeatsLine}" />
-                <Button Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Content="{loc:Loc Online_Renew}" Command="{Binding RenewCommand}"
-                        Visibility="{Binding SubscriptionEnded, Converter={StaticResource BoolToVis}}" />
+                <Button Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Content="{Binding KeyButton}" Command="{Binding RenewCommand}"
+                        AutomationProperties.AutomationId="OnlineKeyButton" />
             </StackPanel>
             <!-- 1.61.1: the result sentence on its own line, above the buttons (it was cut under them) -->
             <TextBlock Grid.Row="0" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,0,10"

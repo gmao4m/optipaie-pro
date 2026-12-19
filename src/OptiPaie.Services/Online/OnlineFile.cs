@@ -51,6 +51,9 @@ namespace OptiPaie.Services.Online
         /// <summary>1.55.0: how many online users the key allows (this PC is never counted), and until when (UTC).</summary>
         public int? Seats { get; set; }
         public DateTime? UntilUtc { get; set; }
+
+        /// <summary>1.66.0: how many of the places end on that day (every key has its own date); null = a server that does not say: all.</summary>
+        public int? Ending { get; set; }
     }
 
     /// <summary>The online user's PC. Encrypted for this Windows account.</summary>

@@ -51,6 +51,7 @@ namespace OptiPaie.Desktop.Composition
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
             t.Tick += (o, e) =>
             {
+                WarnOnce(s);
                 if (_idle || DateTime.UtcNow < _input.AddMinutes(IdleMinutes)) return;
                 _idle = true;
                 Away(s, true);
@@ -150,7 +151,46 @@ namespace OptiPaie.Desktop.Composition
             h?.Until == null ? (int?)null : (int)(h.Until.Value.ToLocalTime().Date - DateTime.Today).TotalDays;
 
         private static bool HostEnded(OnlineHost h) =>
-            h.Problem == "subscription_ended" || h.Problem == "module_inactive" || DaysLeft(h) < 0;
+            h.Problem == "subscription_ended" || h.Problem == "module_inactive" || DaysLeft(h) < 0 && !SomeGoOn(h);
+
+        /// <summary>1.66.0: only a part of the places ends on that day, the others have a later date.</summary>
+        private static bool SomeGoOn(OnlineHost h) => h.Ending < h.Seats;
+
+        /// <summary>How many days before the end of some places the administrator is told, once.</summary>
+        public const int WarnDays = 15;
+        private const string WarnedKey = "Activation.OnlineWarned";
+
+        /// <summary>
+        /// 1.66.0: one message, once per end date, on the administrator's PC only, when he is at the main window (never over
+        /// another window): how many places end, when, who would stop, and that the program itself goes on.
+        /// </summary>
+        private static void WarnOnce(AppServices s)
+        {
+            OnlineHost h = s.OnlineHost;
+            if (h == null || !h.IsOn || h.Problem != null || h.Seats == null || _idle || !s.Session.IsAdmin) return;
+            int? days = DaysLeft(h);
+            if (days == null || days < 0 || days > WarnDays) return;
+            if (Application.Current.Windows.Cast<Window>().Count(w => w.IsVisible) != 1) return;
+            string end = Day(h.Until.Value);
+            if (s.Settings.Get(WarnedKey, string.Empty) == end) return;
+            s.Settings.Set(WarnedKey, end); // written first: told once, whatever happens next
+            string[] stop = h.Users.Skip(h.Seats.Value - h.Ending.Value).Select(u => Name(s, u.UserId)).Where(n => n.Length > 0).ToArray();
+            Dialogs.Info(Warning(h.Seats.Value, h.Ending.Value, end, stop));
+        }
+
+        private static string Name(AppServices s, long userId)
+        {
+            Core.Entities.User u = s.Users.Get(userId);
+            return u == null ? string.Empty : string.IsNullOrWhiteSpace(u.FullName) ? u.Username : u.FullName;
+        }
+
+        /// <summary>The words of the one message before some places end.</summary>
+        public static string Warning(int seats, int ending, string day, string[] stop)
+        {
+            string text = ending < seats ? string.Format(L("Online_WarnSome"), day, ending, seats, seats - ending) : string.Format(L("Online_WarnAll"), day, seats);
+            if (stop.Length > 0) text += Environment.NewLine + Environment.NewLine + string.Format(L("Online_WarnWho"), string.Join(L("Common_ListSeparator"), stop));
+            return text + Environment.NewLine + Environment.NewLine + L("Online_WarnHow");
+        }
 
         /// <summary>
         /// The administrator's PC: from 30 days before the end, its date; once ended, one calm line. Nothing else changes
@@ -162,7 +202,8 @@ namespace OptiPaie.Desktop.Composition
             if (HostEnded(h)) return L("Online_EndedHost");
             int? days = DaysLeft(h);
             if (days == null || days > 30) return string.Empty;
-            return string.Format(L("Online_EndsOn"), h.Until.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+            if (days < 0) return string.Empty; // a part ended this night, the others go on: the server says the next date in a moment
+            return SomeGoOn(h) ? string.Format(L("Online_EndsSome"), h.Ending, h.Seats, Day(h.Until.Value)) : string.Format(L("Online_EndsOn"), Day(h.Until.Value));
         }
 
         /// <summary>The same line, standing out: 7 days or less before the end, once ended, or an online user stopped.</summary>
@@ -180,8 +221,16 @@ namespace OptiPaie.Desktop.Composition
             if (h == null || !h.IsOn || h.Seats == null) return string.Empty;
             int used = h.Users.Count;
             if (HostEnded(h)) return string.Format(L("Online_SeatsEnded"), used, h.Seats.Value);
-            return h.Until == null ? string.Format(L("Online_SeatsNoEnd"), used, h.Seats.Value)
-                : string.Format(L("Online_Seats"), used, h.Seats.Value, h.Until.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
+            if (DaysLeft(h) < 0) return string.Format(L("Online_SeatsNoEnd"), used, h.Seats.Value - h.Ending.Value);
+            return SeatsText(used, h.Seats.Value, h.Until, h.Ending.Value);
+        }
+
+        /// <summary>« Utilisateurs en ligne : 2 sur 4 — les 2 premiers jusqu'au 19/06/2027 », or one date when all end together.</summary>
+        private static string SeatsText(int used, int seats, DateTime? until, int ending)
+        {
+            if (until == null || ending <= 0) return string.Format(L("Online_SeatsNoEnd"), used, seats);
+            if (ending >= seats) return string.Format(L("Online_Seats"), used, seats, Day(until.Value));
+            return string.Format(L(ending == 1 ? "Online_SeatsFirstOne" : "Online_SeatsFirst"), used, seats, ending, Day(until.Value));
         }
 
         /// <summary>The key may be entered now: ended, 30 days or less before the end, or every place is taken.</summary>
@@ -251,24 +300,87 @@ namespace OptiPaie.Desktop.Composition
             }) && s.OnlineHost.Users.Any(u => u.UserId == userId);
         }
 
-        /// <summary>The same module activation as always: one key.</summary>
+        /// <summary>
+        /// One key, typed once. Accepted: one sentence says how many online users he has and until when. Refused: one sentence
+        /// says why, and the box comes back with what he typed. 1.66.0: his LICENCE key typed here is recognised at once.
+        /// </summary>
         public static async Task<bool> Subscribe(AppServices s)
         {
-            Mouse.OverrideCursor = null;
-            string key = Dialogs.PromptCode(L("Online_Title"), L("Online_AskKey"));
-            if (key == null) return false;
-            Mouse.OverrideCursor = Cursors.Wait;
-            LicenseResult r = await s.Licensing.ActivateModuleAsync(key, CancellationToken.None);
-            if (r.Kind == LicenseResultKind.Offline) throw new HttpRequestException();
-            if (!r.IsSuccess) s.Logger.Warn("Online subscription: " + r.Kind + " " + r.Message);
-            if (r.Kind == LicenseResultKind.KeyInvalid || r.Kind == LicenseResultKind.KeyUsed || r.Kind == LicenseResultKind.KeyRevoked
-                || r.Kind == LicenseResultKind.KeyExpired || r.Kind == LicenseResultKind.KeyWrongLicense)
+            string typed = null;
+            for (;;)
             {
                 Mouse.OverrideCursor = null;
-                Dialogs.Info(L("Online_KeyRefused"));
-                return false;
+                typed = Dialogs.PromptCode(L("Online_Title"), L("Online_AskKey"), typed);
+                if (typed == null) return false;
+                if (OnlineKey.IsLicenceKey(typed)) { Dialogs.Info(L("Online_KeyIsLicence")); continue; }
+
+                Mouse.OverrideCursor = Cursors.Wait;
+                LicenseResult r = await s.Licensing.ActivateModuleAsync(typed, CancellationToken.None);
+                Mouse.OverrideCursor = null;
+                if (r.OnlineSeats.HasValue)
+                {
+                    Remember(s, r.OnlineSeats.Value, r.OnlineUntilUtc, r.OnlineEnding ?? r.OnlineSeats.Value);
+                    Dialogs.Info(Have(r.OnlineSeats.Value, r.OnlineUntilUtc, r.OnlineEnding ?? r.OnlineSeats.Value));
+                    return true;
+                }
+                if (r.IsSuccess || r.Kind == LicenseResultKind.ModuleAlreadyActive) return true; // a key of another kind: the server says again what is on
+                if (r.Kind == LicenseResultKind.Offline) throw new HttpRequestException();
+                s.Logger.Warn("Online subscription: " + r.Kind + " " + r.Message);
+                Dialogs.Info(L(Refusal(r.Kind)));
             }
-            return true; // the server says again whether the subscription is on
+        }
+
+        private static string Refusal(LicenseResultKind kind)
+        {
+            switch (kind)
+            {
+                case LicenseResultKind.KeyUsed: return "Online_KeyUsed";
+                case LicenseResultKind.KeyRevoked: return "Online_KeyCancelled";
+                case LicenseResultKind.KeyInvalid:
+                case LicenseResultKind.KeyExpired:
+                case LicenseResultKind.KeyWrongLicense: return "Online_KeyRefused";
+                case LicenseResultKind.NotActivated: return "Online_Err_license_inactive";
+                default: return "Online_Err_other";
+            }
+        }
+
+        /// <summary>« Vous avez 2 utilisateurs en ligne, jusqu'au 19/12/2027. » / « 4 utilisateurs en ligne — les 2 premiers jusqu'au 19/06/2027. »</summary>
+        public static string Have(int seats, DateTime? untilUtc, int ending)
+        {
+            if (untilUtc != null && ending > 0 && ending < seats)
+                return string.Format(L(ending == 1 ? "Online_HaveFirstOne" : "Online_HaveFirst"), seats, ending, Day(untilUtc.Value));
+            string key = seats == 1 ? "Online_HaveOne" : "Online_Have";
+            return untilUtc == null ? string.Format(L(key + "NoEnd"), seats) : string.Format(L(key), seats, Day(untilUtc.Value));
+        }
+
+        /// <summary>The subscription's last day, in Algiers (its end is stored as 23:59:59 there), whatever the PC's clock zone.</summary>
+        private static string Day(DateTime utc) => utc.AddHours(1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+        // ---- What the last accepted key gave. Shown until the first online user is switched on (the server is only asked
+        // from then on), and for the moment it takes the server to answer again. « Activation. » = this PC only, never copied.
+        private const string PaidKey = "Activation.OnlinePaid";
+        private static DateTime _paidAt = DateTime.MinValue;
+
+        private static void Remember(AppServices s, int seats, DateTime? untilUtc, int ending)
+        {
+            _paidAt = DateTime.UtcNow;
+            s.Settings.Set(PaidKey, seats.ToString(CultureInfo.InvariantCulture) + "|" + untilUtc?.ToString("o", CultureInfo.InvariantCulture)
+                                  + "|" + ending.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>The one line of the users screen, also between a typed key and the first online user.</summary>
+        public static string SeatsLine(AppServices s)
+        {
+            OnlineHost h = s.OnlineHost;
+            if (h == null) return string.Empty;
+            string known = Seats(h);
+            if (known.Length > 0 && DateTime.UtcNow > _paidAt.AddMinutes(1)) return known;
+            string[] p = (s.Settings.Get(PaidKey, string.Empty) ?? string.Empty).Split('|');
+            if (p.Length != 3 || !int.TryParse(p[0], out int seats) || !int.TryParse(p[2], out int ending)) return known;
+            if (p[1].Length == 0) return string.Format(L("Online_SeatsNoEnd"), h.Users.Count, seats);
+            if (!DateTime.TryParse(p[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime until)) return known;
+            if (until >= DateTime.UtcNow) return SeatsText(h.Users.Count, seats, until, ending);
+            return ending >= seats ? string.Format(L("Online_SeatsEnded"), h.Users.Count, seats) : string.Format(L("Online_SeatsNoEnd"), h.Users.Count, seats - ending);
         }
     }
 

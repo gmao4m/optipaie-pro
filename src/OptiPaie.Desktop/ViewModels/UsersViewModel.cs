@@ -173,6 +173,7 @@ namespace OptiPaie.Desktop.ViewModels
             Raise(nameof(SubscriptionEnded));
             Raise(nameof(SeatsLine));
             Raise(nameof(ShowSubscription));
+            Raise(nameof(KeyButton));
             Raise(nameof(OnlineRows));
             Raise(nameof(HasOnlineRows));
         }
@@ -192,13 +193,17 @@ namespace OptiPaie.Desktop.ViewModels
         public bool SubscriptionEnded => OnlineUi.KeyUseful(_services.OnlineHost);
 
         /// <summary>1.55.0, the one line: « Utilisateurs en ligne : 2 sur 3 · jusqu'au 05/12/2027 ». Empty = hidden.</summary>
-        public string SeatsLine => OnlineUi.Seats(_services.OnlineHost);
+        public string SeatsLine => OnlineUi.SeatsLine(_services);
 
-        /// <summary>The line of the subscription is shown (with the key button when it is useful).</summary>
-        public bool ShowSubscription => SeatsLine.Length > 0 || SubscriptionEnded;
+        /// <summary>The line of the subscription and its key button. 1.66.0: always on the administrator's PC, a key may be typed any day.</summary>
+        public bool ShowSubscription => CanBeOnline;
+
+        /// <summary>« J'ai une clé en ligne » until he has places, then « Renouveler ou ajouter des places ».</summary>
+        public string KeyButton => L(SeatsLine.Length > 0 || SubscriptionEnded ? "Online_Renew" : "Online_EnterKey");
 
         public ICommand RenewCommand => new RelayCommand(async () =>
         {
+            if (string.IsNullOrWhiteSpace(_services.Licensing.Current.LicenseKey)) { Dialogs.Info(L("Online_Err_license_inactive")); return; }
             await OnlineUi.Try(_services, async () => { if (await OnlineUi.Subscribe(_services)) _services.OnlineHost.Retry(); });
             Refresh();
         });

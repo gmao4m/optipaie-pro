@@ -2411,7 +2411,7 @@ Continuer ?</value></data>
   <data name="Online_Renew" xml:space="preserve"><value>Renouveler ou ajouter des places</value></data>
   <data name="Online_NotJoined" xml:space="preserve"><value>Pas encore connecté</value></data>
   <data name="Online_LastSeen" xml:space="preserve"><value>vu le {0}</value></data>
-  <data name="Online_AskKey" xml:space="preserve"><value>Clé d'activation de l'abonnement « Utilisateurs en ligne »</value></data>
+  <data name="Online_AskKey" xml:space="preserve"><value>Votre clé en ligne (elle commence par ONLINE) :</value></data>
   <data name="Online_JoinAsk" xml:space="preserve"><value>{0} veut rejoindre depuis un nouveau PC ({1}). Autoriser ?</value></data>
   <data name="Online_RevokeAsk" xml:space="preserve"><value>Retirer l'accès en ligne de « {0} » ? Sa copie des données sera supprimée. Vos données restent ici.</value></data>
   <data name="Online_ResetAsk" xml:space="preserve"><value>« {0} » change de PC ? L'ancien PC perd les données, le même code ouvrira le nouveau.</value></data>
@@ -2442,8 +2442,8 @@ Continuer ?</value></data>
   <data name="Online_SeatsNoEnd" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1}</value></data>
   <data name="Online_EndsOn" xml:space="preserve"><value>L'abonnement en ligne se termine le {0}.</value></data>
   <data name="Online_EndedHost" xml:space="preserve"><value>Abonnement en ligne terminé : renouvelez-le dans « Utilisateurs ».</value></data>
-  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>L'abonnement en ligne de l'entreprise est terminé : vous pouvez consulter et imprimer. Demandez à l'administrateur de le renouveler.</value></data>
-  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>Votre place en ligne n'est plus dans l'abonnement : vous pouvez consulter et imprimer. Demandez à l'administrateur.</value></data>
+  <data name="Online_Ended_subscription_ended" xml:space="preserve"><value>Abonnement en ligne terminé : lecture et impression seules.</value></data>
+  <data name="Online_Ended_too_many_users" xml:space="preserve"><value>Place en ligne terminée : lecture et impression seules.</value></data>
   <data name="Online_Busy_Ended" xml:space="preserve"><value>L'abonnement en ligne de l'entreprise est terminé. Rien n'a été enregistré : demandez à l'administrateur de le renouveler.</value></data>
   <data name="Online_Busy_NoPlace" xml:space="preserve"><value>Votre place en ligne n'est plus dans l'abonnement. Rien n'a été enregistré : demandez à l'administrateur.</value></data>
   <data name="Online_KeyRefused" xml:space="preserve"><value>Cette clé n'a pas été acceptée. Vérifiez-la, ou demandez-en une nouvelle.</value></data>
@@ -3010,4 +3010,22 @@ Continuer ?</value></data>
   <data name="Leave_NotFound" xml:space="preserve"><value>Demande introuvable.</value></data>
   <data name="LeaveTypes_Count" xml:space="preserve"><value>{0} type(s)</value></data>
   <data name="Perf_CopyName" xml:space="preserve"><value>{0} (copie)</value></data>
+  <data name="Online_EnterKey" xml:space="preserve"><value>J'ai une clé en ligne</value></data>
+  <data name="Online_Have" xml:space="preserve"><value>Vous avez {0} utilisateurs en ligne, jusqu'au {1}.</value></data>
+  <data name="Online_HaveOne" xml:space="preserve"><value>Vous avez {0} utilisateur en ligne, jusqu'au {1}.</value></data>
+  <data name="Online_HaveNoEnd" xml:space="preserve"><value>Vous avez {0} utilisateurs en ligne.</value></data>
+  <data name="Online_HaveOneNoEnd" xml:space="preserve"><value>Vous avez {0} utilisateur en ligne.</value></data>
+  <data name="Online_KeyIsLicence" xml:space="preserve"><value>C'est votre clé de licence : votre programme est déjà activé avec elle. Ici, il faut la clé en ligne, celle qui commence par ONLINE. Demandez-la à votre fournisseur.</value></data>
+  <data name="Online_KeyUsed" xml:space="preserve"><value>Cette clé a déjà été utilisée : chaque clé ne sert qu'une fois. Demandez-en une nouvelle à votre fournisseur.</value></data>
+  <data name="Online_KeyCancelled" xml:space="preserve"><value>Cette clé a été annulée. Demandez-en une nouvelle à votre fournisseur.</value></data>
+  <data name="Online_HaveFirst" xml:space="preserve"><value>{0} utilisateurs en ligne — les {1} premiers jusqu'au {2}.</value></data>
+  <data name="Online_HaveFirstOne" xml:space="preserve"><value>{0} utilisateurs en ligne — le premier jusqu'au {2}.</value></data>
+  <data name="Online_SeatsFirst" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1} — les {2} premiers jusqu'au {3}</value></data>
+  <data name="Online_SeatsFirstOne" xml:space="preserve"><value>Utilisateurs en ligne : {0} sur {1} — le premier jusqu'au {3}</value></data>
+  <data name="Online_EndsSome" xml:space="preserve"><value>{0} de vos {1} places en ligne se terminent le {2}.</value></data>
+  <data name="Online_WarnSome" xml:space="preserve"><value>Le {0}, {1} de vos {2} places en ligne se terminent. Les {3} autres continuent.</value></data>
+  <data name="Online_WarnAll" xml:space="preserve"><value>Le {0}, vos places en ligne se terminent ({1}).</value></data>
+  <data name="Online_WarnWho" xml:space="preserve"><value>Après ce jour, en ligne, ne pourront plus enregistrer : {0}. Ils pourront toujours consulter et imprimer.</value></data>
+  <data name="Online_WarnHow" xml:space="preserve"><value>Pour les garder, demandez une nouvelle clé en ligne à votre fournisseur. Votre programme sur ce PC continue comme d'habitude.</value></data>
+  <data name="Common_ListSeparator" xml:space="preserve"><value>, </value></data>
 </root>

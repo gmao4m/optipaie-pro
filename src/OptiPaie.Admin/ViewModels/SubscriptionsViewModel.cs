@@ -13,7 +13,7 @@ using OptiPaie.Admin.Views;
 namespace OptiPaie.Admin.ViewModels
 {
     /// <summary>
-    /// 1.61.0 — « Abonnements en ligne »: what is sold (1 500 DA per online user per year), what is used, what it costs.
+    /// 1.61.0 — « Abonnements en ligne »: what is sold (a price per online user per year), what is used, what it costs.
     /// Sell / renew = a key the customer types in « Utilisateurs » (months ADDED to a running end date; nobody joins again).
     /// Add places = applied on the server at once, same end date. Suspend = only the online layer stops: the customer's
     /// program and its licence are never touched (its signed licence never contains the « online » option).

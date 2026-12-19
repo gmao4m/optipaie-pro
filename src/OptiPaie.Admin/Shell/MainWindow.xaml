@@ -37,7 +37,7 @@
                     <TextBlock Text="{Binding UserEmail}" Style="{StaticResource Caption}" Margin="12,0,0,4" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel x:Name="Nav">
+                <StackPanel x:Name="Nav" RadioButton.Checked="Nav_Checked">
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="📊  Tableau de bord" IsChecked="True" Command="{Binding NavigateCommand}" CommandParameter="dashboard" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="🔑  Licences" Command="{Binding NavigateCommand}" CommandParameter="licenses" />
                     <RadioButton Style="{StaticResource NavItem}" GroupName="nav" Content="🌐  Abonnements en ligne" Command="{Binding NavigateCommand}" CommandParameter="subscriptions" AutomationProperties.Name="Abonnements en ligne" />

@@ -21,6 +21,11 @@ namespace OptiPaie.UiTests
     /// (then SPEED_CHECK_ACCEPT=1 lets it pass, the report still says what got slower).
     /// The report (speed-report.md) goes to the test folder and to the GitHub job summary.
     /// A baseline line "UNSET" means: measure and report only (first run on a new machine).
+    ///
+    /// 1.66.0 - SECONDS ARE ONLY COMPARED WITH SECONDS OF THE SAME KIND OF MACHINE. speed-baseline.csv was measured on the
+    /// GitHub runner, so its seconds are judged there only (GITHUB_ACTIONS). On any other PC this test still refuses a frozen
+    /// screen and more database requests (the same on every machine), shows the seconds and does not judge them: there,
+    /// tools\speed-check.ps1 measures the last published release and this one in turn, on that PC, in the same hour.
     /// </summary>
     [TestFixture, Apartment(ApartmentState.STA), Category("SpeedCheck")]
     public sealed class SpeedCheckTests
@@ -66,6 +71,7 @@ namespace OptiPaie.UiTests
                 foreach (string[] r in File.ReadAllLines(basePath).Skip(1).Where(l => l.Trim().Length > 0).Select(Split))
                     baseline[r[0]] = (double.Parse(r[1], Inv), int.Parse(r[2], Inv));
 
+            bool sameMachine = string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true", StringComparison.OrdinalIgnoreCase);
             var problems = new List<string>();
             var report = new StringBuilder();
             report.AppendLine("## OptiPaie speed check - 100 employees, one year of use (" + sizeLine + ")");
@@ -81,7 +87,7 @@ namespace OptiPaie.UiTests
                 bool hasBase = baseline.TryGetValue(action, out var b);
                 if (n.Froze) verdict = "FROZE";
                 else if (hasBase && n.Queries > b.Queries * 1.25 + 20) verdict = "MORE REQUESTS";
-                else if (hasBase && n.Seconds > b.Seconds * 1.5 && n.Seconds > b.Seconds + 0.5) verdict = "SLOWER";
+                else if (hasBase && sameMachine && n.Seconds > b.Seconds * 1.5 && n.Seconds > b.Seconds + 0.5) verdict = "SLOWER";
                 if (verdict != "ok") problems.Add(verdict + ": " + action + " - " + n.Seconds.ToString("0.00", Inv) + " s / " + n.Queries + " requests" +
                                                   (hasBase ? " (last release " + b.Seconds.ToString("0.00", Inv) + " s / " + b.Queries + ")" : ""));
                 report.AppendLine("| " + action + " | " + n.Seconds.ToString("0.00", Inv) + " | " + (hasBase ? b.Seconds.ToString("0.00", Inv) : "-") +
@@ -90,7 +96,8 @@ namespace OptiPaie.UiTests
 
             if (Study3Timing.AnyStall) problems.Add("FROZE: a screen did not answer for 20 s during the check");
             report.AppendLine();
-            report.AppendLine(problems.Count == 0 ? "**Verdict: not slower than the last release.**" : "**Verdict: " + problems.Count + " problem(s):**");
+            if (!sameMachine) report.AppendLine("(This PC is not the GitHub runner the reference seconds come from: freezes and requests are judged here, seconds are not. To judge them: tools\\speed-check.ps1)");
+            report.AppendLine(problems.Count == 0 ? (sameMachine ? "**Verdict: not slower than the last release.**" : "**Verdict: no freeze, no more requests than the last release.**") : "**Verdict: " + problems.Count + " problem(s):**");
             foreach (string p in problems) report.AppendLine("- " + p);
             if (unset) report.AppendLine("- (no baseline yet on this machine: measured and reported only - commit speed-now.csv as Speed/speed-baseline.csv)");
 

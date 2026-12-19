@@ -327,7 +327,7 @@ namespace OptiPaie.Services.Licensing
                 ProductKey = _options.ProductKey,
                 LicenseKey = licenseKey,
                 DeviceId = DeviceId,
-                ActivationKey = (activationKey ?? string.Empty).Trim().ToUpperInvariant(),
+                ActivationKey = OnlineKey.Canonical(activationKey),
                 AppVersion = _options.AppVersion
             };
 
@@ -349,7 +349,7 @@ namespace OptiPaie.Services.Licensing
             }
 
             // Verifies signature + product + device, and stores it only if it grants at least as much.
-            return PersistAndBuild(response.Token, "module activation", quiet: false);
+            return PersistAndBuild(response.Token, "module activation", quiet: false).WithOnline(response.OnlineSeats, response.OnlineUntilUtc, response.OnlineEnding);
         }
 
         public void Deactivate()

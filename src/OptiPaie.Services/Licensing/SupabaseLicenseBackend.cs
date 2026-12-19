@@ -1,9 +1,11 @@
 using System;
+using System.Globalization;
 using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using OptiPaie.Common.Logging;
 using OptiPaie.Common.Validation;
 using OptiPaie.Core.Licensing;
@@ -102,10 +104,23 @@ namespace OptiPaie.Services.Licensing
                         Status = dto.Status,
                         Modules = dto.Modules,
                         ErrorCode = dto.Error,
-                        ErrorMessage = dto.Message
+                        ErrorMessage = dto.Message,
+                        OnlineSeats = Whole(dto.Seats),
+                        OnlineEnding = Whole(dto.Ending),
+                        OnlineUntilUtc = Utc(dto.ExpiresAt)
                     };
                 }
             }
+        }
+
+        private static int? Whole(JToken t) => t != null && t.Type == JTokenType.Integer ? (int?)(int)t : null;
+
+        private static DateTime? Utc(JToken t)
+        {
+            if (t == null) return null;
+            if (t.Type == JTokenType.Date) return ((DateTime)t).ToUniversalTime();
+            return t.Type == JTokenType.String && DateTimeOffset.TryParse((string)t, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset d)
+                ? d.UtcDateTime : (DateTime?)null;
         }
 
         private Dto SafeParse(string json)
@@ -140,6 +155,9 @@ namespace OptiPaie.Services.Licensing
             public string[] Modules { get; set; }
             public string Error { get; set; }
             public string Message { get; set; }
+            public JToken Ending { get; set; }
+            public JToken Seats { get; set; } // read as they come: an unexpected shape must never spoil the licence answer
+            [JsonProperty("expires_at")] public JToken ExpiresAt { get; set; }
         }
     }
 }
