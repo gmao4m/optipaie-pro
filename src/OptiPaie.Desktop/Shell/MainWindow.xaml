@@ -262,9 +262,9 @@
                         </ComboBox>
                     </StackPanel>
 
-                    <!-- 1.54.0: online users only - the time of the data shown (1.61.1: in the free middle column, cut with « … » if it must) -->
+                    <!-- 1.54.0: online users only - the time of the data shown (1.61.1: in the free middle column; 1.65.0: on two lines, cut with « … » only after them) -->
                     <TextBlock Grid.Column="1" Text="{Binding OnlineLine}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,14,0" FontSize="12"
-                                   AutomationProperties.AutomationId="OnlineLine" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
+                                   AutomationProperties.AutomationId="OnlineLine" TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
                                    Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
