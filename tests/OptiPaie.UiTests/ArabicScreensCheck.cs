@@ -58,7 +58,7 @@ namespace OptiPaie.UiTests
         }
 
         /// <summary>The word filter itself: identifiers (device code, key, hash) are data; real French words still fail.</summary>
-        [TestCase("معرّف الجهاز : DFCFE0C1ADC6D003B8BEA565E029CCB5", false)]
+        [TestCase("معرّف الجهاز : 3F9A07C1D25E48B690AC17E35D8B24F6", false)]
         [TestCase("المفتاح OPT-7F3A-22C1-9B0E", false)]
         [TestCase("رقم 2026", false)]
         [TestCase("حفظ Enregistrer", true)]
