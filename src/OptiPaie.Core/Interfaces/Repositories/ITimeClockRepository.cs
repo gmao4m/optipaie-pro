@@ -22,6 +22,8 @@ namespace OptiPaie.Core.Interfaces.Repositories
         IReadOnlyList<StoredPunch> GetPunches(long companyId, DateTime fromInclusive, DateTime toExclusive);
         /// <summary>The earliest punch we hold for a door (null when none).</summary>
         DateTime? FirstPunch(long companyId, string sourceKey);
+        /// <summary>The latest punch we hold for a door (null when none).</summary>
+        DateTime? LastPunch(long companyId, string sourceKey);
         int CountPunches(long companyId);
 
         IReadOnlyList<WrittenDay> GetWrittenDays(IEnumerable<long> employeeIds, DateTime from, DateTime to);

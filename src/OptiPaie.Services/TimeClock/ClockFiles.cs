@@ -217,7 +217,7 @@ namespace OptiPaie.Services.TimeClock
             }
 
             // Day/month or month/day? Decided from the whole file, never line by line.
-            bool monthFirst = false;
+            bool monthFirst = false, ambiguous = false;
             foreach (var w in raws)
             {
                 Match m = Regex.Match(w.when, @"^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})");
@@ -229,6 +229,12 @@ namespace OptiPaie.Services.TimeClock
             {
                 res.NotUnderstood.Add("Les dates mélangent jour/mois et mois/jour : impossible de savoir lequel est lequel. / التواريخ تخلط بين يوم/شهر وشهر/يوم: لا يمكن معرفة الصحيح.");
                 return;
+            }
+            if (!monthFirst && !raws.Any(w => { Match m = Regex.Match(w.when, @"^(\d{1,2})[/.\-]"); return m.Success && int.Parse(m.Groups[1].Value) > 12; }))
+            {
+                bool tie;
+                monthFirst = AmbiguousReadsMonthFirst(raws.Select(w => w.when), out tie);
+                ambiguous = tie;
             }
             res.DateOrder = monthFirst ? "MM/dd" : "dd/MM";
 
@@ -242,6 +248,21 @@ namespace OptiPaie.Services.TimeClock
                 if (w.name.Length > 0 && !names.ContainsKey(w.user)) names[w.user] = w.name;
             }
             foreach (var kv in names) res.Reading.Users.Add(new ClockUser { Number = kv.Key, Name = kv.Value });
+            if (ambiguous && res.Reading.Punches.Count > 0)
+            {
+                DateTime a = res.Reading.Punches.Min(pt => pt.Time), b = res.Reading.Punches.Max(pt => pt.Time);
+                res.Reading.Notice = "Les dates de ce fichier peuvent se lire de deux façons (jour/mois ou mois/jour). Nous avons lu : du " + Long(a, "fr-FR") + " au " + Long(b, "fr-FR")
+                    + ". Si ce n'est pas ça, n'enregistrez pas : exportez une période plus longue. / تواريخ هذا الملف تُقرأ بطريقتين (يوم/شهر أو شهر/يوم). قرأناها: من " + Long(a, "ar-DZ") + " إلى " + Long(b, "ar-DZ")
+                    + ". إذا لم يكن هذا صحيحا فلا تحفظ: صدّر فترة أطول.";
+            }
+        }
+
+        private static string Long(DateTime d, string culture)
+        {
+            string[] ar = { "جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
+            return culture.StartsWith("ar", StringComparison.Ordinal)
+                ? d.Day + " " + ar[d.Month - 1] + " " + d.Year
+                : d.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo(culture));
         }
 
         private static Result Finish(Result res)
@@ -270,6 +291,35 @@ namespace OptiPaie.Services.TimeClock
             string c = (content ?? string.Empty).Trim();
             if (c.Length > 60) c = c.Substring(0, 60) + "…";
             res.NotUnderstood.Add("Ligne " + line + " : « " + c + " » n'est pas comprise (numéro, date et heure attendus). / السطر " + line + ": « " + c + " » غير مفهوم (ننتظر الرقم والتاريخ والوقت).");
+        }
+
+        /// <summary>
+        /// Every date of the file fits both day/month and month/day (all numbers up to 12: a short export, e.g. the
+        /// 1st to the 12th). Audit 2026-12-09: the file was always read day-first, so a month-first export put the
+        /// 1st of November on the 11th of January and the real days became absences. A device log runs day after day:
+        /// the right reading is the one whose dates stay closest together; on a tie, the one nearest today.
+        /// </summary>
+        private static bool AmbiguousReadsMonthFirst(IEnumerable<string> whens, out bool tie)
+        {
+            tie = false;
+            var dayFirst = new List<DateTime>();
+            var monthFirst = new List<DateTime>();
+            foreach (string w in whens)
+            {
+                if (!Regex.IsMatch(w ?? string.Empty, @"^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}")) continue;
+                DateTime a, b;
+                if (TryWhen(w, false, out a)) dayFirst.Add(a);
+                if (TryWhen(w, true, out b)) monthFirst.Add(b);
+            }
+            if (dayFirst.Count == 0 || monthFirst.Count == 0) return false;
+            TimeSpan spanD = dayFirst.Max() - dayFirst.Min(), spanM = monthFirst.Max() - monthFirst.Min();
+            if (spanM < spanD) return true;
+            if (spanD < spanM) return false;
+            // Every day equal to its month (05/05): both readings are the same day, nothing to warn about.
+            tie = dayFirst.Max() != monthFirst.Max();
+            DateTime today = DateTime.Today;
+            double distD = Math.Abs((dayFirst.Max() - today).TotalDays), distM = Math.Abs((monthFirst.Max() - today).TotalDays);
+            return distM < distD;
         }
 
         private static readonly string[] Formats =

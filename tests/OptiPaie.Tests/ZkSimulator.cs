@@ -124,7 +124,8 @@ namespace OptiPaie.Tests
         public int SilentConnects;
         public int ClockWrites;
         public int Connections;
-        public int ActiveSessions => _sessions;
+        /// <summary>Open lines right now. The program closes its socket; this server notices on its own thread a moment later, so a closing line gets up to 2 s to be counted out.</summary>
+        public int ActiveSessions { get { for (int i = 0; i < 100 && _sessions > 0; i++) System.Threading.Thread.Sleep(20); return _sessions; } }
         private int _openLines;
         /// <summary>1.58.0 — TCP lines currently open from a client (whatever the device answers on them).</summary>
         public int OpenLines => _openLines;
