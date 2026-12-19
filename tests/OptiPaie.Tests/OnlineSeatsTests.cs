@@ -178,9 +178,18 @@ namespace OptiPaie.Tests
                 await Control(new JObject { ["until"] = tomorrow.ToString("o") }.ToString());
                 await Check(() => AlgiersDay(_host.Until) == AlgiersToday.AddDays(1), "the end date of tomorrow is known");
 
-                // Then it ends (a minute from now: the clock is not changed on this PC).
+                // 1.66.0: the night after the last day (closed at 04:00 only): somebody still at work finishes and saves.
+                DateTime night = DateTime.UtcNow.AddHours(-1);
+                await Control(new JObject { ["until"] = night.ToString("o") }.ToString());
+                await Check(() => _host.Until < DateTime.UtcNow, "the office knows the last day is over");
+                Assert.That(_host.Problem, Is.Null, "not stopped in the middle of the evening");
+                Assert.That(p.Link.Ended, Is.Null);
+                await Until(() => Saves(p.Link.BeforeWrite, p.Employees, "IN-THE-NIGHT"), "she still saves", Real != null ? 60 : 20);
+                p.Link.Enter("dashboard");
+
+                // Then the 4 hours are over (some seconds from now: the clock is not changed on this PC).
                 DateTime soon = DateTime.UtcNow.AddSeconds(Real != null ? 40 : 8);
-                await Control(new JObject { ["until"] = soon.ToString("o") }.ToString());
+                await Control(new JObject { ["until"] = soon.AddHours(-4).ToString("o") }.ToString());
                 while (DateTime.UtcNow < soon.AddSeconds(1)) await Task.Delay(500);
                 var told = Stopwatch.StartNew();
                 await Check(() => _host.Problem == "subscription_ended", "the administrator's PC knows it ended");

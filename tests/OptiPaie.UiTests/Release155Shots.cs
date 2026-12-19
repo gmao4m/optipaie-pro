@@ -123,7 +123,7 @@ namespace OptiPaie.UiTests
                 s.Localization.SetLanguage("fr");
 
                 // The end. Then the server is switched off as well: the administrator works without any connection.
-                Control("{\"until\":\"" + DateTime.UtcNow.AddMinutes(-1).ToString("o") + "\"}");
+                Control("{\"until\":\"" + DateTime.UtcNow.AddHours(-5).ToString("o") + "\"}");
                 Refresh(host, () => host.Problem == "subscription_ended");
                 try { _node.Kill(); } catch (InvalidOperationException) { }
                 Shell("main-after-end", s);
