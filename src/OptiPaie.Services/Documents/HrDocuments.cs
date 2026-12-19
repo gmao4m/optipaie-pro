@@ -33,7 +33,8 @@ namespace OptiPaie.Services.Documents
         public DateTime IssueDate { get; set; }
     }
 
-    /// <summary>Attestation de formation / شهادة تكوين - A4, a French page then an Arabic page.</summary>
+    /// <summary>Attestation de formation - A4. The employee takes it outside the company, so it is always in French
+    /// (owner's rule of 2026-12-19, like the work certificate).</summary>
     public sealed class TrainingAttestationDocument
     {
         private readonly TrainingAttestationModel _m;
@@ -43,7 +44,6 @@ namespace OptiPaie.Services.Documents
         {
             DocumentFonts.EnsureRegistered();
             Page(container, false);
-            Page(container, true);
         }
 
         private void Page(IDocumentContainer container, bool ar)
@@ -138,17 +138,18 @@ namespace OptiPaie.Services.Documents
         public IReadOnlyList<EvaluationSheetLine> Lines { get; set; } = new List<EvaluationSheetLine>();
     }
 
-    /// <summary>Fiche d'évaluation / بطاقة التقييم - A4, a French page then an Arabic page, signed by both.</summary>
+    /// <summary>Fiche d'évaluation / بطاقة التقييم - A4, signed by both. It stays in the company, so it is printed in the
+    /// program's language, one language only (owner's rule of 2026-12-19).</summary>
     public sealed class EvaluationSheetDocument
     {
         private readonly EvaluationSheetModel _m;
-        public EvaluationSheetDocument(EvaluationSheetModel model) { _m = model; }
+        private readonly bool _ar;
+        public EvaluationSheetDocument(EvaluationSheetModel model, bool arabic = false) { _m = model; _ar = arabic; }
 
         public void Compose(IDocumentContainer container)
         {
             DocumentFonts.EnsureRegistered();
-            Page(container, false);
-            Page(container, true);
+            Page(container, _ar);
         }
 
         private void Page(IDocumentContainer container, bool ar)

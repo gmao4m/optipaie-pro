@@ -354,11 +354,15 @@ namespace OptiPaie.Tests
             Assert.That(shares, Is.EqualTo(125000.01m), "shares add up to the centime");
             Assert.That(_training.GetCosts(_companyId, 2025), Is.Empty);
 
-            // The attestation de formation renders FR + AR.
+            // The attestation de formation renders, in French only (1.65.0).
             string path = Path.Combine(_dir, "att.pdf");
             var model = new TrainingAttestationModel { CompanyName = "SARL Iles", CompanyNameAr = "شركة الجزر", EmployeeName = "AMINE Test", EmployeeNameAr = "أمين", Title = h.Title, Provider = h.Provider, StartDate = h.StartDate, EndDate = h.EndDate, ResultFr = "Terminé", ResultAr = "مكتمل", ExpiryDate = h.ExpiryDate, IssueDate = DateTime.Today };
             Assert.DoesNotThrow(() => Document.Create(new TrainingAttestationDocument(model).Compose).GeneratePdf(path));
-            Assert.That(File.ReadAllText(path, System.Text.Encoding.GetEncoding("ISO-8859-1")), Does.Contain("IBMPlexSansArabic"));
+            string raw = File.ReadAllText(path, System.Text.Encoding.GetEncoding("ISO-8859-1"));
+            Assert.That(raw, Does.Contain("IBMPlexSansArabic"));
+            Assert.That(System.Text.RegularExpressions.Regex.Matches(raw, @"/Type\s*/Page\b(?!s)").Count, Is.EqualTo(1), "one page: the French one");
+            string keep = Environment.GetEnvironmentVariable("PAPERS_OUT");
+            if (!string.IsNullOrEmpty(keep)) File.Copy(path, Path.Combine(keep, "attestation-formation.pdf"), true);
         }
 
         // ================================================================ PART 5 - evaluation
@@ -390,7 +394,7 @@ namespace OptiPaie.Tests
             Payslip nov = _archive.GetPayslipsByEmployee(id).Single(p => p.Id != oct.Id);
             Assert.That(nov.SalaireBrut, Is.EqualTo(40000m));
 
-            // The evaluation sheet renders FR + AR.
+            // The evaluation sheet renders in each language, one page each (1.65.0).
             EvaluationDetail d = _perf.GetEvaluationDetail(evalId);
             var model = new EvaluationSheetModel
             {
@@ -398,8 +402,14 @@ namespace OptiPaie.Tests
                 Evaluator = d.Evaluation.Evaluator, TotalScore = d.Evaluation.TotalScore, BandFr = "Très bien", BandAr = "جيد جدًا",
                 Lines = d.Scores.Select(s => new EvaluationSheetLine { Criterion = s.CriterionName, WeightPercent = s.WeightPercent, Score = s.NormalizedScore }).ToList()
             };
-            string path = Path.Combine(_dir, "fiche.pdf");
-            Assert.DoesNotThrow(() => Document.Create(new EvaluationSheetDocument(model).Compose).GeneratePdf(path));
+            string keep = Environment.GetEnvironmentVariable("PAPERS_OUT");
+            foreach (bool arabic in new[] { false, true })
+            {
+                string path = Path.Combine(_dir, arabic ? "fiche-ar.pdf" : "fiche-fr.pdf");
+                Assert.DoesNotThrow(() => Document.Create(new EvaluationSheetDocument(model, arabic).Compose).GeneratePdf(path));
+                Assert.That(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(path, System.Text.Encoding.GetEncoding("ISO-8859-1")), @"/Type\s*/Page\b(?!s)").Count, Is.EqualTo(1));
+                if (!string.IsNullOrEmpty(keep)) File.Copy(path, Path.Combine(keep, Path.GetFileName(path)), true);
+            }
         }
 
         [Test]

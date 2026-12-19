@@ -94,7 +94,7 @@ namespace OptiPaie.Desktop.Documents
                 }).ToList()
             };
             Save(services, "Fiche_evaluation_" + Safe(d.EmployeeName) + "_" + Safe(d.PeriodName),
-                path => Document.Create(new EvaluationSheetDocument(model).Compose).GeneratePdf(path),
+                path => Document.Create(new EvaluationSheetDocument(model, services.Localization.IsRightToLeft).Compose).GeneratePdf(path),
                 "Evaluation", evaluationId, "Fiche d'évaluation imprimée");
         }
 

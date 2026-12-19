@@ -420,7 +420,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             Employee emp = _services.Employees.Get(employeeId);
             LeaveBalance b = _services.Leave.GetBalanceAsOf(employeeId, asOf);
-            bool ar = Arabic;
+            const bool ar = false; // the employee takes it outside the company: always French (owner's rule of 2026-12-19)
             string name = emp == null ? "employe" : (emp.LastNameFr + "_" + emp.FirstNameFr).Replace(' ', '_');
             SaveFile("Document PDF (*.pdf)|*.pdf", "Attestation_solde_" + name + ".pdf",
                 p => Document.Create(new LeaveBalanceAttestationDocument(_selectedCompany, emp, b, ar).Compose).GeneratePdf(p));
@@ -831,9 +831,12 @@ namespace OptiPaie.Desktop.ViewModels
         {
             if (_selectedRequest == null || !_selectedRequest.IsApproved) return;
             LeaveRequest r = _selectedRequest.Request;
+            Employee who = _services.Employees.Get(r.EmployeeId);
             var model = new LeaveDecisionModel
             {
                 CompanyName = _selectedCompany != null ? _selectedCompany.NameFr : string.Empty,
+                CompanyNameAr = _selectedCompany?.NameAr,
+                EmployeeNameAr = who == null ? null : (who.LastNameAr + " " + who.FirstNameAr).Trim(),
                 EmployeeName = _selectedRequest.EmployeeName,
                 TypeLabel = _selectedRequest.TypeLabel,
                 PaymentLabel = _selectedRequest.PaymentLabel,
@@ -842,7 +845,7 @@ namespace OptiPaie.Desktop.ViewModels
                 Days = r.Days,
                 DecisionDate = r.DecidedAtUtc ?? DateTime.Now
             };
-            SavePdf(p => Document.Create(new LeaveDecisionDocument(model).Compose).GeneratePdf(p), "Decision_conge");
+            SavePdf(p => Document.Create(new LeaveDecisionDocument(model, Arabic).Compose).GeneratePdf(p), "Decision_conge");
         }
 
         private void PrintBalanceCert()

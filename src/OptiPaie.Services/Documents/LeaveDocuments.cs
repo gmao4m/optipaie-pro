@@ -114,7 +114,9 @@ namespace OptiPaie.Services.Documents
     public sealed class LeaveDecisionModel
     {
         public string CompanyName { get; set; }
+        public string CompanyNameAr { get; set; }
         public string EmployeeName { get; set; }
+        public string EmployeeNameAr { get; set; }
         public string TypeLabel { get; set; }
         public string PaymentLabel { get; set; }
         public DateTime StartDate { get; set; }
@@ -123,11 +125,13 @@ namespace OptiPaie.Services.Documents
         public DateTime DecisionDate { get; set; }
     }
 
-    /// <summary>Décision de congé — قرار عطلة (A4).</summary>
+    /// <summary>Décision de congé — قرار عطلة (A4). It stays in the company: the program's language, one language only
+    /// (owner's rule of 2026-12-19). The type and the payment labels come already in that language.</summary>
     public sealed class LeaveDecisionDocument
     {
         private readonly LeaveDecisionModel _m;
-        public LeaveDecisionDocument(LeaveDecisionModel model) { _m = model; }
+        private readonly bool _ar;
+        public LeaveDecisionDocument(LeaveDecisionModel model, bool arabic = false) { _m = model; _ar = arabic; }
 
         public void Compose(IDocumentContainer container)
         {
@@ -140,26 +144,34 @@ namespace OptiPaie.Services.Documents
 
                 page.Header().Column(col =>
                 {
-                    col.Item().Text(_m.CompanyName ?? string.Empty).FontSize(14).SemiBold();
-                    LeaveDoc.Title(col, "Décision de congé", "قرار عطلة", 16);
+                    string company = _ar && !string.IsNullOrWhiteSpace(_m.CompanyNameAr) ? _m.CompanyNameAr : _m.CompanyName;
+                    (_ar ? col.Item().AlignRight() : col.Item()).Text(LeaveDoc.Value(company)).FontSize(14).SemiBold();
+                    col.Item().PaddingTop(6).AlignCenter().Text(_ar ? "قرار عطلة" : "Décision de congé").FontSize(16).Bold();
                 });
 
                 page.Content().PaddingTop(24).Column(col =>
                 {
                     col.Spacing(10);
-                    LeaveDoc.Line(col, "Employé / الموظف :", _m.EmployeeName);
-                    LeaveDoc.Line(col, "Type / النوع :", _m.TypeLabel);
-                    LeaveDoc.Line(col, "Paiement / الأجر :", _m.PaymentLabel);
-                    LeaveDoc.Line(col, "Période / الفترة :", D(_m.StartDate) + "  →  " + D(_m.EndDate));
-                    LeaveDoc.Line(col, "Jours décomptés / عدد الأيام :", Num(_m.Days));
-                    col.Item().PaddingTop(30).Text("Décision : ACCORDÉE").SemiBold();
-                    col.Item().Text("القرار : مقبول").SemiBold();
-                    col.Item().PaddingTop(40).AlignRight().Text("Fait le " + D(_m.DecisionDate));
-                    LeaveDoc.RightPair(col, "Signature et cachet", "التوقيع والختم");
+                    Line(col, "Employé", "الموظف", _ar && !string.IsNullOrWhiteSpace(_m.EmployeeNameAr) ? _m.EmployeeNameAr : _m.EmployeeName);
+                    Line(col, "Type", "النوع", _m.TypeLabel);
+                    Line(col, "Paiement", "الأجر", _m.PaymentLabel);
+                    Line(col, "Du", "من", D(_m.StartDate));
+                    Line(col, "Au", "إلى", D(_m.EndDate));
+                    Line(col, "Jours décomptés", "عدد الأيام", Num(_m.Days));
+                    col.Item().PaddingTop(20);
+                    Line(col, "Décision", "القرار", _ar ? "مقبول" : "ACCORDÉE");
+                    col.Item().PaddingTop(30);
+                    Line(col, "Fait le", "حُرّر في", D(_m.DecisionDate));
+                    col.Item().PaddingTop(20).AlignRight().Text(_ar ? "التوقيع والختم" : "Signature et cachet").SemiBold();
                 });
 
                 page.Footer().AlignCenter().Text("OptiPaie PRO");
             });
+        }
+
+        private void Line(ColumnDescriptor col, string fr, string ar, string value)
+        {
+            if (_ar) LeaveDoc.LineAr(col, ar, value); else LeaveDoc.LineFr(col, fr, value);
         }
 
         private static string D(DateTime d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

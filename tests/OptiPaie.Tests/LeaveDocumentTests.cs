@@ -39,6 +39,17 @@ namespace OptiPaie.Tests
             string path = Path.Combine(_dir, "decision.pdf");
             Assert.DoesNotThrow(() => Document.Create(doc.Compose).GeneratePdf(path));
             Assert.That(new FileInfo(path).Length, Is.GreaterThan(500));
+
+            var arabic = new LeaveDecisionDocument(new LeaveDecisionModel
+            {
+                CompanyName = "SARL Test", CompanyNameAr = "ش.ذ.م.م أطلس 2", EmployeeName = "BENALI Karim", EmployeeNameAr = "بن علي كريم",
+                TypeLabel = "عطلة سنوية", PaymentLabel = "مدفوعة (المستخدِم)", StartDate = new DateTime(2025, 6, 1), EndDate = new DateTime(2025, 6, 5),
+                Days = 5m, DecisionDate = new DateTime(2025, 6, 1)
+            }, true);
+            string pathAr = Path.Combine(_dir, "decision-ar.pdf");
+            Assert.DoesNotThrow(() => Document.Create(arabic.Compose).GeneratePdf(pathAr));
+            string keep = Environment.GetEnvironmentVariable("PAPERS_OUT");
+            if (!string.IsNullOrEmpty(keep)) { File.Copy(path, Path.Combine(keep, "decision-fr.pdf"), true); File.Copy(pathAr, Path.Combine(keep, "decision-ar.pdf"), true); }
         }
 
         [Test]

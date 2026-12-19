@@ -305,14 +305,13 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>
         /// The language of the PAPER (owner's rule, guide-book batch): a document that leaves the company is
         /// always French - the livre de paie (inspector) and the bank / CCP lists (the bank, Algérie Poste).
-        /// What stays in the office follows the program: the cash and cheque lists. The IRG / CNAS totals keep
-        /// following the program until the owner decides (it is a worksheet, but read for the G50 and CNAS).
+        /// The IRG / CNAS totals too (1.65.0): they are handed to the accountant and copied on the G50 and the CNAS forms.
+        /// What stays in the office follows the program: the cash and cheque lists.
         /// </summary>
         private bool PaperArabic()
         {
             if (!_arabic) return false;
-            if (_tab == 0) return false;
-            if (_tab == 1) return true;
+            if (_tab == 0 || _tab == 1) return false;
             return _channel.Channel == PaymentChannel.Cash || _channel.Channel == PaymentChannel.Cheque;
         }
 
