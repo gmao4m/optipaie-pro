@@ -1,15 +1,15 @@
 action,seconds,queries
-"main window (shell) shown",0.172,315
-"open: dashboard",0.179,1555
-"open: employee list",0.123,595
+"main window (shell) shown",0.172,776
+"open: dashboard",0.179,748
+"open: employee list",0.123,20
 "search employee by name (typed letter by letter: B,BE,BEN,BENA)",0.191,0
-"open: attendance (this month + today)",0.176,25
+"open: attendance (this month + today)",0.176,24
 "open: leave",0.328,85
-"open: advances & loans",0.474,1478
-"open: archive",0.097,52
+"open: advances & loans",0.474,32
+"open: archive",0.097,54
 "open: reports",0.244,146
-"open: CNAS declarations",0.213,308
-"open one employee's card",0.287,103
+"open: CNAS declarations",0.213,309
+"open one employee's card",0.287,107
 "attendance: save one day (one employee absent today)",0.012,8
 "payroll: open the « whole month » window (plan of December)",0.382,1805
 "payroll: run the whole month for everyone (December)",1.266,6081

@@ -56,18 +56,19 @@ $user = $env:USERNAME
 function Find-Private([string]$line) {
     $found = @()
     $tight = ($line -replace '\s+', '') -replace '[\u2010-\u2015\u2212_]', '-'
-    if ($tight -match '(?i)P[A4]Y-?(?!X{4})[0-9A-Z]{4}-?[0-9A-Z]{4}') { $found += 'licence key' }
-    if ($tight -match '(?i)[O0]FF-[0-9A-Z]{4}') { $found += 'offline code' }
+    if ($tight -cmatch 'P[A4]Y-?(?!X{4})[0-9A-Z]{4}-?[0-9A-Z]{4}-?[0-9A-Z]{3,4}') { $found += 'licence key' }
+    if ($tight -cmatch '[O0]FF-[0-9A-Z]{4}') { $found += 'offline code' }
     foreach ($m in [regex]::Matches($tight, '(?<![0-9A-Za-z])[0-9A-Z]{4,6}(?:-[0-9A-Z]{4,6})+(?![0-9A-Za-z])')) {
         # a code mixes letters and digits; a date, an amount or « XXXX-XXXX » does not
         if ($m.Value -match '[0-9]' -and $m.Value -match '[A-Z]' -and $m.Value -notmatch '^(PAY-)?X{4}') { $found += 'code (letters and digits in groups)' }
     }
     foreach ($m in [regex]::Matches($tight, '(?i)(?<![0-9A-Z])[0-9A-FO]{20,}(?![0-9A-Z])')) { if ($m.Value -match '[A-Fa-f]') { $found += 'device id' } }
-    foreach ($m in [regex]::Matches($tight, '(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+')) { if ($m.Value -notmatch '(?i)@(ex[ea]mp[l1i]e)\.(dz|com)') { $found += 'e-mail' } }
+    foreach ($m in [regex]::Matches($tight, '(?i)[A-Z0-9._%+-]{2,}@[A-Z0-9-]{2,}[.,][A-Z]{2,}')) { if ($m.Value -notmatch '(?i)@ex[ea]mp[l1i]e[.,]dz') { $found += 'e-mail' } }
+    if ($tight -match '(?i)(gmail|yahoo|outlook|hotmail|icloud|proton(mail)?)[.,](com|fr|me)') { $found += 'e-mail' }
     if ($machine -and $tight -match ('(?i)' + [regex]::Escape($machine))) { $found += "this PC's name" }
     if ($user.Length -ge 4 -and $tight -match ('(?i)' + [regex]::Escape($user))) { $found += 'the Windows user' }
     if ($tight -match '(?<![A-Za-z])(DESKTOP|LAPTOP|WIN|PC)-[0-9A-Z]{4,}') { $found += 'a PC name' }
-    if ($tight -match '(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9.])') { $found += 'IP address' }
+    if ($line -match '(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])(?![0-9.])') { $found += 'IP address' }
     if ($tight -match '(?i)[A-Z]:[\\/]Users[\\/]') { $found += "a user's folder" }
     $found | Select-Object -Unique
 }

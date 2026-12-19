@@ -224,6 +224,34 @@ namespace OptiPaie.UiTests
             yield return ("w40-joining-code", () => new JoinCodeWindow("—", "0000-0000-0000", "—"));
             yield return ("w41-employee-list", () => new EmployeeListWindow { DataContext = new EmployeeListViewModel(s, "—", cid, roster.Take(3).Select(x => x.Id).ToList()) });
             yield return ("w42-update", () => new UpdateWindow { DataContext = new UpdateViewModel(s, new OptiPaie.Core.Updates.AppUpdateCheck(true, "OptiPaie PRO", "1.0.0", "2.0.0", "", false)) });
+            // 1.65.0: the windows that only open in special moments
+            List<string> heads = s.EmployeeImportExport.Columns.Select(c => c.HeaderAr).ToList(); // the file of an Arabic customer
+            IReadOnlyList<string> Line(string last, string first, string hired) => s.EmployeeImportExport.Columns.Select(c =>
+                c.Key == "LastNameFr" ? last : c.Key == "FirstNameFr" ? first : c.Key == "HireDate" ? hired : c.Key == "BaseSalary" ? "45000" : "").ToList();
+            yield return ("w43-import", () => new EmployeeImportWindow { DataContext = new EmployeeImportViewModel(s, cid, "1.xlsx", new OptiPaie.Core.Dtos.ImportTable(heads,
+                new[] { Line(someone.LastNameFr, someone.FirstNameFr, "2024-01-01"), Line("بن علي", "كريم", "2024-01-01"), Line(someone.LastNameFr, "", "32/13/2024") })) });
+            foreach (var slip in roster.SelectMany(x => s.Archive.GetPayslipsByEmployee(x.Id)).Take(1))
+                yield return ("w44-payslip-correction", () => new PayslipCorrectionWindow { DataContext = new PayslipCorrectionViewModel(s, s.Archive.GetPayslip(slip.Id), company, s.Employees.Get(slip.EmployeeId), y, 11) });
+            yield return ("w45-retirement", () => new RetirementListWindow { DataContext = new RetirementListViewModel(s, "—", cid, roster.Take(2)
+                .Select((x, k) => new OptiPaie.Core.Dtos.RetirementCandidate { EmployeeId = x.Id, RetirementDate = new DateTime(y, 6, 1), AlreadyReached = k == 0 }).ToList()) });
+            yield return ("w46-repair", () => new RepairWindow(false));
+            yield return ("w47-repair-network", () => new RepairWindow(true));
+            yield return ("w48-online-first-sign-in", () => new MemberSignInWindow(null, "—", true));
+            yield return ("w49-online-sign-in", () => new MemberSignInWindow(null, "—", false));
+            yield return ("w50-choose-password", () => new ChangePasswordWindow(null, null, true, false));
+            yield return ("w51-choose-password-after-reset", () => new ChangePasswordWindow(null, null, true, true));
+            yield return ("w52-change-password", () => new ChangePasswordWindow(null, null, false, false));
+            yield return ("w53-must-change-password", () => new ChangePasswordWindow(s, 1, true));
+            foreach (bool only in new[] { false, true })
+                yield return (only ? "w55-demo-only-company" : "w54-demo-removal", () => new DemoRemovalWindow
+                {
+                    DataContext = new DemoRemovalPreviewViewModel(new OptiPaie.Services.DemoDeletionPreview
+                    {
+                        Company = new OptiPaie.Services.DemoCompanyInfo { Name = "—", MatchedBy = only ? "fingerprint" : "flag" },
+                        IsOnlyCompany = only,
+                        Rows = new[] { new OptiPaie.Core.Interfaces.Repositories.TableRows("Employees", 12), new OptiPaie.Core.Interfaces.Repositories.TableRows("Payslips", 24) }
+                    }, s.Localization.IsRightToLeft)
+                });
         }
 
         /// <summary>Every tab of a window, one after the other (a first reading sees only the open one).</summary>
