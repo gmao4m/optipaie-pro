@@ -176,18 +176,19 @@ namespace OptiPaie.Services
                     return BuildOutcome.Fail(PayrollErrorCodes.CompanyNotFound, "Entreprise introuvable.");
                 }
 
-                if (period > PayrollPeriod.FromDate(DateTime.Today))
+                OptiPaie.Core.Payroll.PayWindow window = PayWindows.Of(uow, request.CompanyId, request.Year, request.Month);
+                if (window.From > DateTime.Today)
                 {
                     return BuildOutcome.Fail(PayrollErrorCodes.PeriodFuture, "Impossible de générer une paie pour une période future.");
                 }
 
-                if (!IsActiveInPeriod(employee, period))
+                if (!IsActiveInPeriod(employee, window))
                 {
                     return BuildOutcome.Fail(PayrollErrorCodes.EmployeeNotActive, "L'employé n'était pas en activité durant cette période.");
                 }
 
                 LegalSnapshot snapshot = _configurationService.GetLegalSnapshot();
-                ResolveWorkedDays(request, employee, period, out decimal workedDays, out decimal workableDays);
+                ResolveWorkedDays(request, employee, window, out decimal workedDays, out decimal workableDays);
                 IList<PayrollElementInput> elements = ResolveElements(request, uow);
 
                 // The worksheet may override the base salary for this month; null keeps
@@ -235,10 +236,10 @@ namespace OptiPaie.Services
             return result;
         }
 
-        private static bool IsActiveInPeriod(Employee employee, PayrollPeriod period)
+        private static bool IsActiveInPeriod(Employee employee, OptiPaie.Core.Payroll.PayWindow window)
         {
-            DateTime periodStart = period.FirstDay;
-            DateTime periodEnd = period.LastDay;
+            DateTime periodStart = window.From;
+            DateTime periodEnd = window.To;
 
             bool hiredBeforeEnd = employee.HireDate.Date <= periodEnd;
             bool notLeftBeforeStart = !employee.ExitDate.HasValue || employee.ExitDate.Value.Date >= periodStart;
@@ -249,7 +250,7 @@ namespace OptiPaie.Services
         private static void ResolveWorkedDays(
             PayrollGenerationRequest request,
             Employee employee,
-            PayrollPeriod period,
+            OptiPaie.Core.Payroll.PayWindow window,
             out decimal workedDays,
             out decimal workableDays)
         {
@@ -260,10 +261,10 @@ namespace OptiPaie.Services
                 return;
             }
 
-            workableDays = period.DaysInMonth;
+            workableDays = window.FullDays;
 
-            DateTime periodStart = period.FirstDay;
-            DateTime periodEnd = period.LastDay;
+            DateTime periodStart = window.From;
+            DateTime periodEnd = window.To;
             DateTime start = employee.HireDate.Date > periodStart ? employee.HireDate.Date : periodStart;
             DateTime end = employee.ExitDate.HasValue && employee.ExitDate.Value.Date < periodEnd
                 ? employee.ExitDate.Value.Date
@@ -274,9 +275,9 @@ namespace OptiPaie.Services
             {
                 days = 0;
             }
-            else if (days > period.DaysInMonth)
+            else if (days > window.FullDays)
             {
-                days = period.DaysInMonth;
+                days = window.FullDays;
             }
 
             workedDays = days;
@@ -484,6 +485,9 @@ namespace OptiPaie.Services
                         outcome.Context.WorkedDays,
                         outcome.Context.WorkedHours);
                     payslip.WorkableDays = outcome.Context.WorkableDays > 0m ? outcome.Context.WorkableDays : (decimal?)null;
+                    // 1.67.0: the days it pays, frozen with it (nothing is written for a calendar month).
+                    OptiPaie.Core.Payroll.PayWindow window = PayWindows.Of(uow, request.CompanyId, request.Year, request.Month);
+                    if (!window.IsCalendarMonth) { payslip.CoversFrom = window.From; payslip.CoversTo = window.To; }
                     uow.Payslips.Insert(payslip);
 
                     foreach (PayrollLineResult line in result.Lines)

@@ -96,6 +96,12 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// <summary>Reads and removes the trial demo company (one ordered, transactional plan).</summary>
         IDemoDataRepository DemoData { get; }
 
+        /// <summary>« Supprimer définitivement » and its 30-day bin (1.67.0).</summary>
+        IEmployeeBinRepository EmployeeBin { get; }
+
+        /// <summary>« Période de paie » of each company (1.67.0).</summary>
+        IPayPeriodRepository PayPeriods { get; }
+
         /// <summary>Begins a database transaction for the subsequent repository calls.</summary>
         void BeginTransaction();
 

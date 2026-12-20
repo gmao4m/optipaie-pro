@@ -77,12 +77,12 @@ namespace OptiPaie.Data.Repositories
                 "(RunId, EmployeeId, SalaireBrut, BaseCotisable, CnasEmployee, CnasEmployer, BaseImposable, " +
                 " IrgBrut, Abattement, Irg, NetSalaire, CnasEmployeeRateUsed, CnasEmployerRateUsed, " +
                 " WorkedDays, WorkedHours, EngineVersion, GeneratedAtUtc, CreatedAtUtc, " +
-                " Status, SupersedesPayslipId, RevisionReason, RevisedByUser, RevisedAtUtc, LegalDeductionsApplied, WorkableDays, WithoutContract) " +
+                " Status, SupersedesPayslipId, RevisionReason, RevisedByUser, RevisedAtUtc, LegalDeductionsApplied, WorkableDays, WithoutContract, CoversFrom, CoversTo) " +
                 "VALUES " +
                 "(@RunId, @EmployeeId, @SalaireBrut, @BaseCotisable, @CnasEmployee, @CnasEmployer, @BaseImposable, " +
                 " @IrgBrut, @Abattement, @Irg, @NetSalaire, @CnasEmployeeRateUsed, @CnasEmployerRateUsed, " +
                 " @WorkedDays, @WorkedHours, @EngineVersion, @GeneratedAtUtc, @CreatedAtUtc, " +
-                " @Status, @SupersedesPayslipId, @RevisionReason, @RevisedByUser, @RevisedAtUtc, @LegalDeductionsApplied, @WorkableDays, @WithoutContract); " +
+                " @Status, @SupersedesPayslipId, @RevisionReason, @RevisedByUser, @RevisedAtUtc, @LegalDeductionsApplied, @WorkableDays, @WithoutContract, @CoversFrom, @CoversTo); " +
                 "SELECT last_insert_rowid();";
 
             long id = Connection.ExecuteScalar<long>(sql, ToRow(payslip), Transaction);
@@ -146,7 +146,10 @@ namespace OptiPaie.Data.Repositories
                 LegalDeductionsApplied = p.LegalDeductionsApplied ? 1 : 0,
                 p.WorkableDays,
                 // 1.63.0: frozen at calculation time, like the flag above.
-                WithoutContract = p.WithoutContract ? 1 : 0
+                WithoutContract = p.WithoutContract ? 1 : 0,
+                // The plain day as text: a date with an hour would come back shifted by the PC's clock.
+                CoversFrom = p.CoversFrom?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                CoversTo = p.CoversTo?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
             };
         }
     }

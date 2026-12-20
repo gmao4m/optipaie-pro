@@ -49,6 +49,8 @@ namespace OptiPaie.Data.Context
         private IAuditRepository _audit;
         private IUserRepository _users;
         private IDemoDataRepository _demoData;
+        private IEmployeeBinRepository _employeeBin;
+        private IPayPeriodRepository _payPeriods;
 
         // 1.54.0, online user's PC only: null on every other install, and then nothing below differs.
         private readonly IReplicaGate _gate;
@@ -111,6 +113,8 @@ namespace OptiPaie.Data.Context
 
         public IUserRepository Users => _users ?? (_users = new UserRepository(this));
         public IDemoDataRepository DemoData => _demoData ?? (_demoData = new DemoDataRepository(this));
+        public IEmployeeBinRepository EmployeeBin => _employeeBin ?? (_employeeBin = new EmployeeBinRepository(this));
+        public IPayPeriodRepository PayPeriods => _payPeriods ?? (_payPeriods = new PayPeriodRepository(this));
 
         public void BeginTransaction()
         {

@@ -190,7 +190,7 @@ namespace OptiPaie.Services
             // 1.52.0: a working day nobody touched is a day present. Everyone EXPECTED today (employed today,
             // on his schedule, not a holiday) counts present unless marked absent, on leave, half day…
             CompanyWorkCalendar calendar = WorkCalendar?.GetSettings(companyId);
-            ISet<DateTime> holidays = WorkCalendar != null ? WorkCalendar.GetHolidayDates(companyId, today.Year, today.Month) : new HashSet<DateTime>();
+            ISet<DateTime> holidays = WorkCalendar != null ? WorkCalendar.GetHolidayDates(companyId, today, today) : new HashSet<DateTime>();
             var todays = new Dictionary<long, AttendanceRecord>();
             foreach (AttendanceRecord a in _attendance.GetCompanyDay(companyId, today))
             {

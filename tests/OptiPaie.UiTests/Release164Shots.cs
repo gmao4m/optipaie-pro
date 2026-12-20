@@ -33,7 +33,7 @@ namespace OptiPaie.UiTests
                 {
                     if (menu == null && w is OptiPaie.Desktop.Shell.MainWindow) menu = ScreenAudit.MenuLine(w);
                     ScreenAudit.Save(w, Path.Combine(shots, name + ".png"));
-                });
+                }, Environment.GetEnvironmentVariable("SHOTS_ALL") == "1");
                 File.WriteAllLines(Path.Combine(outDir, "findings-" + lang + ".tsv"), new[] { menu ?? "menu: ?" }.Concat(findings.Select(f => f.ToString())));
                 TestContext.Progress.WriteLine(lang + ": " + menu + " · " + string.Join(" · ", findings.GroupBy(f => f.Kind).Select(g => g.Key + " " + g.Count())));
             }

@@ -164,14 +164,17 @@ namespace OptiPaie.Desktop.ViewModels
         public int SelectedYear
         {
             get => _selectedYear;
-            set { if (Set(ref _selectedYear, value)) Check(); }
+            set { if (Set(ref _selectedYear, value)) { Raise(nameof(PeriodDates)); Check(); } }
         }
 
         public int SelectedMonth
         {
             get => _selectedMonth;
-            set { if (Set(ref _selectedMonth, value)) Check(); }
+            set { if (Set(ref _selectedMonth, value)) { Raise(nameof(PeriodDates)); Check(); } }
         }
+
+        /// <summary>1.67.0: the days this month pays, only for a company with its own period.</summary>
+        public string PeriodDates => _company == null ? string.Empty : PayPeriodText.Line(PayPeriodText.Of(_services, _company.Id, _selectedYear, _selectedMonth));
 
         public BatchResultRow SelectedResult
         {
@@ -233,7 +236,7 @@ namespace OptiPaie.Desktop.ViewModels
             BuildLoanPanel();
             foreach (BatchEmployeeCheck c in _plan.Employees)
             {
-                string reason = c.Reason ?? string.Empty;
+                string reason = OptiPaie.Desktop.Localization.ServiceText.Show(c.Reason) ?? string.Empty; // one language
                 if (c.BelowFloor && c.ProjectedNet.HasValue)
                     reason = Join(reason, string.Format(Fr, L("Batch_RowBelowFloor"), c.ProjectedNet.Value.ToString("N2", Fr)));
 

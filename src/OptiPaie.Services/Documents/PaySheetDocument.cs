@@ -33,6 +33,8 @@ namespace OptiPaie.Services.Documents
         public string Poste { get; set; }
         public int Year { get; set; }
         public int Month { get; set; }
+        /// <summary>1.67.0: « 15/11/2026 – 14/12/2026 » when the sheet pays a period that is not the calendar month.</summary>
+        public string PeriodDates { get; set; }
 
         /// <summary>« 24 / 31 », or empty when the month's divisor is not known.</summary>
         public string DaysText { get; set; }
@@ -184,6 +186,10 @@ namespace OptiPaie.Services.Documents
                         row.AutoItem().AlignMiddle().Text(FrMonth()).FontSize(11).Bold().FontColor(Gold);
                     }
                 });
+
+                if (!string.IsNullOrEmpty(_m.PeriodDates))
+                    col.Item().Background(Soft).PaddingTop(4).PaddingHorizontal(14)
+                        .Element(x => Aligned(x).Text(T("Période : " + _m.PeriodDates, "الفترة: " + _m.PeriodDates)).FontSize(9.5f).SemiBold().FontColor(Green));
 
                 col.Item().Background(Soft).PaddingVertical(4).PaddingHorizontal(14)
                     .Element(x => Aligned(x).Text(T("Employé sans contrat", "موظف بدون عقد")).FontSize(9.5f).SemiBold().FontColor(Green));

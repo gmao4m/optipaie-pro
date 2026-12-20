@@ -77,6 +77,10 @@
         <!-- Header -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="20,16">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal">
                     <Border Width="58" Height="58" CornerRadius="29" Background="{DynamicResource BrandSoft}" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource AppFont}" FontSize="20" FontWeight="SemiBold"
@@ -126,6 +130,14 @@
                     <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Common_Edit}" Command="{Binding EditCommand}" />
                     <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{loc:Loc Profile_ExportDossier}" Command="{Binding ExportCommand}" />
                     <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{loc:Loc Common_Close}" Click="Close_Click" />
+                </StackPanel>
+                <!-- 1.67.0: the same two actions as on the employees screen, side by side -->
+                <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"
+                            Visibility="{Binding CanEditEmployees, Converter={StaticResource BoolToVis}}">
+                    <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Emp_EndContract}" ToolTip="{loc:Loc Emp_EndHint}"
+                            AutomationProperties.AutomationId="EndContract" Command="{Binding EndContractCommand}" />
+                    <Button Style="{StaticResource DangerButton}" Margin="8,0,0,0" Content="{loc:Loc Emp_DeleteForGood}" ToolTip="{loc:Loc Emp_DeleteHint}"
+                            AutomationProperties.AutomationId="DeleteForGood" Command="{Binding DeleteCommand}" />
                 </StackPanel>
             </Grid>
         </Border>

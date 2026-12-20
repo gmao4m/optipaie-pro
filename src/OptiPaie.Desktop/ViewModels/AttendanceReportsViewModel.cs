@@ -58,7 +58,17 @@ namespace OptiPaie.Desktop.ViewModels
 
         public Action RequestClose { get; set; }
 
-        private string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear;
+        private string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear + PeriodDates;
+
+        /// <summary>1.67.0: « · 15/11/2026 – 14/12/2026 » after the month, for a company with its own period.</summary>
+        private string PeriodDates
+        {
+            get
+            {
+                OptiPaie.Core.Payroll.PayWindow w = PayPeriodText.Of(_services, _services.CompanyContext.Active?.Id, _selectedYear, _selectedMonth);
+                return w.IsCalendarMonth ? string.Empty : "   ·   " + PayPeriodText.Day(w.From) + " – " + PayPeriodText.Day(w.To);
+            }
+        }
         private static string L(string k) => OptiPaie.Desktop.Localization.TranslationSource.Instance[k];
 
         /// <summary>1.65.0: the three prints follow the program language (they stay inside the company).</summary>
@@ -80,14 +90,18 @@ namespace OptiPaie.Desktop.ViewModels
             Company company = _services.CompanyContext.Active;
             if (company == null) return null;
 
-            int days = DateTime.DaysInMonth(_selectedYear, _selectedMonth);
+            OptiPaie.Core.Payroll.PayWindow window = PayPeriodText.Of(_services, company.Id, _selectedYear, _selectedMonth);
+            int days = window.Days;
             CompanyWorkCalendar cal = _services.WorkCalendar?.GetSettings(company.Id);
             var holidays = _services.Holidays?.GetForYear(company.Id, _selectedYear)
                 ?.Select(h => h.HolidayDate.Date).ToHashSet() ?? new HashSet<DateTime>();
+            foreach (int year in new[] { window.From.Year, window.To.Year }) // a period over two years has both years' holidays
+                if (year != _selectedYear && _services.Holidays != null)
+                    holidays.UnionWith(_services.Holidays.GetForYear(company.Id, year).Select(h => h.HolidayDate.Date));
 
             var records = _services.Attendance.GetCompanyMonth(company.Id, _selectedYear, _selectedMonth)
                 .GroupBy(r => r.EmployeeId)
-                .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.WorkDate.Day, r => r));
+                .ToDictionary(g => g.Key, g => g.ToDictionary(r => r.WorkDate.Date, r => r));
 
             bool arabic = Arabic;
             var model = new AttendanceSheetModel
@@ -98,6 +112,8 @@ namespace OptiPaie.Desktop.ViewModels
                 Year = _selectedYear,
                 Month = _selectedMonth,
                 Days = days,
+                FirstDay = window.From,
+                PeriodDates = PeriodDates,
                 Legend = AttendanceSheetDocument.Legend(arabic)
             };
             // The letter of a work day with nothing recorded (present by default): « P » in French, « ح » in Arabic.
@@ -106,15 +122,15 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (Employee e in _services.Employees.GetByCompany(company.Id)
                          .OrderBy(e => (e.LastNameFr + " " + e.FirstNameFr).Trim(), StringComparer.CurrentCultureIgnoreCase))
             {
-                records.TryGetValue(e.Id, out Dictionary<int, AttendanceRecord> byDay);
+                records.TryGetValue(e.Id, out Dictionary<DateTime, AttendanceRecord> byDay);
                 var cells = new string[days];
                 for (int d = 1; d <= days; d++)
                 {
-                    var date = new DateTime(_selectedYear, _selectedMonth, d);
+                    DateTime date = window.From.AddDays(d - 1);
                     // A rest day for THIS employee uses his own weekly pattern when set (a guard who works
                     // Friday is not blank on Fridays), otherwise the company calendar; holidays are rest for all.
                     bool rest = holidays.Contains(date.Date) || (cal != null && !e.WorksOn(date.DayOfWeek, cal));
-                    if (byDay != null && byDay.TryGetValue(d, out AttendanceRecord rec)
+                    if (byDay != null && byDay.TryGetValue(date, out AttendanceRecord rec)
                         // 1.59.0: an « absent » on HIS rest day is no absence (the payroll ignores it too).
                         && !(rest && (rec.Status == AttendanceStatus.Absent || rec.Status == AttendanceStatus.HalfDay)
                              && (rec.Notes == null || !rec.Notes.StartsWith("[Congé]", StringComparison.Ordinal))))
@@ -142,6 +158,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 CompanyName = arabic && company != null ? ArabicPdf.Pick(company.NameAr, company.NameFr) : company?.NameFr,
                 PeriodLabel = PeriodLabel,
+                PeriodDates = PeriodDates,
                 Year = _selectedYear,
                 Month = _selectedMonth
             };

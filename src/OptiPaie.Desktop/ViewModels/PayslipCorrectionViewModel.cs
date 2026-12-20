@@ -69,7 +69,9 @@ namespace OptiPaie.Desktop.ViewModels
         public string ReasonLabel => L("Correct_Reason");
         public string SaveLabel => L("Correct_Save");
         public string EmployeeName => (_employee?.LastNameFr + " " + _employee?.FirstNameFr).Trim();
-        public string PeriodText => MonthName(_month) + " " + _year;
+        public string PeriodText => MonthName(_month) + " " + _year
+            + (_original.CoversFrom.HasValue && _original.CoversTo.HasValue
+                ? "  ·  " + OptiPaie.Desktop.Common.PayPeriodText.Day(_original.CoversFrom.Value) + " – " + OptiPaie.Desktop.Common.PayPeriodText.Day(_original.CoversTo.Value) : string.Empty);
 
         public string OldNetLabel => L("Correct_OldNet");
         public string NewNetLabel => L("Correct_NewNet");
@@ -205,7 +207,8 @@ namespace OptiPaie.Desktop.ViewModels
                 });
             }
 
-            decimal monthDays = DateTime.DaysInMonth(_year, _month);
+            // 1.67.0: the days of the period the payslip paid (the calendar month when it is one).
+            decimal monthDays = OptiPaie.Desktop.Common.PayPeriodText.Of(_services, _company.Id, _year, _month).FullDays;
             return new PayrollGenerationRequest
             {
                 CompanyId = _company.Id,

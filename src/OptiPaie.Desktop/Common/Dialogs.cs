@@ -104,6 +104,29 @@ namespace OptiPaie.Desktop.Common
             return window.ShowDialog() == true;
         }
 
+        /// <summary>
+        /// 1.67.0: the question before something is erased. Its sentence is already in the program's language and holds
+        /// names, so it is shown as written; the button that erases is red and « Annuler » stays the default.
+        /// </summary>
+        public static bool AskDanger(string message, string yes, string no)
+        {
+            Window owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+            var window = new ConfirmWindow(message, yes, no, true);
+            if (owner != null && owner.IsVisible) window.Owner = owner;
+            else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            App.ApplyFlowDirection(window);
+            return window.ShowDialog() == true;
+        }
+
+        /// <summary>1.67.0: the 30-day bin of the active company.</summary>
+        public static void ShowEmployeeBin(EmployeeBinViewModel vm)
+        {
+            var window = new EmployeeBinWindow { DataContext = vm, Owner = Application.Current.MainWindow };
+            App.ApplyFlowDirection(window);
+            vm.RequestClose = () => window.Close();
+            window.ShowDialog();
+        }
+
         /// <summary>1.61.0: an online user's joining code, large, with « Copier » and what to do with it.</summary>
         public static void ShowJoinCode(string name, string code, string username = null)
         {

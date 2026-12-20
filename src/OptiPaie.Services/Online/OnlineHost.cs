@@ -813,7 +813,20 @@ namespace OptiPaie.Services.Online
                         byte[] changes = ReplicaCopy.Unpack(Convert.FromBase64String((string)m["changes"]));
                         using (SQLiteConnection c = _db.CreateOpenConnection())
                         {
-                            if (ReplicaChanges.Tables(c, changes).Any(t => !TableRights.Allows(account.Role, t))) reason = "denied";
+                            List<long> erased = ReplicaChanges.ErasedEmployees(c, changes);
+                            if (erased.Count > 0)
+                            {
+                                // 1.67.0 « Supprimer définitivement »: done here, with everything he has here, and into this PC's bin.
+                                if (!AccessPolicy.IsAllowed(account.Role, Permission.EditEmployees)) reason = "denied";
+                                else
+                                    using (SQLiteTransaction tx = c.BeginTransaction())
+                                    {
+                                        foreach (long id in erased)
+                                            OptiPaie.Data.Repositories.EmployeeEraser.Erase(c, tx, id, account.Username, DateTime.UtcNow, true);
+                                        tx.Commit();
+                                    }
+                            }
+                            else if (ReplicaChanges.Tables(c, changes).Any(t => !TableRights.Allows(account.Role, t))) reason = "denied";
                             else if (!ReplicaChanges.Apply(c, changes))
                             {
                                 reason = "stale";

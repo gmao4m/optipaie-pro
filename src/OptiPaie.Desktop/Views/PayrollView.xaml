@@ -76,22 +76,29 @@
                 <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32" ItemsSource="{Binding Months}" SelectedValue="{Binding SelectedMonth}" SelectedValuePath="Value" DisplayMemberPath="Label" />
                 <TextBlock Text="{loc:Loc Payroll_Year}" VerticalAlignment="Center" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="14,0,6,0" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="80" Height="32" ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
+                <!-- 1.67.0: only for a company with its own pay period -->
+                <TextBlock VerticalAlignment="Center" Margin="14,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}"
+                           AutomationProperties.AutomationId="PeriodDates" Text="{Binding PeriodDates}" Visibility="{Binding PeriodDates, Converter={StaticResource NonEmptyToVis}}" />
                 </StackPanel>
             </WrapPanel>
         </DockPanel>
 
         <!-- Element toolbar -->
         <Grid Grid.Row="1" Margin="0,16,0,8">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left"
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <DockPanel VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,0,12,0"
                         Visibility="{Binding HasEmployee, Converter={StaticResource BoolToVis}}">
                 <TextBlock Style="{StaticResource H2}" FontSize="14" Text="{loc:Loc Payroll_Elements}" VerticalAlignment="Center" />
                 <!-- Filled automatically by the Attendance module when the month has pointage -->
                 <Border Background="{DynamicResource BrandSoft}" CornerRadius="6" Padding="9,4" Margin="12,0,0,0" VerticalAlignment="Center"
                         Visibility="{Binding AttendanceNote, Converter={StaticResource NonEmptyToVis}}">
-                    <TextBlock FontSize="11.5" Foreground="{DynamicResource TextSecondary}" Text="{Binding AttendanceNote}" />
+                    <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding AttendanceNote}" />
                 </Border>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding HasEmployee, Converter={StaticResource BoolToVis}}">
+            </DockPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding HasEmployee, Converter={StaticResource BoolToVis}}">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32" ItemsSource="{Binding Catalog}" SelectedItem="{Binding SelectedCatalogElement}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding Converter={StaticResource ElementName}}" TextTrimming="CharacterEllipsis" /></DataTemplate>

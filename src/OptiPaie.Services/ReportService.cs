@@ -69,6 +69,9 @@ namespace OptiPaie.Services
         /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
         public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
 
+        /// <summary>1.67.0: the days a month covers when the company has its own pay period.</summary>
+        public IPayPeriodService PayPeriods { get; set; }
+
         public ReportService(
             ICompanyService companies,
             IEmployeeService employees,
@@ -273,6 +276,13 @@ namespace OptiPaie.Services
             };
         }
 
+        private string Covered(long companyId, int year, int month)
+        {
+            OptiPaie.Core.Payroll.PayWindow w = PayPeriods?.GetWindow(companyId, year, month);
+            return w == null || w.IsCalendarMonth ? string.Empty
+                : " · du " + w.From.ToString("dd/MM/yyyy", Fr) + " au " + w.To.ToString("dd/MM/yyyy", Fr);
+        }
+
         private ReportTable AttendanceReport(long companyId, string companyName, int year, int month)
         {
             var rows = new List<IReadOnlyList<string>>();
@@ -293,7 +303,7 @@ namespace OptiPaie.Services
             return new ReportTable
             {
                 Title = "Synthèse de présence",
-                Subtitle = companyName + " · " + Capitalize(Fr.DateTimeFormat.GetMonthName(month)) + " " + year,
+                Subtitle = companyName + " · " + Capitalize(Fr.DateTimeFormat.GetMonthName(month)) + " " + year + Covered(companyId, year, month),
                 Columns = new[] { "Employé", "Présents", "Absents", "Retards", "Congés", "Heures", "H. supp." },
                 NumericColumns = new[] { 1, 2, 3, 4, 5, 6 },
                 Rows = rows

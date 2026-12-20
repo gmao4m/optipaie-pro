@@ -1110,8 +1110,9 @@ namespace OptiPaie.Services
             Employee employee = uow.Employees.GetById(employeeId);
             if (employee == null) return lines;
 
-            DateTime mStart = new DateTime(year, month, 1);
-            DateTime mEnd = mStart.AddMonths(1).AddDays(-1);
+            OptiPaie.Core.Payroll.PayWindow window = PayWindows.Of(uow, employee.CompanyId, year, month); // 1.67.0: the days the payslip covers
+            DateTime mStart = window.From;
+            DateTime mEnd = window.To;
             Ctx ctx = BuildCtx(uow, employee.CompanyId, mStart.AddMonths(-13), mEnd.AddMonths(13));
             var byLabel = new Dictionary<string, PayslipLeaveDay>();
 

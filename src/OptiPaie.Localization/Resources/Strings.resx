@@ -3028,4 +3028,81 @@ Continuer ?</value></data>
   <data name="Online_WarnWho" xml:space="preserve"><value>Après ce jour, en ligne, ne pourront plus enregistrer : {0}. Ils pourront toujours consulter et imprimer.</value></data>
   <data name="Online_WarnHow" xml:space="preserve"><value>Pour les garder, demandez une nouvelle clé en ligne à votre fournisseur. Votre programme sur ce PC continue comme d'habitude.</value></data>
   <data name="Common_ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Emp_EndContract" xml:space="preserve"><value>Fin de contrat</value></data>
+  <data name="Emp_DeleteForGood" xml:space="preserve"><value>Supprimer définitivement</value></data>
+  <data name="Emp_EndHint" xml:space="preserve"><value>Il a quitté l'entreprise : date de départ notée, historique gardé.</value></data>
+  <data name="Emp_DeleteHint" xml:space="preserve"><value>Créé par erreur ou pour essayer : tout ce qui le concerne est effacé.</value></data>
+  <data name="Emp_EndAlready" xml:space="preserve"><value>Le contrat de {0} est déjà terminé. Date de départ : {1}.</value></data>
+  <data name="Emp_EndNoContract" xml:space="preserve"><value>{0} n'a pas de contrat en cours. Sa fiche va s'ouvrir : indiquez sa date de départ.</value></data>
+  <data name="Emp_DeleteAsk_One" xml:space="preserve"><value>Supprimer {0} définitivement ?</value></data>
+  <data name="Emp_DeleteAsk_Many" xml:space="preserve"><value>Supprimer ces {0} employés définitivement ?</value></data>
+  <data name="Emp_DeleteAsk_All" xml:space="preserve"><value>Tout sera effacé.</value></data>
+  <data name="Emp_DeleteAsk_Paid_One" xml:space="preserve"><value>Attention, mois déjà clôturé : {0}. Les totaux de ce mois vont changer.</value></data>
+  <data name="Emp_DeleteAsk_Paid_Many" xml:space="preserve"><value>Attention, mois déjà clôturés : {0}. Les totaux de ces mois vont changer.</value></data>
+  <data name="Emp_DeleteAsk_Online" xml:space="preserve"><value>Ce que vous ne voyez pas chez lui (salaire, avances) est effacé aussi.</value></data>
+  <data name="Emp_MonthsRange" xml:space="preserve"><value>{0} mois, de {1} à {2}</value></data>
+  <data name="Emp_N_Contracts" xml:space="preserve"><value>1 contrat|{0} contrats</value></data>
+  <data name="Emp_N_Payslips" xml:space="preserve"><value>1 bulletin|{0} bulletins</value></data>
+  <data name="Emp_N_Days" xml:space="preserve"><value>1 jour de pointage|{0} jours de pointage</value></data>
+  <data name="Emp_N_Leaves" xml:space="preserve"><value>1 congé|{0} congés</value></data>
+  <data name="Emp_N_Advances" xml:space="preserve"><value>1 avance|{0} avances</value></data>
+  <data name="Emp_N_Loans" xml:space="preserve"><value>1 prêt|{0} prêts</value></data>
+  <data name="Emp_N_Certificates" xml:space="preserve"><value>1 attestation|{0} attestations</value></data>
+  <data name="Emp_N_Assets" xml:space="preserve"><value>1 matériel|{0} matériels</value></data>
+  <data name="Emp_N_Evaluations" xml:space="preserve"><value>1 évaluation|{0} évaluations</value></data>
+  <data name="Emp_N_Trainings" xml:space="preserve"><value>1 formation|{0} formations</value></data>
+  <data name="Emp_Deleted_One" xml:space="preserve"><value>{0} est supprimé.</value></data>
+  <data name="Emp_Deleted_Many" xml:space="preserve"><value>{0} employés sont supprimés.</value></data>
+  <data name="Emp_Deleted_Bin" xml:space="preserve"><value>Pendant 30 jours, « Corbeille » permet de le faire revenir.</value></data>
+  <data name="Emp_Deleted_BinMany" xml:space="preserve"><value>Pendant 30 jours, « Corbeille » permet de les faire revenir.</value></data>
+  <data name="Emp_Deleted_BinOnline" xml:space="preserve"><value>Pendant 30 jours, la corbeille du PC de l'administrateur permet de revenir en arrière.</value></data>
+  <data name="Emp_Choose" xml:space="preserve"><value>Choisir plusieurs</value></data>
+  <data name="Emp_ChooseStop" xml:space="preserve"><value>Terminer</value></data>
+  <data name="Emp_ChooseHint" xml:space="preserve"><value>Cochez les employés à supprimer.</value></data>
+  <data name="Emp_Chosen" xml:space="preserve"><value>1 choisi|{0} choisis</value></data>
+  <data name="Bin_Title" xml:space="preserve"><value>Corbeille</value></data>
+  <data name="Bin_Button" xml:space="preserve"><value>Corbeille ({0})</value></data>
+  <data name="Bin_Hint" xml:space="preserve"><value>Les employés supprimés restent ici 30 jours, avec tout ce qu'ils avaient. « Rétablir » remet tout en place. Après 30 jours, ils sont effacés pour toujours.</value></data>
+  <data name="Bin_Empty" xml:space="preserve"><value>La corbeille est vide.</value></data>
+  <data name="Bin_Online" xml:space="preserve"><value>La corbeille est sur le PC de l'administrateur. C'est lui qui peut rétablir un employé.</value></data>
+  <data name="Bin_DeletedOn" xml:space="preserve"><value>Supprimé le {0}</value></data>
+  <data name="Bin_DaysLeft" xml:space="preserve"><value>Encore 1 jour|Encore {0} jours</value></data>
+  <data name="Bin_Restore" xml:space="preserve"><value>Rétablir</value></data>
+  <data name="Bin_Purge" xml:space="preserve"><value>Effacer pour toujours</value></data>
+  <data name="Bin_PurgeAsk" xml:space="preserve"><value>Effacer {0} pour toujours ? Il ne pourra plus revenir.</value></data>
+  <data name="Bin_Restored" xml:space="preserve"><value>{0} est de retour, avec tout ce qu'il avait.</value></data>
+  <data name="Bin_Restored_Paid" xml:space="preserve"><value>{0} est de retour, avec tout ce qu'il avait. Les totaux de ses mois payés le comptent de nouveau.</value></data>
+  <data name="Period_Line" xml:space="preserve"><value>Période : {0} – {1}</value></data>
+  <data name="Period_Title" xml:space="preserve"><value>Période de paie</value></data>
+  <data name="Period_Company" xml:space="preserve"><value>Entreprise : {0}</value></data>
+  <data name="Period_Sentence" xml:space="preserve"><value>Ce choix dit quels jours sont payés ensemble sur un bulletin : présences, absences, heures supplémentaires, congés, avances. Les déclarations CNAS et impôts restent toujours par mois.</value></data>
+  <data name="Period_Calendar" xml:space="preserve"><value>Mois calendaire, du 1er à la fin</value></data>
+  <data name="Period_FromDay" xml:space="preserve"><value>Du jour</value></data>
+  <data name="Period_ToDay" xml:space="preserve"><value>au jour</value></data>
+  <data name="Period_OfNext" xml:space="preserve"><value>du mois suivant</value></data>
+  <data name="Period_DeclaredTitle" xml:space="preserve"><value>Dans quel mois ce bulletin est-il déclaré à la CNAS et aux impôts ?</value></data>
+  <data name="Period_DeclaredEnd" xml:space="preserve"><value>Le mois où la période se termine (du {0} novembre au {1} décembre : décembre)</value></data>
+  <data name="Period_DeclaredStart" xml:space="preserve"><value>Le mois où la période commence (du {0} novembre au {1} décembre : novembre)</value></data>
+  <data name="Period_AskAccountant" xml:space="preserve"><value>Si vous hésitez, demandez à votre comptable avant d'enregistrer.</value></data>
+  <data name="Period_From" xml:space="preserve"><value>À partir de la paie de</value></data>
+  <data name="Period_TableTitle" xml:space="preserve"><value>Les jours payés, mois par mois</value></data>
+  <data name="Period_Days" xml:space="preserve"><value>{0} jours</value></data>
+  <data name="Period_AlreadyPaid" xml:space="preserve"><value>déjà payé</value></data>
+  <data name="Period_StillToPay" xml:space="preserve"><value>à payer d'abord</value></data>
+  <data name="Period_Short" xml:space="preserve"><value>mois de passage : {0} jours payés sur {1}</value></data>
+  <data name="Period_Long" xml:space="preserve"><value>mois de passage : {0} jours en plus</value></data>
+  <data name="Period_Normal" xml:space="preserve"><value>paie normale</value></data>
+  <data name="Period_Check" xml:space="preserve"><value>Du {0} au {1} : {2} jours. Payés deux fois : {3}. Oubliés : {4}.</value></data>
+  <data name="Period_TodoFromStart" xml:space="preserve"><value>Aucune paie n'est encore enregistrée : la nouvelle période s'applique dès la première paie.</value></data>
+  <data name="Period_TodoPayFirst" xml:space="preserve"><value>• Faites d'abord la paie de {0}, comme d'habitude.</value></data>
+  <data name="Period_TodoShort" xml:space="preserve"><value>• La paie de {0} sera plus petite : elle paie {1} jours et s'arrête le {2}. La suivante commence le {3}.</value></data>
+  <data name="Period_TodoLong" xml:space="preserve"><value>• La paie de {0} sera plus grande : elle paie {1} jours, dont {2} jours en plus (du {3} au {4}).</value></data>
+  <data name="Period_TodoTell" xml:space="preserve"><value>• Prévenez vos employés : le mois de passage n'est pas un mois entier.</value></data>
+  <data name="Period_Save" xml:space="preserve"><value>Enregistrer la période</value></data>
+  <data name="Period_Saved" xml:space="preserve"><value>Période enregistrée.</value></data>
+  <data name="Period_AskCalendar" xml:space="preserve"><value>« {0} » paiera par mois calendaire, du 1er à la fin.</value></data>
+  <data name="Period_AskCustom" xml:space="preserve"><value>« {0} » paiera du {1} au {2} du mois suivant.</value></data>
+  <data name="Period_AskFrom" xml:space="preserve"><value>À partir de la paie de {0}.</value></data>
+  <data name="Payroll_PassageMonth" xml:space="preserve"><value>Mois de passage : du {0} au {1} → {2} / {3} jours</value></data>
+  <data name="Emp_EndDone" xml:space="preserve"><value>{0} : date de départ notée, le {1}. Son historique est gardé.</value></data>
 </root>

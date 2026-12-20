@@ -54,6 +54,7 @@ namespace OptiPaie.Desktop.ViewModels
             RenewCommand = new RelayCommand(RenewLicense);
             DeactivateCommand = new RelayCommand(DeactivateDevice);
             CheckUpdatesCommand = new RelayCommand(CheckUpdates);
+            PayPeriod = new PayPeriodCardViewModel(services);
             ToggleLegalDeductionsCommand = new RelayCommand(ToggleLegalDeductions, () => CanEditLegalDeductions);
             SyncLicenseCommand = new RelayCommand(SyncLicense, () => !IsSyncingLicense);
             RemoveDemoCommand = new RelayCommand(RemoveDemo, () => CanRemoveDemo);
@@ -198,6 +199,9 @@ namespace OptiPaie.Desktop.ViewModels
             RefreshLegalDeductions(); // always re-read what is actually stored
         }
 
+        /// <summary>1.67.0: the card « Période de paie » of the company on screen.</summary>
+        public PayPeriodCardViewModel PayPeriod { get; }
+
         // -- 1.63.0: employees « sans contrat » - one card, one line per setting, each with its sentence --------
 
         /// <summary>The settings of the card « Employés sans contrat », in the order of <see cref="OptiPaie.Services.WithoutContractRules.All"/>.</summary>
@@ -314,6 +318,7 @@ namespace OptiPaie.Desktop.ViewModels
             VersionText = string.Format(T("Settings_VersionLine"), OptiPaie.Core.Updates.AppVersion.CurrentProduct());
 
             RefreshLegalDeductions();
+            PayPeriod.Load();
             RefreshWithoutContract();
             RefreshLicense();
             RefreshDemo();

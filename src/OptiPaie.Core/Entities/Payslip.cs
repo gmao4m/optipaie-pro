@@ -62,6 +62,13 @@ namespace OptiPaie.Core.Entities
         /// </summary>
         public decimal? WorkableDays { get; set; }
 
+        /// <summary>1.67.0: the days this payslip pays, frozen when it is saved. Null = the whole calendar month
+        /// (a company on calendar months, and every payslip saved before 1.67.0).</summary>
+        public DateTime? CoversFrom { get; set; }
+
+        /// <summary>The last day this payslip pays; see <see cref="CoversFrom"/>.</summary>
+        public DateTime? CoversTo { get; set; }
+
         /// <summary>Version of the payroll engine that produced this payslip.</summary>
         public string EngineVersion { get; set; }
 

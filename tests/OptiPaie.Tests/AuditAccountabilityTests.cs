@@ -90,18 +90,19 @@ namespace OptiPaie.Tests
         // -- coverage: employee lifecycle ------------------------------------
 
         [Test]
-        public void EmployeeDelete_IsAudited_WithTheActor()
+        public void EmployeeDelete_KeepsWhoAndWhen_InTheBin_NothingInTheJournal()
         {
+            ((EmployeeService)_employees).ActorProvider = () => _actor;
             _actor = "nadia";
             long empId = NewEmployee("Benali");
 
             Assert.That(_employees.Delete(empId).IsSuccess, Is.True);
 
-            AuditEntry entry = _audit.GetForEntity("Employee", empId)
-                .FirstOrDefault(e => e.Action == AuditAction.Deleted);
-            Assert.That(entry, Is.Not.Null, "employee deletion must be audited");
-            Assert.That(entry.Actor, Is.EqualTo("nadia"));
-            Assert.That(entry.Summary, Does.Contain("Benali"));
+            // 1.67.0: not one row about him stays outside the bin, the journal included.
+            Assert.That(_audit.GetForEntity("Employee", empId), Is.Empty);
+            OptiPaie.Core.Dtos.EmployeeBinEntry entry = _employees.GetBin(_companyId).Single();
+            Assert.That(entry.DeletedBy, Is.EqualTo("nadia"));
+            Assert.That(entry.Name, Does.Contain("Benali"));
         }
 
         // -- coverage: salary change -----------------------------------------

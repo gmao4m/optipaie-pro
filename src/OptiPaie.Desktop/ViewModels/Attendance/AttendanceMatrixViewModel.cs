@@ -39,6 +39,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         private StatusBrushViewModel _selectedBrush;
         private AttendanceStatus? _statusFilter;
         private int _dayCount = DateTime.DaysInMonth(DateTime.Today.Year, DateTime.Today.Month);
+        private OptiPaie.Core.Payroll.PayWindow _window = OptiPaie.Core.Payroll.PayWindow.Calendar(DateTime.Today.Year, DateTime.Today.Month);
         private string _statusMessage = string.Empty;
         private bool _loading;
 
@@ -96,6 +97,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         public int DayCount { get => _dayCount; private set => Set(ref _dayCount, value); }
 
+        /// <summary>1.67.0: the day of column 1 (the 1st, or the first day of the company's own period).</summary>
+        public DateTime FirstDay => _window.From;
+
         public Company SelectedCompany
         {
             get => _selectedCompany;
@@ -120,7 +124,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             set { if (Set(ref _selectedYear, value)) { Raise(nameof(PeriodLabel)); Load(); } }
         }
 
-        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear;
+        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_selectedMonth, Fr.DateTimeFormat.GetMonthName(_selectedMonth)) + " " + _selectedYear
+            + PayPeriodText.Suffix(_window);
+
+        /// <summary>« Période : … » under the month, only for a company with its own period.</summary>
+        public string PeriodDates => PayPeriodText.Line(_window);
 
         public string Search
         {
@@ -183,6 +191,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             // The active company comes from the single global selector in the header.
             _selectedCompany = _services.CompanyContext.Active;
             Raise(nameof(SelectedCompany));
+            // 1.67.0: today belongs to the month that pays it (the 20th of November is paid in December on a 15-to-14 period).
+            if (_selectedYear == DateTime.Today.Year && _selectedMonth == DateTime.Today.Month) ShowPayMonthOfToday();
             Daily.Date = DateTime.Today; // opens on today; also triggers Daily.Load()
             Daily.Load();                // ensure load even if the date was already today
             Load();
@@ -272,7 +282,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             try
             {
                 _allRows.Clear();
-                DayCount = DateTime.DaysInMonth(_selectedYear, _selectedMonth);
+                _window = PayPeriodText.Of(_services, _selectedCompany?.Id, _selectedYear, _selectedMonth);
+                DayCount = _window.Days;
+                Raise(nameof(PeriodLabel));
+                Raise(nameof(PeriodDates));
 
                 if (_selectedCompany == null)
                 {
@@ -284,12 +297,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
                 // 1.52.0: the people employed at some point in THIS month - a person who left on the 28th still
                 // shows his 27 days; nobody hired after the month or gone before it.
-                DateTime monthFirst = new DateTime(_selectedYear, _selectedMonth, 1);
-                DateTime monthLast = monthFirst.AddMonths(1).AddDays(-1);
+                DateTime monthFirst = _window.From;
+                DateTime monthLast = _window.To;
                 IReadOnlyList<Employee> employees = _services.Employees.GetByCompany(_selectedCompany.Id, true)
                     .Where(e => OptiPaie.Core.Payroll.EmploymentWindow.IsEmployedDuring(e, monthFirst, monthLast)).ToList();
                 var records = _services.Attendance.GetCompanyMonth(_selectedCompany.Id, _selectedYear, _selectedMonth);
-                var byKey = records.ToDictionary(r => (r.EmployeeId, r.WorkDate.Day));
+                var byKey = records.ToDictionary(r => (r.EmployeeId, r.WorkDate.Date));
                 DateTime today = DateTime.Today;
 
                 // 1.59.0: a grey day is a day THIS employee does not work (his own week, else the company's),
@@ -303,12 +316,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     var cells = new List<MatrixCellViewModel>(DayCount);
                     for (int day = 1; day <= DayCount; day++)
                     {
-                        var date = new DateTime(_selectedYear, _selectedMonth, day);
+                        DateTime date = _window.From.AddDays(day - 1);
                         bool weekend = !employee.WorksOn(date.DayOfWeek, _calendar);
                         bool future = date > today;
                         AttendanceStatus? status = null;
                         bool leaveLinked = false;
-                        if (byKey.TryGetValue((employee.Id, day), out OptiPaie.Core.Entities.AttendanceRecord rec))
+                        if (byKey.TryGetValue((employee.Id, date), out OptiPaie.Core.Entities.AttendanceRecord rec))
                         {
                             status = rec.Status;
                             // "[Congé]" marks a day synced from an approved leave (paid → Leave,
@@ -448,12 +461,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             CompanyWorkCalendar cal = _calendar ?? new CompanyWorkCalendar();
             for (int day = 1; day <= DayCount; day++)
             {
-                var date = new DateTime(_selectedYear, _selectedMonth, day);
+                DateTime date = _window.From.AddDays(day - 1);
                 if (cal.IsWorkDay(date.DayOfWeek)) workingDays++;
             }
 
             int present = 0, absent = 0, late = 0, leave = 0, mission = 0;
-            int today = (_selectedYear == DateTime.Today.Year && _selectedMonth == DateTime.Today.Month) ? DateTime.Today.Day : 0;
             int presentToday = 0, onLeaveToday = 0, onMissionToday = 0;
 
             foreach (MatrixRowViewModel row in _allRows)
@@ -478,7 +490,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                         }
                     }
 
-                    if (today > 0 && cell.Day == today)
+                    if (cell.Date.Date == DateTime.Today)
                     {
                         if (cell.Status == AttendanceStatus.Present || cell.Status == AttendanceStatus.Late) presentToday++;
                         else if (cell.Status == AttendanceStatus.Leave) onLeaveToday++;
@@ -495,7 +507,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             {
                 for (int d = 1; d <= DayCount && d <= row.Cells.Count; d++)
                 {
-                    var date = new DateTime(_selectedYear, _selectedMonth, d);
+                    DateTime date = _window.From.AddDays(d - 1);
                     if (row.Cells[d - 1].IsWeekend) continue; // HIS rest day (1.59.0)
                     if (date.Date < row.HireDate.Date) continue;
                     if (row.ExitDate.HasValue && date.Date > row.ExitDate.Value.Date) continue;
@@ -568,8 +580,18 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private void GoToday()
         {
-            SelectedYear = DateTime.Today.Year;
-            SelectedMonth = DateTime.Today.Month;
+            DateTime m = PayPeriodText.MonthOf(_services, _selectedCompany?.Id, DateTime.Today);
+            SelectedYear = m.Year;
+            SelectedMonth = m.Month;
+        }
+
+        private void ShowPayMonthOfToday()
+        {
+            DateTime m = PayPeriodText.MonthOf(_services, _selectedCompany?.Id, DateTime.Today);
+            _selectedYear = m.Year;
+            _selectedMonth = m.Month;
+            Raise(nameof(SelectedYear));
+            Raise(nameof(SelectedMonth));
         }
     }
 

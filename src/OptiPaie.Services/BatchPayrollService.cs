@@ -80,8 +80,9 @@ namespace OptiPaie.Services
 
         private BatchPayrollPlan PlanHeld(long companyId, int year, int month)
         {
-            DateTime firstOfMonth = new DateTime(year, month, 1);
-            DateTime endOfMonth = firstOfMonth.AddMonths(1).AddDays(-1);
+            OptiPaie.Core.Payroll.PayWindow window = WindowOf(companyId, year, month);
+            DateTime firstOfMonth = window.From;
+            DateTime endOfMonth = window.To;
 
             var checks = new List<BatchEmployeeCheck>();
             Dictionary<long, long> issued = IssuedPayslips(companyId, year, month);
@@ -146,9 +147,16 @@ namespace OptiPaie.Services
                 Month = month,
                 AlreadyArchived = IsPeriodArchived(companyId, year, month),
                 Employees = checks,
-                NetFloor = SafeFloor()
+                NetFloor = SafeFloor(),
+                Window = window
             };
         }
+
+        /// <summary>1.67.0: the days a pay month covers (« Période de paie »); null = every company on calendar months.</summary>
+        public Func<long, int, int, OptiPaie.Core.Payroll.PayWindow> PayWindowOf { get; set; }
+
+        private OptiPaie.Core.Payroll.PayWindow WindowOf(long companyId, int year, int month) =>
+            PayWindowOf?.Invoke(companyId, year, month) ?? OptiPaie.Core.Payroll.PayWindow.Calendar(year, month);
 
         public const string AlreadyIssuedCode = "Batch_AlreadyIssued";
 
@@ -174,7 +182,7 @@ namespace OptiPaie.Services
             if (_workCalendar != null)
             {
                 ProrationResult p = _workCalendar.ResolveForPayroll(companyId, emp.Id, year, month, null, false);
-                days = p.WorkedDays.ToString("0.##", Fr) + " / " + p.WorkableDays.ToString("0.##", Fr);
+                days = (p.WorkedDays + p.ExtraDays).ToString("0.##", Fr) + " / " + p.WorkableDays.ToString("0.##", Fr);
             }
             check.ContractEndDaysText = days;
 
@@ -453,7 +461,6 @@ namespace OptiPaie.Services
                 return null;
             }
 
-            decimal monthDays = DateTime.DaysInMonth(year, month);
             var elements = new List<PayrollElementEntry>();
             var notices = new List<PayrollNotice>();
             decimal recoveryDays = 0m;
@@ -547,7 +554,7 @@ namespace OptiPaie.Services
             IReadOnlyDictionary<long, AttendanceSummary> attendanceCache,
             out decimal workedDays, out decimal workableDays, out decimal workedHours, out ProrationResult proration)
         {
-            decimal monthDays = DateTime.DaysInMonth(year, month);
+            decimal monthDays = WindowOf(companyId, year, month).FullDays;
             workedDays = monthDays;
             workableDays = monthDays;
             workedHours = 0m;
@@ -617,14 +624,14 @@ namespace OptiPaie.Services
             Employee e = _employees.Get(employeeId);
             bool attEnabled = _isModuleEnabled(ModuleKeys.Attendance);
             if (attEnabled && summary == null) summary = _attendance.GetMonthlySummary(employeeId, year, month);
-            int monthDays = DateTime.DaysInMonth(year, month);
+            int monthDays = WindowOf(companyId, year, month).FullDays;
 
             OptiPaie.Core.Enums.ProrationBasis basis;
-            decimal divisor, worked, deductDays;
+            decimal divisor, worked, deductDays, extra = 0m;
             if (_workCalendar != null)
             {
                 ProrationResult pr = _workCalendar.ResolveForPayroll(companyId, employeeId, year, month, summary, attEnabled);
-                basis = pr.Basis; divisor = pr.WorkableDays; worked = pr.WorkedDays; deductDays = pr.DeductibleDays;
+                basis = pr.Basis; divisor = pr.WorkableDays; worked = pr.WorkedDays; deductDays = pr.DeductibleDays; extra = pr.ExtraDays;
             }
             else
             {
@@ -645,8 +652,8 @@ namespace OptiPaie.Services
             {
                 EmployeeId = employeeId,
                 Employee = e == null ? "#" + employeeId : (e.LastNameFr + " " + e.FirstNameFr).Trim(),
-                DaysDue = divisor,
-                Worked = worked,
+                DaysDue = divisor + extra,
+                Worked = worked + extra,
                 Absent = summary?.AbsentDays ?? 0m,
                 Leave = (summary?.LeaveDays ?? 0m) + (summary?.JustifiedAbsenceDays ?? 0m),
                 Half = summary?.HalfDays ?? 0m,

@@ -18,6 +18,10 @@ namespace OptiPaie.Desktop.Documents
         public int Year { get; set; }
         public int Month { get; set; }
         public int Days { get; set; }
+        /// <summary>1.67.0: the day of the first column (null = the 1st of the month).</summary>
+        public System.DateTime? FirstDay { get; set; }
+        public string PeriodDates { get; set; }
+        public string DayName(int d) => (FirstDay.HasValue ? FirstDay.Value.AddDays(d - 1).Day : d).ToString(CultureInfo.InvariantCulture);
         public List<AttendanceSheetRow> Rows { get; set; } = new List<AttendanceSheetRow>();
         public List<(string Letter, string Label)> Legend { get; set; } = new List<(string, string)>();
     }
@@ -35,6 +39,7 @@ namespace OptiPaie.Desktop.Documents
         /// <summary>1.65.0: the period as numbers, for the Arabic print (month name and year as separate runs).</summary>
         public int Year { get; set; }
         public int Month { get; set; }
+        public string PeriodDates { get; set; }
         public List<AttendanceSummaryRow> Rows { get; set; } = new List<AttendanceSummaryRow>();
         public AttendanceSummaryRow Totals { get; set; } = new AttendanceSummaryRow();
     }
@@ -120,7 +125,7 @@ namespace OptiPaie.Desktop.Documents
                         table.Header(h =>
                         {
                             h.Cell().Element(Head).Text("Employé");
-                            for (int d = 1; d <= _m.Days; d++) h.Cell().Element(Head).AlignCenter().Text(d.ToString());
+                            for (int d = 1; d <= _m.Days; d++) h.Cell().Element(Head).AlignCenter().Text(_m.DayName(d));
                         });
 
                         foreach (AttendanceSheetRow r in _m.Rows)
@@ -155,7 +160,7 @@ namespace OptiPaie.Desktop.Documents
                 page.Header().Column(col =>
                 {
                     ArabicPdf.Text(col.Item(), _m.CompanyName, s => s.FontSize(13).SemiBold());
-                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "ورقة الحضور", _m.Month, _m.Year, 9));
+                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "ورقة الحضور", _m.Month, _m.Year, 9, _m.PeriodDates));
                 });
 
                 page.Content().PaddingTop(8).Column(col =>
@@ -171,7 +176,7 @@ namespace OptiPaie.Desktop.Documents
                         table.Header(h =>
                         {
                             h.Cell().Element(Head).Text("الموظف");
-                            for (int d = 1; d <= _m.Days; d++) h.Cell().Element(Head).AlignCenter().Text(d.ToString(CultureInfo.InvariantCulture));
+                            for (int d = 1; d <= _m.Days; d++) h.Cell().Element(Head).AlignCenter().Text(_m.DayName(d));
                         });
 
                         foreach (AttendanceSheetRow r in _m.Rows)
@@ -206,7 +211,7 @@ namespace OptiPaie.Desktop.Documents
     internal static class AttendanceArabic
     {
         /// <summary>« ورقة الحضور · جانفي 2026 »: the title, the month and the year, each its own run.</summary>
-        public static void TitleLine(IContainer c, string title, int month, int year, float size)
+        public static void TitleLine(IContainer c, string title, int month, int year, float size, string dates = null)
         {
             c.Text(t =>
             {
@@ -215,6 +220,11 @@ namespace OptiPaie.Desktop.Documents
                 t.Span(UiMonths.ArabicName(month)).FontSize(size);
                 t.Span(" ").FontSize(size);
                 t.Span(year.ToString(CultureInfo.InvariantCulture)).FontSize(size);
+                // 1.67.0: « · من 15/12/2026 إلى 14/01/2027 », each date its own run between two words, so the first one is read first.
+                string[] days = (dates ?? string.Empty).Trim(' ', '·').Split('–');
+                if (days.Length == 2)
+                    foreach (string run in new[] { "   ·   ", "من", " ", days[0].Trim(), " ", "إلى", " ", days[1].Trim() })
+                        t.Span(run).FontSize(size);
             });
         }
     }
@@ -290,7 +300,7 @@ namespace OptiPaie.Desktop.Documents
                 page.Header().Column(col =>
                 {
                     ArabicPdf.Text(col.Item(), _m.CompanyName, s => s.FontSize(14).SemiBold());
-                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "ملخّص الحضور لكل موظف", _m.Month, _m.Year, 10));
+                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "ملخّص الحضور لكل موظف", _m.Month, _m.Year, 10, _m.PeriodDates));
                 });
 
                 page.Content().PaddingTop(10).Table(table =>
@@ -418,7 +428,7 @@ namespace OptiPaie.Desktop.Documents
                 page.Header().Column(col =>
                 {
                     ArabicPdf.Text(col.Item(), _m.CompanyName, s => s.FontSize(15).SemiBold());
-                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "حوصلة الحضور", _m.Month, _m.Year, 11));
+                    col.Item().Element(c => AttendanceArabic.TitleLine(c, "حوصلة الحضور", _m.Month, _m.Year, 11, _m.PeriodDates));
                 });
 
                 page.Content().PaddingTop(18).Column(col =>

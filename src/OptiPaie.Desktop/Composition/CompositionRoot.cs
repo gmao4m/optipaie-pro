@@ -356,6 +356,7 @@ namespace OptiPaie.Desktop.Composition
             // Commit 4 — company-wide payroll + the pre-run review (shared by the single and batch screens).
             // 1.46 — standing primes (come back every month) + paid hours, one resolution for both screens.
             appServices.StandingPay = new StandingPayService(unitOfWorkFactory, attendanceService, workCalendarService, access);
+            appServices.PayPeriods = new PayPeriodService(unitOfWorkFactory, access) { Audit = auditService };
             // 1.47 — the month-end papers (livre de paie, IRG/CNAS totals, payment lists), read-only.
             appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService) { Rules = withoutContractRules };
             appServices.WithoutContractRules = withoutContractRules;
@@ -381,6 +382,8 @@ namespace OptiPaie.Desktop.Composition
                 employeeService, elementService, loanService, attendanceService, payrollService,
                 contractService, archiveService, licenseGate.IsEnabled, access, workCalendarService,
                 appServices.StandingPay);
+            batchService.PayWindowOf = appServices.PayPeriods.GetWindow; // 1.67.0 « Période de paie »
+            reportService.PayPeriods = appServices.PayPeriods;
             batchService.NetFloor = () => configurationService.GetLegalSnapshot().Snmg; // 0048 plan flag
             // 0048: redoing a month already issued cancels the old payslip first (its loans given back).
             batchService.CancelPayslip = (id, reason) => payslipRevisionService.Cancel(id, reason);
@@ -426,6 +429,9 @@ namespace OptiPaie.Desktop.Composition
             payslipRevisionService.ActorProvider = auditService.ActorProvider;
             // 1.63.0: the same WHO on an employee's « avec / sans contrat » row.
             employeeService.ActorProvider = auditService.ActorProvider;
+            ((PayPeriodService)appServices.PayPeriods).ActorProvider = auditService.ActorProvider;
+            try { employeeService.PurgeBin(); } // 1.67.0: the bin keeps 30 days
+            catch (Exception ex) { logger.Error("EmployeeBin", ex); }
 
             // Scope every audit entry to the ACTIVE company, resolved at record time. This is the
             // single choke point through which all module writes pass, so no call site can forget

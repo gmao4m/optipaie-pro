@@ -182,7 +182,7 @@ namespace OptiPaie.Desktop.ViewModels
         public Company SelectedCompany
         {
             get => _selectedCompany;
-            set { if (Set(ref _selectedCompany, value)) ReloadEmployees(); }
+            set { if (Set(ref _selectedCompany, value)) { ReloadEmployees(); Raise(nameof(PeriodDates)); } }
         }
 
         public Employee SelectedEmployee
@@ -194,13 +194,13 @@ namespace OptiPaie.Desktop.ViewModels
         public int SelectedMonth
         {
             get => _selectedMonth;
-            set { if (Set(ref _selectedMonth, value)) { ReloadLoanLines(); Recompute(); } }
+            set { if (Set(ref _selectedMonth, value)) MonthChanged(); }
         }
 
         public int SelectedYear
         {
             get => _selectedYear;
-            set { if (Set(ref _selectedYear, value)) { ReloadLoanLines(); Recompute(); } }
+            set { if (Set(ref _selectedYear, value)) MonthChanged(); }
         }
 
         public PayrollElement SelectedCatalogElement
@@ -318,6 +318,22 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         /// <summary>The period changed: the loan lines are replaced by the new month's (other lines kept).</summary>
+        /// <summary>1.67.0: the days this month pays, « Période : … », only for a company with its own period.</summary>
+        public string PeriodDates => SelectedCompany == null ? string.Empty : PayPeriodText.Line(PayPeriodText.Of(_services, SelectedCompany.Id, SelectedYear, SelectedMonth));
+
+        private void MonthChanged()
+        {
+            Raise(nameof(PeriodDates));
+            // Where the period changes, so do the days in more and the standing lines: the sheet is read again.
+            if (SelectedCompany != null && _services.PayPeriods != null && _services.PayPeriods.GetChoice(SelectedCompany.Id).FromYear > 0)
+            {
+                LoadWorksheet();
+                return;
+            }
+            ReloadLoanLines();
+            Recompute();
+        }
+
         private void ReloadLoanLines()
         {
             if (SelectedEmployee == null) return;
@@ -595,7 +611,9 @@ namespace OptiPaie.Desktop.ViewModels
 
             if (days != null && days.IsPartialMonth && days.EmployedFrom.HasValue && days.EmployedTo.HasValue)
             {
-                string note = string.Format(T("Payroll_PartialMonth"), days.EmployedFrom.Value.ToString("dd/MM", Fr),
+                string note = string.Format(T(
+                    PayPeriodText.Of(_services, SelectedCompany?.Id, SelectedYear, SelectedMonth) is var w && w.IsShort && days.EmployedFrom.Value.Date == w.From && days.EmployedTo.Value.Date == w.To
+                        ? "Payroll_PassageMonth" : "Payroll_PartialMonth"), days.EmployedFrom.Value.ToString("dd/MM", Fr),
                     days.EmployedTo.Value.ToString("dd/MM", Fr), workedDays.ToString("0.##", Fr), workableDays.ToString("0.##", Fr));
                 AttendanceNote = string.IsNullOrEmpty(AttendanceNote) ? note : AttendanceNote + Environment.NewLine + note;
             }
@@ -827,6 +845,8 @@ namespace OptiPaie.Desktop.ViewModels
                 SelectedCompany, SelectedEmployee, SelectedYear, SelectedMonth,
                 _lastResult, _services.Localization.IsRightToLeft, _lastRequest.WorkedDays,
                 _services.ConfigurationService.GetCnasEmployeeRate(), _lastRequest.WorkableDays, leave);
+            OptiPaie.Core.Payroll.PayWindow window = PayPeriodText.Of(_services, SelectedCompany.Id, SelectedYear, SelectedMonth);
+            if (!window.IsCalendarMonth) { model.CoversFrom = window.From; model.CoversTo = window.To; }
 
             try
             {
@@ -878,7 +898,7 @@ namespace OptiPaie.Desktop.ViewModels
         private ProrationResult ResolveDays(out decimal workedDays, out decimal workableDays, out decimal workedHours,
             out AttendanceSummary summary)
         {
-            decimal monthDays = DateTime.DaysInMonth(SelectedYear, SelectedMonth);
+            decimal monthDays = PayPeriodText.Of(_services, SelectedCompany?.Id, SelectedYear, SelectedMonth).FullDays;
             workedDays = monthDays;
             workableDays = monthDays;
             workedHours = 0m;

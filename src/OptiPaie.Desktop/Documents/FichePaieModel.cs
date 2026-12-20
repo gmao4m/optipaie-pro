@@ -61,6 +61,10 @@ namespace OptiPaie.Desktop.Documents
         public Employee Employee { get; set; }
         public int Year { get; set; }
         public int Month { get; set; }
+
+        /// <summary>1.67.0: the days this payslip pays, when they are not the calendar month; <see cref="Year"/>/<see cref="Month"/> stay the month it is declared in.</summary>
+        public System.DateTime? CoversFrom { get; set; }
+        public System.DateTime? CoversTo { get; set; }
         public bool IsArabic { get; set; }
 
         /// <summary>

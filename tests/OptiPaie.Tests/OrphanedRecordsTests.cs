@@ -64,16 +64,17 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public void EmployeeWithOnlyAnAdvance_CannotBeDeleted_TheAdvanceIsNeverLeftBehind()
+        public void EmployeeWithOnlyAnAdvance_IsDeleted_TheAdvanceIsNeverLeftBehind()
         {
             long id = Hire("MOHAMED");
             Assert.That(_loans.Save(new Loan { EmployeeId = id, Type = LoanType.Advance, Principal = 1000m, MonthlyInstallment = 1000m, StartYear = 2026, StartMonth = 7 }).IsSuccess);
 
             var r = _employees.Delete(id);
-            Assert.That(r.IsFailure, Is.True);
-            Assert.That(r.ErrorCode, Is.EqualTo("Employee_HasHistory"));
-            Assert.That(r.Error, Does.Contain("prêts"));
-            Assert.That(_employees.Get(id), Is.Not.Null);
+            Assert.That(r.IsSuccess, Is.True, "1.67.0: a delete always deletes");
+            Assert.That(_employees.Get(id), Is.Null);
+            Assert.That(_loans.GetByCompany(_companyId), Is.Empty);
+            using (var c = _factory.CreateOpenConnection())
+                Assert.That(c.ExecuteScalar<long>("SELECT COUNT(*) FROM Loans"), Is.EqualTo(0));
         }
 
         [Test]

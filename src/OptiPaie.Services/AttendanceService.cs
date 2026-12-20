@@ -211,11 +211,11 @@ namespace OptiPaie.Services
             var paid = new PaidHours();
             if (year < 2000 || year > 2100 || month < 1 || month > 12) return paid;
 
-            DateTime from = FirstDay(year, month);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
+                PayWindow window = PayWindows.OfEmployee(uow, employeeId, year, month);
                 AttendanceSettings settings = ReadSettings(uow);
-                foreach (AttendanceRecord r in uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)))
+                foreach (AttendanceRecord r in uow.Attendance.GetByEmployeeRange(employeeId, window.From, window.To))
                 {
                     if (r.IsDeleted) continue;
 
@@ -292,19 +292,19 @@ namespace OptiPaie.Services
 
         public IReadOnlyList<AttendanceRecord> GetCompanyMonth(long companyId, int year, int month)
         {
-            DateTime from = FirstDay(year, month);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                return uow.Attendance.GetByCompanyRange(companyId, from, LastDay(from)).ToList();
+                PayWindow window = PayWindows.Of(uow, companyId, year, month);
+                return uow.Attendance.GetByCompanyRange(companyId, window.From, window.To).ToList();
             }
         }
 
         public IReadOnlyList<AttendanceRecord> GetEmployeeMonth(long employeeId, int year, int month)
         {
-            DateTime from = FirstDay(year, month);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                return uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)).ToList();
+                PayWindow window = PayWindows.OfEmployee(uow, employeeId, year, month);
+                return uow.Attendance.GetByEmployeeRange(employeeId, window.From, window.To).ToList();
             }
         }
 
@@ -413,19 +413,20 @@ namespace OptiPaie.Services
 
         public AttendanceSummary GetMonthlySummary(long employeeId, int year, int month)
         {
-            DateTime from = FirstDay(year, month);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                List<AttendanceRecord> records =
-                    uow.Attendance.GetByEmployeeRange(employeeId, from, LastDay(from)).ToList();
                 Employee employee = uow.Employees.GetById(employeeId);
+                PayWindow window = employee != null ? PayWindows.Of(uow, employee.CompanyId, year, month) : PayWindow.Calendar(year, month);
+                List<AttendanceRecord> records =
+                    uow.Attendance.GetByEmployeeRange(employeeId, window.From, window.To).ToList();
                 CompanyWorkCalendar calendar = employee != null ? CalendarOf(uow, employee.CompanyId) : null;
-                ISet<DateTime> holidays = employee != null ? HolidaysOf(uow, employee.CompanyId, year, month) : null;
+                ISet<DateTime> holidays = employee != null ? HolidaysOf(uow, employee.CompanyId, window) : null;
                 AttendanceSummary summary = Summarise(records, year, month, OffDay(employee, calendar, holidays));
                 summary.EmployeeId = employeeId;
+                summary.PeriodDays = window.Days;
                 if (employee != null)
                 {
-                    AddUntouchedPresence(uow, summary, employee, records, year, month, calendar, holidays);
+                    AddUntouchedPresence(uow, summary, employee, records, window, calendar, holidays);
                 }
                 return summary;
             }
@@ -433,22 +434,21 @@ namespace OptiPaie.Services
 
         public IReadOnlyList<AttendanceSummary> GetCompanyMonthlySummary(long companyId, int year, int month)
         {
-            DateTime from = FirstDay(year, month);
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
+                PayWindow window = PayWindows.Of(uow, companyId, year, month);
                 List<AttendanceRecord> records =
-                    uow.Attendance.GetByCompanyRange(companyId, from, LastDay(from)).ToList();
+                    uow.Attendance.GetByCompanyRange(companyId, window.From, window.To).ToList();
 
                 var byEmployee = records.GroupBy(r => r.EmployeeId).ToDictionary(g => g.Key, g => g.ToList());
                 var result = new List<AttendanceSummary>();
                 CompanyWorkCalendar calendar = CalendarOf(uow, companyId);
-                ISet<DateTime> holidays = HolidaysOf(uow, companyId, year, month);
+                ISet<DateTime> holidays = HolidaysOf(uow, companyId, window);
 
                 // 1.52.0: everyone employed at some point in the month - a person who left on the 28th
                 // still has 27 days to show; nobody hired after the month or gone before it.
-                DateTime monthEnd = LastDay(from);
                 foreach (Employee employee in uow.Employees.GetByCompany(companyId, true)
-                             .Where(e => EmploymentWindow.IsEmployedDuring(e, from, monthEnd)))
+                             .Where(e => EmploymentWindow.IsEmployedDuring(e, window.From, window.To)))
                 {
                     List<AttendanceRecord> forEmployee = byEmployee.TryGetValue(employee.Id, out var rows)
                         ? rows
@@ -456,8 +456,9 @@ namespace OptiPaie.Services
 
                     AttendanceSummary summary = Summarise(forEmployee, year, month, OffDay(employee, calendar, holidays));
                     summary.EmployeeId = employee.Id;
+                    summary.PeriodDays = window.Days;
                     summary.EmployeeName = (employee.LastNameFr + " " + employee.FirstNameFr).Trim();
-                    AddUntouchedPresence(uow, summary, employee, forEmployee, year, month, calendar, holidays);
+                    AddUntouchedPresence(uow, summary, employee, forEmployee, window, calendar, holidays);
                     result.Add(summary);
                 }
 
@@ -649,10 +650,10 @@ namespace OptiPaie.Services
         /// <see cref="AttendanceSummary.RecordedDays"/> and the absence counters are unchanged.
         /// </summary>
         private static void AddUntouchedPresence(IUnitOfWork uow, AttendanceSummary summary, Employee employee,
-            IEnumerable<AttendanceRecord> records, int year, int month, CompanyWorkCalendar calendar, ISet<DateTime> holidays)
+            IEnumerable<AttendanceRecord> records, PayWindow window, CompanyWorkCalendar calendar, ISet<DateTime> holidays)
         {
-            DateTime from = FirstDay(year, month);
-            DateTime monthEnd = LastDay(from);
+            DateTime from = window.From;
+            DateTime monthEnd = window.To;
             DateTime to = DateTime.Today < monthEnd ? DateTime.Today : monthEnd;
             if (to < from || employee.HireDate.Date > to) return;
 
@@ -670,15 +671,14 @@ namespace OptiPaie.Services
         }
 
         /// <summary>The month's public holidays: the ones entered for the company plus the fixed civil ones.</summary>
-        internal static ISet<DateTime> HolidaysOf(IUnitOfWork uow, long companyId, int year, int month)
+        internal static ISet<DateTime> HolidaysOf(IUnitOfWork uow, long companyId, PayWindow window)
         {
-            DateTime from = FirstDay(year, month);
-            DateTime to = LastDay(from);
+            DateTime from = window.From;
+            DateTime to = window.To;
             var set = new HashSet<DateTime>(uow.Holidays.GetForCompanyRange(companyId, from, to).Select(h => h.HolidayDate.Date));
-            foreach (DateTime d in EmploymentWindow.FixedHolidays(year))
-            {
-                if (d.Month == month) set.Add(d);
-            }
+            for (int y = from.Year; y <= to.Year; y++)
+                foreach (DateTime d in EmploymentWindow.FixedHolidays(y))
+                    if (window.Contains(d)) set.Add(d);
             return set;
         }
 

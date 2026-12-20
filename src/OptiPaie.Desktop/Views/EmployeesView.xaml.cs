@@ -11,6 +11,10 @@ namespace OptiPaie.Desktop.Views
             InitializeComponent();
         }
 
+        // 1.67.0: ticked by mouse, keyboard or a screen reader, the count under the list follows.
+        private void ChooseBox_Changed(object sender, RoutedEventArgs e) =>
+            (DataContext as ViewModels.EmployeesViewModel)?.ChosenChangedCommand.Execute(null);
+
         // A right-click selects the row under the cursor BEFORE its context menu opens, so
         // the menu's actions (open / edit / delete) always act on the row you clicked — a
         // ListBox does not select on right-click on its own.

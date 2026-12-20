@@ -35,6 +35,11 @@ namespace OptiPaie.Desktop.ViewModels
             NewCommand = new RelayCommand(New);
             EditCommand = new RelayCommand(Edit);
             DeleteCommand = new RelayCommand(Delete);
+            EndContractCommand = new RelayCommand(EndContract, () => _selectedEmployee != null);
+            ChooseCommand = new RelayCommand(() => IsChoosing = !IsChoosing);
+            ChosenChangedCommand = new RelayCommand(RaiseChosen);
+            DeleteChosenCommand = new RelayCommand(DeleteChosen, () => ChosenCount > 0);
+            BinCommand = new RelayCommand(OpenBin);
             OpenProfileCommand = new RelayCommand(OpenProfile, () => _selectedEmployee != null);
             ImportCommand = new RelayCommand(Import);
             ExportCommand = new RelayCommand(Export);
@@ -67,6 +72,12 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand NewCommand { get; }
         public ICommand EditCommand { get; }
         public ICommand DeleteCommand { get; }
+        /// <summary>1.67.0: a real employee who left. Never reached from « Supprimer ».</summary>
+        public ICommand EndContractCommand { get; }
+        public ICommand ChooseCommand { get; }
+        public ICommand ChosenChangedCommand { get; }
+        public ICommand DeleteChosenCommand { get; }
+        public ICommand BinCommand { get; }
         public ICommand OpenProfileCommand { get; }
         public ICommand ImportCommand { get; }
         public ICommand ExportCommand { get; }
@@ -78,7 +89,83 @@ namespace OptiPaie.Desktop.ViewModels
         private void OpenProfile()
         {
             if (_selectedEmployee == null) return;
-            Dialogs.ShowEmployeeProfile(new EmployeeProfileViewModel(_services, _selectedEmployee.Id, _navigate));
+            var profile = new EmployeeProfileViewModel(_services, _selectedEmployee.Id, _navigate);
+            Dialogs.ShowEmployeeProfile(profile);
+            if (profile.ListChanged) { LoadEmployees(); StatusMessage = profile.DeletedMessage; }
+        }
+
+        // ---- 1.67.0: several at once, and the 30-day bin
+
+        private bool _isChoosing;
+        public bool IsChoosing
+        {
+            get => _isChoosing;
+            set
+            {
+                if (!Set(ref _isChoosing, value)) return;
+                foreach (Employee e in _all) e.IsChosen = false;
+                StatusMessage = null;
+                ApplyFilter();
+                RaiseChosen();
+                Raise(nameof(ChooseText));
+            }
+        }
+
+        public string ChooseText => L(_isChoosing ? "Emp_ChooseStop" : "Emp_Choose");
+        public int ChosenCount => _all.Count(e => e.IsChosen);
+        public string ChosenText => ChosenCount == 0 ? L("Emp_ChooseHint") : EmployeeActions.Plural(L("Emp_Chosen"), ChosenCount);
+
+        private void RaiseChosen()
+        {
+            Raise(nameof(ChosenCount));
+            Raise(nameof(ChosenText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private string _binText;
+        public string BinText { get => _binText; private set => Set(ref _binText, value); }
+
+        private string _statusMessage;
+        public string StatusMessage { get => _statusMessage; private set { if (Set(ref _statusMessage, value)) Raise(nameof(HasStatusMessage)); } }
+        public bool HasStatusMessage => !string.IsNullOrEmpty(_statusMessage);
+
+        private void RefreshBin()
+        {
+            int n = 0;
+            if (SelectedCompany != null && CanEditEmployees && !OptiPaie.Core.Online.SectionGuard.OnlineCopy) n = _services.Employees.GetBin(SelectedCompany.Id).Count;
+            BinText = n == 0 ? L("Bin_Title") : string.Format(L("Bin_Button"), n);
+        }
+
+        private void OpenBin()
+        {
+            if (SelectedCompany == null) { Dialogs.Error(L("Cnas_NoCompany")); return; }
+            StatusMessage = null;
+            Dialogs.ShowEmployeeBin(new EmployeeBinViewModel(_services, SelectedCompany.Id));
+            LoadEmployees();
+        }
+
+        private void EndContract()
+        {
+            if (SelectedEmployee == null) return;
+            StatusMessage = null;
+            long id = SelectedEmployee.Id;
+            if (!EmployeeActions.EndContract(_services, id)) return;
+            LoadEmployees();
+            Employee left = _services.Employees.Get(id);
+            if (left?.ExitDate != null)
+                StatusMessage = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Emp_EndDone"], (left.LastNameFr + " " + left.FirstNameFr).Trim(),
+                    left.ExitDate.Value.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        private void DeleteChosen() => DeleteAll(_all.Where(e => e.IsChosen).Select(e => e.Id).ToList());
+
+        private void DeleteAll(List<long> ids)
+        {
+            string done = EmployeeActions.Delete(_services, ids);
+            if (done == null) return;
+            IsChoosing = false;
+            LoadEmployees();
+            StatusMessage = done;
         }
 
         private string L(string key) => _services.Localization.GetString(key);
@@ -149,6 +236,8 @@ namespace OptiPaie.Desktop.ViewModels
             // The active company comes from the single global selector in the header.
             _selectedCompany = _services.CompanyContext.Active;
             Raise(nameof(SelectedCompany));
+            StatusMessage = null;
+            IsChoosing = false;
             LoadEmployees();
         }
 
@@ -166,6 +255,8 @@ namespace OptiPaie.Desktop.ViewModels
             }
 
             ApplyFilter();
+            RaiseChosen();
+            RefreshBin();
         }
 
         private void ApplyFilter()
@@ -242,20 +333,7 @@ namespace OptiPaie.Desktop.ViewModels
                 return;
             }
 
-            if (!Dialogs.Confirm("Voulez-vous vraiment supprimer cet employé ?"))
-            {
-                return;
-            }
-
-            Result result = _services.Employees.Delete(SelectedEmployee.Id);
-            if (result.IsSuccess)
-            {
-                LoadEmployees();
-            }
-            else
-            {
-                Dialogs.Error(result.Error);
-            }
+            DeleteAll(new List<long> { SelectedEmployee.Id });
         }
     }
 }

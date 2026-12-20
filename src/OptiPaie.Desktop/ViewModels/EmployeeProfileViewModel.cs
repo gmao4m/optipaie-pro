@@ -254,6 +254,8 @@ namespace OptiPaie.Desktop.ViewModels
             _navigate = navigate;
 
             EditCommand = new RelayCommand(Edit);
+            EndContractCommand = new RelayCommand(EndContract);
+            DeleteCommand = new RelayCommand(Delete);
             ExportCommand = new RelayCommand(ExportDossier);
             ReopenPayslipCommand = new RelayCommand(p => ReopenPayslip(p as ProfilePayslipRow));
             GoContractsCommand = new RelayCommand(() => Go(ModuleKeys.Contracts));
@@ -330,6 +332,27 @@ namespace OptiPaie.Desktop.ViewModels
         public bool HasPerformance => HasReview || HasEvaluations || HasBehaviors;
 
         public ICommand EditCommand { get; }
+        public ICommand EndContractCommand { get; }
+        public ICommand DeleteCommand { get; }
+        public bool CanEditEmployees => ScreenAccess.CanEdit(_services, "employees");
+        /// <summary>1.67.0: his contract was ended or he was erased here - the list behind must be read again.</summary>
+        public bool ListChanged { get; private set; }
+        public string DeletedMessage { get; private set; }
+
+        private void EndContract()
+        {
+            if (!EmployeeActions.EndContract(_services, _employeeId)) return;
+            ListChanged = true;
+            Reload();
+        }
+
+        private void Delete()
+        {
+            DeletedMessage = EmployeeActions.Delete(_services, new[] { _employeeId });
+            if (DeletedMessage == null) return;
+            ListChanged = true;
+            RequestClose?.Invoke();
+        }
 
         /// <summary>1.59.0: an advance on the card opens with its whole schedule.</summary>
         public ICommand OpenLoanCommand { get; }
@@ -448,8 +471,11 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void LoadAttendance()
         {
-            DateTime today = DateTime.Today;
-            AttendancePeriod = OptiPaie.Desktop.Localization.UiMonths.Name(today.Month, Fr.DateTimeFormat.GetMonthName(today.Month)) + " " + today.Year;
+            DateTime today = OptiPaie.Desktop.Common.PayPeriodText.MonthOf(_services, _employee?.CompanyId, DateTime.Today); // 1.67.0: the pay month of today
+            OptiPaie.Core.Payroll.PayWindow window = OptiPaie.Desktop.Common.PayPeriodText.Of(_services, _employee?.CompanyId, today.Year, today.Month);
+            AttendancePeriod = !window.IsCalendarMonth
+                ? OptiPaie.Desktop.Common.PayPeriodText.Day(window.From) + " – " + OptiPaie.Desktop.Common.PayPeriodText.Day(window.To)
+                : OptiPaie.Desktop.Localization.UiMonths.Name(today.Month, Fr.DateTimeFormat.GetMonthName(today.Month)) + " " + today.Year;
             AttendanceSummary s = _services.Attendance.GetMonthlySummary(_employeeId, today.Year, today.Month);
             if (s != null)
             {
@@ -555,6 +581,7 @@ namespace OptiPaie.Desktop.ViewModels
             var vm = new EmployeeEditViewModel(_services, full, false);
             if (Dialogs.ShowEmployeeEditor(vm))
             {
+                ListChanged = true;
                 // Re-read so the profile reflects the edit immediately.
                 Reload();
             }

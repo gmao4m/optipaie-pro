@@ -130,6 +130,7 @@ namespace OptiPaie.Services.Online
         {
             ["Companies"] = new[] { Permission.ManageCompanies },
             ["LegalParameters"] = new[] { Permission.ManageSettings },
+            ["PayPeriodRules"] = new[] { Permission.ManageSettings }, // 1.67.0: « Période de paie »
             ["Users"] = new[] { Permission.ManageUsers },
             ["AppSettings"] = new[] { Permission.ManageSettings, Permission.ManageLeave, Permission.ManageLoans, Permission.ManageAttendance, Permission.RunPayroll },
             ["Departments"] = new[] { Permission.EditEmployees },

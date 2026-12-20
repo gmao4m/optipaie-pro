@@ -69,8 +69,10 @@ namespace OptiPaie.Desktop.ViewModels
                 // 1.50.0: an advance is the usual case - it is the default type, and its single
                 // instalment is the amount itself (filled as the amount is typed).
                 _selectedType = FindType(LoanType.Advance);
-                _startYear = DateTime.Today.Year;
-                _startMonth = DateTime.Today.Month;
+                // 1.67.0: the pay month today belongs to (today's month, unless the company has its own period).
+                DateTime payMonth = OptiPaie.Desktop.Common.PayPeriodText.MonthOf(_services, _services.CompanyContext?.Active?.Id, DateTime.Today);
+                _startYear = payMonth.Year;
+                _startMonth = payMonth.Month;
                 Title = L("Loan_NewTitle");
             }
 

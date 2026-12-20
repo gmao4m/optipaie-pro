@@ -26,6 +26,13 @@ namespace OptiPaie.Core.Dtos
         /// <summary>True when the employee was hired after the 1st or left before the month's last day.</summary>
         public bool IsPartialMonth { get; set; }
 
+        /// <summary>1.67.0: days beyond a full period, in the first period after a change of « Période de paie »; paid at
+        /// the same daily rate on a line of their own. 0 in every other month.</summary>
+        public decimal ExtraDays { get; set; }
+
+        /// <summary>1.67.0: the days this pay month covers (the calendar month unless the company chose otherwise).</summary>
+        public OptiPaie.Core.Payroll.PayWindow Window { get; set; }
+
         /// <summary>First day employed in the month (the 1st for a full month).</summary>
         public System.DateTime? EmployedFrom { get; set; }
 

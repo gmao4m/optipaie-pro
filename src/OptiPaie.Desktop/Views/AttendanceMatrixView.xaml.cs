@@ -32,6 +32,7 @@ namespace OptiPaie.Desktop.Views
         // day column (the dominant open cost). The day columns only change when the month/year changes;
         // a department/company/search/refresh keeps the same days, so we skip the rebuild then.
         private int _builtYear = -1, _builtMonth = -1, _builtDays = -1;
+        private DateTime _builtFirst;
 
         public AttendanceMatrixView()
         {
@@ -97,7 +98,7 @@ namespace OptiPaie.Desktop.Views
             // and columns already present) — e.g. a department switch, a refresh, a bulk edit.
             string week = WeekKey(_vm.LoadedCalendar);
             if (_vm.SelectedYear == _builtYear && _vm.SelectedMonth == _builtMonth &&
-                _vm.DayCount == _builtDays && week == _builtWeek && Grid.Columns.Count > 0)
+                _vm.DayCount == _builtDays && _vm.FirstDay == _builtFirst && week == _builtWeek && Grid.Columns.Count > 0)
             {
                 return;
             }
@@ -105,6 +106,7 @@ namespace OptiPaie.Desktop.Views
             _builtYear = _vm.SelectedYear;
             _builtMonth = _vm.SelectedMonth;
             _builtDays = _vm.DayCount;
+            _builtFirst = _vm.FirstDay;
 
             Grid.Columns.Clear();
             Grid.Columns.Add(TextColumn("N°", "Number", 56));
@@ -175,13 +177,13 @@ namespace OptiPaie.Desktop.Views
 
         private DataGridTemplateColumn DayColumn(int day)
         {
-            var date = new DateTime(_vm.SelectedYear, _vm.SelectedMonth, day);
+            DateTime date = _vm.FirstDay.AddDays(day - 1); // 1.67.0: column 1 is the first day of the pay period
             bool weekend = !(_companyWeek ?? new OptiPaie.Core.Entities.CompanyWorkCalendar()).IsWorkDay(date.DayOfWeek);
             int index = day - 1;
 
             return new DataGridTemplateColumn
             {
-                Header = DayHeader(day, date, weekend),
+                Header = DayHeader(date.Day, date, weekend),
                 Width = new DataGridLength(30),
                 CanUserResize = false,
                 CellTemplate = DayCellTemplate(index)

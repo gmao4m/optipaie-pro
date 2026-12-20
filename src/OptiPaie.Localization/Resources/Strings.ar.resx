@@ -3028,4 +3028,81 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_WarnWho" xml:space="preserve"><value>بعد ذلك اليوم لن يستطيع الحفظ أونلاين: {0}. يبقى لهم الاطّلاع والطباعة.</value></data>
   <data name="Online_WarnHow" xml:space="preserve"><value>للاحتفاظ بها، اطلب مفتاح أونلاين جديدًا من مزوّدك. برنامجك على هذا الجهاز يواصل كالعادة.</value></data>
   <data name="Common_ListSeparator" xml:space="preserve"><value>، </value></data>
+  <data name="Emp_EndContract" xml:space="preserve"><value>نهاية العقد</value></data>
+  <data name="Emp_DeleteForGood" xml:space="preserve"><value>حذف نهائي</value></data>
+  <data name="Emp_EndHint" xml:space="preserve"><value>غادر الشركة: يُسجَّل تاريخ مغادرته ويبقى كل ما يخصه محفوظا.</value></data>
+  <data name="Emp_DeleteHint" xml:space="preserve"><value>أُضيف بالخطأ أو للتجربة: يُمحى كل ما يخصه.</value></data>
+  <data name="Emp_EndAlready" xml:space="preserve"><value>عقد {0} منتهٍ من قبل. تاريخ المغادرة: {1}.</value></data>
+  <data name="Emp_EndNoContract" xml:space="preserve"><value>ليس لـ {0} عقد جارٍ. ستُفتح بطاقته: أدخل تاريخ مغادرته.</value></data>
+  <data name="Emp_DeleteAsk_One" xml:space="preserve"><value>حذف {0} نهائيا؟</value></data>
+  <data name="Emp_DeleteAsk_Many" xml:space="preserve"><value>حذف هؤلاء الموظفين ({0}) نهائيا؟</value></data>
+  <data name="Emp_DeleteAsk_All" xml:space="preserve"><value>سيُمحى كل شيء.</value></data>
+  <data name="Emp_DeleteAsk_Paid_One" xml:space="preserve"><value>انتبه، شهر مقفل: {0}. ستتغير مجاميع هذا الشهر.</value></data>
+  <data name="Emp_DeleteAsk_Paid_Many" xml:space="preserve"><value>انتبه، أشهر مقفلة: {0}. ستتغير مجاميع هذه الأشهر.</value></data>
+  <data name="Emp_DeleteAsk_Online" xml:space="preserve"><value>ما لا تراه عنه (الأجر، التسبيقات) يُمحى أيضا.</value></data>
+  <data name="Emp_MonthsRange" xml:space="preserve"><value>من {1} إلى {2}</value></data>
+  <data name="Emp_N_Contracts" xml:space="preserve"><value>عقد واحد|عقدان|{0} عقود|{0} عقدا</value></data>
+  <data name="Emp_N_Payslips" xml:space="preserve"><value>كشف أجر واحد|كشفا أجر|{0} كشوف أجر|{0} كشف أجر</value></data>
+  <data name="Emp_N_Days" xml:space="preserve"><value>يوم حضور واحد|يوما حضور|{0} أيام حضور|{0} يوم حضور</value></data>
+  <data name="Emp_N_Leaves" xml:space="preserve"><value>عطلة واحدة|عطلتان|{0} عطل|{0} عطلة</value></data>
+  <data name="Emp_N_Advances" xml:space="preserve"><value>تسبيق واحد|تسبيقان|{0} تسبيقات|{0} تسبيقا</value></data>
+  <data name="Emp_N_Loans" xml:space="preserve"><value>قرض واحد|قرضان|{0} قروض|{0} قرضا</value></data>
+  <data name="Emp_N_Certificates" xml:space="preserve"><value>شهادة واحدة|شهادتان|{0} شهادات|{0} شهادة</value></data>
+  <data name="Emp_N_Assets" xml:space="preserve"><value>قطعة عتاد واحدة|قطعتا عتاد|{0} قطع عتاد|{0} قطعة عتاد</value></data>
+  <data name="Emp_N_Evaluations" xml:space="preserve"><value>تقييم واحد|تقييمان|{0} تقييمات|{0} تقييما</value></data>
+  <data name="Emp_N_Trainings" xml:space="preserve"><value>تكوين واحد|تكوينان|{0} تكوينات|{0} تكوينا</value></data>
+  <data name="Emp_Deleted_One" xml:space="preserve"><value>حُذف {0}.</value></data>
+  <data name="Emp_Deleted_Many" xml:space="preserve"><value>حُذف {0} من الموظفين.</value></data>
+  <data name="Emp_Deleted_Bin" xml:space="preserve"><value>خلال 30 يوما يمكن استرجاعه من « سلة المحذوفات ».</value></data>
+  <data name="Emp_Deleted_BinMany" xml:space="preserve"><value>خلال 30 يوما يمكن استرجاعهم من « سلة المحذوفات ».</value></data>
+  <data name="Emp_Deleted_BinOnline" xml:space="preserve"><value>خلال 30 يوما يمكن التراجع من سلة المحذوفات في جهاز المسؤول.</value></data>
+  <data name="Emp_Choose" xml:space="preserve"><value>اختيار عدة موظفين</value></data>
+  <data name="Emp_ChooseStop" xml:space="preserve"><value>إنهاء الاختيار</value></data>
+  <data name="Emp_ChooseHint" xml:space="preserve"><value>ضع علامة على الموظفين المراد حذفهم.</value></data>
+  <data name="Emp_Chosen" xml:space="preserve"><value>موظف واحد مختار|موظفان مختاران|{0} موظفين مختارين|{0} موظفا مختارا</value></data>
+  <data name="Bin_Title" xml:space="preserve"><value>سلة المحذوفات</value></data>
+  <data name="Bin_Button" xml:space="preserve"><value>سلة المحذوفات ({0})</value></data>
+  <data name="Bin_Hint" xml:space="preserve"><value>الموظفون المحذوفون يبقون هنا 30 يوما مع كل ما كان لهم. « استرجاع » يعيد كل شيء إلى مكانه. بعد 30 يوما يُمحون للأبد.</value></data>
+  <data name="Bin_Empty" xml:space="preserve"><value>سلة المحذوفات فارغة.</value></data>
+  <data name="Bin_Online" xml:space="preserve"><value>سلة المحذوفات موجودة في جهاز المسؤول. هو من يستطيع استرجاع موظف.</value></data>
+  <data name="Bin_DeletedOn" xml:space="preserve"><value>حُذف يوم {0}</value></data>
+  <data name="Bin_DaysLeft" xml:space="preserve"><value>بقي يوم واحد|بقي يومان|بقيت {0} أيام|بقي {0} يوما</value></data>
+  <data name="Bin_Restore" xml:space="preserve"><value>استرجاع</value></data>
+  <data name="Bin_Purge" xml:space="preserve"><value>محو للأبد</value></data>
+  <data name="Bin_PurgeAsk" xml:space="preserve"><value>محو {0} للأبد؟ لن يمكن استرجاعه بعد ذلك.</value></data>
+  <data name="Bin_Restored" xml:space="preserve"><value>عاد {0} مع كل ما كان له.</value></data>
+  <data name="Bin_Restored_Paid" xml:space="preserve"><value>عاد {0} مع كل ما كان له. مجاميع أشهره المدفوعة تحسبه من جديد.</value></data>
+  <data name="Period_Line" xml:space="preserve"><value>الفترة: {0} – {1}</value></data>
+  <data name="Period_Title" xml:space="preserve"><value>فترة الأجر</value></data>
+  <data name="Period_Company" xml:space="preserve"><value>المؤسسة: {0}</value></data>
+  <data name="Period_Sentence" xml:space="preserve"><value>هذا الاختيار يحدد الأيام التي تُدفع معا في كشف واحد: الحضور والغياب والساعات الإضافية والعطل والتسبيقات. تصريحات CNAS والضرائب تبقى دائما بالشهر.</value></data>
+  <data name="Period_Calendar" xml:space="preserve"><value>الشهر العادي، من أول يوم إلى آخر يوم</value></data>
+  <data name="Period_FromDay" xml:space="preserve"><value>من يوم</value></data>
+  <data name="Period_ToDay" xml:space="preserve"><value>إلى يوم</value></data>
+  <data name="Period_OfNext" xml:space="preserve"><value>من الشهر الموالي</value></data>
+  <data name="Period_DeclaredTitle" xml:space="preserve"><value>في أي شهر يُصرَّح بهذا الكشف لدى CNAS والضرائب؟</value></data>
+  <data name="Period_DeclaredEnd" xml:space="preserve"><value>الشهر الذي تنتهي فيه الفترة (من {0} نوفمبر إلى {1} ديسمبر: ديسمبر)</value></data>
+  <data name="Period_DeclaredStart" xml:space="preserve"><value>الشهر الذي تبدأ فيه الفترة (من {0} نوفمبر إلى {1} ديسمبر: نوفمبر)</value></data>
+  <data name="Period_AskAccountant" xml:space="preserve"><value>إذا كنت غير متأكد، اسأل محاسبك قبل الحفظ.</value></data>
+  <data name="Period_From" xml:space="preserve"><value>ابتداء من أجر شهر</value></data>
+  <data name="Period_TableTitle" xml:space="preserve"><value>الأيام المدفوعة، شهرا بشهر</value></data>
+  <data name="Period_Days" xml:space="preserve"><value>{0} يوم</value></data>
+  <data name="Period_AlreadyPaid" xml:space="preserve"><value>مدفوع</value></data>
+  <data name="Period_StillToPay" xml:space="preserve"><value>يُدفع أولا</value></data>
+  <data name="Period_Short" xml:space="preserve"><value>شهر الانتقال: {0} يوم مدفوع من {1}</value></data>
+  <data name="Period_Long" xml:space="preserve"><value>شهر الانتقال: {0} يوم إضافي</value></data>
+  <data name="Period_Normal" xml:space="preserve"><value>أجر عادي</value></data>
+  <data name="Period_Check" xml:space="preserve"><value>من {0} إلى {1}: {2} يوم. مدفوعة مرتين: {3}. منسية: {4}.</value></data>
+  <data name="Period_TodoFromStart" xml:space="preserve"><value>لا يوجد أي أجر محفوظ: الفترة الجديدة تُطبَّق من أول أجر.</value></data>
+  <data name="Period_TodoPayFirst" xml:space="preserve"><value>• احسب أولا أجر {0} كالعادة.</value></data>
+  <data name="Period_TodoShort" xml:space="preserve"><value>• أجر {0} سيكون أقل: يدفع {1} يوم ويتوقف في {2}. الأجر الموالي يبدأ في {3}.</value></data>
+  <data name="Period_TodoLong" xml:space="preserve"><value>• أجر {0} سيكون أكبر: يدفع {1} يوم، منها {2} يوم إضافي (من {3} إلى {4}).</value></data>
+  <data name="Period_TodoTell" xml:space="preserve"><value>• أخبر موظفيك: شهر الانتقال ليس شهرا كاملا.</value></data>
+  <data name="Period_Save" xml:space="preserve"><value>حفظ الفترة</value></data>
+  <data name="Period_Saved" xml:space="preserve"><value>تم حفظ الفترة.</value></data>
+  <data name="Period_AskCalendar" xml:space="preserve"><value>«{0}» ستدفع بالشهر العادي، من أول يوم إلى آخر يوم.</value></data>
+  <data name="Period_AskCustom" xml:space="preserve"><value>«{0}» ستدفع من يوم {1} إلى يوم {2} من الشهر الموالي.</value></data>
+  <data name="Period_AskFrom" xml:space="preserve"><value>ابتداء من أجر شهر {0}.</value></data>
+  <data name="Payroll_PassageMonth" xml:space="preserve"><value>شهر الانتقال: من {0} إلى {1} ← {2} / {3} يوم</value></data>
+  <data name="Emp_EndDone" xml:space="preserve"><value>{0}: سُجّل تاريخ المغادرة، يوم {1}. كل ما يخصه محفوظ.</value></data>
 </root>

@@ -125,6 +125,9 @@ namespace OptiPaie.Core.Entities
         /// </summary>
         public bool WithoutContractNow { get; set; }
 
+        /// <summary>1.67.0: NOT stored. Ticked on the employees screen (« Choisir plusieurs »).</summary>
+        public bool IsChosen { get; set; }
+
         /// <summary>When true, this employee's own weekly pattern (below) overrides the company calendar.</summary>
         public bool UsesOwnSchedule { get; set; }
 

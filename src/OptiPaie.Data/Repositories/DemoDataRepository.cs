@@ -66,6 +66,8 @@ namespace OptiPaie.Data.Repositories
             ("Holidays",             "CompanyId = @c"),
             ("LeaveTypes",           "CompanyId = @c"),
             ("CompanyWorkCalendar",  "CompanyId = @c"),
+            ("PayPeriodRules",       "CompanyId = @c"),
+            ("EmployeeBin",          "CompanyId = @c"),
             ("AuditLog",             "CompanyId = @c"),
             ("Companies",            "Id = @c"),
         };

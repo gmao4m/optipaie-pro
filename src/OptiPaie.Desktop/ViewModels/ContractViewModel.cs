@@ -268,38 +268,9 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Terminate()
         {
-            EmploymentContract full = _services.Contracts.Get(_selectedContract.Id);
-            // 1.53.0: what he still holds is listed in the dialog, with its value, BEFORE the exit is confirmed.
-            var heldBefore = _services.Assets.GetHeldByEmployee(_selectedContract.Summary.EmployeeId);
-            var vm = new ContractTerminateViewModel(full?.NoticeDays, heldBefore);
-            var window = new ContractTerminateWindow { DataContext = vm, Owner = Application.Current.MainWindow };
-            App.ApplyFlowDirection(window);
-            vm.RequestClose = ok => window.DialogResult = ok;
-
-            if (window.ShowDialog() != true) return;
-
-            // Capture before Run() reloads and clears the selection.
-            long employeeId = _selectedContract.Summary.EmployeeId;
-            string employeeName = _selectedContract.EmployeeName;
-
-            bool terminated = Run(_services.Contracts.Terminate(_selectedContract.Id, vm.EffectiveDate, vm.Reason, vm.NoticeDaysValue),
-                L("Contract_Msg_Terminated"));
-            if (!terminated) return; // a failed termination must NOT pop the exit-clearance box
-
-            // 0048: a leaver with loans or advances still owed - offer the end-of-service paper now,
-            // which closes them (taken from the end-of-service amount, any rest named as owed).
-            // 1.53.0: also when he still holds equipment (already listed in the exit dialog): the paper
-            // lists it, and deducting it is ticked there, item by item.
-            decimal owed = _services.Loans.GetOutstanding(employeeId);
-            bool holds = vm.HasHeld;
-            string ask = owed > 0m
-                ? string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitLoansConfirm"), employeeName, owed.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")))
-                : string.Format(CultureInfo.GetCultureInfo("fr-FR"), L("Contract_ExitEquipmentConfirm"), employeeName, vm.HeldItems.Count, vm.HeldTotal.ToString("N2", CultureInfo.GetCultureInfo("fr-FR")));
-            if ((owed > 0m || holds) && Dialogs.Confirm(ask))
-            {
-                OptiPaie.Desktop.Documents.ExitSettlementPrinter.Print(_services, employeeId,
-                    _services.CompanyContext.Active != null ? _services.CompanyContext.Active.NameFr : string.Empty);
-            }
+            // 1.67.0: the same end of contract is also reached from the employee himself.
+            EmployeeActions.Terminate(_services, _selectedContract.Id, _selectedContract.Summary.EmployeeId,
+                _selectedContract.EmployeeName, r => Run(r, L("Contract_Msg_Terminated")));
         }
 
         private void Renew()

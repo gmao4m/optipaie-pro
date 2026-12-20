@@ -425,6 +425,8 @@ namespace OptiPaie.Tests
             public IAuditRepository Audit => _inner.Audit;
             public IUserRepository Users => _inner.Users;
             public IDemoDataRepository DemoData => _inner.DemoData;
+            public IEmployeeBinRepository EmployeeBin => _inner.EmployeeBin;
+            public IPayPeriodRepository PayPeriods => _inner.PayPeriods;
 
             public void BeginTransaction() => _inner.BeginTransaction();
             public void Commit() => _inner.Commit();

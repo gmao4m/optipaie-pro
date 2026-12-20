@@ -82,9 +82,9 @@ namespace OptiPaie.Tests
             Assert.That(_companies.Delete(empty).IsSuccess, Is.True);
         }
 
-        // ── E2a : deleting an employee who has payslips is refused ──
+        // ── E2a : 1.67.0 — deleting an employee who has payslips removes them too (never an orphan payslip in a declaration) ──
         [Test]
-        public void DeletingAnEmployeeWithPayslips_IsRefused()
+        public void DeletingAnEmployeeWithPayslips_RemovesThemToo()
         {
             using (IUnitOfWork uow = _uowf.Create())
             {
@@ -99,8 +99,10 @@ namespace OptiPaie.Tests
             }
 
             Result result = _employees.Delete(_employeeId);
-            Assert.That(result.IsFailure, Is.True, "an employee with payslip/CNAS history must not be deletable");
-            Assert.That(_employees.Get(_employeeId), Is.Not.Null);
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(_employees.Get(_employeeId), Is.Null);
+            using (IUnitOfWork uow = _uowf.Create())
+                Assert.That(uow.Payslips.GetByEmployee(_employeeId), Is.Empty);
         }
 
         // ── C2 : the loan is credited EXACTLY the amount withheld on the payslip ──

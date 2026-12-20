@@ -36,8 +36,27 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>1.63.0: the last month with a saved payslip for him (first day of that month), or null.</summary>
         System.DateTime? LastPaidMonth(long employeeId);
 
-        /// <summary>Soft-deletes an employee.</summary>
+        /// <summary>« Supprimer définitivement » (1.67.0): erases the employee and everything he produced. Never refused
+        /// because of what he has; kept 30 days in the bin.</summary>
         Result Delete(long id);
+
+        /// <summary>The same for several at once: all of them, or none.</summary>
+        Result Delete(System.Collections.Generic.IReadOnlyCollection<long> ids);
+
+        /// <summary>What he has, for the sentence shown before the delete.</summary>
+        OptiPaie.Core.Dtos.EmployeeOwned GetOwned(long id);
+
+        /// <summary>The 30-day bin of a company, newest first (older lines are removed first).</summary>
+        System.Collections.Generic.IReadOnlyList<OptiPaie.Core.Dtos.EmployeeBinEntry> GetBin(long companyId);
+
+        /// <summary>Puts him back with everything he had.</summary>
+        Result RestoreFromBin(long binId);
+
+        /// <summary>Removes one line of the bin for good.</summary>
+        Result DeleteFromBin(long binId);
+
+        /// <summary>Removes the lines older than 30 days.</summary>
+        void PurgeBin();
 
         /// <summary>Returns an employee by id, or null.</summary>
         Employee Get(long id);

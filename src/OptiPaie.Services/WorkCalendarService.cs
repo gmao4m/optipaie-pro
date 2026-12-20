@@ -70,14 +70,15 @@ namespace OptiPaie.Services
                 CompanyWorkCalendar settings = uow.WorkCalendar.GetByCompany(e.CompanyId)
                     ?? new CompanyWorkCalendar { CompanyId = e.CompanyId };
 
-                var monthStart = new DateTime(year, month, 1);
-                var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+                PayWindow window = PayWindows.Of(uow, e.CompanyId, year, month);
+                DateTime monthStart = window.From;
+                DateTime monthEnd = window.To;
 
                 DateTime start = e.HireDate.Date > monthStart ? e.HireDate.Date : monthStart;
                 DateTime end = EmploymentWindow.LastDay(e,
                     EmploymentWindow.ContractEndInMonth(uow.Contracts.GetByEmployee(employeeId), monthStart, monthEnd), monthEnd);
 
-                HashSet<DateTime> holidays = HolidaysForMonth(e.CompanyId, year, month);
+                HashSet<DateTime> holidays = HolidaysBetween(e.CompanyId, window.From, window.To);
 
                 int count = 0;
                 for (DateTime d = start; d <= end; d = d.AddDays(1))
@@ -119,19 +120,20 @@ namespace OptiPaie.Services
             if (absentDays < 0m) absentDays = 0m;
 
             Employee e;
+            int monthDays = 0;
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 e = uow.Employees.GetById(employeeId);
+                if (e != null && ValidPeriod(year, month)) monthDays = PayWindows.Of(uow, e.CompanyId, year, month).FullDays;
             }
             if (e == null) return null;
 
-            int monthDays = ValidPeriod(year, month) ? DateTime.DaysInMonth(year, month) : 0;
             int workableDays = GetWorkableDays(employeeId, year, month);
 
             var rows = new List<ProrationExampleRow>();
             foreach (ProrationBasis basis in new[] { ProrationBasis.MonthDays, ProrationBasis.FixedThirtieths, ProrationBasis.WorkingDays })
             {
-                decimal denom = Denominator(basis, year, month, workableDays);
+                decimal denom = basis == ProrationBasis.MonthDays ? monthDays : Denominator(basis, year, month, workableDays);
                 rows.Add(new ProrationExampleRow
                 {
                     Basis = basis,
@@ -168,30 +170,32 @@ namespace OptiPaie.Services
             // byte-for-byte unchanged.
             Employee employee = null;
             DateTime? contractEnd = null;
+            PayWindow window = ValidPeriod(year, month) ? PayWindow.Calendar(year, month) : null;
             if (ValidPeriod(year, month))
             {
                 using (IUnitOfWork uow = _unitOfWorkFactory.Create())
                 {
+                    window = PayWindows.Of(uow, companyId, year, month); // 1.67.0: the days this pay month covers
                     employee = uow.Employees.GetById(employeeId);
                     // 1.52.0: a contract that ends inside the month ends the pay there, under the same
                     // partial-month rule as an exit (a CDD ending on the 24th of a 31-day month = 24/31).
                     if (employee != null)
                     {
                         contractEnd = EmploymentWindow.ContractEndInMonth(uow.Contracts.GetByEmployee(employeeId),
-                            new DateTime(year, month, 1), new DateTime(year, month, DateTime.DaysInMonth(year, month)));
+                            window.From, window.To);
                     }
                 }
             }
 
-            if (employee != null && TryEmploymentWindow(employee, year, month, contractEnd, out DateTime from, out DateTime to))
+            if (employee != null && (TryEmploymentWindow(employee, window, contractEnd, out DateTime from, out DateTime to) || window.IsShort || window.IsLong))
             {
-                return PartialMonth(employee, settings, basis, year, month, from, to, deduct, hasAttendance);
+                return PartialMonth(employee, settings, basis, window, from, to, deduct, hasAttendance);
             }
 
             // Divisor per basis. GetWorkableDays is only needed for the WorkingDays basis (a per-employee
             // query), so the default path (MonthDays) stays a pure calendar calculation — exactly today.
             int workableCalendar = basis == ProrationBasis.WorkingDays ? GetWorkableDays(employeeId, year, month) : 0;
-            decimal divisor = Denominator(basis, year, month, workableCalendar);
+            decimal divisor = basis == ProrationBasis.MonthDays && window != null ? window.FullDays : Denominator(basis, year, month, workableCalendar);
 
             decimal workedDays = Math.Max(0m, divisor - deduct);
 
@@ -203,15 +207,21 @@ namespace OptiPaie.Services
                 Divisor = divisor,
                 DeductibleDays = deduct,
                 HasAttendance = hasAttendance,
-                EmployedFrom = ValidPeriod(year, month) ? new DateTime(year, month, 1) : (DateTime?)null,
-                EmployedTo = ValidPeriod(year, month) ? new DateTime(year, month, DateTime.DaysInMonth(year, month)) : (DateTime?)null
+                Window = window,
+                EmployedFrom = window?.From,
+                EmployedTo = window?.To
             };
         }
 
         public ISet<DateTime> GetHolidayDates(long companyId, int year, int month)
         {
-            return ValidPeriod(year, month) ? HolidaysForMonth(companyId, year, month) : new HashSet<DateTime>();
+            if (!ValidPeriod(year, month)) return new HashSet<DateTime>();
+            PayWindow window;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) window = PayWindows.Of(uow, companyId, year, month);
+            return HolidaysBetween(companyId, window.From, window.To);
         }
+
+        public ISet<DateTime> GetHolidayDates(long companyId, DateTime from, DateTime to) => HolidaysBetween(companyId, from.Date, to.Date);
 
         /// <summary>
         /// True when the employee started after the 1st or left before the last day of the month; then
@@ -219,14 +229,14 @@ namespace OptiPaie.Services
         /// </summary>
         internal static bool TryEmploymentWindow(Employee e, int year, int month, out DateTime from, out DateTime to)
         {
-            return TryEmploymentWindow(e, year, month, null, out from, out to);
+            return TryEmploymentWindow(e, PayWindow.Calendar(year, month), null, out from, out to);
         }
 
         /// <summary>The same, also ending the window on the day the contract cover runs out (1.52.0).</summary>
-        internal static bool TryEmploymentWindow(Employee e, int year, int month, DateTime? contractEnd, out DateTime from, out DateTime to)
+        internal static bool TryEmploymentWindow(Employee e, PayWindow window, DateTime? contractEnd, out DateTime from, out DateTime to)
         {
-            var monthStart = new DateTime(year, month, 1);
-            var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+            DateTime monthStart = window.From;
+            DateTime monthEnd = window.To;
             from = e.HireDate.Date > monthStart ? e.HireDate.Date : monthStart;
             to = EmploymentWindow.LastDay(e, contractEnd, monthEnd);
             return from > monthStart || to < monthEnd;
@@ -239,12 +249,26 @@ namespace OptiPaie.Services
         ///   month days  → worked = calendar days employed            (hired 08/01 → 24 / 31)
         ///   thirtieths  → worked = 30 − calendar days not employed   (hired 08/01 → 23 / 30)
         ///   working days→ worked = working days inside the window    (hired 08/01 → its working days / the month's)
+        /// 1.67.0: the first period after a change of « Période de paie » is shorter or longer than a full one. Shorter:
+        /// the same rule, its days / a full period. Longer: the full period, and the days beyond it in
+        /// <see cref="ProrationResult.ExtraDays"/>, paid at the same daily rate on a line of their own.
         /// </summary>
         private ProrationResult PartialMonth(Employee e, CompanyWorkCalendar settings, ProrationBasis basis,
-            int year, int month, DateTime from, DateTime to, decimal deduct, bool hasAttendance)
+            PayWindow window, DateTime from, DateTime to, decimal deduct, bool hasAttendance)
         {
-            var monthStart = new DateTime(year, month, 1);
-            var monthEnd = new DateTime(year, month, DateTime.DaysInMonth(year, month));
+            DateTime monthStart = window.FullFrom;
+            DateTime monthEnd = window.To;
+            DateTime employedFrom = from;
+            decimal extra = 0m;
+            if (window.IsLong && from <= window.ExtraTo)
+            {
+                DateTime extraTo = to < window.ExtraTo ? to : window.ExtraTo;
+                if (extraTo >= from)
+                    extra = basis == ProrationBasis.WorkingDays
+                        ? CountWorkable(e, settings, from, extraTo, HolidaysBetween(e.CompanyId, window.From, window.To))
+                        : (extraTo - from).Days + 1;
+                from = window.FullFrom;
+            }
 
             decimal divisor;
             decimal employed;
@@ -254,30 +278,42 @@ namespace OptiPaie.Services
                     divisor = 30m;
                     int notEmployed = (from - monthStart).Days + (monthEnd - to).Days;
                     employed = Math.Min(30m, Math.Max(0m, 30m - notEmployed));
+                    // 1.67.0: a first short period counts its own days (01/12-14/12 = 14/30, never 30 - 16 = 13 or 15).
+                    if (window.IsShort) employed = to >= from ? Math.Min(30m, (to - from).Days + 1) : 0m;
                     break;
                 case ProrationBasis.WorkingDays:
-                    HashSet<DateTime> holidays = HolidaysForMonth(e.CompanyId, year, month);
+                    HashSet<DateTime> holidays = HolidaysBetween(e.CompanyId, monthStart, monthEnd);
                     divisor = CountWorkable(e, settings, monthStart, monthEnd, holidays);
                     employed = CountWorkable(e, settings, from, to, holidays);
                     break;
                 default:
-                    divisor = DateTime.DaysInMonth(year, month);
+                    divisor = window.FullDays;
                     employed = to >= from ? (to - from).Days + 1 : 0;
                     break;
             }
 
             if (to < from) employed = 0m;
 
+            // Days beyond a full period are « extra » only once the full period itself is filled; what an absence
+            // takes is taken from the days actually there.
+            decimal all = employed + extra;
+            employed = Math.Min(divisor, all);
+            extra = all - employed;
+            decimal worked = employed - deduct;
+            if (worked < 0m) { extra = Math.Max(0m, extra + worked); worked = 0m; }
+
             return new ProrationResult
             {
-                WorkedDays = Math.Max(0m, employed - deduct),
+                WorkedDays = worked,
                 WorkableDays = divisor,
                 Basis = basis,
                 Divisor = divisor,
                 DeductibleDays = deduct,
                 HasAttendance = hasAttendance,
                 IsPartialMonth = true,
-                EmployedFrom = from,
+                ExtraDays = extra,
+                Window = window,
+                EmployedFrom = employedFrom,
                 EmployedTo = to
             };
         }
@@ -292,13 +328,19 @@ namespace OptiPaie.Services
             return count;
         }
 
-        private HashSet<DateTime> HolidaysForMonth(long companyId, int year, int month)
+        private HashSet<DateTime> HolidaysBetween(long companyId, DateTime from, DateTime to)
         {
             var set = new HashSet<DateTime>();
-            // Stored holidays (national + company) for the year, kept to the month.
+            for (int year = from.Year; year <= to.Year; year++) AddHolidays(set, companyId, year, from, to);
+            return set;
+        }
+
+        private void AddHolidays(HashSet<DateTime> set, long companyId, int year, DateTime from, DateTime to)
+        {
+            // Stored holidays (national + company) for the year, kept to the period.
             foreach (Holiday h in _holidays.GetForYear(companyId, year))
             {
-                if (h.HolidayDate.Year == year && h.HolidayDate.Month == month)
+                if (h.HolidayDate.Date >= from && h.HolidayDate.Date <= to)
                 {
                     set.Add(h.HolidayDate.Date);
                 }
@@ -308,9 +350,9 @@ namespace OptiPaie.Services
             // 5 Jul, 1 Nov). Religious holidays move each year and must be entered, so they are not here.
             foreach ((int m, int d) in new[] { (1, 1), (1, 12), (5, 1), (7, 5), (11, 1) })
             {
-                if (m == month) set.Add(new DateTime(year, m, d));
+                var day = new DateTime(year, m, d);
+                if (day >= from && day <= to) set.Add(day);
             }
-            return set;
         }
 
         private static bool ValidPeriod(int year, int month) =>

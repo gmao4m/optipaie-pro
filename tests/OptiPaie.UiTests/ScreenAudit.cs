@@ -35,7 +35,13 @@ namespace OptiPaie.UiTests
     internal static class ScreenAudit
     {
         /// <summary>The maximised window on a 1366 × 768 screen with the Windows 11 taskbar (48 px).</summary>
-        public const double LaptopWidth = 1366, LaptopHeight = 720;
+        /// <summary>A 1366 × 768 laptop without its task bar; SHOTS_SIZE=1120x600 = the same laptop at 125 % (the smallest the window accepts).</summary>
+        public static readonly double LaptopWidth = SizeOf(0, 1366), LaptopHeight = SizeOf(1, 720);
+        private static double SizeOf(int i, double usual)
+        {
+            string[] size = (Environment.GetEnvironmentVariable("SHOTS_SIZE") ?? string.Empty).Split('x');
+            return size.Length == 2 && double.TryParse(size[i], NumberStyles.Number, CultureInfo.InvariantCulture, out double v) ? v : usual;
+        }
 
         public sealed class Finding
         {
@@ -242,6 +248,7 @@ namespace OptiPaie.UiTests
             yield return ("w51-choose-password-after-reset", () => new ChangePasswordWindow(null, null, true, true));
             yield return ("w52-change-password", () => new ChangePasswordWindow(null, null, false, false));
             yield return ("w53-must-change-password", () => new ChangePasswordWindow(s, 1, true));
+            yield return ("w56-employee-bin", () => new EmployeeBinWindow { DataContext = new EmployeeBinViewModel(s, cid) });
             foreach (bool only in new[] { false, true })
                 yield return (only ? "w55-demo-only-company" : "w54-demo-removal", () => new DemoRemovalWindow
                 {

@@ -315,6 +315,8 @@ namespace OptiPaie.Services
                 }
             }
 
+            AddExtraDays(employee, proration, res);
+
             if (hoursEnabled && _attendance != null && _workCalendar != null)
             {
                 AddHours(companyId, employee, year, month, who, res);
@@ -346,6 +348,20 @@ namespace OptiPaie.Services
                     return null;
                 }
 
+                if (pr != null && pr.ExtraDays > 0m && pr.WorkableDays > 0m)
+                {
+                    // 1.67.0: a longer first period - the percentage also follows the days beyond the full one.
+                    decimal dailyPrime = Math.Round(employee.BaseSalary * pct / 100m / pr.WorkableDays, 2, MidpointRounding.AwayFromZero);
+                    line.DisplayBase = pr.WorkedDays + pr.ExtraDays;
+                    line.DisplayTaux = dailyPrime.ToString("0.##", Fr);
+                    line.Entry = new PayrollElementEntry
+                    {
+                        ElementId = el.Id, MethodOverride = CalculationMethod.QuantityUnitPrice,
+                        Quantity = pr.WorkedDays + pr.ExtraDays, UnitPrice = dailyPrime
+                    };
+                    return line;
+                }
+
                 // A percentage of the base: the engine applies it to the month's (prorated) base salary.
                 line.DisplayBase = employee.BaseSalary;
                 line.DisplayTaux = pct.ToString("0.##", Fr) + "%";
@@ -367,18 +383,18 @@ namespace OptiPaie.Services
                 return null;
             }
 
-            bool partial = pr != null && pr.WorkableDays > 0m && pr.WorkedDays < pr.WorkableDays;
+            bool partial = pr != null && pr.WorkableDays > 0m && (pr.WorkedDays < pr.WorkableDays || pr.ExtraDays > 0m);
             if (el.Prorates && partial)
             {
                 // Follows the days: worked days × daily rate (rounded to the centime, as printed).
                 decimal daily = Math.Round(amount / pr.WorkableDays, 2, MidpointRounding.AwayFromZero);
-                line.DisplayBase = pr.WorkedDays;
+                line.DisplayBase = pr.WorkedDays + pr.ExtraDays;
                 line.DisplayTaux = daily.ToString("0.##", Fr);
                 line.Entry = new PayrollElementEntry
                 {
                     ElementId = el.Id,
                     MethodOverride = CalculationMethod.QuantityUnitPrice,
-                    Quantity = pr.WorkedDays,
+                    Quantity = pr.WorkedDays + pr.ExtraDays,
                     UnitPrice = daily
                 };
                 return line;
@@ -395,6 +411,38 @@ namespace OptiPaie.Services
                 ManualType = ElementType.Gain
             };
             return line;
+        }
+
+        public const string ExtraDaysFr = "Jours en plus (changement de période)";
+        public const string ExtraDaysAr = "أيام إضافية (تغيير فترة الأجر)";
+
+        /// <summary>1.67.0: the first period after a change of « Période de paie » can hold more days than a full one. Those
+        /// days are paid here, once, at the period's own daily rate: days x (base / days of a full period).</summary>
+        private static void AddExtraDays(Employee employee, ProrationResult pr, StandingPayResolution res)
+        {
+            if (pr == null || pr.ExtraDays <= 0m || pr.WorkableDays <= 0m || employee.BaseSalary <= 0m) return;
+            decimal daily = Math.Round(employee.BaseSalary / pr.WorkableDays, 2, MidpointRounding.AwayFromZero);
+            res.Lines.Add(new StandingPayLine
+            {
+                Kind = StandingLineKind.Hours,
+                ElementId = 0,
+                LabelFr = ExtraDaysFr,
+                LabelAr = ExtraDaysAr,
+                IsGain = true,
+                DisplayBase = pr.ExtraDays,
+                DisplayTaux = daily.ToString("0.##", Fr),
+                Entry = new PayrollElementEntry
+                {
+                    ElementId = 0,
+                    IsManual = true,
+                    ManualType = ElementType.Gain,
+                    ManualLabel = ExtraDaysFr,
+                    ManualLabelAr = ExtraDaysAr,
+                    LineAmount = pr.ExtraDays * daily,
+                    Quantity = pr.ExtraDays,
+                    UnitPrice = daily
+                }
+            });
         }
 
         private void AddHours(long companyId, Employee employee, int year, int month, string who, StandingPayResolution res)

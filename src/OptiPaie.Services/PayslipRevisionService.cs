@@ -148,6 +148,9 @@ namespace OptiPaie.Services
                         PayslipStatus.Active, original.Id);
                     // A correction keeps the month's divisor of the payslip it replaces (null before 1.46).
                     corrected.WorkableDays = original.WorkableDays;
+                    // ... and the days it pays (1.67.0).
+                    corrected.CoversFrom = original.CoversFrom;
+                    corrected.CoversTo = original.CoversTo;
                     long newId = uow.Payslips.Insert(corrected);
 
                     foreach (PayrollLineResult line in result.Lines)
@@ -296,6 +299,14 @@ namespace OptiPaie.Services
                     {
                         uow.Rollback();
                         return Result.Fail("Période de paie introuvable.", "Payslip_RunNotFound");
+                    }
+                    // 1.67.0: the pay period changed since - bringing this payslip back would pay some days twice.
+                    OptiPaie.Core.Payroll.PayWindow now = PayWindows.Of(uow, run.CompanyId, run.PeriodYear, run.PeriodMonth);
+                    if (payslip.CoversFrom.HasValue ? payslip.CoversFrom.Value != now.From || payslip.CoversTo != now.To : !now.IsCalendarMonth)
+                    {
+                        uow.Rollback();
+                        return Result.Fail("Ce bulletin a été fait avec une autre période de paie que celle d'aujourd'hui : le rétablir paierait des jours deux fois. Refaites la paie de ce mois.\n"
+                            + "أُعدّ هذا الكشف بفترة أجر غير الفترة الحالية: استرجاعه يدفع أياما مرتين. أعد حساب أجر هذا الشهر.", "Payslip_Restore_PeriodChanged");
                     }
 
                     // Re-apply exactly what this payslip's own recovery line deducted, before clearing

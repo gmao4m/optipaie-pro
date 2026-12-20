@@ -30,6 +30,7 @@ namespace OptiPaie.Desktop.Documents
                 Poste = e?.Poste,
                 Year = m.Year,
                 Month = m.Month,
+                PeriodDates = m.CoversFrom.HasValue && m.CoversTo.HasValue ? m.CoversFrom.Value.ToString("dd/MM/yyyy", Fr) + " – " + m.CoversTo.Value.ToString("dd/MM/yyyy", Fr) : null,
                 DaysText = m.WorkableDays.HasValue && m.WorkableDays.Value > 0m
                     ? m.WorkedDays.ToString("0.##", Fr) + " / " + m.WorkableDays.Value.ToString("0.##", Fr)
                     : null,

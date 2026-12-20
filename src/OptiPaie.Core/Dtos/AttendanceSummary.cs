@@ -15,6 +15,9 @@ namespace OptiPaie.Core.Dtos
         public int Year { get; set; }
         public int Month { get; set; }
 
+        /// <summary>1.67.0: the number of days of the pay month (0 = the calendar month's).</summary>
+        public int PeriodDays { get; set; }
+
         // Day counters are DECIMAL (Commit 3): a day can be a half (0.5). A whole day stays an exact
         // integer value (3m == 3), so existing data is unchanged. These flow to payroll — truncating any
         // of them to int would silently over/under-pay, which every Commit-3 test is aimed at.
@@ -72,7 +75,7 @@ namespace OptiPaie.Core.Dtos
             get
             {
                 if (Year <= 0 || Month < 1 || Month > 12) return 0m;
-                decimal monthDays = System.DateTime.DaysInMonth(Year, Month);
+                decimal monthDays = PeriodDays > 0 ? PeriodDays : System.DateTime.DaysInMonth(Year, Month);
                 return RecordedDays > 0m ? System.Math.Max(0m, monthDays - DeductibleAbsenceDays) : monthDays;
             }
         }

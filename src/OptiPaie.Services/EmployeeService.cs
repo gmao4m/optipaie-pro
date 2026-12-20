@@ -5,6 +5,7 @@ using System.Linq;
 using OptiPaie.Common.Constants;
 using OptiPaie.Common.Validation;
 using OptiPaie.Core.Auditing;
+using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
@@ -261,49 +262,37 @@ namespace OptiPaie.Services
             return string.Join(" ", days);
         }
 
-        public Result Delete(long id)
+        // ---------------------------------------------------------------- « Supprimer définitivement » (1.67.0)
+
+        public EmployeeOwned GetOwned(long id)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) return uow.EmployeeBin.GetOwned(id);
+        }
+
+        public Result Delete(long id) => Delete(new[] { id });
+
+        /// <summary>
+        /// A delete always deletes: him and everything he produced, in every table, in one piece (all of them or none).
+        /// The bin keeps it 30 days. No line is written in the journal: nothing of him stays outside the bin, which keeps
+        /// who deleted him and when. A real employee who left has his own button, « Fin de contrat ».
+        /// </summary>
+        public Result Delete(IReadOnlyCollection<long> ids)
         {
             AccessPolicy.Require(_access, Permission.EditEmployees);
+            List<long> list = (ids ?? new long[0]).Distinct().ToList();
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                Employee existing = uow.Employees.GetById(id);
-                if (existing == null)
+                if (list.Count == 0 || list.Any(id => uow.Employees.GetById(id) == null))
                 {
-                    return Result.Fail("Employé introuvable.", ErrorCodes.NotFound);
+                    return Result.Fail("Employé introuvable.\nالموظف غير موجود.", ErrorCodes.NotFound);
                 }
 
-                // An employee that has any payslip carries CNAS declaration history: deleting them
-                // (soft-delete hides them from GetByCompany) makes the DAS skip their payslips while
-                // the DAC still counts them, corrupting the annual cross-check. Refuse; the user marks
-                // a departure with an exit date instead (which keeps the payslips declarable).
-                if (uow.Payslips.HasAnyByEmployee(id))
-                {
-                    return Result.Fail(
-                        "Impossible de supprimer cet employé : il possède des bulletins de paie (historique CNAS/DAS). " +
-                        "Renseignez plutôt sa date de sortie.\n" +
-                        "لا يمكن حذف هذا الموظف لأنّ له كشوف أجور (سجلّ CNAS/DAS). ضع تاريخ مغادرته بدلاً من حذفه.",
-                        "Employee_HasPayslips");
-                }
-
-                // 1.50.0: never leave records behind. An employee with any history (loans, leave,
-                // attendance, equipment, documents…) is kept - his exit date is set instead.
-                IReadOnlyList<string> history = uow.Employees.HistoryKinds(id);
-                if (history.Count > 0)
-                {
-                    return Result.Fail(
-                        "Impossible de supprimer cet employé : il a déjà un historique (" + string.Join(", ", history.Select(h => h.Split('·')[0].Trim())) + "). " +
-                        "Renseignez plutôt sa date de sortie.\n" +
-                        "لا يمكن حذف هذا الموظف لأنّ له سجلًّا (" + string.Join("، ", history.Select(h => h.Split('·')[1].Trim())) + "). ضع تاريخ مغادرته بدلاً من حذفه.",
-                        "Employee_HasHistory");
-                }
-
-                // Nothing else to keep: the draft contract made with the employee goes with him.
                 uow.BeginTransaction();
                 try
                 {
-                    foreach (EmploymentContract draft in uow.Contracts.GetByEmployee(id).Where(c => c.Status == ContractStatus.Draft).ToList())
-                        uow.Contracts.SoftDelete(draft.Id);
-                    uow.Employees.SoftDelete(id);
+                    // On an online user's PC the administrator's PC keeps the bin.
+                    foreach (long id in list)
+                        uow.EmployeeBin.Erase(id, ActorProvider?.Invoke(), DateTime.UtcNow, !OptiPaie.Core.Online.SectionGuard.OnlineCopy);
                     uow.Commit();
                 }
                 catch
@@ -311,11 +300,69 @@ namespace OptiPaie.Services
                     uow.Rollback();
                     throw;
                 }
-
-                Audit.Record("Employee", id, AuditAction.Deleted, "Employé supprimé : " + NameOf(existing));
                 return Result.Ok();
             }
         }
+
+        public const int BinDays = 30;
+
+        public IReadOnlyList<EmployeeBinEntry> GetBin(long companyId)
+        {
+            AccessPolicy.Require(_access, Permission.EditEmployees);
+            PurgeBin();
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) return uow.EmployeeBin.GetBin(companyId);
+        }
+
+        public void PurgeBin()
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) uow.EmployeeBin.PurgeOlderThan(DateTime.UtcNow.AddDays(-BinDays));
+        }
+
+        public Result DeleteFromBin(long binId)
+        {
+            AccessPolicy.Require(_access, Permission.EditEmployees);
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create()) uow.EmployeeBin.Purge(binId);
+            return Result.Ok();
+        }
+
+        public Result RestoreFromBin(long binId)
+        {
+            AccessPolicy.Require(_access, Permission.EditEmployees);
+            EmployeeBinEntry entry;
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                uow.BeginTransaction();
+                try
+                {
+                    entry = uow.EmployeeBin.GetEntry(binId);
+                    BinRestoreProblem problem = entry == null ? BinRestoreProblem.NotFound
+                        : uow.EmployeeBin.GetBinPayslips(binId).Any(p => !SameDays(PayWindows.Of(uow, entry.CompanyId, p.Year, p.Month), p.From, p.To))
+                            ? BinRestoreProblem.PeriodChanged : uow.EmployeeBin.Restore(binId);
+                    if (problem != BinRestoreProblem.None)
+                    {
+                        uow.Rollback();
+                        return Result.Fail(
+                            problem == BinRestoreProblem.NotFound ? "Cet employé n'est plus dans la corbeille.\nهذا الموظف لم يعد في سلة المحذوفات."
+                            : problem == BinRestoreProblem.CompanyGone ? "Son entreprise a été supprimée : il ne peut pas être rétabli.\nشركته محذوفة: لا يمكن استرجاعه."
+                            : "Ses bulletins ont été faits avec une autre période de paie que celle d'aujourd'hui : le rétablir paierait des jours deux fois. Il reste dans la corbeille.\n"
+                              + "كشوفه أُعدّت بفترة أجر غير الفترة الحالية: استرجاعه يدفع أياما مرتين. يبقى في سلة المحذوفات.",
+                            "EmployeeBin_" + problem);
+                    }
+                    uow.Commit();
+                }
+                catch
+                {
+                    uow.Rollback();
+                    throw;
+                }
+            }
+
+            Audit.Record("Employee", entry.EmployeeId, AuditAction.StatusChanged, "Employé rétabli depuis la corbeille : " + entry.Name);
+            return Result.Ok();
+        }
+
+        private static bool SameDays(OptiPaie.Core.Payroll.PayWindow now, DateTime? from, DateTime? to) =>
+            from.HasValue ? now.From == from.Value && now.To == to : now.IsCalendarMonth;
 
         public Employee Get(long id)
         {

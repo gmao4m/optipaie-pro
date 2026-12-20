@@ -8,12 +8,13 @@ namespace OptiPaie.Desktop.Views
     /// </summary>
     public partial class ConfirmWindow : Window
     {
-        public ConfirmWindow(string message, string yes, string no)
+        public ConfirmWindow(string message, string yes, string no, bool danger = false)
         {
             InitializeComponent();
             MessageText.Text = message;
             YesButton.Content = yes;
             NoButton.Content = no;
+            if (danger) YesButton.Style = (Style)FindResource("DangerButton");
             Loaded += (s, e) => NoButton.Focus();
         }
 

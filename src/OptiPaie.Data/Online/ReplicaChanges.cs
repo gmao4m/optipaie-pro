@@ -15,7 +15,7 @@ namespace OptiPaie.Data.Online
     {
         /// <summary>Tables that belong to one PC and never travel.</summary>
         public static readonly string[] LocalTables =
-            { "SchemaMigrations", "LicenseState", "LicenseModules", "TrialState", "BackupRecords", "Languages", "sqlite_sequence" };
+            { "SchemaMigrations", "LicenseState", "LicenseModules", "TrialState", "BackupRecords", "Languages", "EmployeeBin", "sqlite_sequence" };
 
         /// <summary>Settings that belong to one PC (its account, language, colours, recent items), never shared.</summary>
         private static readonly string[] LocalSettings =
@@ -91,6 +91,18 @@ namespace OptiPaie.Data.Online
                 g.CreateChangeSet(ref all);
             }
             return all;
+        }
+
+        /// <summary>1.67.0: the employees a save removes. The administrator's PC then erases them itself: the online user's copy
+        /// has neither the payslips nor the other tables his role may not open.</summary>
+        public static List<long> ErasedEmployees(SQLiteConnection c, byte[] changes)
+        {
+            var ids = new List<long>();
+            using (ISQLiteChangeSet cs = c.CreateChangeSet(changes))
+                foreach (ISQLiteChangeSetMetadataItem i in cs)
+                    using (i)
+                        if (i.TableName == "Employees" && i.OperationCode == SQLiteAuthorizerActionCode.Delete) ids.Add(i.GetOldValue(0).GetInt64());
+            return ids;
         }
 
         private static string Key(ISQLiteChangeSetMetadataItem i) =>

@@ -44,5 +44,8 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>The month's public holidays for the company (stored + the fixed civil ones).</summary>
         System.Collections.Generic.ISet<System.DateTime> GetHolidayDates(long companyId, int year, int month);
+
+        /// <summary>The same between two dates (1.67.0: a pay month is not always a calendar month).</summary>
+        System.Collections.Generic.ISet<System.DateTime> GetHolidayDates(long companyId, System.DateTime from, System.DateTime to);
     }
 }

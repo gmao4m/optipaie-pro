@@ -830,16 +830,21 @@ namespace OptiPaie.Services.TimeClock
 
         public DateTime FirstOpenDay(long companyId)
         {
-            var closed = ClosedMonths(companyId);
-            if (closed.Count == 0) return new DateTime(2000, 1, 1);
-            var last = closed.OrderBy(x => x.Year * 12 + x.Month).Last();
-            return new DateTime(last.Year, last.Month, 1).AddMonths(1);
+            List<OptiPaie.Core.Payroll.PayWindow> closed = ClosedPeriods(companyId);
+            return closed.Count == 0 ? new DateTime(2000, 1, 1) : closed.Max(w => w.To).AddDays(1);
         }
 
-        private List<(int Year, int Month)> ClosedMonths(long companyId)
+        /// <summary>The days already paid, one period per paid month (1.67.0: not always the calendar month).</summary>
+        private List<OptiPaie.Core.Payroll.PayWindow> ClosedPeriods(long companyId)
         {
-            try { return (_monthClose?.GetClosedMonths(companyId) ?? new List<(int, int)>()).ToList(); }
-            catch (Exception) { return new List<(int, int)>(); }
+            try
+            {
+                var months = (_monthClose?.GetClosedMonths(companyId) ?? new List<(int Year, int Month)>()).ToList();
+                if (months.Count == 0) return new List<OptiPaie.Core.Payroll.PayWindow>();
+                using (IUnitOfWork uow = _uowFactory.Create())
+                    return months.Select(m => PayWindows.Of(uow, companyId, m.Year, m.Month)).ToList();
+            }
+            catch (Exception) { return new List<OptiPaie.Core.Payroll.PayWindow>(); }
         }
 
         /// <summary>Saves the week. It applies from the first day of the first month that is not closed: a closed month never changes.</summary>
@@ -1128,7 +1133,7 @@ namespace OptiPaie.Services.TimeClock
             var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null).ToList();
             var preview = new ClockImportPreview { CompanyId = companyId, From = from.Date, To = to.Date };
             if (to.Date < from.Date) return preview;
-            var closed = new HashSet<int>(ClosedMonths(companyId).Select(m => m.Year * 12 + m.Month));
+            List<OptiPaie.Core.Payroll.PayWindow> closed = ClosedPeriods(companyId);
 
             using (IUnitOfWork uow = _uowFactory.Create())
             {
@@ -1157,7 +1162,7 @@ namespace OptiPaie.Services.TimeClock
                             ExistingFingerprint = rec != null ? ValuesOf(rec).Fingerprint() : null
                         };
                         Decide(day, rec, written.TryGetValue((emp, r.Date), out string fp) ? fp : null);
-                        if (day.Action != DayPlanAction.Nothing && day.Action != DayPlanAction.Protected && closed.Contains(r.Date.Year * 12 + r.Date.Month))
+                        if (day.Action != DayPlanAction.Nothing && day.Action != DayPlanAction.Protected && closed.Any(w => w.Contains(r.Date)))
                         {
                             day.Action = DayPlanAction.ClosedMonth;
                             anyClosed = true;
@@ -1202,7 +1207,7 @@ namespace OptiPaie.Services.TimeClock
             Require();
             if (preview == null) return Result.Fail<ImportOutcome>("Aperçu manquant. / المعاينة ناقصة.");
             var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null).ToList();
-            var closed = new HashSet<int>(ClosedMonths(preview.CompanyId).Select(m => m.Year * 12 + m.Month));
+            List<OptiPaie.Core.Payroll.PayWindow> closed = ClosedPeriods(preview.CompanyId);
             var outcome = new ImportOutcome();
             using (IUnitOfWork uow = _uowFactory.Create())
             {
@@ -1231,7 +1236,7 @@ namespace OptiPaie.Services.TimeClock
                     {
                         DayValues values = ValuesToWrite(d, p);
                         if (values == null) continue;
-                        if (closed.Contains(d.Date.Year * 12 + d.Date.Month)) continue;
+                        if (closed.Any(w => w.Contains(d.Date))) continue;
                         AttendanceRecord now = uow.Attendance.GetByEmployeeAndDate(d.EmployeeId, d.Date);
                         if (now != null && now.IsDeleted) now = null;
                         string nowFp = now != null ? ValuesOf(now).Fingerprint() : null;

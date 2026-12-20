@@ -87,6 +87,9 @@ namespace OptiPaie.Core.Dtos
         public int Year { get; set; }
         public int Month { get; set; }
         public bool AlreadyArchived { get; set; }
+
+        /// <summary>1.67.0: the days this pay month covers (« Période de paie »).</summary>
+        public OptiPaie.Core.Payroll.PayWindow Window { get; set; }
         public IReadOnlyList<BatchEmployeeCheck> Employees { get; set; } = new List<BatchEmployeeCheck>();
 
         public int TotalActive => Employees.Count;

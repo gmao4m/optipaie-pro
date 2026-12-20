@@ -92,7 +92,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             set { if (Set(ref _year, value)) Load(); }
         }
 
-        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_month, Fr.DateTimeFormat.GetMonthName(_month)) + " " + _year;
+        private OptiPaie.Core.Payroll.PayWindow _window;
+        public string PeriodLabel => OptiPaie.Desktop.Localization.UiMonths.Name(_month, Fr.DateTimeFormat.GetMonthName(_month)) + " " + _year
+            + OptiPaie.Desktop.Common.PayPeriodText.Suffix(_window);
         public string StatsText { get => _statsText; private set => Set(ref _statsText, value); }
         public string LateText { get => _lateText; private set => Set(ref _lateText, value); }
         public string AbsenceText { get => _absenceText; private set => Set(ref _absenceText, value); }
@@ -112,29 +114,28 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private void Load()
         {
+            Employee who = _services.Employees.Get(_employeeId);
+            _window = OptiPaie.Desktop.Common.PayPeriodText.Of(_services, who?.CompanyId, _year, _month);
             Raise(nameof(PeriodLabel));
             Days.Clear();
 
-            int dayCount = DateTime.DaysInMonth(_year, _month);
             AttendanceRecord[] month = _services.Attendance
                 .GetEmployeeMonth(_employeeId, _year, _month).ToArray();
-            var byDay = month.ToDictionary(r => r.WorkDate.Day, r => r);
+            var byDay = month.ToDictionary(r => r.WorkDate.Date, r => r);
 
             // Leading blanks (week starts Sunday = 0).
-            int leading = (int)new DateTime(_year, _month, 1).DayOfWeek;
+            int leading = (int)_window.From.DayOfWeek;
             for (int i = 0; i < leading; i++) Days.Add(new DetailDayViewModel(0, false, null, false));
 
             // 1.59.0: grey = a day THIS employee does not work (his own week, else the company's).
-            Employee who = _services.Employees.Get(_employeeId);
             CompanyWorkCalendar week = null;
             try { if (who != null && _services.WorkCalendar != null) week = _services.WorkCalendar.GetSettings(who.CompanyId); } catch { /* defaults */ }
             week = week ?? new CompanyWorkCalendar();
-            for (int day = 1; day <= dayCount; day++)
+            for (DateTime date = _window.From; date <= _window.To; date = date.AddDays(1))
             {
-                var date = new DateTime(_year, _month, day);
                 bool weekend = who != null ? !who.WorksOn(date.DayOfWeek, week) : !week.IsWorkDay(date.DayOfWeek);
-                AttendanceStatus? status = byDay.TryGetValue(day, out AttendanceRecord r) ? r.Status : (AttendanceStatus?)null;
-                Days.Add(new DetailDayViewModel(day, true, status, weekend));
+                AttendanceStatus? status = byDay.TryGetValue(date, out AttendanceRecord r) ? r.Status : (AttendanceStatus?)null;
+                Days.Add(new DetailDayViewModel(date.Day, true, status, weekend));
             }
 
             while (Days.Count % 7 != 0) Days.Add(new DetailDayViewModel(0, false, null, false));
@@ -155,10 +156,12 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 "   ·   Heures supp. : " + summary.OvertimeHours.ToString("0.##", Fr) +
                 "   ·   Minutes de retard : " + summary.LateMinutes;
 
-            List<int> lateDays = month.Where(x => x.Status == AttendanceStatus.Late || x.LateMinutes > 0)
-                .Select(x => x.WorkDate.Day).OrderBy(d => d).ToList();
-            List<int> absenceDays = month.Where(x => x.Status == AttendanceStatus.Absent)
-                .Select(x => x.WorkDate.Day).OrderBy(d => d).ToList();
+            // A period over two months names the month too (« 16/02, 09/03 »).
+            string Name(DateTime d) => _window.IsCalendarMonth ? d.Day.ToString(Fr) : d.ToString("dd/MM", Fr);
+            List<string> lateDays = month.Where(x => x.Status == AttendanceStatus.Late || x.LateMinutes > 0)
+                .OrderBy(x => x.WorkDate).Select(x => Name(x.WorkDate)).ToList();
+            List<string> absenceDays = month.Where(x => x.Status == AttendanceStatus.Absent)
+                .OrderBy(x => x.WorkDate).Select(x => Name(x.WorkDate)).ToList();
 
             LateText = lateDays.Count == 0 ? (ar ? "لا يوجد تأخر هذا الشهر." : "Aucun retard ce mois.") : (ar ? "أيام التأخر: " : "Retards : les ") + string.Join(", ", lateDays);
             AbsenceText = absenceDays.Count == 0 ? (ar ? "لا يوجد غياب هذا الشهر." : "Aucune absence ce mois.") : (ar ? "أيام الغياب: " : "Absences : les ") + string.Join(", ", absenceDays);

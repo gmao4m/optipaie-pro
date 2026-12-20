@@ -136,6 +136,18 @@ namespace OptiPaie.Desktop.Documents
                 col.Item().PaddingTop(9).Background(Navy).PaddingVertical(7).PaddingHorizontal(14).Row(row =>
                 {
                     row.RelativeItem().AlignMiddle().Text("BULLETIN DE PAIE").FontSize(13).Bold().FontColor(White);
+                    // 1.67.0: a company with its own pay period - the days paid, and the month it is declared in.
+                    if (_m.CoversFrom.HasValue && _m.CoversTo.HasValue)
+                        row.AutoItem().AlignMiddle().Column(cc =>
+                        {
+                            cc.Item().AlignRight().Text(t =>
+                            {
+                                t.Span("Période : ").FontSize(9).FontColor("#CDEADF");
+                                t.Span(_m.CoversFrom.Value.ToString("dd/MM/yyyy", Fr) + " – " + _m.CoversTo.Value.ToString("dd/MM/yyyy", Fr)).FontSize(11).Bold().FontColor(Teal);
+                            });
+                            cc.Item().AlignRight().Text("Déclaré en " + PeriodLabel().ToLower(Fr)).FontSize(8.5f).FontColor("#CDEADF");
+                        });
+                    else
                     row.AutoItem().AlignMiddle().Text(t =>
                     {
                         t.Span("Période  ").FontSize(9).FontColor("#CDEADF");

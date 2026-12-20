@@ -188,6 +188,8 @@ namespace OptiPaie.Desktop.Documents
                 Employee = employee,
                 Year = year,
                 Month = month,
+                CoversFrom = payslip.CoversFrom,
+                CoversTo = payslip.CoversTo,
                 IsArabic = isArabic,
                 SalaireBrut = payslip.SalaireBrut,
                 BaseCotisable = payslip.BaseCotisable,
