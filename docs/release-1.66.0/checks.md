@@ -39,3 +39,10 @@ dates and version numbers left out, they move by themselves). One subscription s
 - 9 upgrade paths ok (schema 53). Same month on two copies identical. Money balance 0.00. 22 payslips a350e988…, unchanged.
 - **Sign-in check: 76 pass, 0 fail**, the same as 1.63.0 on every row. Menu at every height and scaling: passed, on GitHub and here.
 - 200 employees: search median 40 ms, longest 768 ms, the window always answers; 12 months with an unpaid absence closed and printed.
+
+## A real key on the real server (2026-12-20)
+
+With the downloaded 1.66.0 (only its data folder changed) and a test licence: one real 2-place, 12-month key, made by the function the admin
+button calls, typed in lower case with spaces. The customer reads « Vous avez 2 utilisateurs en ligne, jusqu'au 20/12/2027. », then
+« Utilisateurs en ligne : 2 sur 2 » with two users on; a third is refused in one sentence. The test licence and its key were deleted:
+824 licences, 7 610 modules, 118 devices, 1 key, the four fingerprints identical to before the deployment.
