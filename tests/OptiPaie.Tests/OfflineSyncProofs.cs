@@ -263,32 +263,81 @@ namespace OptiPaie.Tests
 
         // ---------------------------------------------------------------- P14
 
+        // C2 (2026-12-22): the rule was « the same version or nothing ». It is now a range: an older save is always taken,
+        // a newer one when every table and column it names exists here, otherwise it waits — kept, never refused, never
+        // lost — with a sentence naming the version to install. The old expectation (« nothing written ») still holds
+        // for a save that does NOT fit: case (a) below. Cases (b) and (c) are the new law.
+
+        private static void AddColumn(SqliteConnectionFactory db)
+        {
+            using (SQLiteConnection c = db.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = "ALTER TABLE AttendanceRecords ADD COLUMN ChampNouveau TEXT NULL"; q.ExecuteNonQuery(); }
+            TableShape.Forget();
+            SQLiteConnection.ClearAllPools();
+        }
+
         [TestCase(+1)]
         [TestCase(-1)]
-        public void P14_a_different_program_version_is_refused_and_writes_nothing(int step)
+        public void P14_a_different_program_version_keeps_flowing_and_what_does_not_fit_waits_kept(int step)
         {
             SyncRig.Member m = _rig.Join("m1", 2);
-            m.Schema = _rig.Schema + step;
-            m.Restart(_rig);
-            for (int i = 0; i < 5; i++) m.Attendance.Save(Day(_rig.Staff[i], new DateTime(2026, 12, 1)));
-            long[] office0 = { Office("SELECT COUNT(*) FROM AttendanceRecords"), Office("SELECT COUNT(*) FROM SyncInbox"), Office("SELECT COUNT(*) FROM SyncApplied") };
-            m.Run();
-            OfficeSync.Round r = _rig.OfficeRun();
-            long[] office1 = { Office("SELECT COUNT(*) FROM AttendanceRecords"), Office("SELECT COUNT(*) FROM SyncInbox"), Office("SELECT COUNT(*) FROM SyncApplied") };
-            // And the other way: the office's changes do not go into his PC.
-            _rig.OfficeAttendance.Save(Day(_rig.Staff[0], new DateTime(2026, 11, 2)));
-            long mine0 = On(m, "SELECT COUNT(*) FROM AttendanceRecords");
-            _rig.Publish();
-            _rig.OfficeRun();
-            m.Run();
-            long mine1 = On(m, "SELECT COUNT(*) FROM AttendanceRecords");
-            Say((step > 0 ? "his PC newer" : "his PC older") + ": office rows before/after = " + string.Join("/", office0) + " → " + string.Join("/", office1)
-                + ", office stopped: " + r.Version + "; his rows " + mine0 + " → " + mine1 + ", his PC says « " + m.Sync.Status().VersionProblem + " »");
-            Assert.That(office1, Is.EqualTo(office0), "the office wrote nothing");
-            Assert.That(r.Version, Is.True);
-            Assert.That(mine1, Is.EqualTo(mine0), "his PC wrote nothing");
-            Assert.That(m.Sync.Status().VersionProblem, Is.Not.Null);
-            Assert.That(On(m, "SELECT COUNT(DISTINCT SaveId) FROM SyncChanges WHERE State IN ('pending','sent')"), Is.EqualTo(5), "his work is kept for when both match");
+            for (int i = 0; i < 3; i++) m.Attendance.Save(Day(_rig.Staff[i], new DateTime(2026, 11, 2)));
+            _rig.Settle(2); // same version: everything flows
+            long officeDays0 = Office("SELECT COUNT(*) FROM AttendanceRecords");
+
+            if (step > 0)
+            {
+                // (a) His PC is NEWER and its attendance has a column the office does not have.
+                m.Schema = _rig.Schema + 1; AddColumn(m.Db); m.Restart(_rig); m.Sync.Program = "1.69.0";
+                for (int i = 0; i < 5; i++) Assert.That(m.Attendance.Save(Day(_rig.Staff[i], new DateTime(2026, 12, 1))).IsSuccess, "he types normally");
+                // (b) …and an advance: the loans table is the same on both, so it fits.
+                Assert.That(m.Loans.Save(Advance(_rig.Staff[0], 7000m)).IsSuccess);
+                m.Run(); _rig.OfficeRun(); _rig.Publish(); _rig.OfficeRun(); m.Run();
+                long officeDays1 = Office("SELECT COUNT(*) FROM AttendanceRecords");
+                string why = _rig.OfficeSync.PerMember()["m1"].Failures.FirstOrDefault();
+                long kept = Office("SELECT COUNT(*) FROM SyncInbox WHERE State='waiting'");
+                long loans = Office("SELECT COUNT(*) FROM Loans");
+                Say("his PC newer: office attendance " + officeDays0 + " -> " + officeDays1 + " (does not fit: waits), kept waiting at the office " + kept
+                    + ", advance taken " + loans + "; the office's screen says « " + why + " »");
+                Assert.That(officeDays1, Is.EqualTo(officeDays0), "(a) nothing that does not fit is written");
+                Assert.That(kept, Is.EqualTo(6), "(a) all kept at the office: the 5 days, and the advance typed after them waits behind them, in order");
+                Assert.That(why, Does.Contain("installez la version 1.69.0"), "the office's screen names the version to install");
+                Assert.That(On(m, "SELECT COUNT(DISTINCT SaveId) FROM SyncChanges WHERE State IN ('pending','sent')"), Is.EqualTo(6), "his work is kept on his PC too");
+                // The office updates: everything passes, once, in his order.
+                AddColumn(_rig.Office); _rig.Schema++; _rig.NewOfficeSync();
+                _rig.Settle(2);
+                Say("after the office's update: attendance " + Office("SELECT COUNT(*) FROM AttendanceRecords") + ", waiting " + Office("SELECT COUNT(*) FROM SyncInbox WHERE State<>'done'")
+                    + ", his pending " + On(m, "SELECT COUNT(*) FROM SyncChanges WHERE State IN ('pending','sent')"));
+                Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(officeDays0 + 5));
+                Assert.That(Office("SELECT COUNT(*) FROM Loans WHERE CAST(Principal AS REAL)=7000"), Is.EqualTo(1));
+                Assert.That(On(m, "SELECT COUNT(*) FROM SyncChanges WHERE State IN ('pending','sent')"), Is.EqualTo(0));
+            }
+            else
+            {
+                // His PC is OLDER: the office's new attendance names a column he does not have.
+                AddColumn(_rig.Office); _rig.Schema++; _rig.NewOfficeSync(); _rig.Chain.Program = "1.69.0";
+                // (c) His older saves are taken by the newer office: data keeps flowing.
+                for (int i = 0; i < 5; i++) Assert.That(m.Attendance.Save(Day(_rig.Staff[i], new DateTime(2026, 12, 1))).IsSuccess, "he types normally");
+                _rig.OfficeAttendance.Save(Day(_rig.Staff[4], new DateTime(2026, 11, 3)));
+                using (SQLiteConnection c = _rig.Office.CreateOpenConnection())
+                using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = "UPDATE AttendanceRecords SET ChampNouveau='valeur 1.69' WHERE WorkDate LIKE '2026-11-03%'"; q.ExecuteNonQuery(); }
+                long mine0 = On(m, "SELECT COUNT(*) FROM AttendanceRecords");
+                m.Run(); _rig.OfficeRun(); _rig.Publish(); _rig.OfficeRun(); m.Run();
+                long mine1 = On(m, "SELECT COUNT(*) FROM AttendanceRecords");
+                string problem = m.Sync.Status().VersionProblem;
+                Say("his PC older: his 5 saves at the office = " + (Office("SELECT COUNT(*) FROM AttendanceRecords") - officeDays0 - 1) + "; the office's new day on his PC "
+                    + mine0 + " -> " + mine1 + " (does not fit: waits on the server); his PC says « " + problem + " »");
+                Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(officeDays0 + 6), "(c) his older saves were taken");
+                Assert.That(mine1, Is.EqualTo(mine0), "(a) what does not fit is not written on his PC");
+                Assert.That(problem, Does.StartWith("newer:"));
+                Assert.That(m.Sync.Status().VersionNeeded, Is.EqualTo("1.69.0"), "his strip names the version to install");
+                // He updates: the office's entry passes by itself.
+                m.Schema = _rig.Schema; AddColumn(m.Db); m.Restart(_rig);
+                _rig.Settle(2);
+                Assert.That(On(m, "SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(Office("SELECT COUNT(*) FROM AttendanceRecords")));
+                Assert.That(On(m, "SELECT COUNT(*) FROM AttendanceRecords WHERE ChampNouveau='valeur 1.69'"), Is.EqualTo(1), "the office's new value arrived after his update");
+                Assert.That(m.Sync.Status().VersionProblem, Is.Null);
+            }
         }
 
         // ---------------------------------------------------------------- P15
@@ -403,6 +452,130 @@ namespace OptiPaie.Tests
         // ---------------------------------------------------------------- P18
 
         [Test]
+        public void P22_after_180_days_a_save_keeps_only_its_number_and_a_replay_still_does_nothing()
+        {
+            // C4: the file must not grow with every save forever, and « exactly once » must hold for ever.
+            SyncRig.Member m = _rig.Join("m1", 2);
+            _rig.Relay.Down = true;
+            for (int i = 0; i < 100; i++) Assert.That(m.Attendance.Save(Day(_rig.Staff[i % 5], new DateTime(2026, 3, 1).AddDays(i / 5))).IsSuccess);
+            string file = Path.Combine(_rig.Dir, "ancien.optirarh");
+            Assert.That(m.Sync.Export(file, m.UserId), Is.EqualTo(100));
+            _rig.Relay.Down = false;
+            _rig.Settle(3);
+            long rows = Office("SELECT COUNT(*) FROM AttendanceRecords"), money = Office(Money);
+            Assert.That(rows, Is.EqualTo(100));
+            Assert.That(On(m, "SELECT COUNT(*) FROM SyncChanges WHERE State='acked'"), Is.GreaterThan(0));
+
+            // 200 days pass on both PCs.
+            foreach (SqliteConnectionFactory db in new[] { _rig.Office, m.Db })
+                using (SQLiteConnection c = db.CreateOpenConnection())
+                using (SQLiteCommand q = c.CreateCommand())
+                {
+                    q.CommandText = "UPDATE SyncApplied SET AppliedUtc=strftime('%Y-%m-%dT%H:%M:%fZ', AppliedUtc, '-200 days');"
+                        + "UPDATE SyncInbox SET DoneUtc=strftime('%Y-%m-%dT%H:%M:%fZ', DoneUtc, '-200 days') WHERE DoneUtc IS NOT NULL;"
+                        + "UPDATE SyncChanges SET CreatedUtc=strftime('%Y-%m-%dT%H:%M:%fZ', CreatedUtc, '-200 days');";
+                    q.ExecuteNonQuery();
+                }
+            _rig.OfficeSync.PurgeBin(DateTime.UtcNow);
+            using (SQLiteConnection c = m.Db.CreateOpenConnection()) SyncCompact.Run(c, DateTime.UtcNow);
+            Say("after 200 days: office SyncApplied " + Office("SELECT COUNT(*) FROM SyncApplied") + ", SyncInbox " + Office("SELECT COUNT(*) FROM SyncInbox")
+                + ", SyncSeen " + Office("SELECT COUNT(*) FROM SyncSeen") + "; his change log " + On(m, "SELECT COUNT(*) FROM SyncChanges") + " lines, his SyncSeen " + On(m, "SELECT COUNT(*) FROM SyncSeen"));
+            Assert.That(Office("SELECT COUNT(*) FROM SyncApplied"), Is.EqualTo(0));
+            Assert.That(Office("SELECT COUNT(*) FROM SyncInbox"), Is.EqualTo(0));
+            Assert.That(Office("SELECT COUNT(*) FROM SyncSeen"), Is.EqualTo(100), "every number kept");
+            Assert.That(On(m, "SELECT COUNT(*) FROM SyncChanges"), Is.EqualTo(0), "his confirmed saves left his log");
+
+            // The old USB file is imported again, twice: nothing is applied a second time.
+            Func<long, string> who = u => u == m.UserId ? m.Id : null;
+            _rig.OfficeSync.ImportFile(file, who);
+            _rig.OfficeSync.ImportFile(file, who);
+            _rig.Settle(2);
+            Say("old file imported twice after 200 days: attendance " + rows + " -> " + Office("SELECT COUNT(*) FROM AttendanceRecords")
+                + ", duplicates " + Office("SELECT COUNT(*) FROM (SELECT EmployeeId, WorkDate FROM AttendanceRecords GROUP BY 1,2 HAVING COUNT(*)>1)")
+                + ", decisions " + _rig.OfficeSync.Decisions().Count);
+            Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(rows));
+            Assert.That(Office("SELECT COUNT(*) FROM (SELECT EmployeeId, WorkDate FROM AttendanceRecords GROUP BY 1,2 HAVING COUNT(*)>1)"), Is.EqualTo(0));
+            Assert.That(Office(Money), Is.EqualTo(money));
+            Assert.That(_rig.OfficeSync.Decisions(), Is.Empty);
+            Assert.That(Office("SELECT COUNT(*) FROM SyncInbox WHERE State<>'done'"), Is.EqualTo(0), "the replays were answered, none waits");
+            Same(m);
+        }
+
+                [TestCase(45)]
+        [TestCase(60)]
+        public void P21_away_longer_than_the_30_days_the_office_keeps_finished_saves(int days)
+        {
+            // C3 (owner's question, 2026-12-22): the office empties the body of a finished save after 30 days and forgets
+            // its delete marks after 30 days. A PC away 45 or 60 days must still catch up — without a whole copy, without
+            // losing his work, and without a deleted record coming back.
+            _rig.Dispose();
+            _rig = new SyncRig(20);
+            var start = new DateTime(2026, 9, 1);
+            var mine = new List<long>();
+            for (int i = 0; i < 5; i++) mine.Add(_rig.OfficeAttendance.Save(Day(_rig.Staff[i], start)).Value); // he will have these
+            SyncRig.Member m = _rig.Join("m1", 2);
+            for (int i = 0; i < 10; i++) Assert.That(m.Attendance.Save(Day(_rig.Staff[10 + i], start.AddDays(-10))).IsSuccess); // finished before he leaves
+            _rig.Settle(2);
+            long officeBefore = Office("SELECT COUNT(*) FROM AttendanceRecords WHERE IsDeleted=0");
+
+            // He leaves. For « days » days the office works and exchanges every day (he never does).
+            int officeDays = 0, officeEdits = 0, officeDeletes = 0;
+            for (int d = 1; d <= days; d++)
+            {
+                _rig.OfficeAttendance.Save(Day(_rig.Staff[d % 20], start.AddDays(d))); officeDays++;
+                if (d % 5 == 0) { Employee e = _rig.OfficeEmployees.Get(_rig.Staff[d % 20]); e.Poste = "Poste jour " + d; _rig.OfficeEmployees.Update(e); officeEdits++; }
+                if (d % 10 == 0 && officeDeletes < 4) { Assert.That(_rig.OfficeAttendance.Delete(mine[officeDeletes]).IsSuccess); officeDeletes++; }
+                _rig.OfficeRun(); _rig.Publish(); _rig.OfficeRun();
+            }
+            // He types offline the whole time: 30 days of his own, then a change to a day the office deleted meanwhile.
+            for (int i = 0; i < 30; i++) Assert.That(m.Attendance.Save(Day(_rig.Staff[5 + i % 15], start.AddDays(70 + i))).IsSuccess, "his day " + i);
+            AttendanceRecord gone = m.Attendance.Get(_rig.Staff[0], start); gone.Notes = "corrigé pendant l'absence"; Assert.That(m.Attendance.Save(gone).IsSuccess);
+
+            // The office's own clock moves « days » days: finished saves lose their body, the bin and the delete marks
+            // older than 30 days go — exactly what the program does by itself every day.
+            using (SQLiteConnection c = _rig.Office.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                string back = "'-" + days + " days'";
+                q.CommandText = "UPDATE SyncInbox SET DoneUtc=strftime('%Y-%m-%dT%H:%M:%fZ', DoneUtc, " + back + ") WHERE DoneUtc IS NOT NULL;"
+                    + "UPDATE SyncBin SET DeletedUtc=strftime('%Y-%m-%dT%H:%M:%fZ', DeletedUtc, " + back + ");"
+                    + "UPDATE SyncDeletes SET AtUtc=strftime('%Y-%m-%dT%H:%M:%fZ', AtUtc, " + back + ");";
+                q.ExecuteNonQuery();
+            }
+            _rig.OfficeSync.PurgeBin(DateTime.UtcNow);
+            long emptied = Office("SELECT COUNT(*) FROM SyncInbox WHERE Body=''");
+
+            // He comes back.
+            int gaps = 0, rounds = 0;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (; rounds < 10; rounds++)
+            {
+                if (m.Sync.Run(CancellationToken.None).GetAwaiter().GetResult().Gap) gaps++;
+                _rig.OfficeRun(); _rig.Publish(); _rig.OfficeRun();
+                if (m.Sync.Run(CancellationToken.None).GetAwaiter().GetResult().Gap) gaps++;
+                if (On(m, "SELECT COUNT(*) FROM SyncChanges WHERE State NOT IN ('acked','refused')") == 0 && _rig.OfficeSync.Decisions().Count == 1) break;
+            }
+            watch.Stop();
+            List<SyncDecisionRow> decisions = _rig.OfficeSync.Decisions();
+            Say(days + " days away: office typed " + officeDays + " days, " + officeEdits + " edits, " + officeDeletes + " deletes; he typed 31 offline; office bodies emptied " + emptied
+                + "; caught up in " + watch.ElapsedMilliseconds + " ms, " + (rounds + 1) + " rounds, whole copies asked = " + gaps
+                + "; decisions waiting = " + decisions.Count + " (" + string.Join(", ", decisions.Select(x => x.Kind)) + ")"
+                + "; his days at the office = " + Office("SELECT COUNT(*) FROM AttendanceRecords WHERE WorkDate >= '2026-11-10' AND IsDeleted=0")
+                + "; deleted days still deleted on his PC = " + On(m, "SELECT COUNT(*) FROM AttendanceRecords WHERE IsDeleted=1")
+                + "; his saves known at the office (replay = no-op) = " + Office("SELECT COUNT(*) FROM SyncApplied"));
+            Assert.That(gaps, Is.EqualTo(0), "he catches up from the waiting saves: no whole copy");
+            Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords WHERE WorkDate >= '2026-11-10' AND IsDeleted=0"), Is.EqualTo(30), "his 30 days arrived, once");
+            Assert.That(decisions.Count, Is.EqualTo(1), "his change to a day the office deleted waits for the administrator");
+            Assert.That(On(m, "SELECT COUNT(*) FROM AttendanceRecords WHERE IsDeleted=0"), Is.EqualTo(officeBefore - officeDeletes + officeDays + 30), "every office day and delete reached him");
+            Assert.That(On(m, "SELECT COUNT(*) FROM Employees WHERE Poste LIKE 'Poste jour %'"), Is.EqualTo(Office("SELECT COUNT(*) FROM Employees WHERE Poste LIKE 'Poste jour %'")), "the office's last edits reached him");
+            // The administrator keeps the delete: the day stays deleted on both PCs, nothing came back by itself.
+            _rig.OfficeSync.Choose(decisions[0].Id, false, "admin");
+            _rig.Settle(2);
+            Assert.That(Office("SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + mine[0]), Is.EqualTo(1));
+            Same(m);
+        }
+
+        [Test]
         public void P18_200_employees_3_online_users_one_away_30_days_with_2000_saves()
         {
             _rig.Dispose();
@@ -463,6 +636,61 @@ namespace OptiPaie.Tests
             Assert.That(sizeLater, Is.LessThan(sizeAfter));
             Say("what the file holds (KB): " + string.Join(", ", new[] { "AttendanceRecords", "AuditLog", "SyncInbox", "SyncApplied", "SyncHistory", "SyncOutbox", "SyncStamps", "SyncDeletes", "SyncIdMap" }
                 .Select(t => t + " " + Office("SELECT COUNT(*) FROM " + t) + " rows")));
+
+            // C4: what each table really takes in the file (copy, drop it, compact, compare), and the empty pages.
+            string file = Path.Combine(_rig.Dir, "office.db");
+            SQLiteConnection.ClearAllPools();
+            long whole = new FileInfo(file).Length;
+            var tables = new List<string>();
+            using (SQLiteConnection c = _rig.Office.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'";
+                using (SQLiteDataReader r = q.ExecuteReader()) while (r.Read()) tables.Add(r.GetString(0));
+                q.CommandText = "PRAGMA freelist_count"; long free = Convert.ToInt64(q.ExecuteScalar());
+                q.CommandText = "PRAGMA page_size"; long page = Convert.ToInt64(q.ExecuteScalar());
+                Say("C4 file " + whole + " bytes, page " + page + ", empty pages " + free);
+            }
+            SQLiteConnection.ClearAllPools();
+            var sizes = new List<KeyValuePair<string, long>>();
+            string copy = Path.Combine(_rig.Dir, "measure.db");
+            foreach (string t in tables)
+            {
+                File.Copy(file, copy, true);
+                using (var c = new SQLiteConnection("Data Source=" + copy + ";Pooling=false"))
+                {
+                    c.Open();
+                    using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = "PRAGMA foreign_keys=OFF; DROP TABLE \"" + t + "\"; VACUUM;"; q.ExecuteNonQuery(); }
+                }
+                sizes.Add(new KeyValuePair<string, long>(t, whole - new FileInfo(copy).Length));
+            }
+            File.Delete(copy);
+            Say("C4 bytes per table (with its indexes): " + string.Join(", ", sizes.Where(x => x.Value > 0).OrderByDescending(x => x.Value).Take(14)
+                .Select(x => x.Key + " " + x.Value + " (" + Office("SELECT COUNT(*) FROM \"" + x.Key + "\"") + " rows)")));
+
+            // C4: 200 days later, finished saves keep only their number (SyncSeen).
+            using (SQLiteConnection c = _rig.Office.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "UPDATE SyncApplied SET AppliedUtc=strftime('%Y-%m-%dT%H:%M:%fZ', AppliedUtc, '-200 days');"
+                    + "UPDATE SyncInbox SET DoneUtc=strftime('%Y-%m-%dT%H:%M:%fZ', DoneUtc, '-200 days') WHERE DoneUtc IS NOT NULL;";
+                q.ExecuteNonQuery();
+                SyncCompact.Run(c, DateTime.UtcNow);
+                q.CommandText = "VACUUM"; q.ExecuteNonQuery();
+            }
+            SQLiteConnection.ClearAllPools();
+            long compact = new FileInfo(file).Length;
+            File.Copy(file, copy, true);
+            using (var c = new SQLiteConnection("Data Source=" + copy + ";Pooling=false"))
+            {
+                c.Open();
+                using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = "DROP TABLE SyncSeen; VACUUM;"; q.ExecuteNonQuery(); }
+            }
+            long seen = compact - new FileInfo(copy).Length;
+            File.Delete(copy);
+            Say("C4 200 days later: file " + compact + " bytes (was " + whole + "); SyncSeen " + seen + " bytes for " + Office("SELECT COUNT(*) FROM SyncSeen") + " saves; SyncInbox "
+                + Office("SELECT COUNT(*) FROM SyncInbox") + " rows, SyncApplied " + Office("SELECT COUNT(*) FROM SyncApplied") + " rows");
+            Assert.That(Office("SELECT COUNT(*) FROM SyncSeen"), Is.EqualTo(2200));
         }
     }
 }

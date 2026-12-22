@@ -42,6 +42,8 @@ namespace OptiPaie.Data.Sync
         public string Author { get; set; }
         public string Section { get; set; }
         public int Schema { get; set; }
+        /// <summary>1.68.0: the sender's program version (« 1.68.0 »), for the sentence « installez la version … ».</summary>
+        public string App { get; set; }
         public string CreatedUtc { get; set; }
         /// <summary>This PC's clock minus the server's, in seconds, when the save was made. Recorded, never used for order.</summary>
         public long ClockOffset { get; set; }
@@ -149,8 +151,8 @@ namespace OptiPaie.Data.Sync
 
         private static readonly ConcurrentDictionary<string, TableShape> Cache = new ConcurrentDictionary<string, TableShape>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>Every PC of one version has the same tables: one reading per table and program run.</summary>
-        public static TableShape Of(SQLiteConnection c, string table) => Cache.GetOrAdd(table, t => Read(c, t));
+        /// <summary>One reading per database file, table and program run (two files of different versions may differ).</summary>
+        public static TableShape Of(SQLiteConnection c, string table) => Cache.GetOrAdd((c.FileName ?? string.Empty) + "|" + table, _ => Read(c, table));
 
         public static void Forget() => Cache.Clear();
 

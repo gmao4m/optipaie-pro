@@ -3122,6 +3122,8 @@ Continuer ?</value></data>
   <data name="Sync_ClockFar" xml:space="preserve"><value>l'heure de ce PC est fausse</value></data>
   <data name="Sync_ClockFarLong" xml:space="preserve"><value>L'heure de ce PC est éloignée de plus de 5 minutes de l'heure réelle. Rien n'est perdu ni mis dans le désordre : l'ordre vient du serveur. Corrigez l'heure de Windows quand vous pouvez.</value></data>
   <data name="Sync_VersionLong" xml:space="preserve"><value>Les deux PC n'ont pas la même version du programme. Vos saisies sont gardées ici ; elles seront appliquées quand les deux PC auront la même version.</value></data>
+  <data name="Sync_VersionUpdate" xml:space="preserve"><value>mettez à jour ce PC (version {0}) : rien n'est perdu</value></data>
+  <data name="Sync_VersionUpdateLong" xml:space="preserve"><value>Le bureau a une version plus récente du programme. Installez la version {0} sur ce PC : Paramètres › Vérifier les mises à jour. Vos saisies sont gardées et partent quand même ; ce que le bureau a fait arrivera tout seul après la mise à jour.</value></data>
   <data name="Sync_EndedWaiting" xml:space="preserve"><value>Abonnement en ligne terminé : nouvelle saisie arrêtée. Vos {0} saisies déjà faites sont gardées et partiront quand même.</value></data>
   <data name="Sync_Never" xml:space="preserve"><value>jamais</value></data>
   <data name="Sync_AndMore" xml:space="preserve"><value>… et {0} autres</value></data>

@@ -68,6 +68,18 @@ No sentence shows an error code. A refusal always says what was **not** saved an
 | `Sync_VersionLong` | Les deux PC n'ont pas la même version du programme. Vos saisies sont gardées ici ; elles seront appliquées quand les deux PC auront la même version. |
 | `Online_Busy_OtherVersion` | Les deux PC n'ont pas la même version du programme. Mettez à jour les deux. Rien n'a été enregistré. |
 
+Since 2026-12-22 (the range rule, C2) a version difference no longer stops the exchange: only a save that names a table or column
+this PC does not have yet waits, kept. These sentences name the version to install:
+
+| Key / place | State | French |
+|---|---|---|
+| `Sync_VersionUpdate` | status strip, the office is newer | mettez à jour ce PC (version {0}) : rien n'est perdu |
+| `Sync_VersionUpdateLong` | « Synchronisation » window, the office is newer | Le bureau a une version plus récente du programme. Installez la version {0} sur ce PC : Paramètres › Vérifier les mises à jour. Vos saisies sont gardées et partent quand même ; ce que le bureau a fait arrivera tout seul après la mise à jour. |
+| `SyncWords` reason `version:<schema>:<program>` | office screen « Refus et avertissements », a member is newer | ce PC a une version plus ancienne que le poste qui a fait cette saisie : installez la version {version} (Paramètres › Vérifier les mises à jour). La saisie est gardée ; elle passera seule après la mise à jour |
+
+`Sync_Version`, `Sync_VersionLong` and `Online_Busy_OtherVersion` are kept, untouched: they are still shown when the version
+cannot be named (a file or a save older than 1.68.0).
+
 ## Clock far off
 
 | Key | French |
@@ -167,6 +179,7 @@ Written by `SyncWords` (`src/OptiPaie.Services/Online/Sync/SyncWords.cs`), in Fr
 | Month lease (another PC) | la paie de ce mois a été calculée sur un autre PC (*nom*) |
 | Month lease ended during the run | le mois confié à ce PC était terminé quand la paie a été faite : la paie de ce mois revient à l'administrateur |
 | Version | les deux PC n'ont pas la même version du programme |
+| Version (a newer program's save, 2026-12-22) | ce PC a une version plus ancienne que le poste qui a fait cette saisie : installez la version *X* (Paramètres › Vérifier les mises à jour). La saisie est gardée ; elle passera seule après la mise à jour |
 | A linked record not arrived | une fiche liée n'est pas encore arrivée au bureau |
 | Decision: money | Montant modifié des deux côtés |
 | Decision: delete against edit | Supprimé d'un côté, modifié de l'autre / Modifié d'un côté, supprimé de l'autre |

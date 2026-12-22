@@ -125,7 +125,7 @@ namespace OptiPaie.Desktop.ViewModels
             foreach (string r in st.RefusedReasons) Refused.Add(new SyncRow { Title = r, Warn = true });
             if (st.Decisions > 0) Refused.Add(new SyncRow { Title = string.Format(L("Sync_DecisionsWaiting"), st.Decisions) });
             if (st.ClockFar) Refused.Add(new SyncRow { Title = L("Sync_ClockFarLong"), Warn = true });
-            if (st.VersionProblem != null) Refused.Add(new SyncRow { Title = L("Sync_VersionLong"), Warn = true });
+            if (st.VersionProblem != null) Refused.Add(new SyncRow { Title = st.VersionNeeded != null ? string.Format(L("Sync_VersionUpdateLong"), st.VersionNeeded) : L("Sync_VersionLong"), Warn = true });
             if (m.Ended != null && st.Waiting > 0) Refused.Add(new SyncRow { Title = string.Format(L("Sync_EndedWaiting"), st.Waiting) });
             LeaseLine l = m.Leases.Local(_s.CompanyContext.ActiveId, DateTime.Today.Year, DateTime.Today.Month);
             Months.Add(new SyncRow { Title = MonthName(DateTime.Today.Year, DateTime.Today.Month), Detail = Holder(l) });

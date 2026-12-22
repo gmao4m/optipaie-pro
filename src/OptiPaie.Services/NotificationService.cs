@@ -23,6 +23,8 @@ namespace OptiPaie.Services
 
         /// <summary>1.65.0: true when the program is shown in Arabic (set once by the composition root). French otherwise.</summary>
         public Func<bool> IsArabic { get; set; }
+        /// <summary>Today's date (tests pin it: the year-end leave case must hold on 28 December, whatever the real date).</summary>
+        public Func<DateTime> Today { get; set; } = () => DateTime.Today;
 
         private bool Ar => IsArabic != null && IsArabic();
 
@@ -73,7 +75,7 @@ namespace OptiPaie.Services
 
         private void Collect(long companyId, int window, List<Notification> items)
         {
-            int year = DateTime.Today.Year;
+            int year = Today().Year;
             var names = _employees.GetByCompany(companyId)
                 .ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
 
@@ -116,7 +118,7 @@ namespace OptiPaie.Services
             }
 
             // Trainings starting within a week.
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             foreach (TrainingSummary t in _training.GetByCompany(companyId))
             {
                 if (t.Status != TrainingStatus.Planned && t.Status != TrainingStatus.Ongoing) continue;

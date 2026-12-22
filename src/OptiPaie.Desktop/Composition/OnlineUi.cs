@@ -159,7 +159,7 @@ namespace OptiPaie.Desktop.Composition
             var parts = new List<string>();
             bool line = m.SyncProblem == null && m.LastSyncUtc != null;
             parts.Add(m.Connected ? L("Sync_Online") : line ? L("Sync_OfficeClosed") : L("Sync_Offline"));
-            if (st.VersionProblem != null) parts.Add(L("Sync_Version"));
+            if (st.VersionProblem != null) parts.Add(st.VersionNeeded != null ? string.Format(L("Sync_VersionUpdate"), st.VersionNeeded) : L("Sync_Version"));
             if (st.Waiting > 0) parts.Add(string.Format(L(st.Waiting == 1 ? "Sync_WaitingOne" : "Sync_WaitingMany"), st.Waiting));
             else parts.Add(L("Sync_AllDelivered"));
             if (st.LastDeliveredUtc != null) parts.Add(string.Format(L("Sync_LastDelivery"), st.LastDeliveredUtc.Value.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture)));

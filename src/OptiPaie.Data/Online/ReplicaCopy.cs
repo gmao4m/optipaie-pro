@@ -60,6 +60,49 @@ namespace OptiPaie.Data.Online
         }
 
         /// <summary>Only the rows that changed between two copies, or null when they are the same.</summary>
+        /// <summary>
+        /// 1.68.0: after the program is updated, the previous copy has the previous tables. The comparison needs the same
+        /// layout on both sides, so the previous copy gets the new tables and columns first (with the same defaults the
+        /// update gave existing rows): what did not change still compares equal, and nothing stops the office's entries.
+        /// Only adds; nothing is removed or renamed (no migration of this program ever removes one).
+        /// </summary>
+        public static int Align(string oldPath, string newPath)
+        {
+            int added = 0;
+            using (var c = new SQLiteConnection("Data Source=" + oldPath + ";Version=3;Pooling=False;"))
+            {
+                c.Open();
+                Run(c, "ATTACH DATABASE @k AS n", newPath);
+                var mine = new HashSet<string>(Strings(c, "SELECT name FROM main.sqlite_master WHERE type='table'"), StringComparer.OrdinalIgnoreCase);
+                foreach (string t in Strings(c, "SELECT name FROM n.sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+                {
+                    if (!mine.Contains(t))
+                    {
+                        foreach (string sql in Strings(c, "SELECT sql FROM n.sqlite_master WHERE type='table' AND name=@k", t)) Run(c, sql);
+                        added++;
+                        continue;
+                    }
+                    var have = new HashSet<string>(Strings(c, "SELECT name FROM pragma_table_info('" + t.Replace("'", "''") + "', 'main')"), StringComparer.OrdinalIgnoreCase);
+                    using (SQLiteCommand q = c.CreateCommand())
+                    {
+                        q.CommandText = "SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('" + t.Replace("'", "''") + "', 'n')";
+                        var missing = new List<string>();
+                        using (SQLiteDataReader r = q.ExecuteReader())
+                            while (r.Read())
+                            {
+                                string col = r.GetString(0);
+                                if (have.Contains(col)) continue;
+                                string dflt = r.IsDBNull(3) ? null : r.GetString(3);
+                                missing.Add("\"" + col + "\" " + r.GetString(1) + (dflt != null ? (Convert.ToInt32(r.GetValue(2)) == 1 ? " NOT NULL" : "") + " DEFAULT " + dflt : ""));
+                            }
+                        foreach (string m in missing) { Run(c, "ALTER TABLE main.\"" + t + "\" ADD COLUMN " + m); added++; }
+                    }
+                }
+                Run(c, "DETACH DATABASE n");
+            }
+            return added;
+        }
+
         public static byte[] Difference(string oldPath, string newPath)
         {
             using (var c = new SQLiteConnection("Data Source=" + newPath + ";Version=3;Pooling=False;"))

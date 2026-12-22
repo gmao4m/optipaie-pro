@@ -144,6 +144,8 @@ namespace OptiPaie.Services.Online
             };
             _syncer.NeedCopy += () => { lock (_file) { _file.Rev = _seenCopy = 0; } Save(); Task.Run(() => Beat()); };
             _syncer.Changed += changed => Changed?.Invoke(changed);
+            try { using (var c = replica.CreateOpenConnection()) OptiPaie.Data.Sync.SyncCompact.Run(c, DateTime.UtcNow); } // 180 days: numbers only
+            catch (Exception ex) { log.Warn("Sync tidy-up: " + ex.Message); }
         }
 
         public long UserId => _file.UserId;
@@ -317,7 +319,7 @@ namespace OptiPaie.Services.Online
                 {
                     try
                     {
-                        r = await server.Call("member.poll", new { token = code.Token, deviceHash = device }, ct).ConfigureAwait(false);
+                        r = await server.Call("member.poll", new { token = code.Token, deviceHash = device, sync = 1 }, ct).ConfigureAwait(false);
                         if ((string)r["status"] == "active" && (long)r["snapshotRev"] > 0) break;
                     }
                     catch (OnlineRefusedException ex) when (ex.Code == "other_device") { throw new OnlineRefusedException("refused"); }
@@ -419,7 +421,8 @@ namespace OptiPaie.Services.Online
             if (_collect != null) return;
             if (Ended != null) { _ring.Release(); throw EndedError(); } // asked again at once: renewed meanwhile, the next save goes
             if (!HostAnswers()) { _asked = Stopwatch.StartNew(); return; } // offline: kept here, it leaves when it can
-            if (_hostSchema != 0 && _hostSchema != _schema) throw new SectionBusyException(SectionBusyReason.OtherVersion);
+            // 1.68.0: a different version of the office never stops a save. It is kept in his change log and leaves; the
+            // office takes it when everything it names exists there (SyncVersions), else it waits there, kept.
             if (_month && SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.PayrollRunning);
             if (_busy.TryGetValue(section, out string name)) throw new SectionBusyException(SectionBusyReason.OtherUser, name);
             _asked = Stopwatch.StartNew();

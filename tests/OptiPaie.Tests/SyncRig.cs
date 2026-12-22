@@ -86,7 +86,7 @@ namespace OptiPaie.Tests
         public readonly OfficeChain Chain;
         public readonly OfficeGate OfficeGate = new OfficeGate { Author = () => "admin" };
         public readonly Dictionary<string, Member> Members = new Dictionary<string, Member>();
-        public readonly int Schema;
+        public int Schema; // settable: a test « updates » the office
         public readonly long Company;
         public readonly List<long> Staff = new List<long>();
         public readonly EmployeeService OfficeEmployees;

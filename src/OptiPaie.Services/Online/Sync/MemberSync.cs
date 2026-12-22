@@ -27,6 +27,17 @@ namespace OptiPaie.Services.Online.Sync
         public long ClockOffsetMs { get; set; }
         public bool ClockFar => Math.Abs(ClockOffsetMs) > 5 * 60 * 1000;
         public string VersionProblem { get; set; }
+        /// <summary>1.68.0: the program version this PC must install to take what waits for it (null when unknown).</summary>
+        public string VersionNeeded
+        {
+            get
+            {
+                string[] p = (VersionProblem ?? string.Empty).Split(new[] { ':' }, 3);
+                if (p.Length < 2 || p[0] != "newer") return null;
+                int.TryParse(p[1], out int schema);
+                return SyncVersions.Needed(schema, p.Length > 2 ? p[2] : null);
+            }
+        }
         public string Diverged { get; set; }
         public List<string> NotArrived { get; set; } = new List<string>();
         public List<string> RefusedReasons { get; set; } = new List<string>();
@@ -125,7 +136,7 @@ namespace OptiPaie.Services.Online.Sync
                     var entries = outbox.Select(s => new RelayEntry
                     {
                         Id = s.SaveId, To = "office", Schema = s.Schema,
-                        Body = SyncPacket.Seal(_seal, new JObject { ["k"] = "save", ["save"] = JObject.Parse(s.ToJson()) })
+                        Body = SyncPacket.Seal(_seal, new JObject { ["k"] = "save", ["save"] = JObject.Parse(Stamp(s).ToJson()) })
                     }).ToList();
                     long mark;
                     using (SQLiteConnection c = _db.CreateOpenConnection()) mark = ChangeLog.State.GetLong(c, null, "PullMark");
@@ -157,6 +168,11 @@ namespace OptiPaie.Services.Online.Sync
             return total;
         }
 
+        /// <summary>This PC's program version (tests set another one).</summary>
+        public string Program { get; set; } = SyncVersions.ThisProgram;
+
+        private SyncSave Stamp(SyncSave s) { if (string.IsNullOrEmpty(s.App)) s.App = Program; return s; }
+
         private List<SyncSave> Pending(int max)
         {
             using (SQLiteConnection c = _db.CreateOpenConnection()) return ChangeLog.Saves(c, ChangeLog.Pending).Take(max).ToList();
@@ -165,16 +181,24 @@ namespace OptiPaie.Services.Online.Sync
         /// <summary>False = stop here (a newer program, or a hole): this entry and the next stay on the server.</summary>
         private bool Take(SQLiteConnection c, RelayEntry e, Round total)
         {
-            if (e.Schema != Schema)
+            if (e.Schema < SyncVersions.OldestReadable)
             {
                 total.Version = true;
-                ChangeLog.State.Set(c, null, "VersionProblem", e.Schema > Schema ? "newer" : "older");
+                ChangeLog.State.Set(c, null, "VersionProblem", "older:" + e.Schema);
                 return false;
             }
-            ChangeLog.State.Set(c, null, "VersionProblem", "");
             JObject m;
             try { m = SyncPacket.Open(_open, e.Body); }
             catch (Exception ex) { _log.Warn("Sync: unreadable entry " + e.Id + ": " + ex.Message); total.Skipped++; return true; }
+            // 1.68.0 range: an office of an older or the same version is always taken; a newer one when all it names
+            // exists here. Otherwise this entry and the next wait on the server, and his PC says which version to install.
+            if (e.Schema > Schema && !SyncVersions.Fits(c, OpsOf(m)))
+            {
+                total.Version = true;
+                ChangeLog.State.Set(c, null, "VersionProblem", "newer:" + e.Schema + ":" + (string)m["app"]);
+                return false;
+            }
+            ChangeLog.State.Set(c, null, "VersionProblem", "");
             switch ((string)m["k"])
             {
                 case "office": return Office(c, e, m, total);
@@ -188,6 +212,15 @@ namespace OptiPaie.Services.Online.Sync
                     total.Skipped++;
                     return true;
             }
+        }
+
+        /// <summary>What an entry would write here: its rows (office) or the rows of its correction (result).</summary>
+        private static IEnumerable<RowOp> OpsOf(JObject m)
+        {
+            if (m["ops"] is JArray ops) foreach (RowOp op in ops.ToObject<List<RowOp>>()) yield return op;
+            if (m["correction"] is JArray fix)
+                foreach (JObject item in fix.OfType<JObject>())
+                    yield return new RowOp { Table = (string)item["t"], Key = item["k"] as JObject ?? new JObject(), Fields = item["row"] as JObject ?? new JObject() };
         }
 
         private bool Office(SQLiteConnection c, RelayEntry e, JObject m, Round total)
@@ -208,8 +241,10 @@ namespace OptiPaie.Services.Online.Sync
                 total.Applied++;
             }
             ChangeLog.State.Set(c, null, "OfficeRev", to.ToString(CultureInfo.InvariantCulture));
-            if (m["fp"] != null && m["fp"].Type == JTokenType.String) ChangeLog.State.Set(c, null, "OfficePrint", (string)m["fp"]);
-            ChangeLog.State.Set(c, null, "OfficePrintRev", m["fp"] != null ? to.ToString(CultureInfo.InvariantCulture) : ChangeLog.State.Get(c, null, "OfficePrintRev"));
+            // The fingerprint is compared only between the same versions: a newer program may have a column more.
+            bool samePrint = m["fp"] != null && e.Schema == Schema;
+            if (samePrint && m["fp"].Type == JTokenType.String) ChangeLog.State.Set(c, null, "OfficePrint", (string)m["fp"]);
+            ChangeLog.State.Set(c, null, "OfficePrintRev", samePrint ? to.ToString(CultureInfo.InvariantCulture) : ChangeLog.State.Get(c, null, "OfficePrintRev"));
             return true;
         }
 
@@ -303,7 +338,7 @@ namespace OptiPaie.Services.Online.Sync
         {
             List<SyncSave> list;
             using (SQLiteConnection c = _db.CreateOpenConnection()) list = ChangeLog.Saves(c, ChangeLog.Pending, ChangeLog.Sent);
-            var body = new JObject { ["k"] = "saves", ["saves"] = new JArray(list.Select(s => JObject.Parse(s.ToJson()))) };
+            var body = new JObject { ["k"] = "saves", ["saves"] = new JArray(list.Select(s => JObject.Parse(Stamp(s).ToJson()))) };
             var file = new JObject
             {
                 ["format"] = SyncFile.Format, ["kind"] = "saves", ["user"] = userId, ["schema"] = Schema,
@@ -318,10 +353,14 @@ namespace OptiPaie.Services.Online.Sync
         {
             JObject file = SyncFile.Read(path);
             if ((string)file["kind"] != "receipt") throw new InvalidDataException("not a receipt");
-            if ((int)file["schema"] != Schema) throw new SectionBusyException(SectionBusyReason.OtherVersion);
+            if ((int)file["schema"] < SyncVersions.OldestReadable) throw new SectionBusyException(SectionBusyReason.OtherVersion);
             JObject body = SyncPacket.Open(_open, (string)file["body"]);
             int n = 0;
             using (SQLiteConnection c = _db.CreateOpenConnection())
+            {
+                // A receipt of a newer office whose corrections name a column this PC does not have: nothing is written.
+                if ((int)file["schema"] > Schema && !SyncVersions.Fits(c, ((JArray)body["results"]).OfType<JObject>().SelectMany(OpsOf)))
+                    throw new SectionBusyException(SectionBusyReason.OtherVersion);
                 foreach (JObject m in ((JArray)body["results"]).OfType<JObject>())
                 {
                     string state = ChangeLog.StateOf(c, (string)m["save"]);
@@ -330,6 +369,7 @@ namespace OptiPaie.Services.Online.Sync
                         (string)m["reason"], (long?)m["seq"]);
                     n++;
                 }
+            }
             if (n > 0) Changed?.Invoke(true);
             return n;
         }
@@ -350,7 +390,7 @@ namespace OptiPaie.Services.Online.Sync
                 using (SQLiteCommand q = to.CreateCommand()) { q.CommandText = "ATTACH DATABASE '" + old + "' AS o"; q.ExecuteNonQuery(); }
                 using (SQLiteTransaction tx = to.BeginTransaction())
                 {
-                    foreach (string t in new[] { "SyncChanges", "SyncApplied", "SyncState", "SyncIdMap", "SyncLeases" })
+                    foreach (string t in new[] { "SyncChanges", "SyncApplied", "SyncState", "SyncIdMap", "SyncLeases", "SyncSeen" })
                         using (SQLiteCommand q = to.CreateCommand())
                         {
                             q.Transaction = tx;

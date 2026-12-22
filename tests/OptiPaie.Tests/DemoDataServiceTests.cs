@@ -380,12 +380,15 @@ namespace OptiPaie.Tests
                 {
                     if (skipped.Contains(table)) continue;
                     sb.AppendLine("#" + table);
-                    foreach (IDictionary<string, object> row in c.Query("SELECT * FROM " + table + " ORDER BY rowid;").Cast<IDictionary<string, object>>())
+                    foreach (IDictionary<string, object> row in c.Query("SELECT * FROM " + table + " ORDER BY " + (NoRowid(c, table) ? "1" : "rowid") + ";")  /* 0056: SyncSeen is WITHOUT ROWID */.Cast<IDictionary<string, object>>())
                         sb.AppendLine(string.Join("|", row.Select(kv => Convert.ToString(kv.Value, CultureInfo.InvariantCulture))));
                 }
             }
             return Sha(sb.ToString());
         }
+
+        internal static bool NoRowid(System.Data.IDbConnection c, string table) =>
+            c.ExecuteScalar<int>("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=@t AND sql LIKE '%WITHOUT ROWID%'", new { t = table }) > 0;
 
         private IReadOnlyList<TableRows> CountsFor(long companyId)
         {

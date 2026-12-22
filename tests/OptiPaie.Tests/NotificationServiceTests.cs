@@ -103,6 +103,20 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void On_28_December_a_leave_request_starting_in_January_rings_the_bell()
+        {
+            // Pinned date: from 1.38 to 1.67 the bell read only the current year, so between ~22 and 31 December a request
+            // for early January was not shown. The date is fixed so this test holds whatever day it runs.
+            ((NotificationService)_notifications).Today = () => new DateTime(2026, 12, 28);
+            var r = _leave.Save(new LeaveRequest { EmployeeId = _employeeId, Type = LeaveType.Annual, StartDate = new DateTime(2027, 1, 3), EndDate = new DateTime(2027, 1, 4) });
+            Assert.That(r.IsSuccess, r.Error);
+
+            var n = _notifications.GetNotifications(_companyId, 30);
+
+            Assert.That(n.Any(x => x.Kind == "leave"), Is.True, "the January request is in the bell on 28 December");
+        }
+
+        [Test]
         public void In_an_Arabic_program_the_bell_speaks_Arabic()
         {
             ((NotificationService)_notifications).IsArabic = () => true;

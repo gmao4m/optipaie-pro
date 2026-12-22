@@ -70,7 +70,8 @@ namespace OptiPaie.Data.Sync
         {
             using (SQLiteCommand q = c.CreateCommand())
             {
-                q.CommandText = "SELECT Result FROM SyncApplied WHERE SaveId=@s";
+                // SyncSeen (0056): saves finished more than 180 days ago keep only their number there.
+                q.CommandText = "SELECT Result FROM SyncApplied WHERE SaveId=@s UNION ALL SELECT Result FROM SyncSeen WHERE SaveId=@s LIMIT 1";
                 q.Parameters.AddWithValue("@s", saveId);
                 result = q.ExecuteScalar() as string;
                 return result != null;
@@ -84,7 +85,8 @@ namespace OptiPaie.Data.Sync
         {
             if (WasApplied(c, save.SaveId, out string done))
                 return new ApplyResult { Outcome = ApplyOutcome.Duplicate, Reason = done, IdMap = MapOf(c, save) };
-            if (save.Schema != rules.Schema) return new ApplyResult { Outcome = ApplyOutcome.Version };
+            // 1.68.0 range (SyncVersions): older always, newer when all it names exists here; else it waits, kept.
+            if (!SyncVersions.CanApply(c, save.Schema, rules.Schema, save.Ops)) return new ApplyResult { Outcome = ApplyOutcome.Version };
             if (choice == null && Waits(c, save.SaveId)) return new ApplyResult { Outcome = ApplyOutcome.Decision };
 
             string denied = save.Ops.Select(o => o.Table).Distinct().FirstOrDefault(t => !rules.MayWrite(t));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OptiPaie.Data.Sync;
 
 namespace OptiPaie.Services.Online.Sync
 {
@@ -29,6 +30,14 @@ namespace OptiPaie.Services.Online.Sync
             if (code.StartsWith("denied:", StringComparison.Ordinal)) return "vous n'avez pas la permission de modifier : " + Table(code.Substring(7));
             if (code == "lease:fin") return "le mois confié à ce PC était terminé quand la paie a été faite : la paie de ce mois revient à l'administrateur";
             if (code.StartsWith("lease:", StringComparison.Ordinal)) return "la paie de ce mois a été calculée sur un autre PC (" + code.Substring(6) + ")";
+            if (code.StartsWith("version:", StringComparison.Ordinal))
+            {
+                string[] p = code.Split(new[] { ':' }, 3);
+                int.TryParse(p.Length > 1 ? p[1] : null, out int schema);
+                string v = SyncVersions.Needed(schema, p.Length > 2 ? p[2] : null);
+                return "ce PC a une version plus ancienne que le poste qui a fait cette saisie : installez la version " + (v ?? "la plus récente")
+                    + " (Paramètres › Vérifier les mises à jour). La saisie est gardée ; elle passera seule après la mise à jour";
+            }
             switch (code)
             {
                 case "version": return "les deux PC n'ont pas la même version du programme";

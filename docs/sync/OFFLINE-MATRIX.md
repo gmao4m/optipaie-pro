@@ -11,6 +11,19 @@ Generated from the code (every public method of `src/OptiPaie.Services` whose na
 
 Reading, printing and exporting (payslips, reports, PDF, Excel) write nothing and work offline on the PC's own copy.
 
+**Totals (checked 2026-12-22, one row per method, overloads counted separately):**
+
+| Class | Rows |
+|---|---:|
+| A — free offline | 139 |
+| B — with the month lease | 8 |
+| C — online only | 33 |
+| This PC only | 11 |
+| Writes nothing | 6 |
+| **Total** | **197** |
+
+139 + 8 + 33 + 11 + 6 = 197. The 1.68.0 report printed only the first three (180) — the 17 others are the « This PC only » (11) and « Writes nothing » (6) sections below. 189 distinct names: 8 methods have overloads (`BatchPayrollService.Run`, `ContractService.Terminate`, `EmployeeService.Delete`, `LeaveService.SaveSettings`, `LoanService.ApplyPayrollRepayment`, `LoanService.RecordPayrollDeductions` ×3, `PayrollService.Generate`), each listed on its own line.
+
 **Role rights still apply offline.** A member writes only the tables his role may write (`TableRights.Allows`). A tampered program that writes anyway is refused by the office, in words (`OfficeApply`, reason `permission`), and his copy is put back.
 
 ## Class A — free offline (139)

@@ -154,7 +154,8 @@ namespace OptiPaie.Services.Online.Sync
 
         /// <summary>
         /// Keeps each received save in the inbox and moves the reading mark, in one transaction. A save of another version
-        /// of the program stops here: it is not even kept, the server keeps it until the programs are the same.
+        /// is kept too: applying decides, save by save (SyncVersions). Only a program without the change log (schema
+        /// below 55, which never sends this way) stops here, and the server keeps its entry.
         /// </summary>
         public int Receive(SQLiteConnection c, IEnumerable<RelayEntry> entries, out bool version)
         {
@@ -162,10 +163,10 @@ namespace OptiPaie.Services.Online.Sync
             int n = 0;
             foreach (RelayEntry e in entries)
             {
-                if (e.Schema != Schema)
+                if (e.Schema < SyncVersions.OldestReadable)
                 {
                     version = true;
-                    ChangeLog.State.Set(c, null, "VersionProblem", e.From + ":" + (e.Schema > Schema ? "newer" : "older"));
+                    ChangeLog.State.Set(c, null, "VersionProblem", e.From + ":older:" + e.Schema);
                     break;
                 }
                 using (SQLiteTransaction tx = c.BeginTransaction())
@@ -176,7 +177,7 @@ namespace OptiPaie.Services.Online.Sync
                 }
                 n++;
             }
-            if (!version && n > 0) ChangeLog.State.Set(c, null, "VersionProblem", "");
+            // (the version line is set and cleared by applying: a newer save that does not fit waits there)
             return n;
         }
 
@@ -212,6 +213,7 @@ namespace OptiPaie.Services.Online.Sync
             SafeCopy();
             var stopped = new HashSet<string>(Inbox("decision").Select(s => s.DeviceId));
             bool any = false;
+            string versionWait = null;
             using (SQLiteConnection c = _db.CreateOpenConnection())
             {
                 foreach (SyncSave save in waiting.OrderBy(s => s.ServerSeq).ThenBy(s => s.DeviceSeq))
@@ -232,11 +234,13 @@ namespace OptiPaie.Services.Online.Sync
                         case ApplyOutcome.Decision:
                             Decide(c, save); stopped.Add(save.DeviceId); total.Decisions++; break;
                         default: // Waiting (a record of his not arrived yet) or Version: his next saves wait behind it
-                            Note(c, save.SaveId, r.Outcome == ApplyOutcome.Version ? "version" : r.Reason);
+                            if (r.Outcome == ApplyOutcome.Version) versionWait = save.DeviceId + ":newer:" + save.Schema + ":" + save.App;
+                            Note(c, save.SaveId, r.Outcome == ApplyOutcome.Version ? "version:" + save.Schema + ":" + save.App : r.Reason);
                             stopped.Add(save.DeviceId); total.Waiting++; break;
                     }
                 }
             }
+            using (SQLiteConnection c = _db.CreateOpenConnection()) ChangeLog.State.Set(c, null, "VersionProblem", versionWait ?? "");
             if (any) Applied?.Invoke(true);
             return total;
         }
@@ -456,7 +460,9 @@ namespace OptiPaie.Services.Online.Sync
                 // L2); only its body, already in the data, is emptied, so the file does not grow with every save forever.
                 Exec(c, null, "UPDATE SyncInbox SET Body='' WHERE State='done' AND Body<>'' AND DoneUtc < @p0",
                     nowUtc.AddDays(-BinDays).ToString("o", CultureInfo.InvariantCulture));
-                return Exec(c, null, "DELETE FROM SyncBin WHERE DeletedUtc < @p0", nowUtc.AddDays(-BinDays).ToString("o", CultureInfo.InvariantCulture));
+                int gone = Exec(c, null, "DELETE FROM SyncBin WHERE DeletedUtc < @p0", nowUtc.AddDays(-BinDays).ToString("o", CultureInfo.InvariantCulture));
+                SyncCompact.Run(c, nowUtc); // after 180 days a finished save keeps only its number (SyncSeen)
+                return gone;
             }
         }
 
@@ -492,7 +498,7 @@ namespace OptiPaie.Services.Online.Sync
         {
             JObject file = SyncFile.Read(path);
             if ((string)file["kind"] != "saves") throw new InvalidDataException("not a file of saves");
-            if ((int)file["schema"] != Schema) throw new Core.Online.SectionBusyException(Core.Online.SectionBusyReason.OtherVersion);
+            if ((int)file["schema"] < SyncVersions.OldestReadable) throw new Core.Online.SectionBusyException(Core.Online.SectionBusyReason.OtherVersion);
             string member = memberOfUser((long)file["user"]);
             Func<byte[], byte[]> open = member == null ? null : OpenFor(member);
             if (open == null) throw new InvalidDataException("unknown user");

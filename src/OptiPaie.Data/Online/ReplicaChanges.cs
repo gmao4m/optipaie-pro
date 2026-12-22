@@ -17,7 +17,7 @@ namespace OptiPaie.Data.Online
         public static readonly string[] LocalTables =
             { "SchemaMigrations", "LicenseState", "LicenseModules", "TrialState", "BackupRecords", "Languages", "EmployeeBin", "sqlite_sequence",
               // 1.68.0: the change log of each PC is its own.
-              "SyncChanges", "SyncApplied", "SyncIdMap", "SyncStamps", "SyncDecisions", "SyncHistory", "SyncBin", "SyncState", "SyncLeases", "SyncInbox", "SyncOutbox", "SyncDeletes" };
+              "SyncChanges", "SyncApplied", "SyncIdMap", "SyncStamps", "SyncDecisions", "SyncHistory", "SyncBin", "SyncState", "SyncLeases", "SyncInbox", "SyncOutbox", "SyncDeletes", "SyncSeen" };
 
         /// <summary>Settings that belong to one PC (its account, language, colours, recent items), never shared.</summary>
         private static readonly string[] LocalSettings =

@@ -238,7 +238,8 @@ async function memberOp(db: Store, op: string, b: Row): Promise<Reply> {
 
   if (op === "member.poll") {
     await db.update("online_members", { id: m.id }, { last_seen_at: new Date().toISOString() });
-    return ok({ status: m.status, memberId: String(m.id), snapshotRev: Number(m.snapshot_rev) || 0, snapshotParts: Number(m.snapshot_parts) || 0 });
+    // 1.68.0: « memberId » only for a PC that asks for it (sync: 1). A 1.66/1.67 PC receives exactly what it received before.
+    return ok({ status: m.status, ...(b.sync ? { memberId: String(m.id) } : {}), snapshotRev: Number(m.snapshot_rev) || 0, snapshotParts: Number(m.snapshot_parts) || 0 });
   }
 
   if (m.status !== "active") return no(403, "not_allowed_yet");

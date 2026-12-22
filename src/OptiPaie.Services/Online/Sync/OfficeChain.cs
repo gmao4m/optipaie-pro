@@ -42,6 +42,9 @@ namespace OptiPaie.Services.Online.Sync
         /// <summary>How often a link carries the fingerprint of the copy (it costs a read of the shared tables).</summary>
         public TimeSpan PrintEvery { get; set; } = TimeSpan.FromSeconds(60);
 
+        /// <summary>This PC's program version, carried by each entry (tests set another one).</summary>
+        public string Program { get; set; } = SyncVersions.ThisProgram;
+
         public long Rev(UserRole role) => _heads.TryGetValue(role, out Link l) ? l.Rev : 0;
 
         /// <summary>Rows missing from a copy that nobody deleted: never passed on as deletes (counted for the proofs).</summary>
@@ -64,6 +67,7 @@ namespace OptiPaie.Services.Online.Sync
                 return null;
             }
             if (rev <= head.Rev) { File.Delete(path); return null; }
+            ReplicaCopy.Align(head.Path, path); // after an update of the program: the previous copy gets the new columns first
             byte[] delta = ReplicaCopy.Difference(head.Path, path);
             if (delta == null) { File.Delete(path); return null; } // nothing changed for this role: the chain stays where it is
             List<RowOp> ops = new List<RowOp>();
@@ -96,7 +100,7 @@ namespace OptiPaie.Services.Online.Sync
             var link = new JObject
             {
                 ["k"] = "office", ["from"] = head.Rev, ["to"] = rev, ["role"] = (int)role,
-                ["ops"] = JArray.FromObject(ops)
+                ["ops"] = JArray.FromObject(ops), ["app"] = Program
             };
             if (!_printed.TryGetValue(role, out DateTime at) || DateTime.UtcNow - at >= PrintEvery)
             {

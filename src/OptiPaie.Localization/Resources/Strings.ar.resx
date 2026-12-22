@@ -3122,6 +3122,8 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Sync_ClockFar" xml:space="preserve"><value>ساعة هذا الجهاز غير صحيحة</value></data>
   <data name="Sync_ClockFarLong" xml:space="preserve"><value>ساعة هذا الجهاز تختلف بأكثر من 5 دقائق عن الوقت الحقيقي. لا يضيع شيء ولا يختلّ الترتيب: الترتيب يأتي من الخادم. صحّح ساعة Windows عندما تستطيع.</value></data>
   <data name="Sync_VersionLong" xml:space="preserve"><value>الجهازان ليس لهما نفس إصدار البرنامج. إدخالاتك محفوظة هنا وستُطبَّق عندما يصبح للجهازين نفس الإصدار.</value></data>
+  <data name="Sync_VersionUpdate" xml:space="preserve"><value>حدّث هذا الجهاز (الإصدار {0}): لا يضيع شيء</value></data>
+  <data name="Sync_VersionUpdateLong" xml:space="preserve"><value>لدى المكتب إصدار أحدث من البرنامج. ثبّت الإصدار {0} على هذا الجهاز: الإعدادات › التحقق من التحديثات. إدخالاتك محفوظة وتُرسل رغم ذلك؛ وما قام به المكتب سيصل تلقائيًا بعد التحديث.</value></data>
   <data name="Sync_EndedWaiting" xml:space="preserve"><value>انتهى الاشتراك أونلاين: توقّف الإدخال الجديد. إدخالاتك الـ {0} السابقة محفوظة وستُرسل رغم ذلك.</value></data>
   <data name="Sync_Never" xml:space="preserve"><value>أبدًا</value></data>
   <data name="Sync_AndMore" xml:space="preserve"><value>… و{0} أخرى</value></data>

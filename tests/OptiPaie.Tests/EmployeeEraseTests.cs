@@ -160,7 +160,7 @@ namespace OptiPaie.Tests
                 foreach (string t in c.Query<string>("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name <> 'EmployeeBin' ORDER BY 1").ToList())
                 {
                     List<string> cols = c.Query<string>("SELECT name FROM pragma_table_info(@t)", new { t }).ToList();
-                    all[t] = c.Query<string>("SELECT " + string.Join("||'|'||", cols.Select(x => "quote(" + x + ")")) + " FROM " + t + " ORDER BY rowid").ToList();
+                    all[t] = c.Query<string>("SELECT " + string.Join("||'|'||", cols.Select(x => "quote(" + x + ")")) + " FROM " + t + " ORDER BY " + (DemoDataServiceTests.NoRowid(c, t) ? "1" : "rowid")).ToList(); // 0056: SyncSeen is WITHOUT ROWID
                 }
             return all;
         }

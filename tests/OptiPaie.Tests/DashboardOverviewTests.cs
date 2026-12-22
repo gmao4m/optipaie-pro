@@ -241,6 +241,21 @@ namespace OptiPaie.Tests
         }
 
         [Test]
+        public void On_28_December_a_leave_request_starting_in_January_is_in_the_approvals()
+        {
+            // Pinned date, see the bell's test: the dashboard read only the current year before 1.68.0.
+            SeedRich();
+            var day = new DateTime(2026, 12, 28);
+            ((DashboardService)_dashboard).Today = () => day;
+            var r = _leave.Save(new LeaveRequest { EmployeeId = _e2, Type = LeaveType.Annual, StartDate = new DateTime(2027, 1, 10), EndDate = new DateTime(2027, 1, 11) });
+            Assert.That(r.IsSuccess, r.Error);
+
+            DashboardOverview o = _dashboard.BuildOverview(_companyId, day.AddDays(-30), day, 30);
+
+            Assert.That(o.Approvals.Any(a => a.Kind == "leave" && ((DateTime?)a.StartDate)?.Date == new DateTime(2027, 1, 10)), Is.True, "the January request is in the approvals on 28 December: " + string.Join(" ; ", o.Approvals.Select(a => a.Kind + " " + a.StartDate)) + " pending " + o.PendingLeave);
+        }
+
+        [Test]
         public void Queues_CarryRawEmployeeNamesForLocalisation()
         {
             SeedRich();

@@ -393,7 +393,7 @@ namespace OptiPaie.UiTests
             var sb = new StringBuilder();
             using (var c = Open(db))
                 foreach (string t in Query(c, "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"))
-                    if (t != skip) sb.Append("#" + t + "\n" + Dump(c, "SELECT * FROM " + t + " ORDER BY rowid"));
+                    if (t != skip) sb.Append("#" + t + "\n" + Dump(c, "SELECT * FROM " + t + " ORDER BY " + (Query(c, "SELECT name FROM sqlite_master WHERE name='" + t + "' AND sql LIKE '%WITHOUT ROWID%'").Any() ? "1" : "rowid")));
             return Sha(sb.ToString());
         }
 
