@@ -18,6 +18,8 @@ using OptiPaie.Core.Online;
 using OptiPaie.Core.Security;
 using OptiPaie.Data.Context;
 using OptiPaie.Data.Online;
+using OptiPaie.Data.Sync;
+using OptiPaie.Services.Online.Sync;
 
 namespace OptiPaie.Services.Online
 {
@@ -73,6 +75,26 @@ namespace OptiPaie.Services.Online
         private long _version = -1, _rev, _n;
         private long _dataRev; // the number at which the data last changed: every number since carries the same data
         private int _schema;
+
+        // 1.68.0: the change log. What the online users typed (also offline) arrives here exactly once, in the server's
+        // order; what changed here leaves as links of a chain per role. Nobody needs the other PC to be on at the same time.
+        private OfficeSync _sync;
+        private OfficeChain _chain;
+        private OfficeGate _gate;
+        private MonthLeases _leases;
+        private readonly SemaphoreSlim _syncRing = new SemaphoreSlim(0);
+        private volatile bool _dirty = true, _rung = true;
+        private long _chainRev;
+
+        /// <summary>1.68.0: the exchange with the online users' change logs (null while the option is off).</summary>
+        public OfficeSync Sync => _sync;
+        /// <summary>1.68.0: who may calculate a month offline (the administrator, unless he handed it over).</summary>
+        public MonthLeases Leases => _leases;
+        /// <summary>1.68.0: the last exchange that went through, and the last reason one did not.</summary>
+        public DateTime? LastSyncUtc { get; private set; }
+        public string SyncProblem { get; private set; }
+        /// <summary>1.68.0: something arrived, was decided or failed: the synchronisation screen looks again.</summary>
+        public event Action Synced;
 
         /// <param name="licence">What the server needs to recognise this licence: productKey, licenseKey, deviceId.</param>
         public OnlineHost(IOnlineServer server, SqliteConnectionFactory db, IUnitOfWorkFactory uow, string dataDirectory,
@@ -490,6 +512,7 @@ namespace OptiPaie.Services.Online
             _out = new BlockingCollection<Func<Task>>();
             _stop = new CancellationTokenSource();
             CancellationToken ct = _stop.Token;
+            StartSync(ct);
             lock (_who) Enter(_me, _away ? null : _here);
             BlockingCollection<Func<Task>> q = _out;
             OnlineLine line = _line = _server.Line();
@@ -498,11 +521,153 @@ namespace OptiPaie.Services.Online
             line.Opened += open =>
             {
                 if (!open) Alone();
-                else if (DateTime.UtcNow > _checked.AddSeconds(10)) _ring.Release(); // something may have been missed
+                else
+                {
+                    if (DateTime.UtcNow > _checked.AddSeconds(10)) _ring.Release(); // something may have been missed
+                    RingSync(); // 1.68.0: back on the line: what waits on the server comes in now
+                }
             };
             Task.Run(() => Receive(line, ct));
             Task.Run(() => Send(q, ct));
             Task.Run(() => Watch(ct));
+            Task.Run(() => SyncLoop(ct));
+        }
+
+        // ------------------------------------------------------------------ 1.68.0: the change log
+
+        private OnlineUser UserOf(string memberId) { lock (_who) return _file?.Users.FirstOrDefault(x => x.MemberId == memberId); }
+
+        private void StartSync(CancellationToken ct)
+        {
+            var relay = new ServerRelay(_server, true, () =>
+            {
+                HostFile f = _file;
+                return new JObject { ["workspaceId"] = f?.WorkspaceId, ["hostSecret"] = f?.Secret };
+            });
+            _leases = new MonthLeases(_db, relay, MonthLeases.Office);
+            _chain = new OfficeChain(_db, Path.Combine(_dir, "chain"));
+            _sync = new OfficeSync(_db, relay, _schema, Path.Combine(_dir, "avant-sync"), _log)
+            {
+                SealFor = id => { OnlineCode k = UserOf(id)?.Key; return k == null ? null : (Func<byte[], byte[]>)(b => k.Seal(b, "sync")); },
+                OpenFor = id => { OnlineCode k = UserOf(id)?.Key; return k == null ? null : (Func<byte[], byte[]>)(b => k.Open(b, "sync")); },
+                RulesFor = id =>
+                {
+                    OnlineUser u = UserOf(id);
+                    User a = u == null ? null : Account(u);
+                    return a == null ? null : RoleRules.For(a.Role, _schema, id, a.Username);
+                }
+            };
+            _sync.Applied += changed => { _dirty = true; Changed?.Invoke(changed); };
+            _gate = new OfficeGate { Author = () => AdminName(), Month = (c, y, m) => _leases.Check(c, y, m) };
+            _db.ReplicaGate = _gate; // the administrator's own saves are noted too: what he changed is compared field by field
+            SectionGuard.MonthAllowed = (c, y, m) => _leases?.Check(c, y, m);
+            string cut = _sync.Interrupted();
+            if (cut != null) _log.Warn("Sync: an apply was cut by a stop (" + cut + "): it is applied again, once.");
+            try { _sync.PurgeBin(DateTime.UtcNow); } catch (Exception ex) { _log.Warn("Sync bin: " + ex.Message); }
+            _dirty = _rung = true;
+        }
+
+        /// <summary>A member said « I sent something », or this PC wrote: one exchange soon (several saves go together).</summary>
+        public void RingSync() { _rung = true; _syncRing.Release(); }
+
+        /// <summary>« Renvoyer » / « Réparer » on this PC: an exchange at once, not gathered.</summary>
+        public void SyncNow() { _now = true; RingSync(); }
+
+        private volatile bool _now;
+
+        /// <summary>
+        /// The exchange: what changed here becomes a link for every online user (even those who are away: it waits for them
+        /// on the server), then one call sends what waits and brings what they typed. Only when something moved, or every
+        /// <see cref="CheckMinutes"/> minutes: an idle company costs nothing.
+        /// </summary>
+        private async Task SyncLoop(CancellationToken ct)
+        {
+            int fails = 0;
+            var random = new Random();
+            while (!ct.IsCancellationRequested)
+            {
+                int pause = CheckMinutes * 60000;
+                try
+                {
+                    bool published = Publish();
+                    if (published || _rung || _sync.OutboxCount() > 0)
+                    {
+                        _rung = false;
+                        OfficeSync.Round r = await _sync.Run(ct).ConfigureAwait(false);
+                        if (r.Applied > 0 && Publish()) await _sync.Run(ct).ConfigureAwait(false); // what he typed, to the others
+                        if (published || r.Received + r.Sent > 0)
+                            _log.Info("Sync office: links " + published + ", received " + r.Received + ", applied " + r.Applied + ", refused " + r.Refused + ", decisions " + r.Decisions + ", waiting " + r.Waiting + ", sent " + r.Sent);
+                        LastSyncUtc = DateTime.UtcNow;
+                        SyncProblem = null;
+                        fails = 0;
+                        if (published || r.Sent > 0) TellSync();
+                        Synced?.Invoke();
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+                catch (Exception ex)
+                {
+                    _log.Warn("Sync: " + ex.Message);
+                    SyncProblem = ex.Message;
+                    _rung = true; // asked again: nothing is lost, the server keeps it
+                    pause = Math.Min(300000, (5000 << Math.Min(fails++, 6)) + random.Next(0, 3000)); // 5 s, 10 s… 5 min, with a little jitter
+                    Synced?.Invoke();
+                }
+                try { await _syncRing.WaitAsync(pause, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                try { await SyncPace.Gather(_syncRing, () => _now, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; } // a burst of saves goes together
+                _now = false;
+            }
+        }
+
+        /// <summary>What changed here, as one link per role in use, queued for each online user of that role. Local only.</summary>
+        private bool Publish()
+        {
+            if (!_dirty || _chain == null) return false;
+            _dirty = false;
+            bool any = false;
+            List<OnlineUser> users = Users.Where(u => u.Key != null && u.MemberId != null).ToList();
+            foreach (OnlineUser u in users) { User a = Account(u); if (a != null) u.Role = a.Role; } // the role his copy is made for
+            lock (_data)
+            {
+                foreach (IGrouping<UserRole, OnlineUser> role in users.GroupBy(u => u.Role))
+                {
+                    long rev = _chainRev = Math.Max(Math.Max(_chainRev + 1, Now()), _chain.Rev(role.Key) + 1);
+                    JObject link = _chain.Next(role.Key, rev);
+                    if (link == null) continue;
+                    using (SQLiteConnection c = _db.CreateOpenConnection())
+                    using (SQLiteTransaction tx = c.BeginTransaction())
+                    {
+                        string id = "o:" + (int)role.Key + ":" + (long)link["from"] + ":" + (long)link["to"];
+                        foreach (OnlineUser u in role) _sync.Enqueue(c, tx, id, u.MemberId, link);
+                        tx.Commit();
+                    }
+                    any = true;
+                }
+            }
+            return any;
+        }
+
+        /// <summary>
+        /// 1.68.0 « Réparer »: every connected online user's PC asks a fresh copy and mends its data against it, record by
+        /// record (never replaced). The others do it when they come back. Then one exchange at once.
+        /// </summary>
+        public int Repair()
+        {
+            int n = 0;
+            foreach (OnlineUser u in Users.Where(Alive).Where(x => x != _me)) { Post(u, new { type = "repair" }); n++; }
+            foreach (OnlineUser u in Users.Where(x => !Alive(x))) u.NeedsCopy = false; // nothing forced on those away: their PC checks by itself
+            _dirty = true;
+            RingSync();
+            return n;
+        }
+
+        /// <summary>1.68.0: is this online user's PC on the line now.</summary>
+        public bool IsHere(OnlineUser u) => Alive(u);
+
+        /// <summary>« Look at the server »: to the connected users only (the others look when they come back).</summary>
+        private void TellSync()
+        {
+            foreach (OnlineUser u in Users.Where(Alive)) Post(u, new { type = "sync", rev = _chain?.Rev(u.Role) ?? 0 });
         }
 
         private void Stop()
@@ -512,6 +677,8 @@ namespace OptiPaie.Services.Online
             _stop = null;
             s.Cancel();
             _line.Dispose();
+            if (_db.ReplicaGate == _gate) _db.ReplicaGate = null;
+            SectionGuard.MonthAllowed = null;
             lock (_who) { _in.Clear(); _month = null; foreach (OnlineUser u in _file?.Users ?? new List<OnlineUser>()) u.Here = false; }
             lock (_data)
             {
@@ -736,6 +903,8 @@ namespace OptiPaie.Services.Online
             if (u.Rev > _rev) _rev = u.Rev + 1; // this PC's clock was put back
             if (arrived || u.Rev != u.Sent && DateTime.UtcNow > u.SentAt.AddSeconds(30)) u.Sent = u.Rev; // something was lost on the way
             if (u.Role != account.Role) { u.Role = account.Role; u.NeedsCopy = true; }
+            // 1.68.0: his PC holds no copy at a point of the chain (a hole, or a repair): a whole copy, at most every 30 s.
+            if (u.Rev == 0 && !u.NeedsCopy && DateTime.UtcNow > u.CopySent.AddSeconds(30)) u.NeedsCopy = true;
             if (type == "beat") lock (_who) moved = Enter(u, (string)m["section"]);
 
             switch (type)
@@ -743,10 +912,11 @@ namespace OptiPaie.Services.Online
                 case "beat":
                     Refresh();
                     if (moved || arrived) Tell(); else Tell(u);
-                    if (arrived) { Save(); Changed?.Invoke(false); }
+                    if (arrived) { Save(); Changed?.Invoke(false); RingSync(); } // 1.68.0: he may have typed while away
                     return;
                 case "hold": Month(u, m); return;
                 case "save": Take(u, account, m); return;
+                case "sync": RingSync(); return; // 1.68.0: he sent something to the server
             }
         }
 
@@ -881,7 +1051,7 @@ namespace OptiPaie.Services.Online
                 }
                 month = MonthHeldFrom(u);
             }
-            Post(u, new { type = "state", busy, month, rev = _rev, t = Now(), schema = _schema, max = MaxCompanies() });
+            Post(u, new { type = "state", busy, month, rev = _chain?.Rev(u.Role) ?? _rev, t = Now(), schema = _schema, max = MaxCompanies() });
         }
 
         private async Task Send(BlockingCollection<Func<Task>> q, CancellationToken ct)
@@ -939,46 +1109,21 @@ namespace OptiPaie.Services.Online
             return true;
         }
 
-        /// <summary>When the data changed: one new copy per role in use, and only the changed rows to each connected user.</summary>
+        /// <summary>
+        /// When the data changed. 1.68.0: the changed rows no longer go to each connected user from here: they leave as a link
+        /// of the chain (<see cref="Publish"/>), which waits on the server for those who are away.
+        /// </summary>
         private bool Refresh()
         {
             lock (_data)
             {
                 if (_stop == null) return false;
                 bool changed = Version();
-                if (changed) GivenChanged();
-                foreach (IGrouping<UserRole, OnlineUser> role in Users.Where(Alive).GroupBy(x => x.Role))
+                if (changed)
                 {
-                    List<OnlineUser> behind = role.Where(u => u.Sent != _rev && !u.NeedsCopy).ToList();
-                    foreach (OnlineUser u in behind.Where(x => x.Sent >= _dataRev && x.Sent < _rev).ToList())
-                    {
-                        // Only the number moved (a second copy for somebody else), not the data: one empty change, no copy.
-                        Post(u, new { type = "delta", from = u.Sent, to = _rev, changes = (string)null });
-                        u.Sent = _rev;
-                        u.SentAt = DateTime.UtcNow;
-                        behind.Remove(u);
-                    }
-                    if (behind.Count == 0) continue;
-                    bool known = _copies.TryGetValue(role.Key, out KeyValuePair<long, string> old);
-                    string packed = null;
-                    if (!known || old.Key != _rev)
-                    {
-                        string path = NewCopy(role.Key, false);
-                        byte[] delta = known ? ReplicaCopy.Difference(old.Value, path) : null;
-                        if (delta != null) packed = Convert.ToBase64String(ReplicaCopy.Pack(delta));
-                        _copies[role.Key] = new KeyValuePair<long, string>(_rev, path);
-                        if (known) File.Delete(old.Value);
-                    }
-                    foreach (OnlineUser u in behind)
-                    {
-                        if (known && u.Sent == old.Key && !(packed?.Length > MaxChanges))
-                        {
-                            Post(u, new { type = "delta", from = old.Key, to = _rev, changes = packed });
-                            u.Sent = _rev;
-                            u.SentAt = DateTime.UtcNow;
-                        }
-                        else u.NeedsCopy = true;
-                    }
+                    GivenChanged();
+                    _dirty = true;
+                    _syncRing.Release();
                 }
                 return changed;
             }
@@ -1002,25 +1147,23 @@ namespace OptiPaie.Services.Online
             {
                 if (_stop == null) return;
                 Refresh();
-                if (u.Uploaded == _rev) // two copies never carry the same number
-                {
-                    // The data did not change: the others are told so in one empty change, or they would look out of date
-                    // and their next save would be refused until a whole copy reached them.
-                    long was = _rev++;
-                    foreach (UserRole r in _copies.Keys.ToList())
-                        if (_copies[r].Key == was) _copies[r] = new KeyValuePair<long, string>(_rev, _copies[r].Value);
-                    foreach (OnlineUser o in Users.Where(x => x != u && Alive(x) && !x.NeedsCopy && x.Sent == was))
-                    {
-                        Post(o, new { type = "delta", from = was, to = _rev, changes = (string)null });
-                        o.Sent = _rev;
-                        o.SentAt = DateTime.UtcNow;
-                    }
-                }
-                u.Uploaded = rev = _rev;
                 u.Role = account.Role;
-                string path = NewCopy(account.Role, true);
+                // 1.68.0: the copy is the head of his role's chain: from there, the links follow without a hole.
+                _dirty = true;
+                Publish();
+                if (!_chain.Has(account.Role)) _chain.Next(account.Role, _chainRev = Math.Max(_chainRev + 1, Now()));
+                rev = _chain.Rev(account.Role);
+                u.Uploaded = rev;
+                string path = Path.Combine(_dir, "copy-" + (int)account.Role + "-" + Guid.NewGuid().ToString("N") + ".db");
+                File.Copy(_chain.HeadPath(account.Role), path, true);
                 // 1.62.0: only his copy carries what checks the username and password the administrator gave him.
                 ReplicaCopy.PutGiven(path, account.Username, account.Salt, account.PasswordHash);
+                using (var c = new SQLiteConnection("Data Source=" + path + ";Version=3;Pooling=False;"))
+                {
+                    c.Open();
+                    using (SQLiteCommand q = c.CreateCommand()) { q.CommandText = "VACUUM"; q.ExecuteNonQuery(); } // what was removed is really gone
+                }
+                SQLiteConnection.ClearAllPools();
                 u.GivenStamp = ReplicaCopy.ResetStamp(account.Salt);
                 try
                 {
@@ -1028,14 +1171,6 @@ namespace OptiPaie.Services.Online
                         .Concat(ReplicaCopy.Pack(File.ReadAllBytes(path))).ToArray();
                 }
                 finally { File.Delete(path); }
-
-                // From here, only what changes after this copy is sent to him.
-                if (!_copies.TryGetValue(account.Role, out KeyValuePair<long, string> c) || c.Key != rev)
-                {
-                    string next = NewCopy(account.Role, false);
-                    _copies[account.Role] = new KeyValuePair<long, string>(rev, next);
-                    if (c.Value != null) File.Delete(c.Value);
-                }
                 u.Sent = rev;
                 u.SentAt = u.CopySent = DateTime.UtcNow;
                 u.NeedsCopy = false;

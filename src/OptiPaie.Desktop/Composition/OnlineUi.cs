@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
@@ -76,6 +77,7 @@ namespace OptiPaie.Desktop.Composition
                 SectionGuard.OnlineCopy = true;
                 SectionGuard.BeforeWrite = s.OnlineMember.BeforeWrite;
                 SectionGuard.BeginMonthRun = s.OnlineMember.BeginMonthRun;
+                SectionGuard.MonthAllowed = (c, y, m) => s.OnlineMember.Leases.Check(c, y, m); // 1.68.0: one PC per month, also offline
                 return;
             }
             bool on = s.OnlineHost != null && s.OnlineHost.IsOn;
@@ -105,6 +107,7 @@ namespace OptiPaie.Desktop.Composition
                 }).Task.ConfigureAwait(false);
             };
             h.Changed += Raise;
+            h.Synced += () => Raise(false);
             WatchInput(s);
             Attach(s);
             h.Start();
@@ -118,6 +121,7 @@ namespace OptiPaie.Desktop.Composition
                 if (Application.Current.Dispatcher.CheckAccess()) Mouse.OverrideCursor = on ? Cursors.Wait : null;
             };
             s.OnlineMember.Changed += Raise;
+            s.OnlineMember.Synced += () => Raise(false);
             Changed += data =>
             {
                 // His permissions were changed by the administrator: the program opens again with the new ones.
@@ -139,9 +143,30 @@ namespace OptiPaie.Desktop.Composition
                 && (s.OnlineMember != null ? s.OnlineMember.MonthRunning : s.OnlineHost != null && s.OnlineHost.MonthRunning);
             if (month) return L("Online_Busy_PayrollRunning");
             if (s.OnlineMember == null) return Reminder(s.OnlineHost);
-            if (s.OnlineMember.Ended != null) return L("Online_Ended_" + s.OnlineMember.Ended); // one calm sentence: renew
+            OptiPaie.Services.Online.Sync.SyncStatus st = s.OnlineMember.Status;
+            if (s.OnlineMember.Ended != null)
+                return st.Waiting > 0 ? string.Format(L("Sync_EndedWaiting"), st.Waiting) : L("Online_Ended_" + s.OnlineMember.Ended); // typed work still leaves
             if (s.OnlineMember.Waiting) return L("Online_Waiting"); // the one sentence: saved, and on its way to the office
-            return string.Format(L("Online_AsOf"), s.OnlineMember.AsOf.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+            return SyncLine(s.OnlineMember, st);
+        }
+
+        /// <summary>
+        /// 1.68.0, the online user's strip in one line: connected or not, what waits, the last delivery, and what needs him
+        /// (a refusal, a decision, a clock far off, another version). A click opens the details (« Renvoyer », the list).
+        /// </summary>
+        public static string SyncLine(OnlineMember m, OptiPaie.Services.Online.Sync.SyncStatus st)
+        {
+            var parts = new List<string>();
+            bool line = m.SyncProblem == null && m.LastSyncUtc != null;
+            parts.Add(m.Connected ? L("Sync_Online") : line ? L("Sync_OfficeClosed") : L("Sync_Offline"));
+            if (st.VersionProblem != null) parts.Add(L("Sync_Version"));
+            if (st.Waiting > 0) parts.Add(string.Format(L(st.Waiting == 1 ? "Sync_WaitingOne" : "Sync_WaitingMany"), st.Waiting));
+            else parts.Add(L("Sync_AllDelivered"));
+            if (st.LastDeliveredUtc != null) parts.Add(string.Format(L("Sync_LastDelivery"), st.LastDeliveredUtc.Value.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture)));
+            if (st.Decisions > 0) parts.Add(string.Format(L("Sync_DecisionsWaiting"), st.Decisions));
+            if (st.Refused > 0) parts.Add(string.Format(L("Sync_RefusedCount"), st.Refused));
+            if (st.ClockFar) parts.Add(L("Sync_ClockFar"));
+            return string.Join(" · ", parts);
         }
 
         // ------------------------------------------------------------------ 1.55.0, the subscription's end
@@ -242,7 +267,8 @@ namespace OptiPaie.Desktop.Composition
         {
             if (section == null || SectionGuard.BeforeWrite == null) return false;
             if (_idle) return true; // nobody is typing: the screen may follow the others
-            return s.OnlineMember != null ? !s.OnlineMember.Connected || s.OnlineMember.IsBusy(section) : s.OnlineHost.IsBusy(section);
+            // 1.68.0: offline he works as usual (his saves wait in his change log): the screen never reloads under his hands.
+            return s.OnlineMember != null ? s.OnlineMember.Connected && s.OnlineMember.IsBusy(section) : s.OnlineHost.IsBusy(section);
         }
 
         // ------------------------------------------------------------------ the switch in the users screen

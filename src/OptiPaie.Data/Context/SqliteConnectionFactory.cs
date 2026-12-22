@@ -45,6 +45,9 @@ namespace OptiPaie.Data.Context
         /// <summary>The connection string built for the database file.</summary>
         public string ConnectionString => _connectionString;
 
+        /// <summary>1.68.0: the database file itself.</summary>
+        public string DatabasePath => new SQLiteConnectionStringBuilder(_connectionString).DataSource;
+
         /// <summary>Builds a factory for the SQLite database at the given path.</summary>
         public SqliteConnectionFactory(string databaseFilePath)
         {

@@ -46,7 +46,7 @@ namespace OptiPaie.Tests
 
         private sealed class Log : OptiPaie.Common.Logging.ILogger
         {
-            public void Info(string m) { }
+            public void Info(string m) { if (m.StartsWith("Sync", StringComparison.Ordinal)) TestContext.Progress.WriteLine("  info: " + m); }
             public void Warn(string m) => TestContext.Progress.WriteLine("  warn: " + m);
             public void Error(string m) { }
             public void Error(string m, Exception e) { }
@@ -318,7 +318,9 @@ namespace OptiPaie.Tests
                 var sw = Stopwatch.StartNew();
                 Assert.That(Save(pa.Link.BeforeWrite, pa.Employees, Emp("FROM-A")).IsSuccess);
                 TestContext.WriteLine("save: " + sw.ElapsedMilliseconds + " ms");
-                Assert.That(Sees(_admin, "FROM-A"), "accepted by the administrator's data before it is kept");
+                // 1.68.0: kept on his PC first (in his change log), then at the office within seconds.
+                Assert.That(Sees(pa.Db, "FROM-A"), "kept on his PC at once");
+                await Until(() => Sees(_admin, "FROM-A"), "at the office");
                 await Until(() => Sees(pb.Db, "FROM-A"), "Nadia sees it");
                 TestContext.WriteLine("seen by the other PC: " + sw.ElapsedMilliseconds + " ms");
                 Assert.Throws<SectionBusyException>(() => Save(pb.Link.BeforeWrite, pb.Employees, Emp("FROM-B")));
@@ -328,7 +330,7 @@ namespace OptiPaie.Tests
                 await Task.Delay(700);
                 pa.Link.Enter("leave"); // he leaves: the lock is free by itself
                 await Until(() => { try { return Save(pb.Link.BeforeWrite, pb.Employees, Emp("FROM-B")).IsSuccess; } catch (SectionBusyException) { return false; } }, "Nadia saves");
-                Assert.That(Sees(_admin, "FROM-B"));
+                await Until(() => Sees(_admin, "FROM-B"), "at the office");
                 await Until(() => Sees(pa.Db, "FROM-B"), "Amine sees it");
 
                 // What the administrator writes arrives too.
@@ -460,7 +462,7 @@ namespace OptiPaie.Tests
                 await Until(() => p.Link.IsBusy("employees"), "the administrator holds the section");
                 _host.Dispose();
                 await Until(() => !p.Link.Connected, "told at once", 3);
-                Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("employees")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                Assert.DoesNotThrow(() => p.Link.BeforeWrite("employees"), "1.68.0: with the office closed he goes on working (his saves wait)");
                 (_host = NewHost()).Start();
                 await Until(() => p.Link.Connected, "and back as soon as he opens it again");
 
@@ -510,15 +512,15 @@ namespace OptiPaie.Tests
                 Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-2), AttendanceStatus.HalfDay)).IsSuccess, "he corrects what he just entered");
                 var advance = new Loan { EmployeeId = e, Type = LoanType.Advance, Principal = 5000m, MonthlyInstallment = 5000m, StartYear = d.Year, StartMonth = d.Month };
                 Assert.That(With(p.Link.BeforeWrite, () => loans.Save(advance)).IsSuccess);
-                Assert.That(p.Link.Waiting);
+                Assert.That(p.Link.Sync.Status().Waiting, Is.GreaterThan(0), "kept on his PC, waiting for the office");
                 Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(1), "he sees his own entry");
 
-                // Anything that changes an existing record still needs the office.
-                Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
+                // 1.68.0 (L4): he also CHANGES what already exists, and creates anything, with the office closed.
+                Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent)).IsSuccess, "he changes the office's day");
                 var loan = new Loan { EmployeeId = e, Type = LoanType.Loan, Principal = 5000m, MonthlyInstallment = 500m, StartYear = d.Year, StartMonth = d.Month };
-                Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => loans.Save(loan))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
-                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("X"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
-                Assert.That(Count(_admin, "SELECT (SELECT COUNT(*) FROM Loans) + (SELECT COUNT(*) FROM AttendanceRecords)"), Is.EqualTo(1), "nothing written while it is closed");
+                Assert.That(With(p.Link.BeforeWrite, () => loans.Save(loan)).IsSuccess, "a loan too");
+                Assert.That(Save(p.Link.BeforeWrite, p.Employees, Emp("X")).IsSuccess, "and a new employee");
+                Assert.That(Count(_admin, "SELECT (SELECT COUNT(*) FROM Loans) + (SELECT COUNT(*) FROM AttendanceRecords)"), Is.EqualTo(1), "nothing written at the office while it is closed");
                 Assert.That((bool)(await Control("{\"find\":\"5000\"}"))["find"], Is.False, "the server cannot read it");
 
                 // In the meantime the office's own numbers moved on: no row may be overwritten.
@@ -528,14 +530,17 @@ namespace OptiPaie.Tests
                 for (int morning = 1; morning <= 3; morning++) // the next one, then two more restarts
                 {
                     (_host = NewHost()).Start();
-                    await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.UpToDate, "everything is in, morning " + morning);
+                    await Until(() => p.Link.Connected && p.Link.Sync.Status().Waiting == 0 && Count(p.Db, "SELECT COUNT(*) FROM Loans") == 3, "everything is in, morning " + morning, 40);
                     Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(5), "3 days + the office's 2");
-                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords WHERE Status=" + (int)AttendanceStatus.HalfDay), Is.EqualTo(2), "with his correction");
-                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(2));
-                    Assert.That(Count(_admin, "SELECT SUM(CAST(Principal AS REAL)) FROM Loans"), Is.EqualTo(5700));
-                    Assert.That(Count(_admin, "SELECT SUM(CAST(Amount AS REAL)) FROM LoanMovements"), Is.EqualTo(5700));
-                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AuditLog WHERE EntityType='Loan' AND Actor='nadia'"), Is.EqualTo(1), "written as hers, once");
-                    Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(2), "and both PCs agree");
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords WHERE Status=" + (int)AttendanceStatus.HalfDay), Is.EqualTo(1), "with his correction, and his change of the office's day");
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(3));
+                    Assert.That(Count(_admin, "SELECT SUM(CAST(Principal AS REAL)) FROM Loans"), Is.EqualTo(10700));
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees WHERE LastNameFr='X'"), Is.EqualTo(1), "his new employee, once");
+                    // 1.68.0: every save carries its author; each is applied once (his program writes his journal lines itself).
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM SyncInbox WHERE State='done' AND Body LIKE '%\"Author\":\"nadia\"%'"), Is.EqualTo(Count(_admin, "SELECT COUNT(*) FROM SyncInbox")), "every save written as his");
+                    Assert.That(Count(_admin, "SELECT COUNT(*) FROM SyncApplied"), Is.EqualTo(Count(_admin, "SELECT COUNT(*) FROM SyncInbox WHERE State='done'")), "each applied once");
+                    Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Loans"), Is.EqualTo(3), "and both PCs agree");
+                    Assert.That(Count(p.Db, "SELECT COUNT(*) FROM AttendanceRecords"), Is.EqualTo(5));
                     if (morning < 3) { _host.Dispose(); await Until(() => !p.Link.Connected, "closed"); }
                 }
                 Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent)).IsSuccess, "with the office open he changes too");
@@ -580,10 +585,14 @@ namespace OptiPaie.Tests
                 pa.Link.Enter("employees");
                 Assert.That(Save(pa.Link.BeforeWrite, pa.Employees, Emp("FROM-A")).IsSuccess);
                 await Until(() => Sees(pb.Db, "FROM-A"), "the other sees it");
+                await Task.Delay(5000); // the answers settle
+                JObject saved = await Control("{}");
+                TestContext.WriteLine("one save, 2 online users: calls " + ((int)saved["calls"] - (int)before["calls"]) + ", messages " + ((int)saved["messages"] - (int)before["messages"]));
+                // 1.68.0: a save now goes through the change log (a few calls, batched); when nothing happens, nothing is asked.
+                Assert.That((int)saved["calls"] - (int)before["calls"], Is.LessThanOrEqualTo(8), "a few calls for a save, never more");
                 await Task.Delay(20000);
                 JObject after = await Control("{}");
-                TestContext.WriteLine("calls: " + ((int)after["calls"] - (int)before["calls"]) + ", messages: " + ((int)after["messages"] - (int)before["messages"]));
-                Assert.That((int)after["calls"], Is.EqualTo((int)before["calls"]), "not one call, even for a save");
+                Assert.That((int)after["calls"], Is.EqualTo((int)saved["calls"]), "not one call while nothing happens");
             }
         }
 
@@ -653,11 +662,15 @@ namespace OptiPaie.Tests
                     TestContext.WriteLine("a lost connection freed the section after " + lost.ElapsedMilliseconds + " ms");
                     Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFLINE-ADMIN")).IsSuccess);
                     Assert.That(Sees(p.Db, "BENALI"), "he still reads");
-                    Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
-                    Assert.That(Sees(p.Db, "OFFLINE-USER"), Is.False);
+                    // 1.68.0 (L4): without internet he writes too; it waits on his PC.
+                    Assert.That(Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER")).IsSuccess);
+                    Assert.That(Sees(p.Db, "OFFLINE-USER"), "kept on his PC");
+                    Assert.That(Sees(_admin, "OFFLINE-USER"), Is.False, "not at the office yet");
                 }
                 Cable(true, false);
                 await Until(() => Sees(p.Db, "OFFLINE-ADMIN"), "what he missed arrives", 40);
+                await Until(() => Sees(_admin, "OFFLINE-USER"), "what he typed offline arrives, once", 60);
+                Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees WHERE LastNameFr='OFFLINE-USER'"), Is.EqualTo(1));
 
                 // The subscription ends: the online user reads, the administrator works as always.
                 await Control("{\"subscription\":\"ended\"}");
@@ -688,9 +701,11 @@ namespace OptiPaie.Tests
                 await Until(() => !p.Link.Connected, "told the office closed", 5);
                 await Task.Delay(3000);
                 Assert.That(p.Link.Ended, Is.Null, "a closed office is not an ended subscription");
-                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("CLOSED-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                // 1.68.0 (L4): with the office closed he still saves; it waits on his PC.
+                Assert.That(Save(p.Link.BeforeWrite, p.Employees, Emp("CLOSED-USER")).IsSuccess, "saved on his PC, waiting");
                 (_host = NewHost()).Start();
                 await Until(() => p.Link.Connected, "back");
+                await Until(() => Sees(_admin, "CLOSED-USER"), "what he typed while it was closed arrives", 40);
                 p.Link.Enter("leave");
                 await Until(() => { try { return Save(_host.BeforeWrite, _employees, Emp("OFFICE-2")).IsSuccess; } catch (SectionBusyException) { return false; } }, "the office saves", 20);
                 p.Link.Enter("employees");
@@ -717,7 +732,8 @@ namespace OptiPaie.Tests
                 Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFICE-5")).IsSuccess, "while his PC tries again");
                 Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("ENDED-USER-2"))).Reason, Is.EqualTo(SectionBusyReason.Ended));
                 foreach (string n in new[] { "OFFICE-2", "OFFICE-3", "OFFICE-4", "OFFICE-5" }) Assert.That(Sees(_admin, n), n);
-                Assert.That(Sees(_admin, "ENDED-USER") || Sees(_admin, "CLOSED-USER"), Is.False, "nothing of his passed");
+                Assert.That(Sees(_admin, "ENDED-USER"), Is.False, "nothing new of his passed after the end");
+                Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees WHERE LastNameFr='CLOSED-USER'"), Is.EqualTo(1), "what he typed before the end stays, once");
                 TestContext.WriteLine("the office's three saves took " + sw.ElapsedMilliseconds + " ms in all (with the wait for the check)");
 
                 // 4. Renewed: his PC goes on by itself, the office's save still goes.
@@ -753,10 +769,10 @@ namespace OptiPaie.Tests
                 Assert.That(With(p.Link.BeforeWrite, () => days.SetDayStatus(e, DateTime.Today.AddDays(-1), AttendanceStatus.Absent)).IsSuccess);
                 TestContext.WriteLine("the vanished office was noticed and the day kept for it in " + sw.ElapsedMilliseconds + " ms");
                 Assert.That(sw.ElapsedMilliseconds, Is.LessThan(8000), "no long wait");
-                Assert.That(p.Link.Waiting && !p.Link.Connected, "his entry waits for the office");
+                Assert.That(p.Link.Sync.Status().Waiting > 0 || Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords") == 0, "his entry waits for the office");
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords"), Is.Zero);
                 Cable(false, false); // it wakes up
-                await Until(() => p.Link.Connected && !p.Link.Waiting && Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords") == 1, "the day reaches the office, once", 150);
+                await Until(() => p.Link.Sync.Status().Waiting == 0 && Count(_admin, "SELECT COUNT(*) FROM AttendanceRecords") == 1, "the day reaches the office, once", 150);
             }
         }
 
@@ -787,9 +803,13 @@ namespace OptiPaie.Tests
                 }
                 using (IUnitOfWork w = new UnitOfWorkFactory(p.Db).Create())
                     Assert.That(w.Employees.GetByCompany(_company).All(e => e.BaseSalary == 0m), "no pay on his PC");
-                // Even a tampered program that skips the permission check is refused by the administrator's PC.
-                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("X"))).Reason, Is.EqualTo(SectionBusyReason.Refused));
+                // Even a tampered program that skips the permission check is refused by the administrator's PC. 1.68.0: the
+                // refusal comes back as an answer (his save is kept in his log as « refusée », with the reason, never silently).
+                Assert.That(Save(p.Link.BeforeWrite, p.Employees, Emp("X")).IsSuccess, "the tampered program keeps it on its own PC");
+                await Until(() => p.Link.Sync.Status().Refused == 1, "the office refuses it, in words", 40);
+                Assert.That(p.Link.Sync.Status().RefusedReasons.Single(), Does.Contain("permission"));
                 Assert.That(Sees(_admin, "X"), Is.False);
+                Assert.That(Sees(p.Db, "X"), Is.False, "and his copy follows the office");
             }
         }
 
@@ -808,23 +828,30 @@ namespace OptiPaie.Tests
                 }
                 await Until(() => !p.Link.MonthRunning, "released");
 
-                // From the online PC: everything leaves in one piece, or nothing is kept.
+                // 1.68.0: from the online PC, the month is calculated only once the office handed it over (the month lease),
+                // and it leaves in one piece when finished, or nothing is kept.
                 _employees.Create(Emp("BEFORE"));
+                await Until(() => Sees(p.Db, "BEFORE"), "he has the data of this moment");
+                DateTime now = DateTime.Today;
+                Assert.That(p.Link.Leases.Check(_company, now.Year, now.Month)?.Reason, Is.EqualTo(SectionBusyReason.MonthLease), "the office holds every month by default");
+                await _host.Leases.Give(_company, now.Year, now.Month, u.MemberId, "Amine", 24);
+                await p.Link.Leases.Refresh(_company, now.Year, now.Month);
+                Assert.That(p.Link.Leases.Check(_company, now.Year, now.Month), Is.Null, "his now");
+                Assert.That(_host.Leases.Check(_company, now.Year, now.Month)?.UserName, Is.EqualTo("Amine"), "the office is told who holds it");
                 using (IMonthRunHold h = p.Link.BeginMonthRun())
                 {
-                    Assert.That(Sees(p.Db, "BEFORE"), "calculated on the data of this moment");
-                    Assert.That(Assert.Throws<SectionBusyException>(() => _host.BeforeWrite("leave")).Reason, Is.EqualTo(SectionBusyReason.PayrollRunning));
-                    Assert.That(Assert.Throws<SectionBusyException>(() => _host.BeginMonthRun()).Reason, Is.EqualTo(SectionBusyReason.PayrollRunning));
                     Loan(p.Db, "one"); Loan(p.Db, "two");
-                    Assert.That(Loans(_admin), Is.Zero);
+                    Assert.That(Loans(_admin), Is.Zero, "nothing leaves before the run is finished");
                     h.Complete();
                 }
-                Assert.That(Loans(_admin), Is.EqualTo(2));
-                await Until(() => { try { _host.BeforeWrite("leave"); return true; } catch (SectionBusyException) { return false; } }, "released by itself");
+                await Until(() => Loans(_admin) == 2, "both arrive, together");
 
                 using (p.Link.BeginMonthRun()) Loan(p.Db, "interrupted");
                 Assert.That(Loans(p.Db), Is.EqualTo(2), "as if it never started");
+                await Task.Delay(3000);
                 Assert.That(Loans(_admin), Is.EqualTo(2));
+                await _host.Leases.TakeBack(_company, now.Year, now.Month);
+                Assert.That(_host.Leases.Check(_company, now.Year, now.Month), Is.Null, "the office takes it back at any time");
             }
         }
 

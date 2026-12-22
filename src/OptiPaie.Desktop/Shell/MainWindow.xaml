@@ -265,7 +265,11 @@
                     <!-- 1.54.0: online users only - the time of the data shown (1.61.1: in the free middle column; 1.65.0: on two lines, cut with « … » only after them) -->
                     <TextBlock Grid.Column="1" Text="{Binding OnlineLine}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,14,0" FontSize="12"
                                    AutomationProperties.AutomationId="OnlineLine" TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
-                                   Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}">
+                                   Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}" Cursor="Hand">
+                            <!-- 1.68.0: a click opens « Synchronisation » (Renvoyer, what has not arrived yet) -->
+                            <TextBlock.InputBindings>
+                                <MouseBinding MouseAction="LeftClick" Command="{Binding OpenSyncCommand}" />
+                            </TextBlock.InputBindings>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />

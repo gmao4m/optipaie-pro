@@ -201,6 +201,9 @@ namespace OptiPaie.Desktop.ViewModels
         /// <summary>« J'ai une clé en ligne » until he has places, then « Renouveler ou ajouter des places ».</summary>
         public string KeyButton => L(SeatsLine.Length > 0 || SubscriptionEnded ? "Online_Renew" : "Online_EnterKey");
 
+        /// <summary>1.68.0 « Synchronisation »: who is connected, what waits, the decisions, the bin, the months handed over.</summary>
+        public ICommand SyncCommand => new RelayCommand(() => Dialogs.ShowSync(_services));
+
         public ICommand RenewCommand => new RelayCommand(async () =>
         {
             if (string.IsNullOrWhiteSpace(_services.Licensing.Current.LicenseKey)) { Dialogs.Info(L("Online_Err_license_inactive")); return; }

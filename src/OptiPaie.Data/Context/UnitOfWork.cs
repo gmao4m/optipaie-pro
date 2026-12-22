@@ -139,7 +139,13 @@ namespace OptiPaie.Data.Context
                 byte[] changes = null;
                 _changes?.CreateChangeSet(ref changes);
                 StopRecording();
-                if (changes != null && changes.Length > 0) _gate.Submit(changes); // throws = not accepted = not committed
+                if (changes != null && changes.Length > 0)
+                {
+                    // 1.68.0: the change goes into this PC's change log in the SAME transaction as the data: once the
+                    // program says « saved », it is kept until the other side has it, whatever happens in between.
+                    if (_gate is IChangeLogGate log) log.Record(_connection, _transaction, changes);
+                    else _gate.Submit(changes); // throws = not accepted = not committed
+                }
             }
 
             try

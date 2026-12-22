@@ -68,6 +68,7 @@ namespace OptiPaie.Data.Repositories
             ("CompanyWorkCalendar",  "CompanyId = @c"),
             ("PayPeriodRules",       "CompanyId = @c"),
             ("EmployeeBin",          "CompanyId = @c"),
+            ("SyncLeases",           "CompanyId = @c"), // 1.68.0: who holds each month of that company's payroll
             ("AuditLog",             "CompanyId = @c"),
             ("Companies",            "Id = @c"),
         };

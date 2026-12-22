@@ -33,6 +33,7 @@ namespace OptiPaie.Data.Online
 
                     // This PC's licence, account and backups are nobody else's; passwords never travel.
                     Empty("LicenseState", "LicenseModules", "TrialState", "BackupRecords", "EmployeeBin");
+                    Empty(ReplicaChanges.LocalTables.Where(t => t.StartsWith("Sync", StringComparison.Ordinal)).ToArray()); // 1.68.0: the office's own log
                     foreach (string key in Strings(to, "SELECT SettingKey FROM AppSettings").Where(ReplicaChanges.IsLocalSetting))
                         Run(to, "DELETE FROM AppSettings WHERE SettingKey=@k", key);
                     // 1.61.1: the salt is replaced by a short fingerprint of it ("R" + 16 hex): it changes only when the office sets

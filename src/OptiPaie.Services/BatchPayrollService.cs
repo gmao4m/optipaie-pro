@@ -304,6 +304,9 @@ namespace OptiPaie.Services
 
         // ------------------------------------------------------------------ run
 
+        /// <summary>1.68.0: the month-lease check for this instance (tests); null = <see cref="OptiPaie.Core.Online.SectionGuard.MonthAllowed"/>.</summary>
+        public Func<long, int, int, OptiPaie.Core.Online.SectionBusyException> MonthCheck { get; set; }
+
         public BatchPayrollResult Run(long companyId, int year, int month, IProgress<BatchProgress> progress = null)
         {
             return Run(companyId, year, month, progress, false);
@@ -314,6 +317,10 @@ namespace OptiPaie.Services
             // The batch run is a first-class WRITE entry point (it persists a payslip per employee),
             // so it is guarded in its own right — not merely "transitively" via the services it calls.
             OptiPaie.Core.Security.AccessPolicy.Require(_access, OptiPaie.Core.Security.Permission.RunPayroll);
+
+            // 1.68.0: one PC per month (the month lease). Asked before anything is calculated: the refusal names the holder.
+            OptiPaie.Core.Online.SectionBusyException notHere = (MonthCheck ?? OptiPaie.Core.Online.SectionGuard.MonthAllowed)?.Invoke(companyId, year, month);
+            if (notHere != null) throw notHere;
 
             // 1.54.0: a few seconds alone on attendance, leave and advances (nothing at all when the online option is off).
             using (OptiPaie.Core.Online.IMonthRunHold hold = OptiPaie.Core.Online.SectionGuard.BeginMonthRun?.Invoke())

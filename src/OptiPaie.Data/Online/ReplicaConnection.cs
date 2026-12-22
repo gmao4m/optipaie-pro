@@ -18,6 +18,16 @@ namespace OptiPaie.Data.Online
     }
 
     /// <summary>
+    /// 1.68.0: a gate that keeps the save in this PC's change log, inside the transaction that writes the data, instead of
+    /// asking another PC first. Throws only when NEW entry is not allowed now (the subscription ended, a month held by
+    /// another PC): then nothing is written.
+    /// </summary>
+    public interface IChangeLogGate : IReplicaGate
+    {
+        void Record(SQLiteConnection connection, SQLiteTransaction transaction, byte[] changes);
+    }
+
+    /// <summary>
     /// The connection the repositories see on an online user's PC. Reads pass straight through. A write made
     /// outside a transaction is wrapped in its own, so it goes through the gate too.
     /// </summary>

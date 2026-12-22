@@ -96,7 +96,9 @@ namespace OptiPaie.Services
             }
 
             // Leave awaiting approval.
-            foreach (LeaveRequest l in _leave.GetByCompanyYear(companyId, year))
+            // 1.68.0: a request is pending whatever its year: one starting in January is asked for in December (and one of late
+            // December may still wait in January). Only the current year was read before, so they never showed at year end.
+            foreach (LeaveRequest l in new[] { year - 1, year, year + 1 }.SelectMany(y => _leave.GetByCompanyYear(companyId, y)).GroupBy(x => x.Id).Select(g => g.First()))
             {
                 if (l.Status != LeaveStatus.Pending) continue;
                 names.TryGetValue(l.EmployeeId, out string name);

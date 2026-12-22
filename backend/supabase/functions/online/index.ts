@@ -17,7 +17,7 @@ function store(): Store {
     async list(table, match, opts) {
       let q = db.from(table).select("*").match(match);
       if (opts?.after !== undefined) q = q.gt("id", opts.after);
-      if (table === "online_messages") q = q.order("id");
+      if (table === "online_messages" || table === "online_changes") q = q.order("id");
       if (opts?.limit) q = q.limit(opts.limit);
       const { data, error } = await q;
       check(error);
@@ -32,6 +32,11 @@ function store(): Store {
       const { data, error } = await db.from(table).update(patch).match(match).select("id");
       check(error);
       return data?.length ?? 0;
+    },
+    async rpc(name, args) {
+      const { data, error } = await db.rpc(name, args);
+      check(error);
+      return data;
     },
     async remove(table, match, below) {
       let q = db.from(table).delete().match(match);

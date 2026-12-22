@@ -3105,4 +3105,79 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Period_AskFrom" xml:space="preserve"><value>ابتداء من أجر شهر {0}.</value></data>
   <data name="Payroll_PassageMonth" xml:space="preserve"><value>شهر الانتقال: من {0} إلى {1} ← {2} / {3} يوم</value></data>
   <data name="Emp_EndDone" xml:space="preserve"><value>{0}: سُجّل تاريخ المغادرة، يوم {1}. كل ما يخصه محفوظ.</value></data>
+  <data name="Online_Busy_MonthLease" xml:space="preserve"><value>أجور هذا الشهر مُسندة إلى {0}. لم يُحفظ شيء: اطلب من المسؤول أن يُسند إليك الشهر أو أن يستعيده.</value></data>
+  <data name="Online_Busy_UsersOnline" xml:space="preserve"><value>يُعدَّل المستخدمون عبر الإنترنت وجهاز المسؤول متصل. لم يُحفظ شيء: أعد المحاولة عندما يكون مفتوحًا.</value></data>
+  <data name="Sync_Title" xml:space="preserve"><value>المزامنة</value></data>
+  <data name="Sync_Open" xml:space="preserve"><value>المزامنة</value></data>
+  <data name="Sync_Online" xml:space="preserve"><value>متصل</value></data>
+  <data name="Sync_OfficeClosed" xml:space="preserve"><value>جهاز المسؤول مغلق: إدخالاتك محفوظة وستُرسل فور فتحه</value></data>
+  <data name="Sync_Offline" xml:space="preserve"><value>غير متصل: إدخالاتك محفوظة على هذا الجهاز</value></data>
+  <data name="Sync_Version" xml:space="preserve"><value>إصداران مختلفان: لا يُطبَّق شيء حتى يُحدَّث الجهازان</value></data>
+  <data name="Sync_WaitingOne" xml:space="preserve"><value>{0} إدخال في انتظار الإرسال</value></data>
+  <data name="Sync_WaitingMany" xml:space="preserve"><value>{0} إدخالات في انتظار الإرسال</value></data>
+  <data name="Sync_AllDelivered" xml:space="preserve"><value>كل شيء وصل إلى المكتب</value></data>
+  <data name="Sync_LastDelivery" xml:space="preserve"><value>آخر إرسال ناجح: {0}</value></data>
+  <data name="Sync_DecisionsWaiting" xml:space="preserve"><value>{0} في انتظار قرار المسؤول</value></data>
+  <data name="Sync_RefusedCount" xml:space="preserve"><value>{0} مرفوض: انظر التفاصيل</value></data>
+  <data name="Sync_ClockFar" xml:space="preserve"><value>ساعة هذا الجهاز غير صحيحة</value></data>
+  <data name="Sync_ClockFarLong" xml:space="preserve"><value>ساعة هذا الجهاز تختلف بأكثر من 5 دقائق عن الوقت الحقيقي. لا يضيع شيء ولا يختلّ الترتيب: الترتيب يأتي من الخادم. صحّح ساعة Windows عندما تستطيع.</value></data>
+  <data name="Sync_VersionLong" xml:space="preserve"><value>الجهازان ليس لهما نفس إصدار البرنامج. إدخالاتك محفوظة هنا وستُطبَّق عندما يصبح للجهازين نفس الإصدار.</value></data>
+  <data name="Sync_EndedWaiting" xml:space="preserve"><value>انتهى الاشتراك أونلاين: توقّف الإدخال الجديد. إدخالاتك الـ {0} السابقة محفوظة وستُرسل رغم ذلك.</value></data>
+  <data name="Sync_Never" xml:space="preserve"><value>أبدًا</value></data>
+  <data name="Sync_AndMore" xml:space="preserve"><value>… و{0} أخرى</value></data>
+  <data name="Sync_OptionOff" xml:space="preserve"><value>المستخدمون عبر الإنترنت غير مفعّلين على هذا الجهاز.</value></data>
+  <data name="Sync_OfficeState" xml:space="preserve"><value>آخر تبادل ناجح مع الخادم: {0}</value></data>
+  <data name="Sync_OfficeNoLine" xml:space="preserve"><value>لا يوجد اتصال بالخادم حاليًا: لا يضيع شيء، وسيُستأنف التبادل وحده.</value></data>
+  <data name="Sync_Connected" xml:space="preserve"><value>متصل</value></data>
+  <data name="Sync_LastSeen" xml:space="preserve"><value>آخر ظهور: {0}</value></data>
+  <data name="Sync_NothingWaits" xml:space="preserve"><value>لا شيء في الانتظار</value></data>
+  <data name="Sync_WaitingHere" xml:space="preserve"><value>{0} إدخال في الانتظار هنا</value></data>
+  <data name="Sync_LastApplied" xml:space="preserve"><value>آخر إدخال وصل: {0}</value></data>
+  <data name="Sync_ExportReceipt" xml:space="preserve"><value>تصدير الإشعار</value></data>
+  <data name="Sync_Theirs" xml:space="preserve"><value>قيمته: {0} — من {1}، في {2}</value></data>
+  <data name="Sync_Ours" xml:space="preserve"><value>قيمة المكتب: {0} — من {1}، في {2}</value></data>
+  <data name="Sync_TakeTheirs" xml:space="preserve"><value>أخذ قيمته</value></data>
+  <data name="Sync_KeepOurs" xml:space="preserve"><value>إبقاء قيمة المكتب</value></data>
+  <data name="Sync_DeletedBy" xml:space="preserve"><value>حذفه {0}، في {1}</value></data>
+  <data name="Sync_LeaseOffice" xml:space="preserve"><value>تُحسب على جهاز المسؤول</value></data>
+  <data name="Sync_LeaseHeld" xml:space="preserve"><value>مُسندة إلى {0} حتى {1}</value></data>
+  <data name="Sync_ResendAsked" xml:space="preserve"><value>طُلب الإرسال. تتحدّث التفاصيل بعد لحظة.</value></data>
+  <data name="Sync_RepairAsked" xml:space="preserve"><value>طُلب الإصلاح: تصل نسخة من المكتب وتُقارَن بياناتك سجلًّا بسجل. لا يُمحى شيء مما أدخلته.</value></data>
+  <data name="Sync_RepairOffice" xml:space="preserve"><value>طُلب الإصلاح من {0} جهاز متصل. الأجهزة الأخرى تتحقّق وحدها عند عودتها.</value></data>
+  <data name="Sync_FileFilter" xml:space="preserve"><value>ملف مزامنة (*.optirasync)|*.optirasync</value></data>
+  <data name="Sync_Exported" xml:space="preserve"><value>تم تصدير {0} إدخال. تبقى أيضًا على هذا الجهاز حتى يصل إشعار المكتب.</value></data>
+  <data name="Sync_ReceiptImported" xml:space="preserve"><value>تم استيراد الإشعار: أكّد المكتب {0} إدخال.</value></data>
+  <data name="Sync_Imported" xml:space="preserve"><value>تم استيراد {0} إدخال. ما وصل من قبل لا يُطبَّق مرة ثانية.</value></data>
+  <data name="Sync_FileRefused" xml:space="preserve"><value>لم يُقبل هذا الملف.</value></data>
+  <data name="Sync_ReceiptExported" xml:space="preserve"><value>تم تصدير الإشعار ({0} رد). استورده على جهاز المستخدم عبر الإنترنت.</value></data>
+  <data name="Sync_Restored" xml:space="preserve"><value>أُعيد إلى مكانه.</value></data>
+  <data name="Sync_CannotRestore" xml:space="preserve"><value>لا يمكن إعادته وحده: السجل الذي ينتمي إليه لم يعد موجودًا.</value></data>
+  <data name="Sync_TookTheirs" xml:space="preserve"><value>سُجّلت قيمته.</value></data>
+  <data name="Sync_KeptOurs" xml:space="preserve"><value>أُبقيت قيمة المكتب.</value></data>
+  <data name="Sync_PickUser" xml:space="preserve"><value>اختر أولًا المستخدم عبر الإنترنت.</value></data>
+  <data name="Sync_LeaseGiven" xml:space="preserve"><value>أُسندت أجور {0} إلى {1}.</value></data>
+  <data name="Sync_NeedsLine" xml:space="preserve"><value>يلزم اتصال بالإنترنت لإسناد شهر. أعد المحاولة بعد لحظة.</value></data>
+  <data name="Sync_LeaseBack" xml:space="preserve"><value>عادت أجور {0} إلى جهاز المسؤول.</value></data>
+  <data name="Sync_TabWaiting" xml:space="preserve"><value>لم يصل إلى المكتب بعد</value></data>
+  <data name="Sync_NothingWaitsLong" xml:space="preserve"><value>كل ما أدخلته وصل إلى المكتب.</value></data>
+  <data name="Sync_TabRefused" xml:space="preserve"><value>الرفض والتنبيهات</value></data>
+  <data name="Sync_NothingRefused" xml:space="preserve"><value>لا يوجد رفض.</value></data>
+  <data name="Sync_TabPeople" xml:space="preserve"><value>المستخدمون عبر الإنترنت</value></data>
+  <data name="Sync_TabDecisions" xml:space="preserve"><value>القرارات</value></data>
+  <data name="Sync_NoDecision" xml:space="preserve"><value>لا توجد قرارات في الانتظار.</value></data>
+  <data name="Sync_TabBin" xml:space="preserve"><value>سلة المحذوفات (30 يومًا)</value></data>
+  <data name="Sync_BinEmpty" xml:space="preserve"><value>لم تحذف المزامنة شيئًا خلال الـ 30 يومًا الأخيرة.</value></data>
+  <data name="Sync_TabMonths" xml:space="preserve"><value>أشهر الأجور</value></data>
+  <data name="Sync_LeaseHint" xml:space="preserve"><value>يُحسب شهر الأجور على جهاز واحد في كل مرة. افتراضيًا هو جهاز المسؤول؛ ويمكنه إسناد شهر إلى مستخدم عبر الإنترنت ليحسبه حتى دون إنترنت، ثم استعادته في أي وقت.</value></data>
+  <data name="Sync_LeaseMonth" xml:space="preserve"><value>الشهر</value></data>
+  <data name="Sync_LeaseTo" xml:space="preserve"><value>إلى</value></data>
+  <data name="Sync_LeaseDays" xml:space="preserve"><value>أيام</value></data>
+  <data name="Sync_LeaseGive" xml:space="preserve"><value>إسناد</value></data>
+  <data name="Sync_LeaseTakeBack" xml:space="preserve"><value>استعادة</value></data>
+  <data name="Sync_Resend" xml:space="preserve"><value>إعادة الإرسال</value></data>
+  <data name="Sync_Repair" xml:space="preserve"><value>إصلاح</value></data>
+  <data name="Sync_Export" xml:space="preserve"><value>تصدير إدخالاتي (مفتاح USB)</value></data>
+  <data name="Sync_ImportFile" xml:space="preserve"><value>استيراد ملف (مفتاح USB)</value></data>
+  <data name="Sync_ImportReceipt" xml:space="preserve"><value>استيراد إشعار المكتب</value></data>
+  <data name="Sync_Refresh" xml:space="preserve"><value>تحديث</value></data>
 </root>

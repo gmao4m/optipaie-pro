@@ -253,7 +253,8 @@ namespace OptiPaie.Services
             var names = roster.ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
             var approvals = new List<ApprovalItem>();
             int pendingLeave = 0;
-            foreach (LeaveRequest l in _leave.GetByCompanyYear(companyId, today.Year))
+            // 1.68.0: pending whatever its year (see NotificationService): a January request is asked for in December.
+            foreach (LeaveRequest l in new[] { today.Year - 1, today.Year, today.Year + 1 }.SelectMany(y => _leave.GetByCompanyYear(companyId, y)).GroupBy(x => x.Id).Select(g => g.First()))
             {
                 if (l.Status != LeaveStatus.Pending) continue;
                 pendingLeave++;

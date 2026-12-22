@@ -56,6 +56,12 @@ namespace OptiPaie.Core.Online
 
         /// <summary>Takes the short exclusive hold for « Traiter tout le mois ». Null = option off.</summary>
         public static Func<IMonthRunHold> BeginMonthRun;
+
+        /// <summary>
+        /// 1.68.0: may this PC calculate and close this month (company, year, month)? Null = yes. Otherwise the refusal,
+        /// naming the PC that holds the month (the month lease). Unset = yes (the online option is off).
+        /// </summary>
+        public static Func<long, int, int, SectionBusyException> MonthAllowed;
     }
 
     /// <summary>The seconds during which the month run owns attendance, leave and advances. Disposing releases them.</summary>
@@ -86,7 +92,11 @@ namespace OptiPaie.Core.Online
         /// <summary>1.55.0: the company's online subscription ended. He reads and prints until it is renewed.</summary>
         Ended,
         /// <summary>1.55.0: it was renewed for fewer users and his place is not in it.</summary>
-        NoPlace
+        NoPlace,
+        /// <summary>1.68.0: the month's payroll is in the hands of another PC (named).</summary>
+        MonthLease,
+        /// <summary>1.68.0: the list of users changes only with the administrator's PC on the line.</summary>
+        UsersOnline
     }
 
     /// <summary>A save that did not happen, with the plain reason. Never an error: nothing was written.</summary>

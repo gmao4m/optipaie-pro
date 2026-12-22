@@ -23,12 +23,16 @@ export interface Store {
   insert(table: string, row: Row): Promise<Row>;
   update(table: string, match: Row, patch: Row): Promise<number>;
   remove(table: string, match: Row, below?: { column: string; value: number }): Promise<void>;
+  /** 1.68.0: one database function (online_put gives the order number under a lock). */
+  rpc(name: string, args: Row): Promise<unknown>;
 }
 
 export interface Reply { status: number; body: Row }
 
 export const MODULE_KEY = "online";
 const MAX_BODY = 8_000_000; // one encrypted message or one snapshot part
+const MAX_BATCH = 200;      // 1.68.0: saves per call, each way
+const LEASE_HOURS = 72;     // 1.68.0: how long a month handed to an online user stays his without asking again
 
 const ok = (body: Row = {}): Reply => ({ status: 200, body });
 const no = (status: number, error: string): Reply => ({ status, body: { error } });
@@ -117,6 +121,20 @@ async function hostOp(db: Store, op: string, b: Row): Promise<Reply> {
     return ok();
   }
 
+  // 1.68.0: what was already typed is always delivered, also after the subscription ended (no new entry happens then).
+  if (op === "host.push") {
+    const done = await put(db, ws, null, "office", b.entries);
+    if (!done) return no(400, "invalid_request");
+    return ok({ now: new Date().toISOString(), done });
+  }
+  if (op === "host.pull") return ok(await take(db, ws, "office", b));
+  if (op === "host.sync") { // push and pull in one call
+    const done = b.entries === undefined ? [] : await put(db, ws, null, "office", b.entries);
+    if (!done) return no(400, "invalid_request");
+    return ok({ ...(await take(db, ws, "office", b)), done });
+  }
+  if (op === "host.lease") return await lease(db, ws, "office", b);
+
   const plan = await subscription(db, ws.license_id);
   if (plan.error) return no(402, plan.error);
 
@@ -179,6 +197,27 @@ async function memberOp(db: Store, op: string, b: Row): Promise<Reply> {
   if (!m) return no(403, "revoked"); // deleted by the administrator, or the option was turned off
   const ws = await db.one("online_workspaces", { id: m.workspace_id });
   if (!ws) return no(403, "revoked");
+  // 1.68.0: an allowed PC always delivers what was typed before, and always receives what is for it — even after the
+  // subscription ended or his place was taken back. Only new entry stops (on his PC).
+  if ((op === "member.push" || op === "member.pull" || op === "member.sync" || op === "member.lease") && m.status === "active" && m.device_hash === device) {
+    if (op === "member.sync") {
+      const done = b.entries === undefined ? [] : await put(db, ws, "office", String(m.id), b.entries);
+      if (!done) return no(400, "invalid_request");
+      await db.update("online_members", { id: m.id }, { last_seen_at: new Date().toISOString() });
+      return ok({ ...(await take(db, ws, String(m.id), b)), done });
+    }
+    if (op === "member.push") {
+      const done = await put(db, ws, "office", String(m.id), b.entries);
+      await db.update("online_members", { id: m.id }, { last_seen_at: new Date().toISOString() });
+      return done ? ok({ now: new Date().toISOString(), done }) : no(400, "invalid_request");
+    }
+    if (op === "member.pull") {
+      await db.update("online_members", { id: m.id }, { last_seen_at: new Date().toISOString() });
+      return ok(await take(db, ws, String(m.id), b));
+    }
+    return await lease(db, ws, String(m.id), b);
+  }
+
   const plan = await subscription(db, ws.license_id);
   if (plan.error) return no(402, "subscription_ended");
   // A renewal for fewer users: the last ones switched on wait until the administrator frees places.
@@ -199,7 +238,7 @@ async function memberOp(db: Store, op: string, b: Row): Promise<Reply> {
 
   if (op === "member.poll") {
     await db.update("online_members", { id: m.id }, { last_seen_at: new Date().toISOString() });
-    return ok({ status: m.status, snapshotRev: Number(m.snapshot_rev) || 0, snapshotParts: Number(m.snapshot_parts) || 0 });
+    return ok({ status: m.status, memberId: String(m.id), snapshotRev: Number(m.snapshot_rev) || 0, snapshotParts: Number(m.snapshot_parts) || 0 });
   }
 
   if (m.status !== "active") return no(403, "not_allowed_yet");
@@ -207,6 +246,72 @@ async function memberOp(db: Store, op: string, b: Row): Promise<Reply> {
   if (op === "member.get") {
     const blob = await db.one("online_blobs", { member_id: m.id, rev: Number(b.rev), part: Number(b.part) });
     return blob ? ok({ data: blob.data }) : no(404, "replaced");
+  }
+  return no(400, "unknown_op");
+}
+
+// ---------------------------------------------------------------------------------------------- 1.68.0: the change log
+
+/** Saves in: each gets its order number (the same save sent again gets the number it already has). */
+async function put(db: Store, ws: Row, to: string | null, from: string, entries: unknown): Promise<Row[] | null> {
+  if (!Array.isArray(entries) || entries.length > MAX_BATCH) return null;
+  const out: Row[] = [];
+  const members = to === null ? new Set((await db.list("online_members", { workspace_id: ws.id })).map((m) => String(m.id))) : null;
+  for (const e of entries as Row[]) {
+    const id = text(e?.id), body = e?.body;
+    const dest = to ?? text(e?.to); // the office names, for each save, the online user it is for
+    if (!id || id.length > 80 || typeof body !== "string" || !body || body.length > MAX_BODY || (members && !members.has(dest))) {
+      out.push({ id, to: dest, error: "invalid" });
+      continue;
+    }
+    const seq = await db.rpc("online_put", { p_ws: ws.id, p_to: dest, p_from: from, p_change: id, p_schema: Number(e.schema) || 0, p_body: body });
+    out.push({ id, to: dest, seq: Number(seq) });
+  }
+  return out;
+}
+
+/** Saves out, in the server's order, after the last one this PC has. « ack »: it has everything up to there: those go. */
+async function take(db: Store, ws: Row, to: string, b: Row): Promise<Row> {
+  const ack = Number(b.ack) || 0;
+  if (ack > 0) await db.remove("online_changes", { workspace_id: ws.id, to_key: to }, { column: "id", value: ack + 1 });
+  const after = Math.max(Number(b.after) || 0, ack);
+  const rows = await db.list("online_changes", { workspace_id: ws.id, to_key: to }, { after, limit: Math.min(Number(b.limit) || 100, MAX_BATCH) });
+  return { now: new Date().toISOString(), entries: rows.map((r) => ({ seq: Number(r.id), id: r.change_id, from: r.from_key, schema: r.schema, body: r.body })) };
+}
+
+/** The month that can be calculated offline by one PC only. No row = the office holds it. */
+async function lease(db: Store, ws: Row, me: string, b: Row): Promise<Reply> {
+  const period = text(b.period);
+  if (!/^\d+:\d{4}-\d{2}$/.test(period)) return no(400, "invalid_request");
+  const now = Date.now();
+  const row = await db.one("online_leases", { workspace_id: ws.id, period });
+  const live = row && new Date(row.until_at).getTime() > now ? row : null;
+  const holder = live ? live.holder : "office";
+  const shownLease = (h: string, name: unknown, until: unknown) => ok({ period, holder: h, name: name ?? null, until: until ?? null, now: new Date(now).toISOString() });
+  const act = text(b.act);
+  const write = async (h: string, name: unknown, hours: number) => {
+    const until = new Date(now + hours * 3600_000).toISOString();
+    if (row) await db.update("online_leases", { workspace_id: ws.id, period }, { holder: h, holder_name: name ?? null, until_at: until });
+    else await db.insert("online_leases", { workspace_id: ws.id, period, holder: h, holder_name: name ?? null, until_at: until });
+    return shownLease(h, name, until);
+  };
+  if (act === "show") return shownLease(holder, live?.holder_name, live?.until_at);
+  if (me === "office") {
+    if (act === "take") { if (row) await db.remove("online_leases", { workspace_id: ws.id, period }); return shownLease("office", null, null); }
+    if (act === "give") {
+      const m = await memberOf(db, ws, b.to);
+      if (!m) return no(404, "unknown_member");
+      return await write(m.id, text(b.name) || null, Math.min(Math.max(Number(b.hours) || LEASE_HOURS, 1), 24 * 31));
+    }
+    return no(400, "unknown_op");
+  }
+  if (act === "take") {
+    if (holder !== me) return no(409, "lease_held"); // the office holds every month until it hands one over
+    return await write(me, live?.holder_name, LEASE_HOURS);
+  }
+  if (act === "release") {
+    if (holder === me) await db.remove("online_leases", { workspace_id: ws.id, period });
+    return shownLease("office", null, null);
   }
   return no(400, "unknown_op");
 }

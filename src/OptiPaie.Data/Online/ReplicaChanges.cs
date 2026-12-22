@@ -15,7 +15,9 @@ namespace OptiPaie.Data.Online
     {
         /// <summary>Tables that belong to one PC and never travel.</summary>
         public static readonly string[] LocalTables =
-            { "SchemaMigrations", "LicenseState", "LicenseModules", "TrialState", "BackupRecords", "Languages", "EmployeeBin", "sqlite_sequence" };
+            { "SchemaMigrations", "LicenseState", "LicenseModules", "TrialState", "BackupRecords", "Languages", "EmployeeBin", "sqlite_sequence",
+              // 1.68.0: the change log of each PC is its own.
+              "SyncChanges", "SyncApplied", "SyncIdMap", "SyncStamps", "SyncDecisions", "SyncHistory", "SyncBin", "SyncState", "SyncLeases", "SyncInbox", "SyncOutbox", "SyncDeletes" };
 
         /// <summary>Settings that belong to one PC (its account, language, colours, recent items), never shared.</summary>
         private static readonly string[] LocalSettings =
@@ -37,7 +39,7 @@ namespace OptiPaie.Data.Online
             return list;
         }
 
-        internal static ISQLiteSession Record(SQLiteConnection c)
+        public static ISQLiteSession Record(SQLiteConnection c)
         {
             ISQLiteSession s = c.CreateSession("main");
             foreach (string t in SharedTables(c)) s.AttachTable(t);

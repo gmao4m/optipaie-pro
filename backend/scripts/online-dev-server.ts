@@ -17,6 +17,7 @@ const t: Record<string, Row[]> = {
   licenses: [{ id: "l1", product_id: "p1", license_key: "PAY-TEST-TEST-TEST", status: "active", expires_at: null }],
   devices: [], license_modules: [], activation_keys: [],
   online_workspaces: [], online_members: [], online_messages: [], online_blobs: [],
+  online_changes: [], online_leases: [],
 };
 const defaults: Record<string, Row> = { online_members: { device_hash: null, snapshot_rev: 0, snapshot_parts: 0, last_seen_at: null } };
 const ops: Record<string, number> = {};
@@ -31,14 +32,22 @@ const db: Store = {
     const r = t[n].find((x) => hit(x, m));
     return r ? { ...r } : null;
   },
-  async list(n, m, o) { let r = t[n].filter((x) => hit(x, m) && (o?.after === undefined || x.id > o.after)); if (o?.limit) r = r.slice(0, o.limit); return r.map((x) => ({ ...x })); },
+  async list(n, m, o) { let r = t[n].filter((x) => hit(x, m) && (o?.after === undefined || x.id > o.after)); if (n === "online_changes") r.sort((a, b) => a.id - b.id); if (o?.limit) r = r.slice(0, o.limit); return r.map((x) => ({ ...x })); },
+  async rpc(name, a) { // the same as SQL online_put (one process: the lock is implicit)
+    if (name !== "online_put") throw new Error("unknown rpc " + name);
+    const found = t.online_changes.find((x) => x.workspace_id === a.p_ws && x.to_key === a.p_to && x.change_id === a.p_change);
+    if (found) return found.id;
+    const r = { id: nextId++, workspace_id: a.p_ws, to_key: a.p_to, from_key: a.p_from, change_id: a.p_change, schema: a.p_schema, body: a.p_body, created_at: new Date().toISOString() };
+    t.online_changes.push(r);
+    return r.id;
+  },
   async insert(n, row) { const big = n === "online_messages" || n === "online_blobs"; const r = { id: big ? nextId++ : crypto.randomUUID(), created_at: new Date().toISOString(), ...defaults[n], ...row }; t[n].push(r); return { ...r }; },
   async update(n, m, p) { const r = t[n].filter((x) => hit(x, m)); r.forEach((x) => Object.assign(x, p)); return r.length; },
   async remove(n, m, b) {
     const gone = t[n].filter((x) => hit(x, m) && (!b || x[b.column] < b.value));
     t[n] = t[n].filter((x) => !gone.includes(x));
     for (const g of gone) { // the foreign keys' ON DELETE CASCADE
-      if (n === "online_workspaces") await db.remove("online_members", { workspace_id: g.id });
+      if (n === "online_workspaces") { await db.remove("online_members", { workspace_id: g.id }); await db.remove("online_changes", { workspace_id: g.id }); await db.remove("online_leases", { workspace_id: g.id }); }
       if (n === "online_members") { await db.remove("online_messages", { member_id: g.id }); await db.remove("online_blobs", { member_id: g.id }); }
     }
   },

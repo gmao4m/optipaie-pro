@@ -1,0 +1,130 @@
+<Window x:Class="OptiPaie.Desktop.Views.SyncWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+        Title="{loc:Loc Sync_Title}" Height="640" Width="860" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterOwner" FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}">
+    <!-- 1.68.0: the synchronisation of the online users (one more window; nothing else is removed or moved). -->
+    <Window.Resources>
+        <DataTemplate x:Key="SyncRowTemplate">
+            <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="14,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" Text="{Binding Title}" />
+                        <TextBlock Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Detail}" />
+                        <TextBlock Margin="0,3,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding More}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0" Content="{Binding ActionText}"
+                                Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding DataContext.FirstCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="8,0,0,0" Content="{Binding SecondText}"
+                                Visibility="{Binding HasSecond, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding DataContext.SecondCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid Margin="22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Style="{StaticResource H2}" Text="{loc:Loc Sync_Title}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding State}" AutomationProperties.AutomationId="SyncState" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Margin="0,12,0,0" Padding="12,9" CornerRadius="8" Background="{DynamicResource BrandSoft}"
+                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+            <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource BrandText}" Text="{Binding Message}" AutomationProperties.AutomationId="SyncMessage" />
+        </Border>
+
+        <TabControl Grid.Row="2" Margin="0,14,0,0">
+            <!-- The online user's PC -->
+            <TabItem Header="{loc:Loc Sync_TabWaiting}" Visibility="{Binding IsMember, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="20" TextWrapping="Wrap" Text="{loc:Loc Sync_NothingWaitsLong}"
+                               Visibility="{Binding NoWaiting, Converter={StaticResource BoolToVis}}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource SyncRowTemplate}" AutomationProperties.AutomationId="SyncWaiting" />
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="{loc:Loc Sync_TabRefused}" Visibility="{Binding IsMember, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="20" TextWrapping="Wrap" Text="{loc:Loc Sync_NothingRefused}"
+                               Visibility="{Binding NoRefused, Converter={StaticResource BoolToVis}}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Refused}" ItemTemplate="{StaticResource SyncRowTemplate}" />
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- The administrator's PC -->
+            <TabItem Header="{loc:Loc Sync_TabPeople}" Visibility="{Binding IsOffice, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding People}" ItemTemplate="{StaticResource SyncRowTemplate}" AutomationProperties.AutomationId="SyncPeople" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{loc:Loc Sync_TabDecisions}" Visibility="{Binding IsOffice, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="20" TextWrapping="Wrap" Text="{loc:Loc Sync_NoDecision}"
+                               Visibility="{Binding NoDecisions, Converter={StaticResource BoolToVis}}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Decisions}" ItemTemplate="{StaticResource SyncRowTemplate}" AutomationProperties.AutomationId="SyncDecisions" />
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="{loc:Loc Sync_TabBin}" Visibility="{Binding IsOffice, Converter={StaticResource BoolToVis}}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Caption}" Margin="20" TextWrapping="Wrap" Text="{loc:Loc Sync_BinEmpty}"
+                               Visibility="{Binding NoBin, Converter={StaticResource BoolToVis}}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Bin}" ItemTemplate="{StaticResource SyncRowTemplate}" AutomationProperties.AutomationId="SyncBin" />
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- Both: the months that can be calculated offline -->
+            <TabItem Header="{loc:Loc Sync_TabMonths}">
+                <StackPanel Margin="12">
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="{loc:Loc Sync_LeaseHint}" />
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Months}" ItemTemplate="{StaticResource SyncRowTemplate}" AutomationProperties.AutomationId="SyncMonths" />
+                    <WrapPanel Margin="0,12,0,0" Visibility="{Binding IsOffice, Converter={StaticResource BoolToVis}}">
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{loc:Loc Sync_LeaseMonth}" Foreground="{DynamicResource TextPrimary}" />
+                        <TextBox Width="44" Height="30" VerticalContentAlignment="Center" Text="{Binding LeaseMonth}" />
+                        <TextBox Width="64" Height="30" Margin="6,0,0,0" VerticalContentAlignment="Center" Text="{Binding LeaseYear}" />
+                        <TextBlock VerticalAlignment="Center" Margin="14,0,8,0" Text="{loc:Loc Sync_LeaseTo}" Foreground="{DynamicResource TextPrimary}" />
+                        <ComboBox Width="180" Height="30" ItemsSource="{Binding Holders}" DisplayMemberPath="Title" SelectedItem="{Binding LeaseHolder}" />
+                        <TextBlock VerticalAlignment="Center" Margin="14,0,8,0" Text="{loc:Loc Sync_LeaseDays}" Foreground="{DynamicResource TextPrimary}" />
+                        <TextBox Width="44" Height="30" VerticalContentAlignment="Center" Text="{Binding LeaseDays}" />
+                        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0" Margin="14,0,0,0" Content="{loc:Loc Sync_LeaseGive}" Command="{Binding GiveCommand}" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="8,0,0,0" Content="{loc:Loc Sync_LeaseTakeBack}" Command="{Binding TakeBackCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <WrapPanel Grid.Row="3" Margin="0,14,0,0" HorizontalAlignment="Right">
+            <Button Style="{StaticResource PrimaryButton}" Height="36" Padding="16,0" Margin="0,0,8,0" Content="{loc:Loc Sync_Resend}" Command="{Binding ResendCommand}"
+                    AutomationProperties.AutomationId="SyncResend" />
+            <Button Style="{StaticResource SecondaryButton}" Height="36" Padding="14,0" Margin="0,0,8,0" Content="{loc:Loc Sync_Repair}" Command="{Binding RepairCommand}"
+                    AutomationProperties.AutomationId="SyncRepair" />
+            <Button Style="{StaticResource SecondaryButton}" Height="36" Padding="14,0" Margin="0,0,8,0" Content="{loc:Loc Sync_Export}" Command="{Binding ExportCommand}"
+                    Visibility="{Binding IsMember, Converter={StaticResource BoolToVis}}" AutomationProperties.AutomationId="SyncExport" />
+            <Button Style="{StaticResource SecondaryButton}" Height="36" Padding="14,0" Margin="0,0,8,0" Content="{Binding ImportText}" Command="{Binding ImportCommand}"
+                    AutomationProperties.AutomationId="SyncImport" />
+            <Button Style="{StaticResource SecondaryButton}" Height="36" Padding="14,0" Margin="0,0,8,0" Content="{loc:Loc Sync_Refresh}" Command="{Binding RefreshCommand}" />
+            <Button Style="{StaticResource SecondaryButton}" Height="36" Padding="18,0" Content="{loc:Loc Common_Close}" Command="{Binding CloseCommand}" IsCancel="True" />
+        </WrapPanel>
+    </Grid>
+</Window>

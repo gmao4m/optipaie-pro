@@ -85,6 +85,9 @@ namespace OptiPaie.Services.Online
         public string GivenUser { get; set; }
         public string GivenSalt { get; set; }
         public string GivenHash { get; set; }
+
+        /// <summary>1.68.0: his number on the server (the month lease names it). Learnt at the join, or at the next check for an older join.</summary>
+        public string MemberId { get; set; }
     }
 
     /// <summary>The two small files of the option. They are never in the database: the database is copied to the users.</summary>

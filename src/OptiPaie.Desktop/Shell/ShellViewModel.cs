@@ -76,6 +76,7 @@ namespace OptiPaie.Desktop.Shell
             CreateOwnerCommand = new RelayCommand(CreateOwner);
             ToggleThemeCommand = new RelayCommand(ToggleTheme);
             ManageUsersCommand = new RelayCommand(OpenUsers);
+            OpenSyncCommand = new RelayCommand(() => { if (_services.OnlineMember != null || _services.OnlineHost?.IsOn == true) OptiPaie.Desktop.Common.Dialogs.ShowSync(_services); });
 
             // Load the company list for the header selector. The active company is already set by
             // the startup gate; a header switch is handled by App (a full shell rebuild, so no
@@ -152,6 +153,8 @@ namespace OptiPaie.Desktop.Shell
 
         /// <summary>Opens the user &amp; access management window (admins only).</summary>
         public ICommand ManageUsersCommand { get; }
+        /// <summary>1.68.0: the online line opens « Synchronisation ».</summary>
+        public ICommand OpenSyncCommand { get; }
 
         /// <summary>True when the current session has administrator rights (or no login is enforced).</summary>
         public bool IsAdmin => _services.Session.IsAdmin;

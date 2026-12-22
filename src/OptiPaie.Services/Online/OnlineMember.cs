@@ -17,6 +17,8 @@ using OptiPaie.Core.Licensing;
 using OptiPaie.Core.Online;
 using OptiPaie.Data.Context;
 using OptiPaie.Data.Online;
+using OptiPaie.Data.Sync;
+using OptiPaie.Services.Online.Sync;
 
 namespace OptiPaie.Services.Online
 {
@@ -24,7 +26,7 @@ namespace OptiPaie.Services.Online
     /// An online user's PC (1.54.0). He reads and prints from his own copy, with or without a connection. A save goes
     /// to the administrator's PC first and is kept here only if it was accepted there.
     /// </summary>
-    public sealed class OnlineMember : IReplicaGate, IDisposable
+    public sealed class OnlineMember : IChangeLogGate, IDisposable
     {
         private const int ReplySeconds = 25;
 
@@ -61,7 +63,7 @@ namespace OptiPaie.Services.Online
 
         // 1.61.2: when the office was lost, and when the server last answered his PC. A loss the server has not been asked
         // about yet may be the subscription's end, whose notice he missed: the server is asked before « closed » is said.
-        private DateTime _lostAt, _answeredAt, _waitedFor;
+        private DateTime _lostAt, _answeredAt;
 
         /// <summary>1.61.2: how long the office may be away before his PC asks the server why.</summary>
         public static int LookAfterLossMs = 10000;
@@ -70,6 +72,46 @@ namespace OptiPaie.Services.Online
         [ThreadStatic] private static string _writing;   // the section of the last save asked on this thread
         [ThreadStatic] private static Stopwatch _asked;  // since then, until that save is made
         [ThreadStatic] private static bool _noted;       // the journal line of what was just left: the office writes its own
+
+        // 1.68.0: his change log. A save is kept here first (with or without the office, with or without internet) and
+        // leaves when it can; what the office changed arrives the same way. Nothing waits for the other PC to be on.
+        private readonly MemberSync _syncer;
+        private readonly MonthLeases _leases;
+        private readonly SemaphoreSlim _syncRing = new SemaphoreSlim(0);
+        private volatile bool _syncing;
+
+        /// <summary>1.68.0: his change log and its exchange.</summary>
+        public MemberSync Sync => _syncer;
+        /// <summary>1.68.0: the months this PC may calculate offline (the administrator hands them over).</summary>
+        public MonthLeases Leases => _leases;
+        /// <summary>1.68.0: the last exchange that went through, and why the last one did not (null = it went through).</summary>
+        public DateTime? LastSyncUtc { get; private set; }
+        public string SyncProblem { get; private set; }
+        public bool Syncing => _syncing;
+        /// <summary>1.68.0: what the strip shows, as of the last look (counted after each exchange and each save).</summary>
+        public SyncStatus Status { get; private set; } = new SyncStatus();
+        private volatile bool _repair;
+        private DateTime _repairAsked;
+
+        /// <summary>
+        /// 1.68.0 « Réparer »: a fresh copy of the office is asked, and his data is mended record by record against it —
+        /// never replaced: his unconfirmed work and the records only he has stay (those are sent again).
+        /// </summary>
+        public void RequestRepair()
+        {
+            _repair = true;
+            _repairAsked = DateTime.UtcNow;
+            lock (_file) { _file.Rev = _seenCopy = 0; }
+            Save();
+            Task.Run(() => Beat());
+        }
+
+        private void Look()
+        {
+            try { Status = _syncer.Status(); } catch (Exception ex) { _log.Warn("Sync status: " + ex.Message); }
+        }
+        /// <summary>1.68.0: the strip looks again (something left, arrived, or could not).</summary>
+        public event Action Synced;
 
         public OnlineMember(IOnlineServer server, MemberFile file, string dataDirectory, string deviceId,
             SqliteConnectionFactory replica, ILocalCipher cipher, ILogger log)
@@ -90,6 +132,18 @@ namespace OptiPaie.Services.Online
                 else if (DateTime.UtcNow > _checked.AddSeconds(10)) _ring.Release(); // something may have been missed
             };
             _tick = new Timer(_ => Tick(), null, 20000, 20000);
+
+            var relay = new ServerRelay(server, false, () => new JObject { ["token"] = _code.Token, ["deviceHash"] = _device });
+            _leases = new MonthLeases(replica, relay, file.MemberId ?? "?");
+            _syncer = new MemberSync(replica, relay, b => _code.Seal(b, "sync"), b => _code.Open(b, "sync"), _device, _schema, log)
+            {
+                NewEntry = () => Ended != null ? EndedError() : null,  // new entry stops; what is typed still leaves
+                Month = (c, y, m) => _leases.Check(c, y, m),
+                Online = () => Connected,                               // the users' list: only with the office on the line
+                Hold = () => _collect != null                           // a month run on this PC leaves as a whole, once finished
+            };
+            _syncer.NeedCopy += () => { lock (_file) { _file.Rev = _seenCopy = 0; } Save(); Task.Run(() => Beat()); };
+            _syncer.Changed += changed => Changed?.Invoke(changed);
         }
 
         public long UserId => _file.UserId;
@@ -284,9 +338,17 @@ namespace OptiPaie.Services.Online
             string[] given = ReplicaCopy.TakeGiven(db); // 1.62.0: the check of the username and password he was given
             ReplicaCopy.KeepLook(Path.Combine(dataDirectory, AppConstants.DatabaseFileName), db); // 1.61.2: his language, not the default
             int max = BitConverter.ToInt32(all, 8);
+            long userId = BitConverter.ToInt64(all, 0);
+            // 1.68.0: the copy is the head of his role's chain at this number; his new records get numbers nobody else uses.
+            using (var c = new SQLiteConnection("Data Source=" + db + ";Version=3;Pooling=False;"))
+            {
+                c.Open();
+                ChangeLog.State.Set(c, null, "OfficeRev", rev.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                TempIds.Prepare(c, userId);
+            }
             OnlineFile.Write(OnlineFile.Member(dataDirectory), new MemberFile
             {
-                Code = code.Text, UserId = BitConverter.ToInt64(all, 0), MaxCompanies = max < 0 ? (int?)null : max, Rev = rev,
+                Code = code.Text, UserId = userId, MemberId = (string)r["memberId"], MaxCompanies = max < 0 ? (int?)null : max, Rev = rev,
                 AuditTop = ReplicaCopy.AuditTop(new SqliteConnectionFactory(db)), AsOfUtc = Time(rev),
                 GivenUser = given?[0], GivenSalt = given?[1], GivenHash = given?[2]
             }, cipher);
@@ -308,6 +370,19 @@ namespace OptiPaie.Services.Online
 
         public void Start()
         {
+            try
+            {
+                using (SQLiteConnection c = _db.CreateOpenConnection())
+                {
+                    TempIds.Prepare(c, UserId); // his new records get numbers nobody else uses
+                    // A copy received before 1.68.0 knows no point of the chain: the first link shows a hole and a whole
+                    // copy comes, carrying everything he typed (nothing lost).
+                    if (ChangeLog.State.GetLong(c, null, "OfficeRev") == 0 && _file.Rev > 0)
+                        ChangeLog.State.Set(c, null, "OfficeRev", _file.Rev.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+            catch (Exception ex) { _log.Warn("Sync: numbers: " + ex.Message); }
+            Task.Run(() => SyncLoop(_stop.Token));
             Task.Run(() => Receive(_stop.Token));
             Task.Run(() =>
             {
@@ -331,7 +406,11 @@ namespace OptiPaie.Services.Online
             Task.Run(() => Beat());
         }
 
-        /// <summary>Before each save: the plain reason when it cannot happen now.</summary>
+        /// <summary>
+        /// Before each save: the plain reason when it cannot happen now. 1.68.0: without the office (closed, or no internet)
+        /// everything is allowed: the save waits in his change log. With the office on the line, the courtesy of the
+        /// section (somebody else in it, the month being calculated there) is kept, so two people rarely type the same thing.
+        /// </summary>
         public void BeforeWrite(string section)
         {
             _writing = section;
@@ -339,32 +418,29 @@ namespace OptiPaie.Services.Online
             _noted = false;
             if (_collect != null) return;
             if (Ended != null) { _ring.Release(); throw EndedError(); } // asked again at once: renewed meanwhile, the next save goes
-            HostAnswers(); // the office vanished without a word (sleep, cable): known now, before anything leaves
-            if (!Connected && Ended == null && _lostAt > _answeredAt && _lostAt != _waitedFor)
-            {
-                // 1.61.2: the office went away and the server was not asked since: perhaps the subscription ended and the
-                // notice was missed. One question (once per loss, 3 s at most), so that the sentence he reads is the true one.
-                _waitedFor = _lostAt;
-                _ring.Release();
-                for (int i = 0; i < 30 && _lostAt > _answeredAt && Ended == null; i++) Thread.Sleep(100);
-                if (Ended != null) throw EndedError();
-            }
-            if (!Connected)
-            {
-                // The administrator's program is closed: what is only added may wait for it (see Submit).
-                if (!SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.NoConnection);
-                _asked = Stopwatch.StartNew();
-                return;
-            }
-            for (int i = 0; i < 100 && Waiting; i++) Thread.Sleep(100); // what he left is being entered right now
-            if (Waiting) throw new SectionBusyException(SectionBusyReason.DataRefreshed);
-            if (_hostSchema != _schema) throw new SectionBusyException(SectionBusyReason.OtherVersion);
+            if (!HostAnswers()) { _asked = Stopwatch.StartNew(); return; } // offline: kept here, it leaves when it can
+            if (_hostSchema != 0 && _hostSchema != _schema) throw new SectionBusyException(SectionBusyReason.OtherVersion);
             if (_month && SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.PayrollRunning);
             if (_busy.TryGetValue(section, out string name)) throw new SectionBusyException(SectionBusyReason.OtherUser, name);
-            if (_file.Rev == 0) throw new SectionBusyException(SectionBusyReason.DataRefreshed);
-            for (int i = 0; i < 30 && _file.Rev < _hostRev; i++) Thread.Sleep(100); // changes on their way: a moment
             _asked = Stopwatch.StartNew();
         }
+
+        /// <summary>
+        /// 1.68.0: the save, inside the program's own transaction: written in his change log with the data, in one piece.
+        /// Throws only when new entry is not allowed (the subscription ended, a month another PC holds): then nothing is written.
+        /// </summary>
+        public void Record(SQLiteConnection connection, SQLiteTransaction transaction, byte[] changes)
+        {
+            _asked = null;
+            SyncSave save = _syncer.Record(connection, transaction, changes, _writing ?? "?", GivenUsername ?? UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (save != null) { Status.Waiting++; _syncRing.Release(); } // gathered with the next saves (SyncPace)
+        }
+
+        /// <summary>One exchange soon (a burst of saves leaves together).</summary>
+        /// <summary>An exchange now (« Renvoyer », the office's ring, the line back): not gathered.</summary>
+        public void KickSync() { _now = true; _syncRing.Release(); }
+
+        private volatile bool _now;
 
         public void Submit(byte[] changes)
         {
@@ -383,6 +459,63 @@ namespace OptiPaie.Services.Online
             }
             if (!business) { _journal.Enqueue(changes); SendJournal(); return; } // the journal follows by itself: reading and printing never wait
             Send(changes, _writing ?? "?");
+        }
+
+        // ------------------------------------------------------------------ 1.68.0: the exchange of the change log
+
+        /// <summary>
+        /// Sends what waits and brings what the office changed: soon after a save, when the office says « look », when the
+        /// line opens again, and every few minutes while something still waits. A cut line costs only what was not confirmed.
+        /// </summary>
+        private async Task SyncLoop(CancellationToken ct)
+        {
+            int fails = 0;
+            var random = new Random();
+            while (!ct.IsCancellationRequested)
+            {
+                int pause = OnlineHost.CheckMinutes * 60000;
+                bool sent = false;
+                try
+                {
+                    if (_collect == null) // a month run on this PC is not finished: it leaves whole, afterwards
+                    {
+                        _syncing = true;
+                        Synced?.Invoke();
+                        MemberSync.Round r = await _syncer.Run(ct).ConfigureAwait(false);
+                        sent = r.Sent > 0;
+                        if (r.Sent + r.Applied + r.Results > 0 || r.Gap || r.Version)
+                            _log.Info("Sync member: sent " + r.Sent + ", office links " + r.Applied + ", answers " + r.Results + (r.Gap ? ", hole" : "") + (r.Version ? ", version" : ""));
+                        LastSyncUtc = DateTime.UtcNow;
+                        SyncProblem = null;
+                        fails = 0;
+                        long officeRev;
+                        using (SQLiteConnection c = _db.CreateOpenConnection()) officeRev = ChangeLog.State.GetLong(c, null, "OfficeRev");
+                        if (officeRev > 0 && !r.Gap && _file.Rev != officeRev)
+                        {
+                            lock (_file) { _file.Rev = officeRev; _file.AsOfUtc = DateTime.UtcNow; }
+                            Save();
+                        }
+                        if (r.Version) SyncProblem = "version";
+                        if (_syncer.Status().Waiting > 0) pause = 60000; // something still waits for its answer: look again soon
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
+                catch (Exception ex)
+                {
+                    SyncProblem = ex is OnlineRefusedException o ? o.Code : "line";
+                    _log.Warn("Sync: " + ex.Message);
+                    pause = Math.Min(300000, (5000 << Math.Min(fails++, 6)) + random.Next(0, 3000)); // 5 s, 10 s… 5 min, with jitter
+                }
+                finally { _syncing = false; }
+                Look();
+                // L10: the fingerprint differs and nothing of his is on its way: a repair is asked by itself (once an hour at most).
+                if (Status.Diverged != null && !_repair && _live && DateTime.UtcNow > _repairAsked.AddHours(1)) RequestRepair();
+                Synced?.Invoke();
+                if (sent && _live) _ = Task.Run(() => Quiet(JObject.FromObject(new { type = "sync" }))); // « look at the server »
+                try { await _syncRing.WaitAsync(pause, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+                try { await SyncPace.Gather(_syncRing, () => _now, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; } // a burst goes together
+                _now = false;
+            }
         }
 
         // ------------------------------------------------------------------ what waits for the administrator
@@ -518,19 +651,14 @@ namespace OptiPaie.Services.Online
 
         // ------------------------------------------------------------------ the month run on this PC
 
+        /// <summary>
+        /// 1.68.0: the month run on this PC. Allowed when this PC holds the month (checked by the payroll itself, also
+        /// offline); its saves stay here until the run is finished, then leave as they are. Interrupted = as if never started.
+        /// </summary>
         public IMonthRunHold BeginMonthRun()
         {
-            JObject r = Ask(JObject.FromObject(new { type = "hold", on = true }));
-            if (!(bool)r["ok"]) throw new SectionBusyException(SectionBusyReason.PayrollRunning);
             var hold = new Hold(this);
-            try
-            {
-                long need = (long)r["rev"];
-                for (int i = 0; i < 200 && _file.Rev < need; i++) Thread.Sleep(100); // calculated on the data of this very moment
-                if (_file.Rev < need) throw new SectionBusyException(SectionBusyReason.DataRefreshed);
-                hold.Begin();
-                return hold;
-            }
+            try { hold.Begin(); return hold; }
             catch { hold.Dispose(); throw; }
         }
 
@@ -539,10 +667,12 @@ namespace OptiPaie.Services.Online
             private readonly OnlineMember _m;
             private string _before;
             private bool _done;
+            private IDisposable _pause; // no exchange during the run: undoing it never undoes something already confirmed
             public Hold(OnlineMember m) { _m = m; }
 
             public void Begin()
             {
+                _pause = _m._syncer.Pause();
                 string before = Path.Combine(Path.GetDirectoryName(_m._path), "month-" + Guid.NewGuid().ToString("N") + ".db");
                 lock (_m._sync)
                 {
@@ -557,27 +687,21 @@ namespace OptiPaie.Services.Online
                 }
             }
 
-            public void Complete()
-            {
-                List<byte[]> saves = _m._collect;
-                if (saves.Count > 0)
-                {
-                    byte[] all;
-                    using (SQLiteConnection c = _m._db.CreateOpenConnection()) all = ReplicaChanges.Combine(c, saves);
-                    _m.Send(all, "payroll");
-                }
-                _done = true;
-            }
+            public void Complete() => _done = true; // 1.68.0: its saves are in the change log already
 
             public void Dispose()
             {
-                if (_before != null)
+                try
                 {
-                    if (!_done) ReplicaCopy.Install(_before, _m._db); // refused or interrupted: as if it never started
-                    _m._collect = null;
-                    try { File.Delete(_before); } catch (IOException) { }
+                    if (_before != null)
+                    {
+                        if (!_done) ReplicaCopy.Install(_before, _m._db); // refused or interrupted: as if it never started (his log included)
+                        _m._collect = null;
+                        try { File.Delete(_before); } catch (IOException) { }
+                    }
                 }
-                Task.Run(() => _m.Quiet(JObject.FromObject(new { type = "hold", on = false, id = "" })));
+                finally { _pause?.Dispose(); _pause = null; }
+                _m.KickSync();
             }
         }
 
@@ -697,6 +821,8 @@ namespace OptiPaie.Services.Online
                     if (_file.LeftAgain) { await SendLeft(LeftRows()).ConfigureAwait(false); _file.LeftAgain = false; Save(); }
                     JObject r = await _server.Call("member.poll", new { token = _code.Token, deviceHash = _device }, ct).ConfigureAwait(false);
                     _checked = _answeredAt = DateTime.UtcNow;
+                    string memberId = (string)r["memberId"];
+                    if (!string.IsNullOrEmpty(memberId) && memberId != _file.MemberId) { lock (_file) _file.MemberId = memberId; Save(); _leases.Me = memberId; }
                     Copy((long)r["snapshotRev"], (int)r["snapshotParts"]);
                     _line.Listen(_topic, "member");
                     _fails = 0;
@@ -746,7 +872,7 @@ namespace OptiPaie.Services.Online
                     // 1.61.2: the office may answer before it learns the end itself: only the server says it was renewed.
                     if (Ended != null) _ring.Release();
                     _since = Stopwatch.StartNew();
-                    if (!_live) { _live = true; SendJournal(); }
+                    if (!_live) { _live = true; SendJournal(); KickSync(); } // the office is back: what waits leaves now
                     if (_hostRev == _file.Rev) _file.AsOfUtc = DateTime.UtcNow;
                     Save();
                     Changed?.Invoke(false);
@@ -766,8 +892,14 @@ namespace OptiPaie.Services.Online
                 case "reply":
                     if (_waiting.TryGetValue((string)m["id"], out TaskCompletionSource<JObject> w)) w.TrySetResult(m);
                     return;
-                case "delta":
-                    _work.Add(() => Part(m));
+                case "delta": // 1.67.0 and older offices only: a 1.68.0 office sends links of its chain instead
+                    if (_hostSchema != 0 && _hostSchema != _schema) return;
+                    return;
+                case "sync": // 1.68.0: something waits for this PC on the server
+                    KickSync();
+                    return;
+                case "repair": // 1.68.0: the administrator pressed « Réparer »
+                    RequestRepair();
                     return;
             }
         }
@@ -808,6 +940,24 @@ namespace OptiPaie.Services.Online
                     if (given != null) { _file.GivenUser = given[0]; _file.GivenSalt = given[1]; _file.GivenHash = given[2]; }
                     if (!Entered(new SqliteConnectionFactory(tmp), out List<string> not)) return; // what he left is not in it yet
                     if (ReplicaCopy.SchemaVersion(new SqliteConnectionFactory(tmp)) != _schema) return; // the programs must be updated first
+                    // 1.68.0: his change log goes into the new copy, and what he saved that the office has not confirmed is
+                    // written into it again: a whole copy never loses anything he typed.
+                    if (_repair)
+                    {
+                        // « Réparer »: mended against the office's copy, record by record; nothing of his is replaced or deleted.
+                        _repair = false;
+                        using (_syncer.Pause())
+                        {
+                            RepairReport report = _syncer.Repair(tmp);
+                            using (SQLiteConnection c = _db.CreateOpenConnection()) ChangeLog.State.Set(c, null, "OfficeRev", rev.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                            _log.Info("Sync repair: mended " + report.Fixed.Count + ", kept " + report.KeptMine.Count + ", only here " + report.OnlyHere.Count);
+                        }
+                        Received(rev, true);
+                        Look();
+                        KickSync();
+                        return;
+                    }
+                    using (_syncer.Pause()) MemberSync.CarryOver(_db, tmp, UserId, rev);
                     SQLiteConnection.ClearAllPools();
                     ReplicaCopy.Install(tmp, _db);
                     _file.Left = null;

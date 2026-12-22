@@ -3105,4 +3105,79 @@ Continuer ?</value></data>
   <data name="Period_AskFrom" xml:space="preserve"><value>À partir de la paie de {0}.</value></data>
   <data name="Payroll_PassageMonth" xml:space="preserve"><value>Mois de passage : du {0} au {1} → {2} / {3} jours</value></data>
   <data name="Emp_EndDone" xml:space="preserve"><value>{0} : date de départ notée, le {1}. Son historique est gardé.</value></data>
+  <data name="Online_Busy_MonthLease" xml:space="preserve"><value>La paie de ce mois est confiée à {0}. Rien n'a été enregistré : demandez à l'administrateur de vous confier le mois, ou de le reprendre.</value></data>
+  <data name="Online_Busy_UsersOnline" xml:space="preserve"><value>Les utilisateurs en ligne se modifient avec le PC de l'administrateur connecté. Rien n'a été enregistré : réessayez quand il est ouvert.</value></data>
+  <data name="Sync_Title" xml:space="preserve"><value>Synchronisation</value></data>
+  <data name="Sync_Open" xml:space="preserve"><value>Synchronisation</value></data>
+  <data name="Sync_Online" xml:space="preserve"><value>En ligne</value></data>
+  <data name="Sync_OfficeClosed" xml:space="preserve"><value>PC de l'administrateur fermé : vos saisies sont gardées et partiront dès qu'il s'ouvre</value></data>
+  <data name="Sync_Offline" xml:space="preserve"><value>Hors ligne : vos saisies sont gardées sur ce PC</value></data>
+  <data name="Sync_Version" xml:space="preserve"><value>versions différentes : rien n'est appliqué tant que les deux PC ne sont pas mis à jour</value></data>
+  <data name="Sync_WaitingOne" xml:space="preserve"><value>{0} saisie en attente d'envoi</value></data>
+  <data name="Sync_WaitingMany" xml:space="preserve"><value>{0} saisies en attente d'envoi</value></data>
+  <data name="Sync_AllDelivered" xml:space="preserve"><value>tout est arrivé au bureau</value></data>
+  <data name="Sync_LastDelivery" xml:space="preserve"><value>dernier envoi réussi : {0}</value></data>
+  <data name="Sync_DecisionsWaiting" xml:space="preserve"><value>{0} en attente du choix de l'administrateur</value></data>
+  <data name="Sync_RefusedCount" xml:space="preserve"><value>{0} refusée(s) : voir le détail</value></data>
+  <data name="Sync_ClockFar" xml:space="preserve"><value>l'heure de ce PC est fausse</value></data>
+  <data name="Sync_ClockFarLong" xml:space="preserve"><value>L'heure de ce PC est éloignée de plus de 5 minutes de l'heure réelle. Rien n'est perdu ni mis dans le désordre : l'ordre vient du serveur. Corrigez l'heure de Windows quand vous pouvez.</value></data>
+  <data name="Sync_VersionLong" xml:space="preserve"><value>Les deux PC n'ont pas la même version du programme. Vos saisies sont gardées ici ; elles seront appliquées quand les deux PC auront la même version.</value></data>
+  <data name="Sync_EndedWaiting" xml:space="preserve"><value>Abonnement en ligne terminé : nouvelle saisie arrêtée. Vos {0} saisies déjà faites sont gardées et partiront quand même.</value></data>
+  <data name="Sync_Never" xml:space="preserve"><value>jamais</value></data>
+  <data name="Sync_AndMore" xml:space="preserve"><value>… et {0} autres</value></data>
+  <data name="Sync_OptionOff" xml:space="preserve"><value>Les utilisateurs en ligne ne sont pas activés sur ce PC.</value></data>
+  <data name="Sync_OfficeState" xml:space="preserve"><value>Dernier échange réussi avec le serveur : {0}</value></data>
+  <data name="Sync_OfficeNoLine" xml:space="preserve"><value>Pas de connexion au serveur pour le moment : rien n'est perdu, l'échange reprendra tout seul.</value></data>
+  <data name="Sync_Connected" xml:space="preserve"><value>Connecté</value></data>
+  <data name="Sync_LastSeen" xml:space="preserve"><value>Vu le {0}</value></data>
+  <data name="Sync_NothingWaits" xml:space="preserve"><value>rien en attente</value></data>
+  <data name="Sync_WaitingHere" xml:space="preserve"><value>{0} saisie(s) en attente ici</value></data>
+  <data name="Sync_LastApplied" xml:space="preserve"><value>dernière saisie reçue : {0}</value></data>
+  <data name="Sync_ExportReceipt" xml:space="preserve"><value>Exporter l'accusé</value></data>
+  <data name="Sync_Theirs" xml:space="preserve"><value>Sa valeur : {0} — par {1}, le {2}</value></data>
+  <data name="Sync_Ours" xml:space="preserve"><value>Valeur du bureau : {0} — par {1}, le {2}</value></data>
+  <data name="Sync_TakeTheirs" xml:space="preserve"><value>Prendre la sienne</value></data>
+  <data name="Sync_KeepOurs" xml:space="preserve"><value>Garder celle du bureau</value></data>
+  <data name="Sync_DeletedBy" xml:space="preserve"><value>Supprimé par {0}, le {1}</value></data>
+  <data name="Sync_LeaseOffice" xml:space="preserve"><value>Calculée sur le PC de l'administrateur</value></data>
+  <data name="Sync_LeaseHeld" xml:space="preserve"><value>Confiée à {0} jusqu'au {1}</value></data>
+  <data name="Sync_ResendAsked" xml:space="preserve"><value>Envoi demandé. Le détail se met à jour dans un instant.</value></data>
+  <data name="Sync_RepairAsked" xml:space="preserve"><value>Réparation demandée : une copie du bureau arrive et vos données sont comparées fiche par fiche. Rien de ce que vous avez saisi n'est effacé.</value></data>
+  <data name="Sync_RepairOffice" xml:space="preserve"><value>Réparation demandée à {0} PC connecté(s). Les autres vérifient tout seuls à leur retour.</value></data>
+  <data name="Sync_FileFilter" xml:space="preserve"><value>Fichier de synchronisation (*.optirasync)|*.optirasync</value></data>
+  <data name="Sync_Exported" xml:space="preserve"><value>{0} saisie(s) exportée(s). Elles restent aussi sur ce PC jusqu'à l'accusé du bureau.</value></data>
+  <data name="Sync_ReceiptImported" xml:space="preserve"><value>Accusé importé : {0} saisie(s) confirmée(s) par le bureau.</value></data>
+  <data name="Sync_Imported" xml:space="preserve"><value>{0} saisie(s) importée(s). Celles déjà reçues ne sont pas appliquées une deuxième fois.</value></data>
+  <data name="Sync_FileRefused" xml:space="preserve"><value>Ce fichier n'a pas été accepté.</value></data>
+  <data name="Sync_ReceiptExported" xml:space="preserve"><value>Accusé exporté ({0} réponse(s)). Importez-le sur le PC de l'utilisateur en ligne.</value></data>
+  <data name="Sync_Restored" xml:space="preserve"><value>Remis en place.</value></data>
+  <data name="Sync_CannotRestore" xml:space="preserve"><value>Impossible de le remettre seul : la fiche à laquelle il appartient n'existe plus.</value></data>
+  <data name="Sync_TookTheirs" xml:space="preserve"><value>Sa valeur est enregistrée.</value></data>
+  <data name="Sync_KeptOurs" xml:space="preserve"><value>La valeur du bureau est gardée.</value></data>
+  <data name="Sync_PickUser" xml:space="preserve"><value>Choisissez d'abord l'utilisateur en ligne.</value></data>
+  <data name="Sync_LeaseGiven" xml:space="preserve"><value>La paie de {0} est confiée à {1}.</value></data>
+  <data name="Sync_NeedsLine" xml:space="preserve"><value>Il faut une connexion internet pour confier un mois. Réessayez dans un moment.</value></data>
+  <data name="Sync_LeaseBack" xml:space="preserve"><value>La paie de {0} revient au PC de l'administrateur.</value></data>
+  <data name="Sync_TabWaiting" xml:space="preserve"><value>Pas encore arrivé au bureau</value></data>
+  <data name="Sync_NothingWaitsLong" xml:space="preserve"><value>Tout ce que vous avez saisi est arrivé au bureau.</value></data>
+  <data name="Sync_TabRefused" xml:space="preserve"><value>Refus et avertissements</value></data>
+  <data name="Sync_NothingRefused" xml:space="preserve"><value>Aucun refus.</value></data>
+  <data name="Sync_TabPeople" xml:space="preserve"><value>Utilisateurs en ligne</value></data>
+  <data name="Sync_TabDecisions" xml:space="preserve"><value>Décisions</value></data>
+  <data name="Sync_NoDecision" xml:space="preserve"><value>Aucune décision en attente.</value></data>
+  <data name="Sync_TabBin" xml:space="preserve"><value>Corbeille (30 jours)</value></data>
+  <data name="Sync_BinEmpty" xml:space="preserve"><value>Rien n'a été supprimé par la synchronisation ces 30 derniers jours.</value></data>
+  <data name="Sync_TabMonths" xml:space="preserve"><value>Mois de paie</value></data>
+  <data name="Sync_LeaseHint" xml:space="preserve"><value>Un mois de paie se calcule sur un seul PC à la fois. Par défaut c'est le PC de l'administrateur ; il peut confier un mois à un utilisateur en ligne, qui pourra alors le calculer même sans internet, puis le reprendre à tout moment.</value></data>
+  <data name="Sync_LeaseMonth" xml:space="preserve"><value>Mois</value></data>
+  <data name="Sync_LeaseTo" xml:space="preserve"><value>à</value></data>
+  <data name="Sync_LeaseDays" xml:space="preserve"><value>jours</value></data>
+  <data name="Sync_LeaseGive" xml:space="preserve"><value>Confier</value></data>
+  <data name="Sync_LeaseTakeBack" xml:space="preserve"><value>Reprendre</value></data>
+  <data name="Sync_Resend" xml:space="preserve"><value>Renvoyer</value></data>
+  <data name="Sync_Repair" xml:space="preserve"><value>Réparer</value></data>
+  <data name="Sync_Export" xml:space="preserve"><value>Exporter mes saisies (clé USB)</value></data>
+  <data name="Sync_ImportFile" xml:space="preserve"><value>Importer un fichier (clé USB)</value></data>
+  <data name="Sync_ImportReceipt" xml:space="preserve"><value>Importer l'accusé du bureau</value></data>
+  <data name="Sync_Refresh" xml:space="preserve"><value>Actualiser</value></data>
 </root>
