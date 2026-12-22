@@ -23,6 +23,8 @@ namespace OptiPaie.Services
 
         /// <summary>1.65.0: true when the program is shown in Arabic (set once by the composition root). French otherwise.</summary>
         public Func<bool> IsArabic { get; set; }
+        /// <summary>Today's date (tests pin it: the year-end leave case must hold on 28 December, whatever the real date).</summary>
+        public Func<DateTime> Today { get; set; } = () => DateTime.Today;
 
         private bool Ar => IsArabic != null && IsArabic();
 
@@ -73,7 +75,7 @@ namespace OptiPaie.Services
 
         private void Collect(long companyId, int window, List<Notification> items)
         {
-            int year = DateTime.Today.Year;
+            int year = Today().Year;
             var names = _employees.GetByCompany(companyId)
                 .ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
 
@@ -96,7 +98,9 @@ namespace OptiPaie.Services
             }
 
             // Leave awaiting approval.
-            foreach (LeaveRequest l in _leave.GetByCompanyYear(companyId, year))
+            // 1.68.0: a request is pending whatever its year: one starting in January is asked for in December (and one of late
+            // December may still wait in January). Only the current year was read before, so they never showed at year end.
+            foreach (LeaveRequest l in new[] { year - 1, year, year + 1 }.SelectMany(y => _leave.GetByCompanyYear(companyId, y)).GroupBy(x => x.Id).Select(g => g.First()))
             {
                 if (l.Status != LeaveStatus.Pending) continue;
                 names.TryGetValue(l.EmployeeId, out string name);
@@ -114,7 +118,7 @@ namespace OptiPaie.Services
             }
 
             // Trainings starting within a week.
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             foreach (TrainingSummary t in _training.GetByCompany(companyId))
             {
                 if (t.Status != TrainingStatus.Planned && t.Status != TrainingStatus.Ongoing) continue;

@@ -21,6 +21,9 @@ namespace OptiPaie.Services
     /// </summary>
     public sealed class DashboardService : IDashboardService
     {
+        /// <summary>Today's date (tests pin it: the year-end leave case must hold on 28 December, whatever the real date).</summary>
+        public Func<DateTime> Today { get; set; } = () => DateTime.Today;
+
         private readonly ICompanyService _companies;
         private readonly IEmployeeService _employees;
         private readonly IContractService _contracts;
@@ -64,7 +67,7 @@ namespace OptiPaie.Services
         /// </summary>
         public DashboardSnapshot Build(long companyId, int expiryWindowDays = 30)
         {
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             DashboardOverview o = BuildOverview(companyId, new DateTime(today.Year, today.Month, 1), today, expiryWindowDays);
 
             return new DashboardSnapshot
@@ -103,7 +106,7 @@ namespace OptiPaie.Services
             MonthKey sel = PickMonth(companyId, year, month, out IReadOnlyList<MonthKey> months);
             DateTime start = new DateTime(sel.Year, sel.Month, 1);
             DateTime end = start.AddMonths(1).AddDays(-1);
-            if (end > DateTime.Today && start <= DateTime.Today) end = DateTime.Today;
+            if (end > Today() && start <= Today()) end = Today();
             DashboardOverview o = Build(companyId, start, end, expiryWindowDays, retirement, sel, months);
             o.Pulse = BuildPulse(companyId, o, months);
             return o;
@@ -123,14 +126,14 @@ namespace OptiPaie.Services
                 : MonthClose.GetClosedMonths(companyId).Select(m => new MonthKey(m.Year, m.Month)).ToList();
             if (year.HasValue && month.HasValue && month.Value >= 1 && month.Value <= 12 && year.Value > 1900)
                 return new MonthKey(year.Value, month.Value);
-            return months.FirstOrDefault() ?? new MonthKey(DateTime.Today.Year, DateTime.Today.Month);
+            return months.FirstOrDefault() ?? new MonthKey(Today().Year, Today().Month);
         }
 
         private DashboardOverview Build(long companyId, DateTime periodStart, DateTime periodEnd, int expiryWindowDays,
             RetirementPolicy retirement, MonthKey payrollMonth, IReadOnlyList<MonthKey> payrollMonths)
         {
 
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             DateTime start = periodStart.Date;
             DateTime end = periodEnd.Date;
 
@@ -253,7 +256,8 @@ namespace OptiPaie.Services
             var names = roster.ToDictionary(e => e.Id, e => (e.LastNameFr + " " + e.FirstNameFr).Trim());
             var approvals = new List<ApprovalItem>();
             int pendingLeave = 0;
-            foreach (LeaveRequest l in _leave.GetByCompanyYear(companyId, today.Year))
+            // 1.68.0: pending whatever its year (see NotificationService): a January request is asked for in December.
+            foreach (LeaveRequest l in new[] { today.Year - 1, today.Year, today.Year + 1 }.SelectMany(y => _leave.GetByCompanyYear(companyId, y)).GroupBy(x => x.Id).Select(g => g.First()))
             {
                 if (l.Status != LeaveStatus.Pending) continue;
                 pendingLeave++;
@@ -312,7 +316,7 @@ namespace OptiPaie.Services
         private IReadOnlyList<PulseItem> BuildPulse(long companyId, DashboardOverview o, IReadOnlyList<MonthKey> months)
         {
             var items = new List<PulseItem>();
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             DateTime thisMonth = new DateTime(today.Year, today.Month, 1);
             MonthKey latest = months.FirstOrDefault();
 
@@ -397,7 +401,7 @@ namespace OptiPaie.Services
         {
             RequireCompany(companyId);
 
-            DateTime today = DateTime.Today;
+            DateTime today = Today();
             IReadOnlyList<Employee> roster = _employees.GetByCompany(companyId, true);
             List<Employee> active = roster.Where(e => e.IsActive).ToList();
             return BuildWorkforceCore(active, roster, periodStart.Date, periodEnd.Date, today, RetirementPolicy.Default);
