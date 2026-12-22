@@ -1,0 +1,114 @@
+# Proofs — 1.68.0, online users offline in both directions
+
+Every proof below ran on copies, on a test company (« ATLAS », invented employees EMP000…), never on a customer database and
+never on the live server. The proofs are automated tests: anyone can run them again.
+
+- `tests/OptiPaie.Tests/OfflineSyncProofs.cs`: P1, P3, P5, P6, P12–P18.
+- `tests/OptiPaie.Tests/OfflineSyncTests.cs`: P2, P4, P7–P11, the power cut, the same record typed on two PCs.
+- `tests/OptiPaie.Tests/OnlineLinkTests.cs` and `OnlineSeatsTests.cs`: the real program objects (`OnlineHost`, `OnlineMember`)
+  through the real server logic (`backend/supabase/functions/online/core.ts`, run by node on memory tables).
+- `tests/OptiPaie.Tests/OnlineCostTests.cs`: the cost per save.
+
+The proof rig (`SyncRig`) uses the program's own services (`EmployeeService`, `AttendanceService`, `LoanService`, `LeaveService`,
+`BatchPayrollService`) on real SQLite files made by the program's migrations. Only the server is a memory relay
+(`MemoryRelay`), which can be cut, cut after N saves, or shifted in time.
+
+## The twenty proofs
+
+| # | What was done | Before | After | Result |
+|---|---|---|---|---|
+| P1 | Office program closed. His PC: 150 attendance days, 50 leave requests, 50 advances, 50 employee edits. Then the office opens. | office: 0 applied | 300 applied, 250 new records (the 50 edits change records), 0 duplicates, money 51 225 = 51 225 (0,00) | PASS |
+| P2 | No internet on his PC. 300 operations over 3 program restarts: 120 created, 100 modified (including records created offline), 80 more of which 50 deletes (of records created and corrected offline) and 30 advances. Then the line comes back. | 300 waiting on his PC, office 0 | 300 applied once each; attendance kept 68, deleted (restorable) 50, the 98 corrections present, 0 duplicates, money 65 435 = 65 435 | PASS |
+| P3 | Both offline 3 days, same employees: office 8 saves, his PC 8 saves (days, two different fields of one employee, the same « Poste », the same advance with two amounts). | — | 12 days on both PCs; both fields kept; « Poste »: later one wins, earlier in history; the advance: **2 decisions waiting** (11 000 / 13 000, Principal and instalment), office amount untouched until chosen; after the choice both PCs identical | PASS |
+| P4 | The same batch sent twice, one save sent five times. | — | 0 duplicate rows | PASS |
+| P5 | The office program killed while applying 20 rows, at row 1, row 10 and row 20. | days 0 | after each death: 0 on disk, integrity ok, the cut apply is seen at start; after the restart 20; once more 20 | PASS |
+| P6 | The line cut at 30 %, 60 %, 90 % of 300 saves. | — | server kept 90 / 180 / 270 at the cuts; then 300 days, 300 applied, 0 lost, 0 duplicates | PASS |
+| P7 | Two PCs change different fields of one employee offline. | — | both fields kept | PASS |
+| P8 | Same field, no money. | — | the later one (server order) wins, the earlier in the history | PASS |
+| P9 | Two different advance amounts for one employee. | — | a decision with both values and both authors; nothing overwritten | PASS |
+| P10 | Delete against edit, both orders. | — | a decision each time, no silent win | PASS |
+| P11 | One side simply lacks a row. | — | the other side's row survives | PASS |
+| P12 | His clock 3 days ahead, then 3 days behind. | — | difference seen (+72 h, −71 h), warning shown both times; order from the server; the later save wins, history 1 | PASS |
+| P13 | Seat ends with 40 saves waiting; renewal with 40 waiting. | 40 / 40 waiting | 40 delivered, 40 delivered; new entry while ended refused (« Ended ») | PASS |
+| P14 | His PC newer, then older, than the office. | office rows 0/0/0 | 0/0/0 (**zero written**), office stopped, his 5 rows kept, each PC says which is newer/older | PASS |
+| P15 | A forced difference (rows changed behind the sync). | — | seen in AttendanceRecords and Employees, mended 2, 1 only on his PC kept and listed, then « identique » | PASS |
+| P16 | 200 saves out by USB file, imported twice (three times counting the replay check). | office days 200 before import | imported 200, then 0, then 0; still 200 waiting on his PC after the export; the receipt confirms 200 (again 0); waiting after the receipt 0 | PASS |
+| P17 | Two PCs close the same month offline, one with the lease. | — | holder: 5 payslips; the other: 0, refused « la paie de ce mois est confiée à … »; office: 1 payroll, 5 payslips | PASS |
+| P18 | 200 employees, 3 online users, one away 30 days with 2 000 saves while the other two and the office work. | office file 776 KB | typing 2 000 offline 6,6 s; **drain 27,8 s in one round**; peak managed memory 45 MB (154 MB when run inside the whole suite); 2 200 applied once, 2 000 days, 0 duplicates, money 0,00, all four PCs identical; office file 4 576 KB, 2 600 KB 31 days later | PASS |
+| P19 | Two real machines on different networks. | — | **NOT DONE** — see below | — |
+| P20 | Old customer databases walked forward through every shipped version to this build. | see « Release checks » | see « Release checks » | see below |
+
+Also proved:
+
+| What | Result |
+|---|---|
+| Power cut while the log line is written (6.2) | the save's data and its log line are one transaction: after the cut 0 records, 0 log lines; the same save works after restarting | PASS |
+| The same employee and day typed on two PCs offline (4.1) | 1 row, never 2; the office's note kept (his empty field is not a change); the other status in the history | PASS |
+| A PC that vanishes while holding a section (6.7) | `OnlineLinkTests.Without_a_connection…`: the server is told nothing, his cable is cut: the section is freed by itself, the office saves; `A_screen_left_open_frees_its_section`: 5 minutes without a key frees it | PASS |
+| Capacity (6.6) | the outbox has no cap that discards; tested at 2 000 in one PC (P18), 300 across 3 restarts (P2) | PASS |
+| The real program objects through the real server logic | 76 online and sync tests: office closed, office vanished without a word, no internet, a tampered program refused in words, subscription end and renewal, five users, idle cost | PASS |
+
+## P19 — two real machines: not done
+
+Two reasons, both outside this PC:
+1. The server part of 1.68.0 (`backend/supabase/migrations/0018_online_changes.sql` and the `online` function) is **not deployed**.
+   Deploying changes the live server and needs the owner's yes. Until then, a real 1.68.0 PC cannot exchange through the real
+   server. 1.67.0 customers are not affected either way: the new server part only adds.
+2. I have one PC. A second Windows machine on another network has to be the owner's.
+
+What stands in for it today: the real `OnlineHost` and `OnlineMember` (the very objects the program uses) through the real server
+code, in separate data folders, with the line cut and the office vanishing (76 tests). That is not two machines; the owner asked
+for the real proof and it is still owed.
+
+## Cost — server events per save (measured on the server logic, 10 saves 2 s apart, then 20 s idle)
+
+| Online users | 1.67.0 calls / messages per save | 1.68.0 calls / messages per save | 1.67.0 $ per million saves | 1.68.0 $ per million saves | Idle 20 s |
+|---|---|---|---|---|---|
+| 1 | 0 / 8,4 | 1,4 / 3,0 | 21,0 | 10,3 | 0 / 0 both |
+| 3 | 0 / 16,4 | 2,5 / 6,4 | 41,0 | 21,0 | 0 / 0 both |
+| 5 | 0 / 24,4 | 2,6 / 9,0 | 61,0 | 27,7 | 0 / 0 both |
+
+Prices from Supabase's pages: function calls $2 per million, live messages $2,50 per million, beyond what the plan includes
+(Free: 500 000 calls and 2 million messages a month; Pro: 2 million and 5 million).
+
+The first 1.68.0 build cost more per save (3,9 to 7,5 calls added). The fix: saves typed in a burst now leave together, after 3 s
+without a new save and at most 10 s after the first (`SyncPace`); « Renvoyer » still leaves at once.
+
+**In dinars, per online user per month**, with 2 000 saves a month (100 a working day) and 1 $ ≈ 135 DZD (a rate to check, not in
+the program): 1.67.0 about 5,7 DZD, 1.68.0 about 2,8 DZD with one user; inside the included quota, 0 DZD for both.
+
+## Release checks
+
+All on the final build `1.68.0+bb3290b` (the staged installer), on copies, 2026-12-22.
+
+| Check | Number | Result |
+|---|---|---|
+| Clean build | 0 errors, 5 warnings (the same 5 as 1.66.0 and 1.67.0) | PASS |
+| Whole test suite, Release build | 2 351 passed, 0 failed (226 + 229 + 1 596 + 300) | PASS |
+| Screens (render smoke, Arabic screens, the new « Synchronisation » window) | 81 passed, 1 skipped (an explicit harness, as before) | PASS |
+| Window height and scaling (left menu) | passed | PASS |
+| Clicks | passed | PASS |
+| 22 reference payslips | fingerprint `a350e98843f82777be95e4fbe066da2c2b176e099d9c4933ba5e15bda0f0dc04`, unchanged | PASS |
+| Same month on two copies | identical; identical to 1.54/1.55; 18 computed, 2 skipped, 0 failed; brut 1 066 000,00, net 820 215,71 | PASS |
+| Money balance | GRANTED − DEDUCTED − REMAINING − WRITTEN OFF = 0,00, same as before | PASS |
+| Nine upgrade paths (1.44.0, 1.44.1, 1.45.0–1.45.3, 1.46.0, 1.47.0, 1.48.0 → 1.68.0) | schema 44–47 → 55, integrity ok, a backup each time, loans / payslips / leave differences 0 / 0 / 0, net 1 401 313,92 = 1 401 313,92, outstanding 120 000 = 120 000 | PASS |
+| Sign-in after an upgrade (16 versions from 1.39.0, every customer state) | 76 of 76; same as 1.63.0 on every row | PASS |
+| Speed, 1.66.0 (published) and 1.68.0 in turn, 3 runs each, 20 actions | nothing slower: 7,62 s and 7,36 s all together | PASS |
+
+**P20 (existing customers unharmed).** The oldest databases walked forward are those of 1.39.0 and 1.40.1 (sign-in check) and
+1.44.0 to 1.48.0 (nine paths), plus the suite's real pre-update databases (schema 32 and 36, 23 and 19 migrations applied).
+Every employee, payslip, loan and leave line is the same after the upgrade, and the 22-payslip fingerprint is unchanged.
+
+The old programs used by these checks were rebuilt from their release tags on 2026-12-22, because the copies kept in my work
+folder had been wiped on 2026-12-21. The nine old databases were made again by their own versions and are line for line the
+same as the original ones.
+
+**Versions that may exchange.** Only the same database version (schema 55) on both sides. A PC with another version stops before
+anything moves, says which side is older in a French sentence, writes **0 rows** (P14), and keeps its own saves until both run the
+same version. The reason: a save written by one schema is not guaranteed to mean the same thing in another.
+
+**Live server.** Read on 2026-12-22 before and after the work: **825 licences, 5 activation keys**, unchanged. Nothing was written
+to the live server; no test key was needed there (the proofs use the server logic on memory tables).
+
+**Installer, staged, NOT published:** `installer/output/OptiPaie PRO Setup.exe`, 159 552 692 bytes; MSI
+`f7a369992a14ae2f71cd3da2a279480c749d1018d93eb8f12aafc5943c9f798b`.
