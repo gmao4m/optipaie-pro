@@ -421,6 +421,7 @@ namespace OptiPaie.Desktop.Composition
         public bool IsEnabled(string moduleKey) => !string.IsNullOrEmpty(moduleKey);
         public int? MaxCompanies => _file.MaxCompanies;
         public bool CanAddCompany(int count) => !MaxCompanies.HasValue || count < MaxCompanies.Value;
-        public AccessEvaluation Evaluate() => new AccessEvaluation(AccessState.Licensed, LicenseSnapshot.NotActivated(), null);
+        // 1.68.0: a real « no trial » (was null: Paramètres crashed on the online user's PC, « Ce module n'a pas pu charger toutes ses données »).
+        public AccessEvaluation Evaluate() => new AccessEvaluation(AccessState.Licensed, LicenseSnapshot.NotActivated(), TrialInfo.NotStarted());
     }
 }

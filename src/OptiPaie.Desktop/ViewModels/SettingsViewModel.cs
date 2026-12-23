@@ -447,8 +447,8 @@ namespace OptiPaie.Desktop.ViewModels
         private void RefreshLicense()
         {
             AccessEvaluation access = _services.Access.Evaluate();
-            LicenseSnapshot lic = access.License;
-            TrialInfo trial = access.Trial;
+            LicenseSnapshot lic = access.License ?? LicenseSnapshot.NotActivated();
+            TrialInfo trial = access.Trial ?? TrialInfo.NotStarted(); // 1.68.0: never trust a missing part (online user's PC)
             bool licensed = lic.IsActivated;
 
             switch (access.State)
