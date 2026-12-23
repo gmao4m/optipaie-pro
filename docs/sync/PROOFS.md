@@ -104,25 +104,34 @@ The first 1.68.0 build cost more per save (3,9 to 7,5 calls added). The fix: sav
 without a new save and at most 10 s after the first (`SyncPace`); « Renvoyer » still leaves at once.
 
 **In dinars, per online user per month**, with 2 000 saves a month (100 a working day) and 1 $ ≈ 135 DZD (a rate to check, not in
-the program): 1.67.0 about 5,7 DZD, 1.68.0 about 2,8 DZD with one user; inside the included quota, 0 DZD for both.
+the program), each save costing the calls and messages of the table above:
+
+| Online users in the company | 1.67.0 DZD per user per month | 1.68.0 DZD per user per month |
+|---|---|---|
+| 1 | 5,7 | 2,8 |
+| 3 | 11,1 | 5,7 |
+| 5 | 16,5 | 7,5 |
+
+Inside the quota the plan includes, 0 DZD for both.
 
 ## Release checks
 
-All on the final build `1.68.0+bb3290b` (the staged installer), on copies, 2026-12-22.
+All on the final build `1.68.0+09a00b5` (the staged installer), on copies, 2026-12-22 / 23.
 
 | Check | Number | Result |
 |---|---|---|
 | Clean build | 0 errors, 5 warnings (the same 5 as 1.66.0 and 1.67.0) | PASS |
-| Whole test suite, Release build | 2 351 passed, 0 failed (226 + 229 + 1 596 + 300) | PASS |
+| Whole test suite, Release build | 2 356 passed, 0 failed (226 + 230 + 1 600 + 300) | PASS |
 | Screens (render smoke, Arabic screens, the new « Synchronisation » window) | 81 passed, 1 skipped (an explicit harness, as before) | PASS |
 | Window height and scaling (left menu) | passed | PASS |
 | Clicks | passed | PASS |
 | 22 reference payslips | fingerprint `a350e98843f82777be95e4fbe066da2c2b176e099d9c4933ba5e15bda0f0dc04`, unchanged | PASS |
 | Same month on two copies | identical; identical to 1.54/1.55; 18 computed, 2 skipped, 0 failed; brut 1 066 000,00, net 820 215,71 | PASS |
 | Money balance | GRANTED − DEDUCTED − REMAINING − WRITTEN OFF = 0,00, same as before | PASS |
-| Nine upgrade paths (1.44.0, 1.44.1, 1.45.0–1.45.3, 1.46.0, 1.47.0, 1.48.0 → 1.68.0) | schema 44–47 → 55, integrity ok, a backup each time, loans / payslips / leave differences 0 / 0 / 0, net 1 401 313,92 = 1 401 313,92, outstanding 120 000 = 120 000 | PASS |
-| Sign-in after an upgrade (16 versions from 1.39.0, every customer state) | 76 of 76 — **correction 2026-12-22:** « same as 1.63.0 on every row » compared only PASS/FAIL. 6 rows (1.39.0 and 1.40.1) ran on empty starting data and showed the activation screen instead of MAIN / SIGN-IN / MAIN. Starting data remade by those two programs themselves; rerun: 6 of 6, MAIN / SIGN-IN / MAIN, as in 1.63.0. The comparison now checks the screens too | PASS after correction |
-| Speed, 1.66.0 (published) and 1.68.0 in turn, 3 runs each, 20 actions | nothing slower: 7,62 s and 7,36 s all together | PASS |
+| Nine upgrade paths (1.44.0, 1.44.1, 1.45.0–1.45.3, 1.46.0, 1.47.0, 1.48.0 → 1.68.0) | schema 44–47 → 56, integrity ok, a backup each time, loans / payslips / leave differences 0 / 0 / 0, net 1 401 313,92 = 1 401 313,92, outstanding 120 000 = 120 000 | PASS |
+| Sign-in after an upgrade (16 versions from 1.39.0, every customer state) | 76 of 76 — **correction 2026-12-22:** « same as 1.63.0 on every row » compared only PASS/FAIL. 6 rows (1.39.0 and 1.40.1) ran on empty starting data and showed the activation screen instead of MAIN / SIGN-IN / MAIN. Starting data remade by those two programs themselves; rerun: 6 of 6, MAIN / SIGN-IN / MAIN, as in 1.63.0. The comparison now checks the screens too. Final build: 76 of 76, same screens as 1.63.0 on every row | PASS |
+| Speed, 1.66.0 (published) and 1.68.0 in turn, 3 runs each, 20 actions, 100 employees (taken on `bb3290b`; the sync code did not change after) | nothing slower: 7,62 s and 7,36 s all together | PASS |
+| Speed check, 100 employees, final build | passed | PASS |
 
 **P20 (existing customers unharmed).** The oldest databases walked forward are those of 1.39.0 and 1.40.1 (sign-in check) and
 1.44.0 to 1.48.0 (nine paths), plus the suite's real pre-update databases (schema 32 and 36, 23 and 19 migrations applied).
@@ -149,5 +158,5 @@ of its two copies needs the same columns). Fixed: the older copy is given the ne
 **Live server.** Read on 2026-12-22 before and after the work: **825 licences, 5 activation keys**, unchanged. Nothing was written
 to the live server; no test key was needed there (the proofs use the server logic on memory tables).
 
-**Installer, staged, NOT published:** `installer/output/OptiPaie PRO Setup.exe`, 159 552 692 bytes; MSI
-`f7a369992a14ae2f71cd3da2a279480c749d1018d93eb8f12aafc5943c9f798b`.
+**Installer, staged, NOT published:** `installer/output/OptiPaie PRO Setup.exe`, 159 551 662 bytes; MSI 23 863 296 bytes,
+`017c71811ba2753fbfdee84d1607ec1297061cec6776062923cd0c114d2f6826`.
