@@ -77,6 +77,9 @@
 
                 <ScrollViewer Grid.Row="2" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
+                        <!-- 1.68.0: columns the program computes itself (brut, retenue SS, net): read, never stored -->
+                        <TextBlock Text="{Binding CalculatedText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
+                                   Foreground="{DynamicResource TextMuted}" Visibility="{Binding HasCalculated, Converter={StaticResource BoolToVis}}" />
                         <!-- Unknown columns: read, then ignored (never an error) -->
                         <TextBlock Text="{Binding IgnoredText}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
                                    Foreground="{DynamicResource TextMuted}" Visibility="{Binding HasIgnored, Converter={StaticResource BoolToVis}}" />
@@ -89,6 +92,20 @@
                                     <TextBlock Margin="0,2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextPrimary}">
                                         <Run Text="{loc:Loc Import_RowWord}" /><Run Text=" " /><Run Text="{Binding RowNumber, Mode=OneWay}" FontWeight="SemiBold" />
                                         <Run Text=" · " /><Run Text="{Binding Column, Mode=OneWay}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <!-- 1.68.0: values the import completes by itself, row by row, to finish in the employee's file -->
+                        <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Import_CompletedTitle}" Margin="0,0,0,4"
+                                   Visibility="{Binding HasCompleted, Converter={StaticResource BoolToVis}}" />
+                        <ItemsControl ItemsSource="{Binding Completed}" Margin="0,0,0,10" Visibility="{Binding HasCompleted, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Margin="0,2" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMuted}">
+                                        <Run Text="{loc:Loc Import_RowWord}" /><Run Text=" " /><Run Text="{Binding RowNumber, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text=" · " /><Run Text="{Binding Column, Mode=OneWay}" FontWeight="SemiBold" />
+                                        <Run Text="  —  " /><Run Text="{Binding Message, Mode=OneWay}" />
                                     </TextBlock>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

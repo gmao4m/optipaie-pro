@@ -148,18 +148,22 @@ namespace OptiPaie.Tests
             ImportPreview preview = _io.BuildPreview(_companyId, file, map);
             Assert.That(preview.MissingColumns, Is.Empty);
             Assert.That(preview.TotalRows, Is.EqualTo(52));
-            Assert.That(preview.ErrorCount, Is.EqualTo(6), string.Join("\n", preview.Issues.Select(i => i.RowNumber + " " + i.Message)));
+            // 1.68.0 (was: 6 refused, 44 created): only row 8 (no last name) stops. The unreadable birth date is left empty,
+            // the missing salary, missing or unreadable hire date and the CDD without an end are completed and their
+            // contract waits as a draft; each is noted on its row.
+            Assert.That(preview.ErrorCount, Is.EqualTo(1), string.Join("\n", preview.Issues.Select(i => i.RowNumber + " " + i.Message)));
             Assert.That(preview.DuplicateCount, Is.EqualTo(2));
-            Assert.That(preview.NewCount, Is.EqualTo(44));
+            Assert.That(preview.NewCount, Is.EqualTo(49));
             Assert.That(preview.IgnoredColumns, Is.EquivalentTo(new[] { "Matricule", "Couleur préférée" }), "unknown columns are named and ignored");
             Assert.That(preview.CanImport, Is.True);
             // WHICH rows, with the reason in plain words
-            Assert.That(preview.Issues.Single(i => i.RowNumber == 15).Message, Does.StartWith("Date de naissance illisible"));
-            Assert.That(preview.Issues.Single(i => i.RowNumber == 42).Message, Does.StartWith("Date de recrutement illisible"));
-            Assert.That(preview.Issues.Single(i => i.RowNumber == 22).Message, Does.StartWith("Salaire de base manquant"));
-            Assert.That(preview.Issues.Single(i => i.RowNumber == 31).Message, Does.StartWith("Fin de contrat manquante"));
-            Assert.That(preview.Issues.Any(i => i.RowNumber == 8), Is.True);
-            Assert.That(preview.Issues.Any(i => i.RowNumber == 35), Is.True);
+            string NoteOf(int row) => string.Join(" | ", preview.Rows.Single(r => r.RowNumber == row).Notes.Select(n => n.Column + ": " + n.Message));
+            Assert.That(NoteOf(15), Does.Contain("Date de naissance").And.Contain("laissée vide"));
+            Assert.That(NoteOf(42), Does.Contain("Date de recrutement").And.Contain("brouillon"));
+            Assert.That(NoteOf(22), Does.Contain("Salaire de base").And.Contain("mis à 0"));
+            Assert.That(NoteOf(31), Does.Contain("CDD sans date de fin"));
+            Assert.That(NoteOf(35), Does.Contain("Date de recrutement").And.Contain("absente"));
+            Assert.That(preview.Issues.Single().RowNumber, Is.EqualTo(8));
             Assert.That(preview.Rows.Single(r => r.RowNumber == 52).Note, Does.Contain("même N° de sécurité sociale que la ligne 2"));
             Assert.That(preview.Rows.Single(r => r.RowNumber == 53).Note, Does.Contain("même nom et même date de recrutement que la ligne 4"));
 
@@ -168,10 +172,10 @@ namespace OptiPaie.Tests
 
             Result<ImportSummary> done = _io.Commit(_companyId, file, map, DuplicateResolution.SkipDuplicates, "messy.xlsx");
             Assert.That(done.IsSuccess, Is.True, done.Error);
-            Assert.That(done.Value.Created, Is.EqualTo(44));
-            Assert.That(done.Value.ActiveContracts, Is.EqualTo(44), "every imported employee is ready to be paid");
-            Assert.That(done.Value.OpeningBalances, Is.EqualTo(9), "the opening leave balance column was read");
-            Assert.That(_employees.GetByCompany(_companyId, true).Count, Is.EqualTo(44));
+            Assert.That(done.Value.Created, Is.EqualTo(49));
+            Assert.That(done.Value.ActiveContracts, Is.EqualTo(45), "every complete row is ready to be paid; the 4 completed ones wait as drafts");
+            Assert.That(done.Value.OpeningBalances, Is.EqualTo(10), "the opening leave balance column was read");
+            Assert.That(_employees.GetByCompany(_companyId, true).Count, Is.EqualTo(49));
             Employee cdd = _employees.GetByCompany(_companyId, true).Single(e => e.LastNameFr == "NOM10");
             Assert.That(_contracts.GetByEmployee(cdd.Id).Single().EndDate.Value.Date, Is.EqualTo(new DateTime(2026, 12, 31)));
             Assert.That(_leave.GetOpeningBalances(_companyId).Single(o => o.EmployeeId == cdd.Id).Days, Is.EqualTo(12.5m));
@@ -179,11 +183,11 @@ namespace OptiPaie.Tests
             // The SAME file again: nothing is created twice.
             ImportPreview again = _io.BuildPreview(_companyId, file, map);
             Assert.That(again.NewCount, Is.EqualTo(0));
-            Assert.That(again.DuplicateCount, Is.EqualTo(46));
+            Assert.That(again.DuplicateCount, Is.EqualTo(51));
             Result<ImportSummary> second = _io.Commit(_companyId, file, map, DuplicateResolution.SkipDuplicates, "messy.xlsx");
             Assert.That(second.IsSuccess, Is.True, second.Error);
             Assert.That(second.Value.Created, Is.EqualTo(0));
-            Assert.That(_employees.GetByCompany(_companyId, true).Count, Is.EqualTo(44), "no duplicate on re-import");
+            Assert.That(_employees.GetByCompany(_companyId, true).Count, Is.EqualTo(49), "no duplicate on re-import");
         }
 
         [Test]
@@ -191,7 +195,7 @@ namespace OptiPaie.Tests
         {
             ImportPreview auto = _io.BuildPreview(_companyId, MessyFile(), null);
             Assert.That(auto.MissingColumns, Is.Empty);
-            Assert.That(new[] { auto.NewCount, auto.DuplicateCount, auto.ErrorCount }, Is.EqualTo(new[] { 44, 2, 6 }), "same result as the hand-made mapping");
+            Assert.That(new[] { auto.NewCount, auto.DuplicateCount, auto.ErrorCount }, Is.EqualTo(new[] { 49, 2, 1 }), "same result as the hand-made mapping");
             Assert.That(auto.IgnoredColumns, Is.EquivalentTo(new[] { "Matricule", "Couleur préférée" }));
 
             // One usual name never points at two fields.
@@ -505,8 +509,8 @@ namespace OptiPaie.Tests
             clock.Stop();
 
             Assert.That(done.IsSuccess, Is.True, done.Error);
-            Assert.That(done.Value.Created, Is.EqualTo(44));
-            Assert.That(clock.Elapsed.TotalSeconds, Is.LessThan(20), "44 employees + 44 contracts: no 30 s wait per journal entry");
+            Assert.That(done.Value.Created, Is.EqualTo(49));
+            Assert.That(clock.Elapsed.TotalSeconds, Is.LessThan(20), "49 employees + 49 contracts: no 30 s wait per journal entry");
             long anyone = _employees.GetByCompany(_companyId).First().Id;
             Assert.That(journal.GetForEntity("Employee", anyone).Count, Is.EqualTo(1), "each new employee is journaled");
             long contractId = _contracts.GetByEmployee(anyone).First().ContractId;

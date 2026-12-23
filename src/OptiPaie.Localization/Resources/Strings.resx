@@ -605,14 +605,14 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Employees_ImportDuplicates" xml:space="preserve"><value>Oui : importer les nouveaux et ignorer les doublons. Non : arrêter et corriger le fichier. / نعم: استيراد الجدد وتجاهل التكرارات. لا: التوقّف لتصحيح الملف.</value></data>
   <data name="Employees_ImportDone" xml:space="preserve"><value>Import terminé : {0} employé(s) créé(s), dont {3} avec un contrat en vigueur ; {4} solde(s) de congé repris ; {1} déjà présent(s) ignoré(s) ; {2} ligne(s) à corriger non importée(s).</value></data>
   <data name="Import_Title" xml:space="preserve"><value>Importer des employés</value></data>
-  <data name="Import_Subtitle" xml:space="preserve"><value>Associez vos colonnes aux nôtres, regardez l'aperçu, puis appuyez sur Importer. Rien n'est enregistré avant. Les lignes à corriger sont laissées de côté : corrigez le fichier et importez-le de nouveau, sans doublon.</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>Associez vos colonnes aux nôtres, regardez l'aperçu, puis appuyez sur Importer. Rien n'est enregistré avant. Seuls le nom et le prénom sont obligatoires : une valeur que le programme ne peut pas lire est laissée vide ou complétée, puis listée pour que vous la finissiez dans la fiche.</value></data>
   <data name="Import_OurField" xml:space="preserve"><value>Notre champ</value></data>
   <data name="Import_YourColumn" xml:space="preserve"><value>Votre colonne</value></data>
   <data name="Import_Recheck" xml:space="preserve"><value>Vérifier</value></data>
   <data name="Import_Summary" xml:space="preserve"><value>{0} employé(s) à créer · {1} déjà présent(s), ignoré(s) · {2} ligne(s) à corriger, non importée(s)</value></data>
   <data name="Import_RequiredMissing" xml:space="preserve"><value>Champ(s) obligatoire(s) non associé(s) : {0}. Choisissez la colonne correspondante pour continuer.</value></data>
   <data name="Import_RowWord" xml:space="preserve"><value>Ligne</value></data>
-  <data name="Import_DupTitle" xml:space="preserve"><value>Déjà présents (ignorés, jamais créés deux fois)</value></data>
+  <data name="Import_DupTitle" xml:space="preserve"><value>Déjà présents (non modifiés, jamais créés deux fois)</value></data>
   <data name="Import_DupSkip" xml:space="preserve"><value>Ignorer les doublons et importer les nouveaux</value></data>
   <data name="Import_DupStop" xml:space="preserve"><value>Arrêter et corriger le fichier</value></data>
   <data name="Import_DoImport" xml:space="preserve"><value>Importer</value></data>
@@ -2361,7 +2361,7 @@ Continuer ?</value></data>
   <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>{0} employés ont une avance ou un prêt à retenir en {1}</value></data>
   <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>Paie {0} calculée — 1 bulletin</value></data>
   <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>Paie {0} calculée — {1} bulletins</value></data>
-  <data name="Import_ProblemsTitle" xml:space="preserve"><value>Lignes à corriger (non importées)</value></data>
+  <data name="Import_ProblemsTitle" xml:space="preserve"><value>Lignes sans nom ou sans prénom (non importées)</value></data>
   <data name="Import_IgnoredColumns" xml:space="preserve"><value>Colonnes de votre fichier ignorées (aucun champ correspondant) : {0}</value></data>
   <data name="Employee_ContractEndRequired" xml:space="preserve"><value>Fin de contrat (CDD) *</value></data>
   <data name="Employee_ContractAsDraft" xml:space="preserve"><value>Garder en brouillon</value></data>
@@ -3028,4 +3028,23 @@ Continuer ?</value></data>
   <data name="Online_WarnWho" xml:space="preserve"><value>Après ce jour, en ligne, ne pourront plus enregistrer : {0}. Ils pourront toujours consulter et imprimer.</value></data>
   <data name="Online_WarnHow" xml:space="preserve"><value>Pour les garder, demandez une nouvelle clé en ligne à votre fournisseur. Votre programme sur ce PC continue comme d'habitude.</value></data>
   <data name="Common_ListSeparator" xml:space="preserve"><value>, </value></data>
+  <data name="Import_Summary2" xml:space="preserve"><value>{0} employé(s) à créer · {1} déjà présent(s), non modifié(s) · {2} valeur(s) complétée(s) automatiquement</value></data>
+  <data name="Import_SummaryNoName" xml:space="preserve"><value> · {0} ligne(s) sans nom ou prénom, non importée(s)</value></data>
+  <data name="Import_CompletedTitle" xml:space="preserve"><value>Valeurs complétées automatiquement (à finir dans la fiche de l'employé)</value></data>
+  <data name="Import_CalculatedColumns" xml:space="preserve"><value>Colonnes calculées par le programme, lues mais non enregistrées (il les recalcule lui-même sur chaque fiche de paie) : {0}</value></data>
+  <data name="Import_ChooseNames" xml:space="preserve"><value>Choisissez d'abord, dans la liste du haut, la colonne de votre fichier qui contient le nom et celle qui contient le prénom, puis appuyez de nouveau sur Importer.</value></data>
+  <data name="Import_NothingToCreate" xml:space="preserve"><value>Il n'y a aucun nouvel employé à créer : {0} déjà présent(s), {1} ligne(s) sans nom ou prénom. Rien n'a été enregistré.</value></data>
+  <data name="Import_Done2" xml:space="preserve"><value>Import terminé : {0} employé(s) créé(s), dont {1} avec un contrat en vigueur ; {2} valeur(s) complétée(s) automatiquement, à finir dans les fiches ; {3} solde(s) de congé repris ; {4} déjà présent(s), non modifié(s) ; {5} ligne(s) sans nom ou prénom, non importée(s).</value></data>
+  <data name="Import_ReportAsk" xml:space="preserve"><value>Voulez-vous enregistrer le rapport détaillé (chaque employé créé et les valeurs à finir) dans un fichier ?</value></data>
+  <data name="Import_ReportSave" xml:space="preserve"><value>Enregistrer le rapport</value></data>
+  <data name="Import_ReportSkip" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Import_ReportTitle" xml:space="preserve"><value>Rapport d'importation des employés</value></data>
+  <data name="Import_ReportCreated" xml:space="preserve"><value>Employés créés</value></data>
+  <data name="Import_ReportDuplicates" xml:space="preserve"><value>Déjà présents, non modifiés</value></data>
+  <data name="Import_ReportNotImported" xml:space="preserve"><value>Lignes non importées (sans nom ou prénom)</value></data>
+  <data name="Import_ReportNothingToFinish" xml:space="preserve"><value>rien à finir</value></data>
+  <data name="Import_ReportSaved" xml:space="preserve"><value>Rapport enregistré :</value></data>
+  <data name="Import_FileEmpty" xml:space="preserve"><value>Le fichier ne contient aucune ligne d'employé sous les titres : il n'y a rien à importer. Ajoutez vos employés sous la ligne des titres, puis importez-le de nouveau.</value></data>
+  <data name="Import_FileUnreadable" xml:space="preserve"><value>Ce fichier ne peut pas être lu comme un tableau Excel (.xlsx) ou CSV : il est peut-être abîmé ou d'un autre type. Ouvrez-le dans Excel, enregistrez-le au format « Classeur Excel (.xlsx) », puis importez-le de nouveau.</value></data>
+  <data name="Import_NoTitleRow" xml:space="preserve"><value>Colonne</value></data>
 </root>

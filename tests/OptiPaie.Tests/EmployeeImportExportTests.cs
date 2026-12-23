@@ -196,30 +196,33 @@ namespace OptiPaie.Tests
             ImportTable table = Table(people.ToArray());
 
             ImportPreview preview = _io.BuildPreview(_companyId, table, null);
-            Assert.That(preview.ErrorCount, Is.EqualTo(3));
-            Assert.That(preview.NewCount, Is.EqualTo(57));
+            // 1.68.0 (was: 3 refused, 57 created): only the row without a name stops; the bad salary and the bad date
+            // are completed (0 / today), noted on their row, and their contract waits as a draft - never paid on a guess.
+            Assert.That(preview.ErrorCount, Is.EqualTo(1));
+            Assert.That(preview.NewCount, Is.EqualTo(59));
             Assert.That(preview.CanImport, Is.True, "rows with a problem no longer block the others (1.53.0)");
             // file rows are 2-based (header = row 1)
-            Assert.That(preview.Issues.Any(x => x.RowNumber == 4), Is.True, "missing last name reported on its row");
-            Assert.That(preview.Issues.Any(x => x.RowNumber == 18), Is.True, "bad salary reported on its row");
-            Assert.That(preview.Issues.Any(x => x.RowNumber == 51), Is.True, "bad date reported on its row");
+            Assert.That(preview.Issues.Single().RowNumber, Is.EqualTo(4), "missing last name reported on its row");
+            Assert.That(preview.Rows.Single(r => r.RowNumber == 18).Notes.Any(), Is.True, "bad salary noted on its row");
+            Assert.That(preview.Rows.Single(r => r.RowNumber == 51).Notes.Any(), Is.True, "bad date noted on its row");
             Assert.That(preview.Issues.All(x => !string.IsNullOrWhiteSpace(x.Column)), Is.True, "each issue names a column");
+            Assert.That(preview.Rows.SelectMany(r => r.Notes).All(x => !string.IsNullOrWhiteSpace(x.Column)), Is.True, "each note names a column");
 
             Result<ImportSummary> result = _io.Commit(_companyId, table, null, DuplicateResolution.SkipDuplicates, "bad.xlsx");
             Assert.That(result.IsSuccess, Is.True, result.Error);
-            Assert.That(result.Value.Created, Is.EqualTo(57));
-            Assert.That(result.Value.NotImported, Is.EqualTo(3));
-            Assert.That(ActiveEmployees(_companyId).Count, Is.EqualTo(57), "only the good rows were written");
-            Assert.That(ActiveEmployees(_companyId).Any(e => e.LastNameFr == "NOM17"), Is.False, "the bad-salary row was left out");
+            Assert.That(result.Value.Created, Is.EqualTo(59));
+            Assert.That(result.Value.NotImported, Is.EqualTo(1));
+            Assert.That(result.Value.ActiveContracts, Is.EqualTo(57), "the two completed rows wait with a draft contract");
+            Assert.That(ActiveEmployees(_companyId).Count, Is.EqualTo(59), "every row with a name was written");
+            Employee nom17 = ActiveEmployees(_companyId).Single(e => e.LastNameFr == "NOM17");
+            Assert.That(nom17.BaseSalary, Is.EqualTo(0m), "the unreadable salary is 0, to finish in his file");
 
-            // The user fixes the three rows and imports the SAME file again: only they are added.
+            // The user fixes the nameless row and imports the SAME file again: only it is added.
             people[2][EmployeeImportColumns.LastNameFr] = "NOM3";
-            people[16][EmployeeImportColumns.BaseSalary] = "50000";
-            people[49][EmployeeImportColumns.HireDate] = "2020-12-31";
             Result<ImportSummary> again = _io.Commit(_companyId, Table(people.ToArray()), null, DuplicateResolution.SkipDuplicates, "bad.xlsx");
             Assert.That(again.IsSuccess, Is.True, again.Error);
-            Assert.That(again.Value.Created, Is.EqualTo(3));
-            Assert.That(again.Value.SkippedDuplicates, Is.EqualTo(57));
+            Assert.That(again.Value.Created, Is.EqualTo(1));
+            Assert.That(again.Value.SkippedDuplicates, Is.EqualTo(59));
             Assert.That(ActiveEmployees(_companyId).Count, Is.EqualTo(60), "no duplicate on re-import");
         }
 

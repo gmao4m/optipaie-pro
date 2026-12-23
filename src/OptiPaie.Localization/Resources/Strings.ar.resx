@@ -605,14 +605,14 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Employees_ImportDuplicates" xml:space="preserve"><value>نعم: استيراد الجدد وتجاهل التكرارات. لا: التوقّف لتصحيح الملف. / Oui : ignorer les doublons. Non : corriger le fichier.</value></data>
   <data name="Employees_ImportDone" xml:space="preserve"><value>اكتمل الاستيراد: أُنشئ {0} موظف، منهم {3} بعقد ساري المفعول؛ أُخذ {4} رصيد عطلة؛ تُجوهل {1} موجود مسبقًا؛ لم يُستورد {2} سطر يحتاج تصحيحًا.</value></data>
   <data name="Import_Title" xml:space="preserve"><value>استيراد الموظفين</value></data>
-  <data name="Import_Subtitle" xml:space="preserve"><value>اربطوا أعمدتكم بأعمدتنا، راجعوا المعاينة، ثم اضغطوا على استيراد. لا يُحفظ شيء قبل ذلك. الأسطر التي تحتاج تصحيحًا تُترك جانبًا: صحّحوا الملف واستوردوه من جديد دون تكرار.</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>اربطوا أعمدتكم بأعمدتنا، راجعوا المعاينة، ثم اضغطوا على استيراد. لا يُحفظ شيء قبل ذلك. اللقب والاسم وحدهما إلزاميان: كل قيمة لا يستطيع البرنامج قراءتها تُترك فارغة أو تُكمَّل، ثم تُذكر لتكملوها في البطاقة.</value></data>
   <data name="Import_OurField" xml:space="preserve"><value>حقلنا</value></data>
   <data name="Import_YourColumn" xml:space="preserve"><value>عمودك</value></data>
   <data name="Import_Recheck" xml:space="preserve"><value>تحقّق</value></data>
   <data name="Import_Summary" xml:space="preserve"><value>{0} موظف سيُنشأ · {1} موجود مسبقًا (يُتجاهل) · {2} سطر يحتاج تصحيحًا (لن يُستورد)</value></data>
   <data name="Import_RequiredMissing" xml:space="preserve"><value>حقول إلزامية غير مربوطة: {0}. اختر العمود المقابل للمتابعة.</value></data>
   <data name="Import_RowWord" xml:space="preserve"><value>السطر</value></data>
-  <data name="Import_DupTitle" xml:space="preserve"><value>موجودون مسبقًا (يُتجاهلون ولا يُنشؤون مرتين)</value></data>
+  <data name="Import_DupTitle" xml:space="preserve"><value>موجودون مسبقًا (لا يُغيَّرون ولا يُنشؤون مرتين)</value></data>
   <data name="Import_DupSkip" xml:space="preserve"><value>تجاهل التكرارات واستيراد الجدد</value></data>
   <data name="Import_DupStop" xml:space="preserve"><value>التوقّف وتصحيح الملف</value></data>
   <data name="Import_DoImport" xml:space="preserve"><value>استيراد</value></data>
@@ -2361,7 +2361,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pulse_AdvancesNoAmount_N" xml:space="preserve"><value>تسبيقات أو قروض تُقتطع في {1} — عدد العمال: {0}</value></data>
   <data name="Pulse_PayrollDone_1" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
   <data name="Pulse_PayrollDone_N" xml:space="preserve"><value>أجور {0} محسوبة — عدد الكشوف: {1}</value></data>
-  <data name="Import_ProblemsTitle" xml:space="preserve"><value>أسطر تحتاج تصحيحًا (لن تُستورد)</value></data>
+  <data name="Import_ProblemsTitle" xml:space="preserve"><value>أسطر بلا لقب أو بلا اسم (لن تُستورد)</value></data>
   <data name="Import_IgnoredColumns" xml:space="preserve"><value>أعمدة من ملفكم تم تجاهلها (لا يوجد حقل مقابل): {0}</value></data>
   <data name="Employee_ContractEndRequired" xml:space="preserve"><value>تاريخ نهاية العقد (CDD) *</value></data>
   <data name="Employee_ContractAsDraft" xml:space="preserve"><value>إبقاء العقد مسودة</value></data>
@@ -3028,4 +3028,23 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_WarnWho" xml:space="preserve"><value>بعد ذلك اليوم لن يستطيع الحفظ أونلاين: {0}. يبقى لهم الاطّلاع والطباعة.</value></data>
   <data name="Online_WarnHow" xml:space="preserve"><value>للاحتفاظ بها، اطلب مفتاح أونلاين جديدًا من مزوّدك. برنامجك على هذا الجهاز يواصل كالعادة.</value></data>
   <data name="Common_ListSeparator" xml:space="preserve"><value>، </value></data>
+  <data name="Import_Summary2" xml:space="preserve"><value>{0} موظف سيُنشأ · {1} موجود مسبقًا (لا يُغيَّر) · {2} قيمة أُكملت تلقائيًا</value></data>
+  <data name="Import_SummaryNoName" xml:space="preserve"><value> · {0} سطر بلا لقب أو اسم (لن يُستورد)</value></data>
+  <data name="Import_CompletedTitle" xml:space="preserve"><value>قيم أُكملت تلقائيًا (أكملوها في بطاقة الموظف)</value></data>
+  <data name="Import_CalculatedColumns" xml:space="preserve"><value>أعمدة يحسبها البرنامج، قُرئت ولم تُحفظ (يحسبها بنفسه في كل كشف راتب): {0}</value></data>
+  <data name="Import_ChooseNames" xml:space="preserve"><value>اختر أولًا، في القائمة العلوية، عمود ملفك الذي يحتوي على اللقب والعمود الذي يحتوي على الاسم، ثم اضغط مجددًا على استيراد.</value></data>
+  <data name="Import_NothingToCreate" xml:space="preserve"><value>لا يوجد موظف جديد للإنشاء: {0} موجود مسبقًا، {1} سطر بلا لقب أو اسم. لم يُحفظ شيء.</value></data>
+  <data name="Import_Done2" xml:space="preserve"><value>اكتمل الاستيراد: أُنشئ {0} موظف، منهم {1} بعقد ساري المفعول؛ {2} قيمة أُكملت تلقائيًا، أكملوها في البطاقات؛ أُخذ {3} رصيد عطلة؛ {4} موجود مسبقًا لم يُغيَّر؛ {5} سطر بلا لقب أو اسم لم يُستورد.</value></data>
+  <data name="Import_ReportAsk" xml:space="preserve"><value>هل تريد حفظ التقرير المفصل (كل موظف أُنشئ والقيم التي يجب إكمالها) في ملف؟</value></data>
+  <data name="Import_ReportSave" xml:space="preserve"><value>حفظ التقرير</value></data>
+  <data name="Import_ReportSkip" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="Import_ReportTitle" xml:space="preserve"><value>تقرير استيراد الموظفين</value></data>
+  <data name="Import_ReportCreated" xml:space="preserve"><value>الموظفون الذين أُنشئوا</value></data>
+  <data name="Import_ReportDuplicates" xml:space="preserve"><value>موجودون مسبقًا، لم يُغيَّروا</value></data>
+  <data name="Import_ReportNotImported" xml:space="preserve"><value>أسطر لم تُستورد (بلا لقب أو اسم)</value></data>
+  <data name="Import_ReportNothingToFinish" xml:space="preserve"><value>لا شيء لإكماله</value></data>
+  <data name="Import_ReportSaved" xml:space="preserve"><value>حُفظ التقرير:</value></data>
+  <data name="Import_FileEmpty" xml:space="preserve"><value>الملف لا يحتوي على أي سطر موظف تحت العناوين: لا يوجد ما يُستورد. أضف موظفيك تحت سطر العناوين ثم استورده من جديد.</value></data>
+  <data name="Import_FileUnreadable" xml:space="preserve"><value>لا يمكن قراءة هذا الملف كجدول Excel (.xlsx) أو CSV: ربما هو تالف أو من نوع آخر. افتحه في Excel واحفظه بصيغة « مصنف Excel (.xlsx) » ثم استورده من جديد.</value></data>
+  <data name="Import_NoTitleRow" xml:space="preserve"><value>عمود</value></data>
 </root>

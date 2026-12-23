@@ -130,13 +130,24 @@ namespace OptiPaie.Tests
                 // BaseSalary deliberately unmapped
             };
 
+            // 1.68.0 (was: the missing salary column blocked the whole file): only the name columns are required. The
+            // salary column missing is noted on the row, the salary is 0 and the contract waits as a draft.
             ImportPreview preview = _io.BuildPreview(_companyId, table, mapping);
-            Assert.That(preview.MissingColumns, Is.Not.Empty);
-            Assert.That(preview.MissingColumns.Any(m => m.Contains("Salaire de base")), Is.True, "the missing required field is named");
+            Assert.That(preview.MissingColumns, Is.Empty);
+            Assert.That(preview.Rows.Single().Notes.Any(n => n.Column.Contains("Salaire de base")), Is.True, "the missing salary is named");
 
             Result<ImportSummary> result = _io.Commit(_companyId, table, mapping, DuplicateResolution.SkipDuplicates, "x.xlsx");
-            Assert.That(result.IsSuccess, Is.False, "a missing required column blocks the import");
-            Assert.That(Active(), Is.Empty, "nothing written");
+            Assert.That(result.IsSuccess, Is.True, result.Error);
+            Assert.That(result.Value.ActiveContracts, Is.EqualTo(0), "no contract is paid on a salary nobody gave");
+
+            // The name columns themselves still stop the import, with nothing written.
+            var noName = new Dictionary<string, string> { [EmployeeImportColumns.LastNameFr] = "Embauche-absent" };
+            var bare = new ImportTable(new[] { "A", "B" }, new List<IReadOnlyList<string>> { new[] { "1", "2" } });
+            ImportPreview p2 = _io.BuildPreview(_companyId, bare, noName);
+            Assert.That(p2.MissingColumns.Count, Is.EqualTo(2), "nom and prénom are named");
+            int before = Active().Count;
+            Assert.That(_io.Commit(_companyId, bare, noName, DuplicateResolution.SkipDuplicates, "y.xlsx").IsSuccess, Is.False);
+            Assert.That(Active().Count, Is.EqualTo(before), "nothing written");
         }
 
         [Test]

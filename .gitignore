@@ -64,3 +64,6 @@ graphify-out/
 # Local only: third-party document, and the accountant sheet (the repository is public)
 docs/cnas-official/*.pdf
 docs/comptable/
+
+# customer import files: real people, never committed
+docs/import-check/private/

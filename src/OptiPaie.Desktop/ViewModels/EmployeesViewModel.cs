@@ -133,7 +133,15 @@ namespace OptiPaie.Desktop.ViewModels
 
             OptiPaie.Core.Dtos.ImportTable table;
             try { table = _services.EmployeeImportExport.Read(dlg.FileName); }
-            catch (System.Exception ex) { Dialogs.ErrorWithLog(L("Employees_IoError"), ex); return; }
+            catch (System.Exception ex)
+            {
+                // 1.68.0: a damaged or non-Excel file is one plain sentence (the details go to the log, not on screen).
+                try { _services.Logger?.Error("Import employés : fichier illisible", ex); } catch { }
+                Dialogs.Error(L("Import_FileUnreadable"));
+                return;
+            }
+            // 1.68.0: a file with no title row keeps its first employee (its columns are named « Colonne A, B… »).
+            table = OptiPaie.Services.ImportExport.EmployeeImportExportService.ForEmployees(table, L("Import_NoTitleRow"));
 
             // Step 2 — map columns + review preview, Step 3 — confirm: all handled in one window.
             // A file whose headers differ from the template is NOT refused; the window's mapping step
