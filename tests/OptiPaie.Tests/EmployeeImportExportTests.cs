@@ -151,19 +151,27 @@ namespace OptiPaie.Tests
             }
         }
 
-        /// <summary>1.65.0 (owner's rule): the payslip is always French, so a new employee needs the name in French letters.</summary>
+        /// <summary>
+        /// 1.65.0 (owner's rule): the payslip is always French. 1.66.1: that rule COMPLETES the record, it never refuses
+        /// it - an Arabic name in the French column creates the employee, the Arabic name stands in, and his card asks
+        /// for the French form. (Old expectation, 1.65.0-1.66.0: ErrorCount 1, only « ZERAD » created.)
+        /// </summary>
         [Test]
-        public void A_name_in_Arabic_letters_in_the_French_column_is_refused_with_its_line()
+        public void A_name_in_Arabic_letters_in_the_French_column_creates_the_employee_and_asks_for_the_French_form()
         {
             IDictionary<string, string> arabic = Person("بن علي", "كريم");
             ImportTable table = Table(Person("ZERAD", "Sara"), arabic);
 
             ImportPreview preview = _io.BuildPreview(_companyId, table, null);
-            Assert.That(preview.ErrorCount, Is.EqualTo(1));
+            Assert.That(preview.ErrorCount, Is.EqualTo(0));
+            Assert.That(preview.Rows.Single(r => r.RowNumber == 3).Notes.Select(n => n.Message), Has.Some.Contains("lettres françaises"));
 
             Result<ImportSummary> result = _io.Commit(_companyId, table, null, DuplicateResolution.SkipDuplicates, "staff.xlsx");
             Assert.That(result.IsSuccess, Is.True, result.Error);
-            Assert.That(ActiveEmployees(_companyId).Select(e => e.LastNameFr), Is.EqualTo(new[] { "ZERAD" }));
+            Assert.That(ActiveEmployees(_companyId).Select(e => e.LastNameFr), Is.EquivalentTo(new[] { "ZERAD", "بن علي" }));
+            Employee ar = ActiveEmployees(_companyId).Single(e => e.LastNameFr == "بن علي");
+            Assert.That(ar.LastNameAr, Is.EqualTo("بن علي"), "the Arabic name is kept in the Arabic field too");
+            Assert.That(_employees.ToCheck(ar.Id), Does.Contain("lettres françaises"));
         }
 
         [Test]

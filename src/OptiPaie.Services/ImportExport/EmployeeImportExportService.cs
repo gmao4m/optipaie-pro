@@ -227,11 +227,18 @@ namespace OptiPaie.Services.ImportExport
         {
             var index = new Dictionary<string, int>();
             missing = new List<string>();
+            var requiredUnmapped = new List<ImportColumn>();
             foreach (ImportColumn col in EmployeeImportColumns.All)
             {
                 int i = ResolveColumn(col, table.Headers, mapping);
                 if (i >= 0) index[col.Key] = i;
-                else if (col.Required) missing.Add(col.Header);
+                else if (col.Required) requiredUnmapped.Add(col);
+            }
+            // 1.66.1: a name column is there when its French OR its Arabic form is (a list written in Arabic is legitimate).
+            foreach (ImportColumn col in requiredUnmapped)
+            {
+                string twin = EmployeeImportColumns.NameTwin(col.Key);
+                if (twin == null || !index.ContainsKey(twin)) missing.Add(col.Header);
             }
             var used = new HashSet<int>(index.Values);
             ignored = new List<string>();
@@ -356,13 +363,37 @@ namespace OptiPaie.Services.ImportExport
             string H(string key) => EmployeeImportColumns.ByKey(key).Header;
             string shownToday = today.ToString("dd/MM/yyyy", Inv);
 
-            // The two things a row needs: a name and a first name (and the French form of the name, the owner's rule).
-            if (string.IsNullOrWhiteSpace(e.LastNameFr))
-                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.LastNameFr), "Le nom est vide : la ligne n'est pas importée / اللقب فارغ: السطر لم يُستورد"));
-            if (string.IsNullOrWhiteSpace(e.FirstNameFr))
-                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.FirstNameFr), "Le prénom est vide : la ligne n'est pas importée / الاسم فارغ: السطر لم يُستورد"));
-            if (e.FrenchNameIsArabic())
-                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.LastNameFr), EmployeeCreation.FrenchNameNeeded));
+            // The two things a row needs: a name and a first name - in French OR in Arabic letters. 1.66.1: a name
+            // written only in Arabic creates the employee; the Arabic name stands in until the French form is typed
+            // in his card (the payslip is always French - the owner's rule completes the record, it never refuses it).
+            if (string.IsNullOrWhiteSpace(e.LastNameFr) && string.IsNullOrWhiteSpace(e.LastNameAr))
+                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.LastNameFr), "Le nom est vide (ni en français ni en arabe) : la ligne n'est pas importée / اللقب فارغ (لا بالفرنسية ولا بالعربية): السطر لم يُستورد"));
+            if (string.IsNullOrWhiteSpace(e.FirstNameFr) && string.IsNullOrWhiteSpace(e.FirstNameAr))
+                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.FirstNameFr), "Le prénom est vide (ni en français ni en arabe) : la ligne n'est pas importée / الاسم فارغ (لا بالفرنسية ولا بالعربية): السطر لم يُستورد"));
+            if (issues.Count == 0)
+            {
+                // Arabic letters typed in the French column belong to the Arabic name when that one is empty.
+                if (HasArabicLetter(e.LastNameFr) && string.IsNullOrWhiteSpace(e.LastNameAr)) e.LastNameAr = e.LastNameFr;
+                if (HasArabicLetter(e.FirstNameFr) && string.IsNullOrWhiteSpace(e.FirstNameAr)) e.FirstNameAr = e.FirstNameFr;
+                if (string.IsNullOrWhiteSpace(e.LastNameFr)) e.LastNameFr = e.LastNameAr;
+                if (string.IsNullOrWhiteSpace(e.FirstNameFr)) e.FirstNameFr = e.FirstNameAr;
+                if (e.FrenchNameIsArabic())
+                {
+                    x.FrenchNameStandIn = true;
+                    notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.LastNameFr),
+                        "nom en lettres françaises absent : le nom arabe est affiché en attendant. Écrivez-le en français dans la fiche avant d'imprimer un bulletin (le bulletin est toujours en français)",
+                        "الاسم بالحروف الفرنسية غير موجود: يُعرض الاسم العربي مؤقتًا. اكتبه بالفرنسية في البطاقة قبل طباعة كشف الراتب (الكشف دائمًا بالفرنسية)"));
+                }
+            }
+
+            // 1.66.1: a sex the file does not give (empty cell, or no « Sexe » column) - « Homme » stands in, noted;
+            // the database has no empty sex and the CNAS declarations need one. An unreadable value is noted by the reader.
+            if (x.Sex == SexInFile.NotGiven)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.Gender),
+                    "non indiqué dans le fichier : « Homme » mis en attendant, à vérifier dans la fiche",
+                    "غير مذكور في الملف: وُضع « ذكر » مؤقتًا، تحقق منه في البطاقة"));
+            }
 
             // Hire date: missing, unreadable or still to come - today stands in, and the contract waits as a draft.
             x.HireFromFile = e.HireDate != default(DateTime) && e.HireDate.Date <= today;
@@ -438,6 +469,12 @@ namespace OptiPaie.Services.ImportExport
             }
         }
 
+        private static bool HasArabicLetter(string s)
+        {
+            foreach (char c in s ?? string.Empty) if (c >= '\u0600' && c <= '\u06FF') return true;
+            return false;
+        }
+
         // ------------------------------------------------------------------ commit (atomic)
 
         public Result<ImportSummary> Commit(long companyId, ImportTable table, IReadOnlyDictionary<string, string> mapping,
@@ -496,11 +533,20 @@ namespace OptiPaie.Services.ImportExport
                     {
                         Employee e = p.Employee;
                         e.CompanyId = companyId; // forced to the active company — never from the file
-                        Result<long> inserted = EmployeeCreation.InsertValidated(uow, e, _validator, journal);
+                        Result<long> inserted = EmployeeCreation.InsertValidated(uow, e, _validator, journal,
+                            arabicNameStandsIn: p.Extras.FrenchNameStandIn);
                         if (inserted.IsFailure)
                         {
                             uow.Rollback();
                             return Result.Fail<ImportSummary>("Ligne " + p.RowNumber + " : " + inserted.Error, inserted.ErrorCode);
+                        }
+
+                        // 1.66.1: what the file did not give stays ON his card (shown when it is opened), not only in
+                        // the report the user may close and never see again.
+                        if (p.Notes.Count > 0)
+                        {
+                            uow.AppSettings.Upsert(EmployeeToCheck.Key(inserted.Value),
+                                EmployeeToCheck.Text(DateTime.Today, p.Notes.Select(n => n.Column + " : " + n.Message)));
                         }
 
                         // « Sans contrat » (the export's last column): from his hire month, as the form does.

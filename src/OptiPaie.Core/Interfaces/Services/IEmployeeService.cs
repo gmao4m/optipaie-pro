@@ -36,6 +36,12 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>1.63.0: the last month with a saved payslip for him (first day of that month), or null.</summary>
         System.DateTime? LastPaidMonth(long employeeId);
 
+        /// <summary>1.66.1: what the import left to check on his card (empty when nothing), shown when the card opens.</summary>
+        string ToCheck(long employeeId);
+
+        /// <summary>1.66.1: the card was saved - what the import left to check is no longer shown.</summary>
+        void ClearToCheck(long employeeId);
+
         /// <summary>Soft-deletes an employee.</summary>
         Result Delete(long id);
 

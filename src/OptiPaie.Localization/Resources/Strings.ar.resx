@@ -3047,4 +3047,6 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Import_FileEmpty" xml:space="preserve"><value>الملف لا يحتوي على أي سطر موظف تحت العناوين: لا يوجد ما يُستورد. أضف موظفيك تحت سطر العناوين ثم استورده من جديد.</value></data>
   <data name="Import_FileUnreadable" xml:space="preserve"><value>لا يمكن قراءة هذا الملف كجدول Excel (.xlsx) أو CSV: ربما هو تالف أو من نوع آخر. افتحه في Excel واحفظه بصيغة « مصنف Excel (.xlsx) » ثم استورده من جديد.</value></data>
   <data name="Import_NoTitleRow" xml:space="preserve"><value>عمود</value></data>
+  <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>للتحقق: قيم لم يجدها الاستيراد في الملف</value></data>
+  <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>أكمل البطاقة ثم احفظ: تختفي هذه الرسالة.</value></data>
 </root>

@@ -3047,4 +3047,6 @@ Continuer ?</value></data>
   <data name="Import_FileEmpty" xml:space="preserve"><value>Le fichier ne contient aucune ligne d'employé sous les titres : il n'y a rien à importer. Ajoutez vos employés sous la ligne des titres, puis importez-le de nouveau.</value></data>
   <data name="Import_FileUnreadable" xml:space="preserve"><value>Ce fichier ne peut pas être lu comme un tableau Excel (.xlsx) ou CSV : il est peut-être abîmé ou d'un autre type. Ouvrez-le dans Excel, enregistrez-le au format « Classeur Excel (.xlsx) », puis importez-le de nouveau.</value></data>
   <data name="Import_NoTitleRow" xml:space="preserve"><value>Colonne</value></data>
+  <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>À vérifier : valeurs que l'import n'a pas trouvées dans le fichier</value></data>
+  <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>Complétez la fiche puis enregistrez : ce message disparaît.</value></data>
 </root>

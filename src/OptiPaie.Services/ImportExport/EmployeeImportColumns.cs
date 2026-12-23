@@ -28,6 +28,11 @@ namespace OptiPaie.Services.ImportExport
         public const string LastNameFr = "LastNameFr";
         public const string FirstNameFr = "FirstNameFr";
         public const string LastNameAr = "LastNameAr";
+
+        /// <summary>1.66.1: the name columns are required in EITHER script - the Arabic twin of a French name column
+        /// (« Nom » ↔ « Nom (arabe) », « Prénom » ↔ « Prénom (arabe) »), or null for any other column.</summary>
+        public static string NameTwin(string key) =>
+            key == LastNameFr ? LastNameAr : key == FirstNameFr ? FirstNameAr : null;
         public const string FirstNameAr = "FirstNameAr";
         public const string Gender = "Gender";
         public const string BirthDate = "BirthDate";
@@ -388,8 +393,12 @@ namespace OptiPaie.Services.ImportExport
                 case Rib: e.Rib = Identifier(raw, wasNumber, rowNumber, columnHeader, notes); return;
 
                 case Gender:
+                {
+                    int before = notes.Count;
                     e.Gender = Choice(raw, GenderWords, Core.Enums.Gender.Male, rowNumber, columnHeader, notes, GenderFr, GenderAr, true);
+                    x.Sex = Clean(raw).Length == 0 ? SexInFile.NotGiven : notes.Count == before ? SexInFile.Read : SexInFile.Unreadable;
                     return;
+                }
                 case Contract:
                     e.ContractType = Choice(raw, ContractWords, ContractType.Cdi, rowNumber, columnHeader, notes, ContractFr, ContractFr, false);
                     return;
@@ -633,9 +642,18 @@ namespace OptiPaie.Services.ImportExport
             new ImportIssue(rowNumber, columnHeader, fr + " / " + ar);
     }
 
+    /// <summary>1.66.1: what the file said about the sex. NotGiven = empty cell or no « Sexe » column at all.</summary>
+    public enum SexInFile { NotGiven, Read, Unreadable }
+
     /// <summary>What an import row carries besides the employee itself.</summary>
     public sealed class ImportExtras
     {
+        /// <summary>1.66.1: whether the sex came from the file (« Homme » stands in otherwise, and the card says so).</summary>
+        public SexInFile Sex { get; set; }
+
+        /// <summary>1.66.1: only an Arabic name was given; it stands in the French name until the card is completed.</summary>
+        public bool FrenchNameStandIn { get; set; }
+
         public DateTime? ContractEnd { get; set; }
         public decimal? OpeningDays { get; set; }
         public DateTime? OpeningAsOf { get; set; }

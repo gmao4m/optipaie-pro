@@ -117,6 +117,23 @@ namespace OptiPaie.Services
             }
         }
 
+        public string ToCheck(long employeeId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return uow.AppSettings.Get(EmployeeToCheck.Key(employeeId))?.SettingValue ?? string.Empty;
+            }
+        }
+
+        public void ClearToCheck(long employeeId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                if (string.IsNullOrEmpty(uow.AppSettings.Get(EmployeeToCheck.Key(employeeId))?.SettingValue)) return;
+                uow.AppSettings.Upsert(EmployeeToCheck.Key(employeeId), string.Empty);
+            }
+        }
+
         private static DateTime? LastPaidMonth(IUnitOfWork uow, long employeeId)
         {
             DateTime? lastPaid = null;

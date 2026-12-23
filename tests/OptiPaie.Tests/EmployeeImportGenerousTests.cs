@@ -214,6 +214,123 @@ namespace OptiPaie.Tests
             for (int i = 0; i < women.Length; i++) Assert.That(byName["NOM" + (men.Length + i + 1)], Is.EqualTo(Gender.Female), women[i]);
         }
 
+        // ------------------------------------------------------------------ 1.66.1 - a sex never given stays on the card
+
+        [Test]
+        public void A_sex_never_given_is_Homme_listed_by_row_and_kept_on_the_employees_card_until_it_is_saved()
+        {
+            // Rows 2-3: blank cell; row 4: unreadable; row 5: given. Then a file with no « Sexe » column at all.
+            var table = new ImportTable(new[] { "Nom", "Prénom", "Sexe" }, new List<IReadOnlyList<string>>
+            {
+                new[] { "BLANC", "Un", "" }, new[] { "VIDE", "Deux", "   " }, new[] { "FLOU", "Trois", "xyz" }, new[] { "DONNE", "Quatre", "Femme" }
+            });
+            ImportPreview preview = _io.BuildPreview(_companyId, table, null);
+            Assert.That(preview.ErrorCount, Is.EqualTo(0));
+            List<int> sexRows = preview.Rows.SelectMany(r => r.Notes).Where(x => x.Column == H(EmployeeImportColumns.Gender)).Select(x => x.RowNumber).ToList();
+            Assert.That(sexRows, Is.EquivalentTo(new[] { 2, 3, 4 }), "every sex not given or unreadable is listed by its row");
+
+            Result<ImportSummary> done = _io.Commit(_companyId, table, null, DuplicateResolution.SkipDuplicates, "sexe.xlsx");
+            Assert.That(done.Value.Created, Is.EqualTo(4));
+            Assert.That(done.Value.Rows.Where(r => r.Notes.Any(n => n.Column == H(EmployeeImportColumns.Gender))).Select(r => r.RowNumber),
+                Is.EquivalentTo(new[] { 2, 3, 4 }), "the after-import list names the same rows");
+
+            foreach (Employee e in All())
+            {
+                string onCard = _employees.ToCheck(e.Id);
+                if (e.LastNameFr == "DONNE")
+                {
+                    Assert.That(e.Gender, Is.EqualTo(Gender.Female));
+                    Assert.That(onCard, Does.Not.Contain("Sexe"), "the sex was given: nothing about it on his card");
+                    continue;
+                }
+                Assert.That(e.Gender, Is.EqualTo(Gender.Male), e.LastNameFr);
+                Assert.That(onCard, Does.Contain("Sexe").And.Contain("à vérifier"), e.LastNameFr + ": the note lives on his card");
+            }
+
+            // Seen and saved: the card no longer shows it.
+            Employee blanc = All().Single(e => e.LastNameFr == "BLANC");
+            _employees.ClearToCheck(blanc.Id);
+            Assert.That(_employees.ToCheck(blanc.Id), Is.Empty);
+
+            // No « Sexe » column at all: every row is listed and every card carries it.
+            var noColumn = new ImportTable(new[] { "Nom", "Prénom" }, new List<IReadOnlyList<string>> { new[] { "SANSCOL", "Cinq" }, new[] { "SANSCOL", "Six" } });
+            Result<ImportSummary> second = _io.Commit(_companyId, noColumn, null, DuplicateResolution.SkipDuplicates, "sans-sexe.xlsx");
+            Assert.That(second.Value.Created, Is.EqualTo(2));
+            Assert.That(second.Value.Rows.Count(r => r.Notes.Any(n => n.Column == H(EmployeeImportColumns.Gender))), Is.EqualTo(2));
+            foreach (Employee e in All().Where(e => e.LastNameFr == "SANSCOL"))
+                Assert.That(_employees.ToCheck(e.Id), Does.Contain("Sexe"));
+        }
+
+        // ------------------------------------------------------------------ 1.66.1 - a list written in Arabic
+
+        private static readonly string[] ArabicHeaders = { "Nom (arabe)", "Prénom (arabe)", "Sexe", "Date de recrutement", "Salaire de base" };
+
+        [Test]
+        public void A_file_where_every_employee_has_only_an_Arabic_name_creates_every_employee_and_lists_them_all()
+        {
+            var rows = new List<IReadOnlyList<object>>
+            {
+                new object[] { "بن علي", "كريم", "ذكر", new DateTime(2024, 3, 1), 45000.0 },
+                new object[] { "بوزيد", "سارة", "أنثى", new DateTime(2023, 9, 15), 52000.0 },
+                new object[] { "حداد", "يوسف", "ذكر", new DateTime(2025, 1, 6), 38000.0 },
+                new object[] { "مرابط", "أمينة", "أنثى", new DateTime(2022, 11, 2), 61000.0 },
+            };
+            string path = Xlsx("arabe.xlsx", ArabicHeaders, rows);
+
+            ImportPreview preview = _io.BuildPreview(_companyId, _io.Read(path), null);
+            Assert.That(preview.ErrorCount, Is.EqualTo(0), "no row is refused for a name written in Arabic: "
+                + string.Join(" | ", preview.Rows.SelectMany(r => r.Issues).Select(i => i.RowNumber + " " + i.Column + " " + i.Message)));
+            Assert.That(preview.NewCount, Is.EqualTo(4));
+
+            Result<ImportSummary> done = _io.Commit(_companyId, _io.Read(path), null, DuplicateResolution.SkipDuplicates, "arabe.xlsx");
+            Assert.That(done.IsSuccess, Is.True, done.Error);
+            Assert.That(done.Value.Created, Is.EqualTo(4));
+            Assert.That(done.Value.Rows.Where(r => r.Notes.Any(n => n.Message.Contains("lettres françaises"))).Select(r => r.RowNumber),
+                Is.EquivalentTo(new[] { 2, 3, 4, 5 }), "every one is listed as needing a French form");
+
+            foreach (Employee e in All())
+            {
+                Assert.That(e.LastNameAr, Is.Not.Empty, "the Arabic name is stored in the Arabic fields");
+                Assert.That(e.FirstNameAr, Is.Not.Empty);
+                Assert.That(e.FrenchNameIsArabic(), Is.True, "the Arabic name stands in until the French form is typed");
+                Assert.That(_employees.ToCheck(e.Id), Does.Contain("lettres françaises"), "his card says it");
+            }
+        }
+
+        [Test]
+        public void A_file_mixing_French_only_Arabic_only_and_both_creates_all_three_and_lists_only_the_Arabic_only_one()
+        {
+            var headers = new[] { "Nom", "Prénom", "Nom (arabe)", "Prénom (arabe)", "Sexe" };
+            var table = new ImportTable(headers, new List<IReadOnlyList<string>>
+            {
+                new[] { "BENALI", "Karim", "", "", "Homme" },         // French only
+                new[] { "", "", "بوزيد", "سارة", "Femme" },           // Arabic only
+                new[] { "HADDAD", "Youcef", "حداد", "يوسف", "Homme" }, // both
+                new[] { "مرابط", "أمينة", "", "", "Femme" },          // Arabic typed in the French columns
+                new[] { "", "", "", "", "Homme" },                    // no name in any script: the one refusal
+            });
+
+            ImportPreview preview = _io.BuildPreview(_companyId, table, null);
+            Assert.That(preview.ErrorCount, Is.EqualTo(1), "only the row with no name at all is refused");
+            Assert.That(preview.Rows.Single(r => r.Status == ImportRowStatus.Error).RowNumber, Is.EqualTo(6));
+
+            Result<ImportSummary> done = _io.Commit(_companyId, table, null, DuplicateResolution.SkipDuplicates, "mixte.xlsx");
+            Assert.That(done.Value.Created, Is.EqualTo(4));
+            List<Employee> all = All();
+            Employee fr = all.Single(e => e.LastNameFr == "BENALI");
+            Employee both = all.Single(e => e.LastNameFr == "HADDAD");
+            Employee ar = all.Single(e => e.LastNameAr == "بوزيد");
+            Employee typed = all.Single(e => e.LastNameAr == "مرابط");
+            Assert.That(fr.FrenchNameIsArabic() || both.FrenchNameIsArabic(), Is.False);
+            Assert.That(both.LastNameAr, Is.EqualTo("حداد"));
+            Assert.That(ar.FrenchNameIsArabic(), Is.True);
+            Assert.That(typed.FirstNameAr, Is.EqualTo("أمينة"), "Arabic typed in the French column moves to the Arabic name");
+            Assert.That(_employees.ToCheck(fr.Id), Does.Not.Contain("lettres françaises"));
+            Assert.That(_employees.ToCheck(both.Id), Does.Not.Contain("lettres françaises"));
+            Assert.That(_employees.ToCheck(ar.Id), Does.Contain("lettres françaises"));
+            Assert.That(_employees.ToCheck(typed.Id), Does.Contain("lettres françaises"));
+        }
+
         // ------------------------------------------------------------------ P4 - only the titles
 
         [Test]
