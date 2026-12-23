@@ -54,6 +54,13 @@ namespace OptiPaie.Core.Online
         /// <summary>The sections the month run holds while it calculates (attendance, leave, advances).</summary>
         public static readonly string[] MonthRunSections = { "attendance", "leave", "loans" };
 
+        /// <summary>
+        /// The sections where an online user may ADD while the administrator's program is closed: what he adds waits on
+        /// his PC and is entered at the office when it opens. 1.66.2: new employees too (the form and the Excel import),
+        /// with the contract created with them. Changing an existing record still needs the office.
+        /// </summary>
+        public static readonly string[] WaitSections = { "attendance", "leave", "loans", "employees", "contracts" };
+
         /// <summary>Takes the short exclusive hold for « Traiter tout le mois ». Null = option off.</summary>
         public static Func<IMonthRunHold> BeginMonthRun;
     }

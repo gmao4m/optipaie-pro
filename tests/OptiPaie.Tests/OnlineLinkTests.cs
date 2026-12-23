@@ -460,7 +460,8 @@ namespace OptiPaie.Tests
                 await Until(() => p.Link.IsBusy("employees"), "the administrator holds the section");
                 _host.Dispose();
                 await Until(() => !p.Link.Connected, "told at once", 3);
-                Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("employees")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                // 1.66.2 (was: « employees » refused): a new employee may now wait for the office; payroll still needs it.
+                Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("payroll")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
                 (_host = NewHost()).Start();
                 await Until(() => p.Link.Connected, "and back as soon as he opens it again");
 
@@ -517,7 +518,11 @@ namespace OptiPaie.Tests
                 Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => days.SetDayStatus(e, d.AddDays(-9), AttendanceStatus.Absent))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
                 var loan = new Loan { EmployeeId = e, Type = LoanType.Loan, Principal = 5000m, MonthlyInstallment = 500m, StartYear = d.Year, StartMonth = d.Month };
                 Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => loans.Save(loan))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
-                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("X"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                // 1.66.2 (was: creating an employee with the office closed was refused with NoConnection): a NEW employee
+                // now waits like the rest - see OnlineNewEmployeesTests. Changing one who exists still needs the office.
+                Employee known = p.Employees.Get(e);
+                known.Poste = "Chef";
+                Assert.That(Assert.Throws<SectionBusyException>(() => With(p.Link.BeforeWrite, () => p.Employees.Update(known))).Reason, Is.EqualTo(SectionBusyReason.AddOnly));
                 Assert.That(Count(_admin, "SELECT (SELECT COUNT(*) FROM Loans) + (SELECT COUNT(*) FROM AttendanceRecords)"), Is.EqualTo(1), "nothing written while it is closed");
                 Assert.That((bool)(await Control("{\"find\":\"5000\"}"))["find"], Is.False, "the server cannot read it");
 
@@ -653,8 +658,13 @@ namespace OptiPaie.Tests
                     TestContext.WriteLine("a lost connection freed the section after " + lost.ElapsedMilliseconds + " ms");
                     Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFLINE-ADMIN")).IsSuccess);
                     Assert.That(Sees(p.Db, "BENALI"), "he still reads");
-                    Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                    // 1.66.2 (was: Reason == NoConnection, refused before anything was tried): a new employee now tries to
+                    // wait on the server, which his PC cannot reach. Still refused and nothing kept. With a real cut
+                    // cable Windows reports ConnectFailure (NoConnection); this test's fake cable throws a bare error (Unknown).
+                    SectionBusyReason why = Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER"))).Reason;
+                    Assert.That(why, Is.EqualTo(SectionBusyReason.NoConnection).Or.EqualTo(SectionBusyReason.Unknown));
                     Assert.That(Sees(p.Db, "OFFLINE-USER"), Is.False);
+                    Assert.That(p.Link.Waiting, Is.False, "nothing waits: nothing was saved");
                 }
                 Cable(true, false);
                 await Until(() => Sees(p.Db, "OFFLINE-ADMIN"), "what he missed arrives", 40);
@@ -688,7 +698,9 @@ namespace OptiPaie.Tests
                 await Until(() => !p.Link.Connected, "told the office closed", 5);
                 await Task.Delay(3000);
                 Assert.That(p.Link.Ended, Is.Null, "a closed office is not an ended subscription");
-                Assert.That(Assert.Throws<SectionBusyException>(() => Save(p.Link.BeforeWrite, p.Employees, Emp("CLOSED-USER"))).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                // 1.66.2 (was: a new employee « CLOSED-USER » refused with NoConnection): a new employee now waits for the
+                // office; what still needs it (payroll) says « closed », not « ended ».
+                Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("payroll")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
                 (_host = NewHost()).Start();
                 await Until(() => p.Link.Connected, "back");
                 p.Link.Enter("leave");

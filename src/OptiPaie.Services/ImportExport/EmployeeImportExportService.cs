@@ -668,10 +668,10 @@ namespace OptiPaie.Services.ImportExport
             return k;
         }
 
-        private static string NssDigits(Employee e) => new string((e.Nss ?? string.Empty).Where(char.IsDigit).ToArray());
+        internal static string NssDigits(Employee e) => new string((e.Nss ?? string.Empty).Where(char.IsDigit).ToArray());
 
         /// <summary>Same person = same last name + first name + birth date (case- and space-insensitive).</summary>
-        private static string BirthKey(Employee e)
+        internal static string BirthKey(Employee e)
         {
             string last = Squash(e.LastNameFr), first = Squash(e.FirstNameFr);
             if (last.Length == 0 || !e.BirthDate.HasValue) return null;

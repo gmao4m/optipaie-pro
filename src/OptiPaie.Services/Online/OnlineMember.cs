@@ -185,6 +185,25 @@ namespace OptiPaie.Services.Online
         /// <summary>He entered something while it was closed: it has not reached the office yet.</summary>
         public bool Waiting => _file.Left != null;
 
+        /// <summary>1.66.2: how many new employees he created are waiting for the office (counted once per list).</summary>
+        public int WaitingEmployees
+        {
+            get
+            {
+                string left = _file.Left;
+                if (left == null) return 0;
+                if (!ReferenceEquals(left, _countedLeft))
+                {
+                    try { _countedEmployees = LeftRows().Count(r => (string)r["_"] == "Employees"); }
+                    catch (Exception ex) { _log.Warn("Online, waiting count: " + ex.Message); _countedEmployees = 0; }
+                    _countedLeft = left;
+                }
+                return _countedEmployees;
+            }
+        }
+        private string _countedLeft;
+        private int _countedEmployees;
+
         /// <summary>
         /// 1.55.0: « subscription_ended » (the company's online subscription ended) or « too_many_users » (it was renewed
         /// for fewer users and his place is not in it). He reads and prints; nothing comes or goes until the administrator
@@ -352,7 +371,7 @@ namespace OptiPaie.Services.Online
             if (!Connected)
             {
                 // The administrator's program is closed: what is only added may wait for it (see Submit).
-                if (!SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.NoConnection);
+                if (!SectionGuard.WaitSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.NoConnection);
                 _asked = Stopwatch.StartNew();
                 return;
             }
@@ -449,7 +468,14 @@ namespace OptiPaie.Services.Online
                 {
                     JObject r = rows.FirstOrDefault(x => OnlineLeft.Id(x) == p.Name);
                     if (r == null) continue;
-                    Core.Entities.Employee e = w.Employees.GetById((long)r["EmployeeId"]);
+                    if ((string)r["_"] == "Employees") // 1.66.2: a new employee he created (already at the office, or refused)
+                    {
+                        not.Add(((string)r["LastNameFr"] + " " + (string)r["FirstNameFr"]).Trim() + " : " + (string)p.Value);
+                        continue;
+                    }
+                    if (r["EmployeeId"] == null || r["EmployeeId"].Type == JTokenType.Null) { not.Add((string)p.Value); continue; }
+                    long his = (long)r["EmployeeId"];
+                    Core.Entities.Employee e = w.Employees.GetById(OnlineLeft.Final(taken, his) ?? his); // his number at the office
                     string what = ((string)r["WorkDate"] ?? (string)r["StartDate"] ?? (string)r["Principal"] ?? string.Empty).Split(' ', 'T')[0];
                     not.Add((e == null ? "?" : e.LastNameFr + " " + e.FirstNameFr) + " — " + what + " : " + (string)p.Value);
                 }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
@@ -140,7 +140,11 @@ namespace OptiPaie.Desktop.Composition
             if (month) return L("Online_Busy_PayrollRunning");
             if (s.OnlineMember == null) return Reminder(s.OnlineHost);
             if (s.OnlineMember.Ended != null) return L("Online_Ended_" + s.OnlineMember.Ended); // one calm sentence: renew
-            if (s.OnlineMember.Waiting) return L("Online_Waiting"); // the one sentence: saved, and on its way to the office
+            if (s.OnlineMember.Waiting) // the one sentence: saved, and on its way to the office (1.66.2: with the new employees waiting)
+            {
+                int people = s.OnlineMember.WaitingEmployees;
+                return people > 0 ? L("Online_Waiting") + " " + string.Format(L("Online_WaitingEmployees"), people) : L("Online_Waiting");
+            }
             return string.Format(L("Online_AsOf"), s.OnlineMember.AsOf.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
         }
 
