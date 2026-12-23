@@ -114,6 +114,92 @@ the program), each save costing the calls and messages of the table above:
 
 Inside the quota the plan includes, 0 DZD for both.
 
+## C7 — speed, one row per action, 50 and 200 employees
+
+**What the 7,36 s figure measured:** the release speed check: the sum of the medians of 20 actions on ONE company of
+**100 employees** with a year of use, 1.66.0 and 1.68.0 in turn on this PC, 3 runs. The month run inside it was 1,83 s → 1,77 s.
+It is not the 200-employee month run.
+
+**This table:** each version built its own company of 50 and of 200 employees (a year of use, the same fixed random seed),
+then 1.66.0 and 1.68.0 ran in turn, 3 rounds × 3 repetitions = 9 measures per cell, median shown. Before each round the
+processor had to read under 25 % three times in a row (measured just before the run: 16–36 %). 2026-12-23.
+
+| Action | 50 emp. 1.66.0 | 50 emp. 1.68.0 | 200 emp. 1.66.0 | 200 emp. 1.68.0 |
+|---|---|---|---|---|
+| services start (database open + checks) | 0,18 s | 0,18 s | 0,16 s | 0,17 s |
+| main window (shell) shown | 0,51 s | 0,46 s | 0,43 s | 0,47 s |
+| open: dashboard | 0,04 s | 0,03 s | 0,05 s | 0,06 s |
+| open: employee list | 0,11 s | 0,14 s | 0,14 s | 0,17 s |
+| open: attendance (this month + today) | 0,17 s | 0,16 s | 0,22 s | 0,27 s |
+| open: leave | 0,35 s | 0,35 s | 0,36 s | 0,38 s |
+| open: advances & loans | 0,27 s | 0,27 s | 0,38 s | 0,33 s |
+| open: advances follow-up | 0,16 s | 0,16 s | 0,27 s | 0,27 s |
+| open: payroll | 0,15 s | 0,17 s | 0,16 s | 0,17 s |
+| open: archive | 0,14 s | 0,14 s | 0,20 s | 0,19 s |
+| open: reports | 0,25 s | 0,26 s | 0,37 s | 0,34 s |
+| open: CNAS declarations | 0,25 s | 0,30 s | 0,45 s | 0,44 s |
+| open: ATS/DRT | 0,29 s | 0,29 s | 0,42 s | 0,44 s |
+| open: contracts | 0,32 s | 0,34 s | 0,43 s | 0,41 s |
+| open: certificates | 0,27 s | 0,27 s | 0,28 s | 0,29 s |
+| open: evaluation | 0,15 s | 0,14 s | 0,19 s | 0,19 s |
+| open: training | 0,15 s | 0,14 s | 0,16 s | 0,18 s |
+| open: equipment | 0,25 s | 0,24 s | 0,27 s | 0,28 s |
+| open: recruitment | 0,09 s | 0,08 s | 0,10 s | 0,10 s |
+| open: settings | 0,09 s | 0,13 s | 0,14 s | 0,15 s |
+| open: companies | 0,07 s | 0,07 s | 0,10 s | 0,10 s |
+| search employee by name (typed letter by letter: B,BE,BEN,BENA) | 0,18 s | 0,17 s | 0,24 s | 0,31 s |
+| open one employee's card | 0,27 s | 0,28 s | 0,33 s | 0,41 s |
+| attendance: switch to another month (November) | 0,05 s | 0,05 s | 0,09 s | 0,10 s |
+| attendance: save one day (one employee absent today) | 0,03 s | 0,02 s | 0,02 s | 0,02 s |
+| payroll: open the « whole month » window (plan of December) | 0,33 s | 0,31 s | 1,07 s | 1,06 s |
+| payroll: run the whole month for everyone (December) | 1,04 s | 1,03 s | 3,69 s | 3,98 s |
+| open one payslip (archive « › »: data + PDF) | 0,17 s | 0,16 s | 0,17 s | 0,17 s |
+| print one payslip to PDF (Arabic) | 0,18 s | 0,17 s | 0,17 s | 0,17 s |
+| batch printing: all payslips of November in one PDF | 0,68 s | 0,73 s | 2,16 s | 2,19 s |
+| report: headcount | 0,17 s | 0,18 s | 0,26 s | 0,26 s |
+| report: turnover | 0,12 s | 0,14 s | 0,13 s | 0,13 s |
+| report: personnel_register | 0,23 s | 0,22 s | 0,31 s | 0,33 s |
+| report: attendance | 0,18 s | 0,17 s | 0,25 s | 0,25 s |
+| report: leave_liability | 0,16 s | 0,14 s | 0,24 s | 0,22 s |
+| report: loans | 0,14 s | 0,15 s | 0,21 s | 0,18 s |
+| report: training | 0,11 s | 0,09 s | 0,11 s | 0,10 s |
+| report: training_expiry | 0,05 s | 0,04 s | 0,04 s | 0,04 s |
+| report: training_cost | 0,14 s | 0,15 s | 0,18 s | 0,18 s |
+| report: assets | 0,17 s | 0,18 s | 0,17 s | 0,18 s |
+| report: asset_holders | 0,17 s | 0,17 s | 0,19 s | 0,19 s |
+| report: evaluations | 0,16 s | 0,17 s | 0,16 s | 0,17 s |
+| report: recruitment | 0,05 s | 0,04 s | 0,06 s | 0,05 s |
+| report: without_contract | 0,06 s | 0,06 s | 0,07 s | 0,05 s |
+| report: das_cacobatph | 0,13 s | 0,13 s | 0,15 s | 0,15 s |
+| report: dac_cacobatph | 0,16 s | 0,16 s | 0,17 s | 0,16 s |
+| declaration: CNAS readiness check (2026) | 0,06 s | 0,06 s | 0,09 s | 0,09 s |
+| declaration: DAC Q4 (Oct-Nov-Dec) | 0,03 s | 0,02 s | 0,05 s | 0,04 s |
+| declaration: DAC November (month) | 0,01 s | 0,01 s | 0,02 s | 0,02 s |
+| declaration: CNAS movements Q4 | 0,06 s | 0,07 s | 0,22 s | 0,21 s |
+| declaration: DAS annual 2026 (data + check) | 0,10 s | 0,10 s | 0,28 s | 0,21 s |
+| declaration: ATS/DRT 12-month grid for one employee | 0,05 s | 0,04 s | 0,08 s | 0,08 s |
+| declaration: IRG & CNAS month totals (G50 paper) | 0,03 s | 0,04 s | 0,07 s | 0,07 s |
+| close the month (November: journal + totals + payment lists) | 0,36 s | 0,35 s | 0,44 s | 0,50 s |
+| livre de paie, whole year 2026 | 0,05 s | 0,05 s | 0,16 s | 0,15 s |
+| add one new employee (form → save) | 0,24 s | 0,21 s | 0,23 s | 0,24 s |
+| import 50 employees from Excel (read + preview + import) | 0,27 s | 0,23 s | 0,18 s | 0,27 s |
+
+Sum of the medians: 50 employees 10,64 s → 10,62 s; **200 employees 17,77 s → 18,32 s (+3 %).**
+
+**What got slower at 200 employees, and why (measured, not guessed):**
+
+- **Month run 3,69 s → 3,98 s** (the 9 measures overlap: 3,30–4,50 s against 3,39–5,19 s). The new program runs 224 more
+  statements and opens 447 more connections: for each employee, the pay-month lookup added in 1.67.0 reads the employee again
+  to find his company (`PayWindows.OfEmployee`, called by `AttendanceService.GetPaidHours`). Not the sync.
+- **Employee list +0,03 s, attendance +0,05 s, employee card +0,08 s, close the month +0,06 s:** 1.67.0's 30-day bin
+  (the list empties old bin entries and reads the bin) and pay-period rules read on opening. Not the sync.
+- **Search by name 0,24 s → 0,31 s:** no database statement at all in either version (the list is filtered in memory),
+  so this is the screen, not the data.
+- The 1.68.0 sync code adds nothing measurable for a company without online users.
+
+The 1.67.0 lookup can be given the company it already knows, which removes the 223 reads; not done yet (it changes 1.67.0 too,
+and both installers would have to be checked again).
+
 ## Release checks
 
 All on the final build `1.68.0+09a00b5` (the staged installer), on copies, 2026-12-22 / 23.
