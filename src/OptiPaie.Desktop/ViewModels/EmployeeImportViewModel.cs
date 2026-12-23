@@ -65,9 +65,10 @@ namespace OptiPaie.Desktop.ViewModels
         private readonly ImportTable _table;
         private bool _loading;
 
-        private int _newCount, _dupCount, _errCount;
+        private int _newCount, _dupCount, _errCount, _completedCount;
         private string _status = string.Empty;
         private string _ignoredText = string.Empty;
+        private string _calculatedText = string.Empty;
 
         public EmployeeImportViewModel(AppServices services, long companyId, string filePath, ImportTable table)
         {
@@ -80,6 +81,7 @@ namespace OptiPaie.Desktop.ViewModels
             Issues = new ObservableCollection<ImportIssue>();
             Duplicates = new ObservableCollection<ImportIssue>();
             ToCreate = new ObservableCollection<ImportIssue>();
+            Completed = new ObservableCollection<ImportIssue>();
             ConfirmCommand = new RelayCommand(Confirm);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
 
@@ -101,6 +103,14 @@ namespace OptiPaie.Desktop.ViewModels
         public ObservableCollection<ImportIssue> ToCreate { get; }
         public bool HasToCreate => ToCreate.Count > 0;
 
+        /// <summary>1.68.0: the values the import completes by itself (row · column — what was done), to finish in the file.</summary>
+        public ObservableCollection<ImportIssue> Completed { get; }
+        public bool HasCompleted => Completed.Count > 0;
+
+        /// <summary>1.68.0: « Colonnes calculées par le programme… » - brut, retenue SS, net: read, never stored.</summary>
+        public string CalculatedText { get => _calculatedText; private set => Set(ref _calculatedText, value); }
+        public bool HasCalculated => !string.IsNullOrEmpty(_calculatedText);
+
         /// <summary>« Colonnes ignorées : … » — columns of the file that match none of ours.</summary>
         public string IgnoredText { get => _ignoredText; private set => Set(ref _ignoredText, value); }
         public bool HasIgnored => !string.IsNullOrEmpty(_ignoredText);
@@ -111,7 +121,9 @@ namespace OptiPaie.Desktop.ViewModels
         public string Subtitle => L("Import_Subtitle");
         public string FileName => System.IO.Path.GetFileName(_filePath);
 
-        public string SummaryText => string.Format(L("Import_Summary"), _newCount, _dupCount, _errCount);
+        // 1.68.0: no « lines to correct » count that stops everything: only the rows without a name are left out.
+        public string SummaryText => string.Format(L("Import_Summary2"), _newCount, _dupCount, _completedCount)
+            + (_errCount > 0 ? string.Format(L("Import_SummaryNoName"), _errCount) : string.Empty);
         public bool HasErrors => _errCount > 0;
         public bool HasDuplicates => _dupCount > 0;
         public bool HasIssues => Issues.Count > 0;
@@ -125,9 +137,9 @@ namespace OptiPaie.Desktop.ViewModels
 
         public string Status { get => _status; private set => Set(ref _status, value); }
 
-        /// <summary>One button: allowed as soon as every required column is matched and at least one new
-        /// employee can be created. Rows with a problem do not block: they are listed and left out.</summary>
-        public bool CanConfirm => !HasUnmappedRequired && _newCount > 0;
+        /// <summary>1.68.0: the « Importer » button is NEVER disabled. Whatever the file holds, the press answers with one
+        /// sentence when there is nothing to create (name columns not chosen, no new row) instead of a greyed button.</summary>
+        public bool CanConfirm => true;
 
         private void BuildMappingRows()
         {
@@ -195,6 +207,7 @@ namespace OptiPaie.Desktop.ViewModels
                 _newCount = preview.NewCount;
                 _dupCount = preview.DuplicateCount;
                 _errCount = preview.ErrorCount;
+                _completedCount = preview.CompletedCount;
 
                 Issues.Clear();
                 foreach (ImportIssue i in preview.Issues.Take(300)) Issues.Add(new ImportIssue(i.RowNumber, OneLanguage(i.Column), OneLanguage(i.Message)));
@@ -204,8 +217,17 @@ namespace OptiPaie.Desktop.ViewModels
                 ToCreate.Clear();
                 foreach (ImportRowPreview r in preview.Rows.Where(x => x.Status == ImportRowStatus.New).Take(300))
                     ToCreate.Add(new ImportIssue(r.RowNumber, r.DisplayName, string.Empty));
+                Completed.Clear();
+                foreach (ImportRowPreview r in preview.Rows.Where(x => x.Status == ImportRowStatus.New))
+                    foreach (ImportIssue n in r.Notes)
+                    {
+                        if (Completed.Count >= 500) break;
+                        Completed.Add(new ImportIssue(n.RowNumber, OneLanguage(n.Column), OneLanguage(n.Message)));
+                    }
                 IgnoredText = preview.IgnoredColumns.Count > 0
                     ? string.Format(L("Import_IgnoredColumns"), string.Join(", ", preview.IgnoredColumns)) : string.Empty;
+                CalculatedText = preview.CalculatedColumns.Count > 0
+                    ? string.Format(L("Import_CalculatedColumns"), string.Join(", ", preview.CalculatedColumns)) : string.Empty;
 
                 RaiseAll();
             }
@@ -214,7 +236,22 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Confirm()
         {
-            if (!CanConfirm) return;
+            // 1.68.0: the button is always there; what cannot be done is said in one sentence after the press.
+            if (_table.Rows.All(r => r == null || r.All(string.IsNullOrWhiteSpace)))
+            {
+                Dialogs.Info(L("Import_FileEmpty"));
+                return;
+            }
+            if (HasUnmappedRequired)
+            {
+                Dialogs.Info(L("Import_ChooseNames"));
+                return;
+            }
+            if (_newCount == 0)
+            {
+                Dialogs.Info(string.Format(L("Import_NothingToCreate"), _dupCount, _errCount));
+                return;
+            }
 
             // Duplicates are always skipped (never written twice): one button, no second question.
             Result<ImportSummary> result = _services.EmployeeImportExport.Commit(
@@ -222,14 +259,71 @@ namespace OptiPaie.Desktop.ViewModels
 
             if (result.IsFailure)
             {
-                Dialogs.Error(result.Error);
+                Dialogs.Error(OneLanguage(result.Error));
                 return;
             }
 
             SaveMapping();
-            Dialogs.Info(string.Format(L("Employees_ImportDone"), result.Value.Created, result.Value.SkippedDuplicates,
-                result.Value.NotImported, result.Value.ActiveContracts, result.Value.OpeningBalances));
+            ImportSummary s = result.Value;
+            int completed = s.Rows.Where(r => r.Status == ImportRowStatus.New).Sum(r => r.Notes.Count);
+            string done = string.Format(L("Import_Done2"), s.Created, s.ActiveContracts, completed, s.OpeningBalances,
+                s.SkippedDuplicates, s.NotImported);
+            if (Dialogs.Ask(done + "\n\n" + L("Import_ReportAsk"), L("Import_ReportSave"), L("Import_ReportSkip")))
+            {
+                SaveReport(done, s);
+            }
             RequestClose?.Invoke(true);
+        }
+
+        /// <summary>1.68.0: the report as a text file the customer keeps: each employee created with the values to finish
+        /// beneath it, then the rows already present and the rows left out - by row number, in the program's language.</summary>
+        public IReadOnlyList<string> ReportLines(string done, ImportSummary s)
+        {
+            var lines = new List<string>
+            {
+                L("Import_ReportTitle") + " — " + FileName + " — " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+                done,
+                string.Empty,
+                L("Import_ReportCreated")
+            };
+            foreach (ImportRowPreview r in s.Rows.Where(x => x.Status == ImportRowStatus.New))
+            {
+                lines.Add(L("Import_RowWord") + " " + r.RowNumber + " · " + r.DisplayName
+                    + (r.Notes.Count == 0 ? " — " + L("Import_ReportNothingToFinish") : string.Empty));
+                foreach (ImportIssue n in r.Notes) lines.Add("    " + OneLanguage(n.Column) + " — " + OneLanguage(n.Message));
+            }
+            List<ImportRowPreview> dups = s.Rows.Where(x => x.Status == ImportRowStatus.Duplicate).ToList();
+            if (dups.Count > 0)
+            {
+                lines.Add(string.Empty);
+                lines.Add(L("Import_ReportDuplicates"));
+                foreach (ImportRowPreview r in dups) lines.Add(L("Import_RowWord") + " " + r.RowNumber + " · " + r.DisplayName + " — " + OneLanguage(r.Note));
+            }
+            List<ImportRowPreview> left = s.Rows.Where(x => x.Status == ImportRowStatus.Error).ToList();
+            if (left.Count > 0)
+            {
+                lines.Add(string.Empty);
+                lines.Add(L("Import_ReportNotImported"));
+                foreach (ImportRowPreview r in left)
+                    foreach (ImportIssue i in r.Issues) lines.Add(L("Import_RowWord") + " " + r.RowNumber + " · " + OneLanguage(i.Column) + " — " + OneLanguage(i.Message));
+            }
+            return lines;
+        }
+
+        private void SaveReport(string done, ImportSummary s)
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "Texte (*.txt)|*.txt",
+                FileName = "rapport-import-employes-" + DateTime.Now.ToString("yyyyMMdd-HHmm") + ".txt"
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                System.IO.File.WriteAllLines(dlg.FileName, ReportLines(done, s), new System.Text.UTF8Encoding(true));
+                Dialogs.Info(L("Import_ReportSaved") + "\n" + dlg.FileName);
+            }
+            catch (Exception ex) { Dialogs.ErrorWithLog(L("Employees_IoError"), ex); }
         }
 
         // -- per-company remembered mapping (settings, no migration) --
@@ -265,6 +359,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             Raise(nameof(SummaryText)); Raise(nameof(HasErrors)); Raise(nameof(HasDuplicates)); Raise(nameof(HasIssues));
             Raise(nameof(HasDuplicateLines)); Raise(nameof(HasIgnored)); Raise(nameof(HasToCreate));
+            Raise(nameof(HasCompleted)); Raise(nameof(HasCalculated));
             Raise(nameof(UnmappedRequired)); Raise(nameof(HasUnmappedRequired)); Raise(nameof(UnmappedRequiredText));
             Raise(nameof(CanConfirm));
         }

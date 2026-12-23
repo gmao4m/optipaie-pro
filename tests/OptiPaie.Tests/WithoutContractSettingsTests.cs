@@ -251,9 +251,11 @@ namespace OptiPaie.Tests
             Assert.That(t.Rows.Single(r => r[0] == "SANS").Last(), Is.EqualTo("Sans contrat"));
             Assert.That(t.Rows.Single(r => r[0] == "AVEC").Last(), Is.EqualTo("Avec contrat"));
 
-            // The exported file still imports: the kind column is named and left aside, nothing else changes.
+            // 1.68.0 (was: the kind column was named and left aside): the exported file comes back in with nothing ignored -
+            // the kind column is read, so « Sans contrat » survives a round trip.
             ImportPreview preview = io.BuildPreview(_companyId, t, null);
-            Assert.That(preview.IgnoredColumns, Does.Contain(EmployeeImportExportService.KindHeader));
+            Assert.That(preview.IgnoredColumns, Is.Empty);
+            Assert.That(preview.DuplicateCount, Is.EqualTo(2), "both already present, nothing changed");
 
             _rules.Set(WithoutContractRules.Export, false);
             io.Export(_companyId, path, ImportFileFormat.Xlsx);

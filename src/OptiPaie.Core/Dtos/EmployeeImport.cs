@@ -62,6 +62,10 @@ namespace OptiPaie.Core.Dtos
 
         public IReadOnlyList<string> Headers { get; }
         public IReadOnlyList<IReadOnlyList<string>> Rows { get; }
+
+        /// <summary>1.68.0: the cells Excel stored as a NUMBER (row index in <see cref="Rows"/>, column index). An
+        /// identifier stored as a number may have lost its leading zeros in Excel itself: the import says so.</summary>
+        public ISet<(int Row, int Column)> NumberCells { get; } = new HashSet<(int Row, int Column)>();
     }
 
     /// <summary>One problem found in a row, located to a column, with a bilingual message.</summary>
@@ -81,10 +85,16 @@ namespace OptiPaie.Core.Dtos
     /// <summary>One previewed row: its status, a display name, and any issues.</summary>
     public sealed class ImportRowPreview
     {
-        public ImportRowPreview(int rowNumber, string displayName, ImportRowStatus status, IReadOnlyList<ImportIssue> issues, string note = null)
+        public ImportRowPreview(int rowNumber, string displayName, ImportRowStatus status, IReadOnlyList<ImportIssue> issues, string note = null,
+            IReadOnlyList<ImportIssue> notes = null)
         {
             RowNumber = rowNumber; DisplayName = displayName; Status = status; Issues = issues ?? new List<ImportIssue>(); Note = note;
+            Notes = notes ?? new List<ImportIssue>();
         }
+
+        /// <summary>1.68.0: values the import completed by itself (empty, unreadable, converted, left out). They never stop
+        /// the row: the employee is created and these are listed so they can be finished in his file.</summary>
+        public IReadOnlyList<ImportIssue> Notes { get; }
 
         /// <summary>For a duplicate: why, in plain words (« déjà présent : même N° de sécurité sociale »).</summary>
         public string Note { get; }
@@ -102,12 +112,29 @@ namespace OptiPaie.Core.Dtos
             IReadOnlyList<ImportRowPreview> rows,
             IReadOnlyList<ImportIssue> issues,
             IReadOnlyList<string> missingColumns,
-            IReadOnlyList<string> ignoredColumns = null)
+            IReadOnlyList<string> ignoredColumns = null,
+            IReadOnlyList<string> calculatedColumns = null)
         {
             Rows = rows ?? new List<ImportRowPreview>();
             Issues = issues ?? new List<ImportIssue>();
             MissingColumns = missingColumns ?? new List<string>();
             IgnoredColumns = ignoredColumns ?? new List<string>();
+            CalculatedColumns = calculatedColumns ?? new List<string>();
+        }
+
+        /// <summary>1.68.0: columns of the file that the program computes itself (brut, retenue SS, net…): read and
+        /// not stored, because a stored total that disagrees with the computation would corrupt a payslip.</summary>
+        public IReadOnlyList<string> CalculatedColumns { get; }
+
+        /// <summary>1.68.0: every value completed by the import, on the rows it will create.</summary>
+        public int CompletedCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (ImportRowPreview r in Rows) if (r.Status == ImportRowStatus.New) n += r.Notes.Count;
+                return n;
+            }
         }
 
         /// <summary>Columns of the user's file that match none of ours: read, then ignored (never an error).</summary>
@@ -157,5 +184,9 @@ namespace OptiPaie.Core.Dtos
 
         /// <summary>Opening leave balances written from the file.</summary>
         public int OpeningBalances { get; set; }
+
+        /// <summary>1.68.0: what each row became (created with the values the import completed, already present, or
+        /// left out for want of a name) - the report the customer can read and keep.</summary>
+        public IReadOnlyList<ImportRowPreview> Rows { get; set; } = new List<ImportRowPreview>();
     }
 }

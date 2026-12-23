@@ -43,7 +43,7 @@ namespace OptiPaie.Services.ImportExport
         /// <summary>1.63.0: where employees « sans contrat » appear (Paramètres → Employés sans contrat).</summary>
         public WithoutContractRules Rules { get; set; } = WithoutContractRules.Defaults;
 
-        /// <summary>1.63.0: the last column of the export (not an import column: a re-import names it and leaves it aside).</summary>
+        /// <summary>1.63.0: the last column of the export. 1.68.0: an import column too (« Sans contrat » is read back).</summary>
         public const string KindHeader = "Avec ou sans contrat / بعقد أو بدون عقد";
         public const string KindWith = "Avec contrat";
         public const string KindWithout = "Sans contrat";
@@ -72,6 +72,8 @@ namespace OptiPaie.Services.ImportExport
             bool keepWithout = (Rules ?? WithoutContractRules.Defaults).InExport;
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
+                long? panierId, transportId;
+                StandingIds(uow, out panierId, out transportId);
                 foreach (Employee e in uow.Employees.GetByCompany(companyId, includeInactive: true))
                 {
                     // 1.63.0: his kind « now », in the last column; left out entirely when the setting says so.
@@ -81,19 +83,47 @@ namespace OptiPaie.Services.ImportExport
                     // The CDD end date lives on the contract: export it so the file re-imports as is.
                     DateTime? end = uow.Contracts.GetByEmployee(e.Id)
                         .Where(k => k.Status == ContractStatus.Active).Select(k => k.EndDate).FirstOrDefault();
+                    // 1.68.0: the two standing primes the import reads back (a fixed monthly amount).
+                    decimal? panier = StandingAmount(uow, e.Id, panierId);
+                    decimal? transport = StandingAmount(uow, e.Id, transportId);
                     List<string> row = EmployeeImportColumns.All.Select(c =>
-                        c.Key == EmployeeImportColumns.BaseSalary && !showSalary
-                            ? OptiPaie.Core.Security.SalaryVisibility.Masked
-                            : c.Key == EmployeeImportColumns.ContractEnd
-                                ? (end.HasValue ? end.Value.ToString("yyyy-MM-dd", Inv) : string.Empty)
-                                : EmployeeImportColumns.Cell(e, c.Key) ?? string.Empty).ToList();
-                    row.Add(without ? KindWithout : KindWith);
+                    {
+                        switch (c.Key)
+                        {
+                            case EmployeeImportColumns.BaseSalary:
+                                return showSalary ? EmployeeImportColumns.Cell(e, c.Key) : OptiPaie.Core.Security.SalaryVisibility.Masked;
+                            case EmployeeImportColumns.ContractEnd:
+                                return end.HasValue ? end.Value.ToString("yyyy-MM-dd", Inv) : string.Empty;
+                            case EmployeeImportColumns.Panier:
+                                return showSalary ? EmployeeImportColumns.Amount(panier) : string.Empty;
+                            case EmployeeImportColumns.Transport:
+                                return showSalary ? EmployeeImportColumns.Amount(transport) : string.Empty;
+                            case EmployeeImportColumns.Kind:
+                                return without ? KindWithout : KindWith;
+                            default:
+                                return EmployeeImportColumns.Cell(e, c.Key) ?? string.Empty;
+                        }
+                    }).ToList();
                     rows.Add(row);
                 }
             }
-            List<string> header = HeaderRow();
-            header.Add(KindHeader);
-            Write(path, format, new ImportTable(header, rows));
+            Write(path, format, new ImportTable(HeaderRow(), rows));
+        }
+
+        /// <summary>The catalogue's « Prime de Panier » and « Prime de Transport », when present and usable.</summary>
+        private static void StandingIds(IUnitOfWork uow, out long? panierId, out long? transportId)
+        {
+            List<PayrollElement> all = uow.PayrollElements.GetAll(includeDisabled: false).ToList();
+            panierId = all.Where(x => x.InternalCode == "PRIME_PANIER" && x.ElementType == ElementType.Gain).Select(x => (long?)x.Id).FirstOrDefault();
+            transportId = all.Where(x => x.InternalCode == "PRIME_TRANSPORT" && x.ElementType == ElementType.Gain).Select(x => (long?)x.Id).FirstOrDefault();
+        }
+
+        private static decimal? StandingAmount(IUnitOfWork uow, long employeeId, long? elementId)
+        {
+            if (!elementId.HasValue) return null;
+            EmployeeElement a = uow.EmployeeElements.GetByEmployeeAndElement(employeeId, elementId.Value);
+            if (a == null || !a.IsActive || (a.Mode ?? StandingValueMode.Amount) != StandingValueMode.Amount) return null;
+            return a.Amount;
         }
 
         private static List<string> HeaderRow() => EmployeeImportColumns.All.Select(c => c.Header).ToList();
@@ -120,15 +150,50 @@ namespace OptiPaie.Services.ImportExport
             else WriteXlsx(path, table);
         }
 
+        /// <summary>
+        /// 1.68.0 - a file whose first row is already an employee (no title row): none of its « titles » is one of our
+        /// columns and one of them is a date or a number, which a title never is. Its columns become « Colonne A, B… »
+        /// and that first row is read as an employee, not lost as titles. Any other file is returned unchanged.
+        /// </summary>
+        public static ImportTable ForEmployees(ImportTable table, string columnWord = "Colonne")
+        {
+            if (table == null || table.Headers.Count == 0) return table;
+            bool knownTitle = table.Headers.Any(h => !string.IsNullOrWhiteSpace(h) && EmployeeImportColumns.IsComputedHeader(h))
+                || EmployeeImportColumns.All.Any(c => EmployeeImportColumns.FindHeader(c, table.Headers) >= 0);
+            bool looksLikeData = table.Headers.Any(h =>
+            {
+                string s = EmployeeImportColumns.Clean(h);
+                return System.Text.RegularExpressions.Regex.IsMatch(s, @"^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}$|^\d[\d .,]*$");
+            });
+            if (knownTitle || !looksLikeData) return table;
+
+            var headers = new List<string>();
+            for (int i = 0; i < table.Headers.Count; i++) headers.Add(columnWord + " " + ColumnLetters(i));
+            var rows = new List<IReadOnlyList<string>> { table.Headers.ToList() };
+            rows.AddRange(table.Rows);
+            var shifted = new ImportTable(headers, rows);
+            foreach ((int Row, int Column) n in table.NumberCells) shifted.NumberCells.Add((n.Row + 1, n.Column));
+            return shifted;
+        }
+
+        private static string ColumnLetters(int index)
+        {
+            string s = string.Empty;
+            for (int n = index + 1; n > 0; n = (n - 1) / 26) s = (char)('A' + (n - 1) % 26) + s;
+            return s;
+        }
+
         // ------------------------------------------------------------------ preview
 
-        /// <summary>One file row once read: the employee it would create, its extras, problems and status.</summary>
+        /// <summary>One file row once read: the employee it would create, its extras, what stops it (only a missing
+        /// name), the values completed on the way, and its status.</summary>
         private sealed class ParsedRow
         {
             public int RowNumber;
             public Employee Employee;
             public ImportExtras Extras;
             public List<ImportIssue> Issues;
+            public List<ImportIssue> Notes;
             public ImportRowStatus Status;
             public string Note;
         }
@@ -138,27 +203,27 @@ namespace OptiPaie.Services.ImportExport
             Guard.AgainstNull(table, nameof(table));
             List<string> missing;
             List<string> ignored;
-            List<ParsedRow> parsed = Parse(companyId, table, mapping, out missing, out ignored);
-
-            var rowPreviews = new List<ImportRowPreview>();
-            var allIssues = new List<ImportIssue>();
-            foreach (ParsedRow p in parsed)
-            {
-                allIssues.AddRange(p.Issues);
-                rowPreviews.Add(new ImportRowPreview(p.RowNumber,
-                    (p.Employee.LastNameFr + " " + p.Employee.FirstNameFr).Trim(), p.Status, p.Issues, p.Note));
-            }
-            return new ImportPreview(rowPreviews, allIssues, missing, ignored);
+            List<string> computed;
+            List<ParsedRow> parsed = Parse(companyId, table, mapping, out missing, out ignored, out computed);
+            return new ImportPreview(ToPreviews(parsed), parsed.SelectMany(p => p.Issues).ToList(), missing, ignored, computed);
         }
+
+        private static List<ImportRowPreview> ToPreviews(IEnumerable<ParsedRow> parsed) =>
+            parsed.Select(p => new ImportRowPreview(p.RowNumber, (p.Employee.LastNameFr + " " + p.Employee.FirstNameFr).Trim(),
+                p.Status, p.Issues, p.Note, p.Notes)).ToList();
 
         /// <summary>
         /// The ONE reading of the file, shared by the preview and the commit so the commit writes exactly
-        /// what the preview showed. A row is a duplicate when its social-security number is already known
-        /// (in the company or earlier in the file); failing that, when the same name with the same hire
-        /// date is. Columns of the file that match none of ours are ignored and named.
+        /// what the preview showed.
+        ///
+        /// 1.68.0 - only the family name and the first name can stop a row. Every other value the file cannot give is
+        /// completed (empty, default, or a draft contract when the pay depends on it) and NOTED with its row and column.
+        /// A row is already present when its social-security number is known (in the company or earlier in the file);
+        /// failing that, the same name with the same birth date; failing that, the same name with the same hire date.
+        /// Columns the program computes (brut, retenue SS, net…) are named apart; other unknown columns are ignored and named.
         /// </summary>
         private List<ParsedRow> Parse(long companyId, ImportTable table, IReadOnlyDictionary<string, string> mapping,
-            out List<string> missing, out List<string> ignored)
+            out List<string> missing, out List<string> ignored, out List<string> computed)
         {
             var index = new Dictionary<string, int>();
             missing = new List<string>();
@@ -170,17 +235,23 @@ namespace OptiPaie.Services.ImportExport
             }
             var used = new HashSet<int>(index.Values);
             ignored = new List<string>();
+            computed = new List<string>();
             for (int h = 0; h < table.Headers.Count; h++)
             {
-                if (!used.Contains(h) && !string.IsNullOrWhiteSpace(table.Headers[h])) ignored.Add(table.Headers[h].Trim());
+                if (used.Contains(h) || string.IsNullOrWhiteSpace(table.Headers[h])) continue;
+                if (EmployeeImportColumns.IsComputedHeader(table.Headers[h])) computed.Add(table.Headers[h].Trim());
+                else ignored.Add(table.Headers[h].Trim());
             }
 
             var rows = new List<ParsedRow>();
-            if (missing.Count > 0) return rows; // can't meaningfully read rows without the required columns
+            if (missing.Count > 0) return rows; // no name column chosen yet: the screen asks for it
 
             Known known = LoadKnown(companyId);
             var fileNss = new Dictionary<string, int>(StringComparer.Ordinal);
-            var filePerson = new Dictionary<string, int>(StringComparer.Ordinal);
+            var fileBirth = new Dictionary<string, int>(StringComparer.Ordinal);
+            var fileHire = new Dictionary<string, int>(StringComparer.Ordinal);
+            var fileName = new Dictionary<string, int>(StringComparer.Ordinal);
+            DateTime today = DateTime.Today;
 
             for (int r = 0; r < table.Rows.Count; r++)
             {
@@ -189,51 +260,35 @@ namespace OptiPaie.Services.ImportExport
                 if (IsBlankRow(cells)) continue; // tolerate trailing/blank lines
 
                 var issues = new List<ImportIssue>();
-                var e = new Employee { CompanyId = companyId, IsActive = true };
+                var notes = new List<ImportIssue>();
+                // The defaults of an empty cell, also when the file has no such column at all (the database accepts
+                // only a real value: there is no « empty » sex, contract, situation or payment).
+                var e = new Employee
+                {
+                    CompanyId = companyId, IsActive = true, Gender = Core.Enums.Gender.Male, ContractType = Core.Enums.ContractType.Cdi,
+                    MaritalStatus = MaritalStatus.Single, PaymentMode = PaymentMode.BankTransfer
+                };
                 var x = new ImportExtras();
                 foreach (ImportColumn col in EmployeeImportColumns.All)
                 {
-                    string raw = index.TryGetValue(col.Key, out int ci) && ci < cells.Count ? cells[ci] : string.Empty;
-                    if (EmployeeImportColumns.IsExtra(col.Key)) EmployeeImportColumns.ApplyExtra(x, col.Key, raw, rowNumber, col.Header, issues);
-                    else EmployeeImportColumns.Apply(e, col.Key, raw, rowNumber, col.Header, issues);
+                    int ci;
+                    bool mapped = index.TryGetValue(col.Key, out ci);
+                    // A column the file does not have at all is not noted cell by cell: only the salary, which the pay needs.
+                    if (!mapped && col.Key != EmployeeImportColumns.BaseSalary) continue;
+                    string raw = mapped && ci < cells.Count ? cells[ci] : string.Empty;
+                    bool wasNumber = mapped && table.NumberCells.Contains((r, ci));
+                    EmployeeImportColumns.Apply(e, x, col.Key, raw, rowNumber, col.Header, notes, wasNumber);
                 }
 
-                // Same rules as manual entry — nothing stricter.
-                // A cell already reported as unreadable is not reported a second time as « obligatoire ».
-                foreach (ValidationMessage m in _validator.Validate(e).Errors)
-                {
-                    string column = ColumnHeaderFor(m.MemberName);
-                    if (issues.Any(i => i.Column == column)) continue;
-                    issues.Add(new ImportIssue(rowNumber, column, BilingualValidation(m)));
-                }
-                if (e.FrenchNameIsArabic())
-                {
-                    issues.Add(new ImportIssue(rowNumber, EmployeeImportColumns.ByKey(EmployeeImportColumns.LastNameFr).Header, EmployeeCreation.FrenchNameNeeded));
-                }
-                bool stillEmployed = e.IsActive && !e.ExitDate.HasValue;
-                if (stillEmployed && e.ContractType == Core.Enums.ContractType.Cdd && !x.ContractEnd.HasValue)
-                {
-                    issues.Add(new ImportIssue(rowNumber, EmployeeImportColumns.ByKey(EmployeeImportColumns.ContractEnd).Header,
-                        "Fin de contrat manquante : elle est obligatoire pour un CDD / تاريخ نهاية العقد ناقص: إجباري لعقد محدد المدة"));
-                }
-                if (x.ContractEnd.HasValue && e.HireDate != default(DateTime) && x.ContractEnd.Value < e.HireDate.Date)
-                {
-                    issues.Add(new ImportIssue(rowNumber, EmployeeImportColumns.ByKey(EmployeeImportColumns.ContractEnd).Header,
-                        "La fin de contrat précède la date de recrutement / نهاية العقد قبل تاريخ التوظيف"));
-                }
-                if (x.OpeningDays.HasValue)
-                {
-                    DateTime asOf = (x.OpeningAsOf ?? DateTime.Today).Date;
-                    if (e.HireDate != default(DateTime) && asOf < e.HireDate.Date)
-                    {
-                        issues.Add(new ImportIssue(rowNumber, EmployeeImportColumns.ByKey(EmployeeImportColumns.OpeningLeaveAsOf).Header,
-                            "Le solde de congé est daté d'avant le recrutement / تاريخ رصيد العطلة قبل تاريخ التوظيف"));
-                    }
-                }
+                Complete(e, x, rowNumber, issues, notes, known, today);
 
-                var p = new ParsedRow { RowNumber = rowNumber, Employee = e, Extras = x, Issues = issues };
+                var p = new ParsedRow { RowNumber = rowNumber, Employee = e, Extras = x, Issues = issues, Notes = notes };
                 string nss = NssDigits(e);
-                string person = PersonKey(e);
+                string birth = BirthKey(e);
+                string hire = x.HireFromFile ? HireKey(e) : null;
+                // Last resort, only for a row with no N° SS, no birth date and no readable hire date: the name alone,
+                // so the same file imported twice never creates the person twice.
+                string nameOnly = nss.Length == 0 && birth == null && hire == null ? NameKey(e) : null;
                 if (issues.Count > 0)
                 {
                     p.Status = ImportRowStatus.Error;
@@ -241,32 +296,146 @@ namespace OptiPaie.Services.ImportExport
                 else if (nss.Length > 0 && known.Nss.TryGetValue(nss, out string whoN))
                 {
                     p.Status = ImportRowStatus.Duplicate;
-                    p.Note = "déjà présent : " + whoN + " (même N° de sécurité sociale) / موجود مسبقًا (نفس رقم الضمان الاجتماعي)";
+                    p.Note = "déjà présent, non modifié : " + whoN + " (même N° de sécurité sociale) / موجود مسبقًا، لم يُغيَّر (نفس رقم الضمان الاجتماعي)";
                 }
                 else if (nss.Length > 0 && fileNss.TryGetValue(nss, out int firstN))
                 {
                     p.Status = ImportRowStatus.Duplicate;
-                    p.Note = "même N° de sécurité sociale que la ligne " + firstN + " / نفس رقم الضمان الاجتماعي للسطر " + firstN;
+                    p.Note = "même N° de sécurité sociale que la ligne " + firstN + ", non créé deux fois / نفس رقم الضمان الاجتماعي للسطر " + firstN;
                 }
-                else if (person != null && known.Person.TryGetValue(person, out string whoP))
+                else if (birth != null && known.Birth.TryGetValue(birth, out string whoB))
                 {
                     p.Status = ImportRowStatus.Duplicate;
-                    p.Note = "déjà présent : " + whoP + " (même nom, même date de recrutement) / موجود مسبقًا (نفس الاسم ونفس تاريخ التوظيف)";
+                    p.Note = "déjà présent, non modifié : " + whoB + " (même nom, même date de naissance) / موجود مسبقًا، لم يُغيَّر (نفس الاسم ونفس تاريخ الميلاد)";
                 }
-                else if (person != null && filePerson.TryGetValue(person, out int firstP))
+                else if (birth != null && fileBirth.TryGetValue(birth, out int firstB))
                 {
                     p.Status = ImportRowStatus.Duplicate;
-                    p.Note = "même nom et même date de recrutement que la ligne " + firstP + " / نفس الاسم ونفس تاريخ التوظيف للسطر " + firstP;
+                    p.Note = "même nom et même date de naissance que la ligne " + firstB + ", non créé deux fois / نفس الاسم ونفس تاريخ الميلاد للسطر " + firstB;
+                }
+                else if (hire != null && known.Hire.TryGetValue(hire, out string whoP))
+                {
+                    p.Status = ImportRowStatus.Duplicate;
+                    p.Note = "déjà présent, non modifié : " + whoP + " (même nom, même date de recrutement) / موجود مسبقًا، لم يُغيَّر (نفس الاسم ونفس تاريخ التوظيف)";
+                }
+                else if (hire != null && fileHire.TryGetValue(hire, out int firstP))
+                {
+                    p.Status = ImportRowStatus.Duplicate;
+                    p.Note = "même nom et même date de recrutement que la ligne " + firstP + ", non créé deux fois / نفس الاسم ونفس تاريخ التوظيف للسطر " + firstP;
+                }
+                else if (nameOnly != null && known.Name.TryGetValue(nameOnly, out string whoM))
+                {
+                    p.Status = ImportRowStatus.Duplicate;
+                    p.Note = "déjà présent, non modifié : " + whoM + " (même nom et prénom, ligne sans N° SS ni dates) / موجود مسبقًا، لم يُغيَّر (نفس اللقب والاسم)";
+                }
+                else if (nameOnly != null && fileName.TryGetValue(nameOnly, out int firstM))
+                {
+                    p.Status = ImportRowStatus.Duplicate;
+                    p.Note = "même nom et prénom que la ligne " + firstM + ", sans N° SS ni dates : non créé deux fois / نفس اللقب والاسم للسطر " + firstM;
                 }
                 else
                 {
                     p.Status = ImportRowStatus.New;
                     if (nss.Length > 0) fileNss[nss] = rowNumber;
-                    if (person != null) filePerson[person] = rowNumber;
+                    if (birth != null) fileBirth[birth] = rowNumber;
+                    if (hire != null) fileHire[hire] = rowNumber;
+                    string name = NameKey(e);
+                    if (name != null && !fileName.ContainsKey(name)) fileName[name] = rowNumber;
                 }
                 rows.Add(p);
             }
             return rows;
+        }
+
+        /// <summary>
+        /// 1.68.0 - after the cells are read: what only a name can stop, and everything else completed and noted, so the
+        /// manual-entry rules (the same validator) are met without refusing the row.
+        /// </summary>
+        private void Complete(Employee e, ImportExtras x, int rowNumber, List<ImportIssue> issues, List<ImportIssue> notes, Known known, DateTime today)
+        {
+            string H(string key) => EmployeeImportColumns.ByKey(key).Header;
+            string shownToday = today.ToString("dd/MM/yyyy", Inv);
+
+            // The two things a row needs: a name and a first name (and the French form of the name, the owner's rule).
+            if (string.IsNullOrWhiteSpace(e.LastNameFr))
+                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.LastNameFr), "Le nom est vide : la ligne n'est pas importée / اللقب فارغ: السطر لم يُستورد"));
+            if (string.IsNullOrWhiteSpace(e.FirstNameFr))
+                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.FirstNameFr), "Le prénom est vide : la ligne n'est pas importée / الاسم فارغ: السطر لم يُستورد"));
+            if (e.FrenchNameIsArabic())
+                issues.Add(new ImportIssue(rowNumber, H(EmployeeImportColumns.LastNameFr), EmployeeCreation.FrenchNameNeeded));
+
+            // Hire date: missing, unreadable or still to come - today stands in, and the contract waits as a draft.
+            x.HireFromFile = e.HireDate != default(DateTime) && e.HireDate.Date <= today;
+            if (!x.HireFromFile)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.HireDate),
+                    (e.HireDate == default(DateTime) ? "absente" : "dans le futur (" + e.HireDate.ToString("dd/MM/yyyy", Inv) + ")")
+                        + " : mise au " + shownToday + " en attendant, contrat laissé en brouillon (non payé) jusqu'à ce que vous la complétiez",
+                    (e.HireDate == default(DateTime) ? "غير موجود" : "في المستقبل (" + e.HireDate.ToString("dd/MM/yyyy", Inv) + ")")
+                        + ": وُضع " + shownToday + " مؤقتًا، والعقد تُرك مسودة (لا يُدفع) حتى تكمله"));
+                e.HireDate = today;
+                x.DraftContract = true;
+            }
+
+            // Base salary missing or unreadable: 0, and the contract waits as a draft (never paid on a guessed salary).
+            if (!x.SalaryRead)
+            {
+                x.DraftContract = true;
+            }
+
+            if (e.ExitDate.HasValue && e.ExitDate.Value.Date < e.HireDate.Date)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.ExitDate),
+                    "avant la date de recrutement : laissée vide, à vérifier", "قبل تاريخ التوظيف: تُرك فارغًا، تحقق منه"));
+                e.ExitDate = null;
+            }
+            if (e.BirthDate.HasValue && (e.BirthDate.Value.Date > today || e.BirthDate.Value.Date > e.HireDate.Date))
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.BirthDate),
+                    "après le recrutement ou dans le futur : laissée vide, à vérifier", "بعد التوظيف أو في المستقبل: تُرك فارغًا، تحقق منه"));
+                e.BirthDate = null;
+            }
+            if (x.ContractEnd.HasValue && x.ContractEnd.Value.Date < e.HireDate.Date)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.ContractEnd),
+                    "avant la date de recrutement : laissée vide", "قبل تاريخ التوظيف: تُرك فارغًا"));
+                x.ContractEnd = null;
+            }
+            bool stillEmployed = e.IsActive && !e.ExitDate.HasValue;
+            if (stillEmployed && e.ContractType == Core.Enums.ContractType.Cdd && !x.ContractEnd.HasValue && !x.WithoutContract)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.ContractEnd),
+                    "CDD sans date de fin : contrat laissé en brouillon (non payé) jusqu'à ce que vous la complétiez",
+                    "عقد محدد المدة بلا تاريخ نهاية: العقد تُرك مسودة (لا يُدفع) حتى تكمله"));
+                x.DraftContract = true;
+            }
+            if (x.OpeningDays.HasValue && x.OpeningAsOf.HasValue && x.OpeningAsOf.Value.Date < e.HireDate.Date)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.OpeningLeaveAsOf),
+                    "avant le recrutement : solde daté du " + e.HireDate.ToString("dd/MM/yyyy", Inv),
+                    "قبل التوظيف: الرصيد أُرّخ بـ " + e.HireDate.ToString("dd/MM/yyyy", Inv)));
+                x.OpeningAsOf = e.HireDate.Date;
+            }
+            if (x.Panier.HasValue && !known.PanierId.HasValue)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.Panier),
+                    "« Prime de Panier » absente du catalogue des éléments : montant non repris", "« منحة السلة » غير موجودة في قائمة العناصر: المبلغ لم يُؤخذ"));
+                x.Panier = null;
+            }
+            if (x.Transport.HasValue && !known.TransportId.HasValue)
+            {
+                notes.Add(EmployeeImportColumns.Note(rowNumber, H(EmployeeImportColumns.Transport),
+                    "« Prime de Transport » absente du catalogue des éléments : montant non repris", "« منحة النقل » غير موجودة في قائمة العناصر: المبلغ لم يُؤخذ"));
+                x.Transport = null;
+            }
+
+            // Anything the manual-entry rules would still refuse is a defect of the completion above: never written.
+            foreach (ValidationMessage m in _validator.Validate(e).Errors)
+            {
+                string column = ColumnHeaderFor(m.MemberName);
+                if (issues.Any(i => i.Column == column)) continue;
+                issues.Add(new ImportIssue(rowNumber, column, BilingualValidation(m)));
+            }
         }
 
         // ------------------------------------------------------------------ commit (atomic)
@@ -282,12 +451,13 @@ namespace OptiPaie.Services.ImportExport
             // Re-read exactly what the preview showed.
             List<string> missing;
             List<string> ignored;
-            List<ParsedRow> parsed = Parse(companyId, table, mapping, out missing, out ignored);
+            List<string> computed;
+            List<ParsedRow> parsed = Parse(companyId, table, mapping, out missing, out ignored, out computed);
             if (missing.Count > 0)
             {
                 return Result.Fail<ImportSummary>(
-                    "Colonnes obligatoires manquantes : " + string.Join(", ", missing) +
-                    " / أعمدة إلزامية ناقصة.", "Import_MissingColumns");
+                    "Choisissez d'abord, dans la liste du haut, la colonne de votre fichier qui contient : " + string.Join(", ", missing) +
+                    " / اختر أولًا، في القائمة العلوية، عمود ملفك الذي يحتوي على الاسم واللقب.", "Import_MissingColumns");
             }
             int duplicates = parsed.Count(p => p.Status == ImportRowStatus.Duplicate);
             int errors = parsed.Count(p => p.Status == ImportRowStatus.Error);
@@ -300,21 +470,24 @@ namespace OptiPaie.Services.ImportExport
             List<ParsedRow> toCreate = parsed.Where(p => p.Status == ImportRowStatus.New).ToList();
             if (toCreate.Count == 0 && duplicates == 0)
             {
-                return errors > 0
-                    ? Result.Fail<ImportSummary>(
-                        "Aucune ligne importable : " + errors + " ligne(s) à corriger — rien n'a été importé. " +
-                        "لا يوجد سطر قابل للاستيراد — لم يتم استيراد أي شيء.", "Import_HasErrors")
-                    : Result.Fail<ImportSummary>("Aucun employé à importer. / لا يوجد موظف للاستيراد.", "Import_Nothing");
+                return parsed.Count == 0
+                    ? Result.Fail<ImportSummary>("Le fichier ne contient aucune ligne d'employé sous les titres : rien n'a été importé. " +
+                        "/ الملف لا يحتوي على أي سطر موظف تحت العناوين: لم يُستورد شيء.", "Import_Nothing")
+                    : Result.Fail<ImportSummary>("Aucune ligne n'a de nom et de prénom : rien n'a été importé. Choisissez la bonne colonne dans la liste du haut. " +
+                        "/ لا يوجد سطر فيه لقب واسم: لم يُستورد شيء. اختر العمود الصحيح في القائمة العلوية.", "Import_HasErrors");
             }
 
             int created = 0, contracts = 0, openings = 0;
             var journal = new DeferredAuditSink(Audit); // written after the commit, never inside it
+            WithoutContractRules rules = Rules ?? WithoutContractRules.Defaults;
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
                 if (!uow.Companies.ExistsById(companyId))
                 {
                     return Result.Fail<ImportSummary>("Entreprise introuvable.", ErrorCodes.EmployeeCompanyNotFound);
                 }
+                long? panierId, transportId;
+                StandingIds(uow, out panierId, out transportId);
 
                 uow.BeginTransaction();
                 try
@@ -330,16 +503,34 @@ namespace OptiPaie.Services.ImportExport
                             return Result.Fail<ImportSummary>("Ligne " + p.RowNumber + " : " + inserted.Error, inserted.ErrorCode);
                         }
 
-                        // Someone still employed gets an ACTIVE contract (paid from the first month, no second
-                        // screen); a leaver imported for the record keeps a draft, exactly as before.
-                        bool stillEmployed = e.IsActive && !e.ExitDate.HasValue;
-                        Result<long> contract = EmployeeCreation.InsertContract(uow, inserted.Value, e, p.Extras.ContractEnd, active: stillEmployed, audit: journal);
-                        if (contract.IsFailure)
+                        // « Sans contrat » (the export's last column): from his hire month, as the form does.
+                        if (p.Extras.WithoutContract)
                         {
-                            uow.Rollback();
-                            return Result.Fail<ImportSummary>("Ligne " + p.RowNumber + " : " + contract.Error, contract.ErrorCode);
+                            uow.Employees.InsertContractKind(new EmployeeContractKind
+                            {
+                                EmployeeId = inserted.Value,
+                                FromDate = new DateTime(e.HireDate.Year, e.HireDate.Month, 1),
+                                WithoutContract = true,
+                                CreatedBy = "Import"
+                            });
                         }
-                        if (stillEmployed) contracts++;
+
+                        // Someone still employed gets an ACTIVE contract (paid from the first month, no second
+                        // screen); a leaver imported for the record keeps a draft, exactly as before. 1.68.0: so does a
+                        // row whose hire date, salary or CDD end the file could not give - never paid on a guessed value.
+                        bool stillEmployed = e.IsActive && !e.ExitDate.HasValue;
+                        bool contractAtHire = !p.Extras.WithoutContract || rules.ContractCreatedAtHire;
+                        if (contractAtHire)
+                        {
+                            bool active = stillEmployed && !p.Extras.DraftContract;
+                            Result<long> contract = EmployeeCreation.InsertContract(uow, inserted.Value, e, p.Extras.ContractEnd, active: active, audit: journal);
+                            if (contract.IsFailure)
+                            {
+                                uow.Rollback();
+                                return Result.Fail<ImportSummary>("Ligne " + p.RowNumber + " : " + contract.Error, contract.ErrorCode);
+                            }
+                            if (active) contracts++;
+                        }
 
                         if (p.Extras.OpeningDays.HasValue)
                         {
@@ -351,6 +542,11 @@ namespace OptiPaie.Services.ImportExport
                             });
                             openings++;
                         }
+
+                        // 1.68.0: the panier / transport columns become his standing primes (a fixed monthly amount that
+                        // follows the days worked when the element says so) - the same record as « Primes permanentes ».
+                        AddStanding(uow, inserted.Value, panierId, p.Extras.Panier);
+                        AddStanding(uow, inserted.Value, transportId, p.Extras.Transport);
                         created++;
                     }
 
@@ -363,15 +559,33 @@ namespace OptiPaie.Services.ImportExport
                 }
             }
 
+            int completed = toCreate.Sum(p => p.Notes.Count);
             journal.Flush();
             Audit.Record("EmployeeImport", companyId, AuditAction.Created,
-                "Import de " + created + " employé(s)" + (duplicates > 0 ? " (" + duplicates + " doublon(s) ignoré(s))" : "") +
-                (errors > 0 ? " (" + errors + " ligne(s) à corriger non importée(s))" : "") +
+                "Import de " + created + " employé(s)" + (duplicates > 0 ? " (" + duplicates + " déjà présent(s), non modifié(s))" : "") +
+                (errors > 0 ? " (" + errors + " ligne(s) sans nom ou prénom non importée(s))" : "") +
+                (completed > 0 ? " (" + completed + " valeur(s) complétée(s) automatiquement)" : "") +
                 (openings > 0 ? " (" + openings + " solde(s) de congé)" : "") +
                 " depuis « " + (fileName ?? "?") + " »",
                 null, created.ToString(Inv));
 
-            return Result.Ok(new ImportSummary(created, duplicates) { NotImported = errors, ActiveContracts = contracts, OpeningBalances = openings });
+            return Result.Ok(new ImportSummary(created, duplicates)
+            {
+                NotImported = errors, ActiveContracts = contracts, OpeningBalances = openings, Rows = ToPreviews(parsed)
+            });
+        }
+
+        private static void AddStanding(IUnitOfWork uow, long employeeId, long? elementId, decimal? amount)
+        {
+            if (!elementId.HasValue || !amount.HasValue || amount.Value <= 0m) return;
+            uow.EmployeeElements.Insert(new EmployeeElement
+            {
+                EmployeeId = employeeId,
+                ElementId = elementId.Value,
+                Mode = StandingValueMode.Amount,
+                Amount = amount.Value,
+                IsActive = true
+            });
         }
 
         // ------------------------------------------------------------------ helpers
@@ -379,7 +593,11 @@ namespace OptiPaie.Services.ImportExport
         private sealed class Known
         {
             public readonly Dictionary<string, string> Nss = new Dictionary<string, string>(StringComparer.Ordinal);
-            public readonly Dictionary<string, string> Person = new Dictionary<string, string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, string> Birth = new Dictionary<string, string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, string> Hire = new Dictionary<string, string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, string> Name = new Dictionary<string, string>(StringComparer.Ordinal);
+            public long? PanierId;
+            public long? TransportId;
         }
 
         private Known LoadKnown(long companyId)
@@ -392,25 +610,44 @@ namespace OptiPaie.Services.ImportExport
                     string who = (e.LastNameFr + " " + e.FirstNameFr).Trim();
                     string nss = NssDigits(e);
                     if (nss.Length > 0 && !k.Nss.ContainsKey(nss)) k.Nss[nss] = who;
-                    string person = PersonKey(e);
-                    if (person != null && !k.Person.ContainsKey(person)) k.Person[person] = who;
+                    string birth = BirthKey(e);
+                    if (birth != null && !k.Birth.ContainsKey(birth)) k.Birth[birth] = who;
+                    string hire = HireKey(e);
+                    if (hire != null && !k.Hire.ContainsKey(hire)) k.Hire[hire] = who;
+                    string name = NameKey(e);
+                    if (name != null && !k.Name.ContainsKey(name)) k.Name[name] = who;
                 }
+                StandingIds(uow, out k.PanierId, out k.TransportId);
             }
             return k;
         }
 
         private static string NssDigits(Employee e) => new string((e.Nss ?? string.Empty).Where(char.IsDigit).ToArray());
 
-        /// <summary>Same person = same last name + first name + hire date (case- and space-insensitive).</summary>
-        private static string PersonKey(Employee e)
+        /// <summary>Same person = same last name + first name + birth date (case- and space-insensitive).</summary>
+        private static string BirthKey(Employee e)
+        {
+            string last = Squash(e.LastNameFr), first = Squash(e.FirstNameFr);
+            if (last.Length == 0 || !e.BirthDate.HasValue) return null;
+            return last + "|" + first + "|b" + e.BirthDate.Value.ToString("yyyy-MM-dd", Inv);
+        }
+
+        /// <summary>Failing a birth date: same last name + first name + hire date.</summary>
+        private static string HireKey(Employee e)
         {
             string last = Squash(e.LastNameFr), first = Squash(e.FirstNameFr);
             if (last.Length == 0 || e.HireDate == default(DateTime)) return null;
-            return last + "|" + first + "|" + e.HireDate.ToString("yyyy-MM-dd", Inv);
+            return last + "|" + first + "|h" + e.HireDate.ToString("yyyy-MM-dd", Inv);
+        }
+
+        private static string NameKey(Employee e)
+        {
+            string last = Squash(e.LastNameFr), first = Squash(e.FirstNameFr);
+            return last.Length == 0 ? null : last + "|" + first;
         }
 
         private static string Squash(string s) =>
-            string.Join(" ", (s ?? string.Empty).Trim().ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            string.Join(" ", EmployeeImportColumns.Clean(s).ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
 
         private static int ResolveColumn(ImportColumn col, IReadOnlyList<string> headers, IReadOnlyDictionary<string, string> mapping)
         {
@@ -475,21 +712,34 @@ namespace OptiPaie.Services.ImportExport
                 int lastCol = used.LastColumn().ColumnNumber();
 
                 var headers = new List<string>();
-                for (int c = firstCol; c <= lastCol; c++) headers.Add(CellString(ws.Cell(firstRow, c), keepTime));
+                for (int c = firstCol; c <= lastCol; c++) headers.Add(CellString(ws.Cell(firstRow, c), keepTime, out _));
 
                 var rows = new List<IReadOnlyList<string>>();
+                var numbers = new List<(int, int)>();
                 for (int r = firstRow + 1; r <= lastRow; r++)
                 {
                     var row = new List<string>();
-                    for (int c = firstCol; c <= lastCol; c++) row.Add(CellString(ws.Cell(r, c), keepTime));
+                    for (int c = firstCol; c <= lastCol; c++)
+                    {
+                        row.Add(CellString(ws.Cell(r, c), keepTime, out bool plainNumber));
+                        if (plainNumber) numbers.Add((rows.Count, c - firstCol));
+                    }
                     rows.Add(row);
                 }
-                return new ImportTable(headers, rows);
+                var table = new ImportTable(headers, rows);
+                foreach ((int, int) n in numbers) table.NumberCells.Add(n);
+                return table;
             }
         }
 
-        private static string CellString(IXLCell cell, bool keepTime = false)
+        /// <summary>
+        /// A cell as text. 1.68.0: a number is written in full, never as « 1,00012E+17 »; a number Excel shows with
+        /// leading zeros (a « 000000000000 » format) keeps them. <paramref name="plainNumber"/>: Excel stored it as a
+        /// number without such a format - for an identifier, its leading zeros may already be gone in Excel itself.
+        /// </summary>
+        private static string CellString(IXLCell cell, bool keepTime, out bool plainNumber)
         {
+            plainNumber = false;
             if (cell == null) return string.Empty;
             try
             {
@@ -504,15 +754,34 @@ namespace OptiPaie.Services.ImportExport
                         }
                         return cell.GetDateTime().ToString("yyyy-MM-dd", Inv);
                     case XLDataType.TimeSpan when keepTime: return new DateTime(2000, 1, 1).Add(cell.GetTimeSpan()).ToString("HH:mm:ss", Inv);
-                    case XLDataType.Number: return cell.GetDouble().ToString(Inv);
+                    case XLDataType.Number:
+                    {
+                        double v = cell.GetDouble();
+                        string fmt = (cell.Style?.NumberFormat?.Format ?? string.Empty).Trim();
+                        if (fmt.Length >= 2 && fmt.All(ch => ch == '0') && v >= 0d && v == Math.Floor(v))
+                        {
+                            return ((decimal)v).ToString(new string('0', fmt.Length), Inv);
+                        }
+                        plainNumber = true;
+                        return NumberText(v);
+                    }
                     case XLDataType.Boolean: return cell.GetBoolean() ? "Oui" : "Non";
                     default: return (cell.GetString() ?? string.Empty).Trim();
                 }
             }
             catch
             {
-                return (cell.GetString() ?? string.Empty).Trim();
+                try { return (cell.GetString() ?? string.Empty).Trim(); }
+                catch { return string.Empty; }
             }
+        }
+
+        /// <summary>A number in full digits, never in « E+ » notation.</summary>
+        private static string NumberText(double v)
+        {
+            if (v == Math.Floor(v) && Math.Abs(v) < 1e15) return ((long)v).ToString(Inv);
+            try { return ((decimal)v).ToString(Inv); }
+            catch (OverflowException) { return v.ToString("R", Inv); }
         }
 
         private static void WriteXlsx(string path, ImportTable table)
