@@ -22,6 +22,8 @@ namespace OptiPaie.Desktop.ViewModels
             // 1.64.0: a new employee never shows « 01/01/0001 » - whoever opens the form, the date starts at today.
             if (isNew && employee != null && employee.HireDate == default(DateTime)) employee.HireDate = DateTime.Today;
             Employee = employee;
+            // 1.66.1: what the import could not take from the file stays on his card until the card is saved.
+            if (!isNew && employee != null && employee.Id > 0) ToCheckText = _services.Employees.ToCheck(employee.Id);
 
             SaveCommand = new RelayCommand(Save);
             CancelCommand = new RelayCommand(() => RequestClose?.Invoke(false));
@@ -108,6 +110,11 @@ namespace OptiPaie.Desktop.ViewModels
         }
 
         public bool IsCdd => Employee.ContractType == OptiPaie.Core.Enums.ContractType.Cdd;
+
+        /// <summary>1.66.1: « À vérifier » - the values the import set in his place (sex not given, name only in Arabic…).</summary>
+        public string ToCheckText { get; } = string.Empty;
+
+        public bool HasToCheck => !string.IsNullOrWhiteSpace(ToCheckText);
 
         /// <summary>New hire, CDD: the end date typed by the user (empty by default, required).</summary>
         public DateTime? ContractEndDate { get => _contractEndDate; set => Set(ref _contractEndDate, value); }
@@ -239,6 +246,8 @@ namespace OptiPaie.Desktop.ViewModels
                     Dialogs.Error(result.Error);
                     return;
                 }
+                // 1.66.1: the card was seen and saved - the import's « à vérifier » list is done.
+                if (HasToCheck) _services.Employees.ClearToCheck(Employee.Id);
             }
 
             RequestClose?.Invoke(true);

@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -2427,6 +2427,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_Busy_OtherVersion" xml:space="preserve"><value>الجهازان ليس لهما نفس إصدار البرنامج. حدّثهما معًا. لم يُحفظ شيء.</value></data>
   <data name="Online_Busy_AddOnly" xml:space="preserve"><value>جهاز المسؤول مغلق: يمكنك الإضافة (الحضور، العطلة، التسبيق) لا تعديل ما هو موجود. لم يُحفظ شيء.</value></data>
   <data name="Online_Waiting" xml:space="preserve"><value>تمّ حفظ إدخالك: سيصل إلى المكتب عندما يفتح المسؤول البرنامج.</value></data>
+  <data name="Online_WaitingEmployees" xml:space="preserve"><value>موظفون جدد في الانتظار: {0}.</value></data>
   <data name="Online_NotEntered" xml:space="preserve"><value>هذه الإدخالات لم تُضف في المكتب:</value></data>
   <data name="Online_Err_bad_code" xml:space="preserve"><value>الرمز غير صحيح. تحقّق منه وأعد المحاولة.</value></data>
   <data name="Online_Err_refused" xml:space="preserve"><value>رفض المسؤول.</value></data>
@@ -3201,4 +3202,6 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Import_FileEmpty" xml:space="preserve"><value>الملف لا يحتوي على أي سطر موظف تحت العناوين: لا يوجد ما يُستورد. أضف موظفيك تحت سطر العناوين ثم استورده من جديد.</value></data>
   <data name="Import_FileUnreadable" xml:space="preserve"><value>لا يمكن قراءة هذا الملف كجدول Excel (.xlsx) أو CSV: ربما هو تالف أو من نوع آخر. افتحه في Excel واحفظه بصيغة « مصنف Excel (.xlsx) » ثم استورده من جديد.</value></data>
   <data name="Import_NoTitleRow" xml:space="preserve"><value>عمود</value></data>
+  <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>للتحقق: قيم لم يجدها الاستيراد في الملف</value></data>
+  <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>أكمل البطاقة ثم احفظ: تختفي هذه الرسالة.</value></data>
 </root>

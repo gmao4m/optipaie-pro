@@ -130,7 +130,14 @@ namespace OptiPaie.Desktop.ViewModels
         public bool HasDuplicateLines => Duplicates.Count > 0;
 
         /// <summary>Required fields still unmapped — blocks import, named in the warning.</summary>
-        public IReadOnlyList<string> UnmappedRequired => Mapping.Where(m => m.IsUnmappedRequired).Select(m => m.Label).ToList();
+        public IReadOnlyList<string> UnmappedRequired => Mapping.Where(m => m.IsUnmappedRequired && !TwinMapped(m.Key)).Select(m => m.Label).ToList();
+
+        /// <summary>1.66.1: « Nom » is satisfied by « Nom (arabe) » too (and « Prénom » by « Prénom (arabe) »).</summary>
+        private bool TwinMapped(string key)
+        {
+            string twin = OptiPaie.Services.ImportExport.EmployeeImportColumns.NameTwin(key);
+            return twin != null && Mapping.Any(m => m.Key == twin && m.IsMapped);
+        }
         public bool HasUnmappedRequired => UnmappedRequired.Count > 0;
         public string UnmappedRequiredText => HasUnmappedRequired
             ? string.Format(L("Import_RequiredMissing"), string.Join(", ", UnmappedRequired)) : string.Empty;

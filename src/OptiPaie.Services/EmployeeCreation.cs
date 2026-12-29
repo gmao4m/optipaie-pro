@@ -24,7 +24,7 @@ namespace OptiPaie.Services
             "Écrivez le nom et le prénom en lettres françaises : le bulletin de paie est toujours en français. / اكتب اللقب والاسم بالحروف الفرنسية: كشف الراتب يُطبع دائمًا بالفرنسية.";
 
         public static Result<long> InsertValidated(
-            IUnitOfWork uow, Employee employee, IValidator<Employee> validator, IAuditSink audit)
+            IUnitOfWork uow, Employee employee, IValidator<Employee> validator, IAuditSink audit, bool arabicNameStandsIn = false)
         {
             ValidationResult validation = validator.Validate(employee);
             if (!validation.IsValid)
@@ -34,7 +34,9 @@ namespace OptiPaie.Services
 
             // 1.65.0 (owner's rule): the payslip is always French, so a NEW employee needs the name in French letters.
             // Employees already saved keep working as they are; their card asks for it the next time it is opened.
-            if (employee.FrenchNameIsArabic())
+            // 1.66.1: the employee import is the one exception - a file written only in Arabic creates the employee,
+            // and his card carries « write the name in French » until it is done (EmployeeToCheck).
+            if (employee.FrenchNameIsArabic() && !arabicNameStandsIn)
             {
                 return Result.Fail<long>(FrenchNameNeeded, ErrorCodes.EmployeeFrenchNameInArabic);
             }

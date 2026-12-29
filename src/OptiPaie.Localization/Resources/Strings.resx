@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -2427,6 +2427,7 @@ Continuer ?</value></data>
   <data name="Online_Busy_OtherVersion" xml:space="preserve"><value>Les deux PC n'ont pas la même version du programme. Mettez à jour les deux. Rien n'a été enregistré.</value></data>
   <data name="Online_Busy_AddOnly" xml:space="preserve"><value>Le PC de l'administrateur est fermé : vous pouvez ajouter (pointage, congé, avance), pas modifier ce qui existe déjà. Rien n'a été enregistré.</value></data>
   <data name="Online_Waiting" xml:space="preserve"><value>Votre saisie est enregistrée : elle arrivera au bureau dès que l'administrateur ouvrira le programme.</value></data>
+  <data name="Online_WaitingEmployees" xml:space="preserve"><value>Nouveaux employés en attente : {0}.</value></data>
   <data name="Online_NotEntered" xml:space="preserve"><value>Ces saisies n'ont pas été ajoutées au bureau :</value></data>
   <data name="Online_Err_bad_code" xml:space="preserve"><value>Code incorrect. Vérifiez-le et recommencez.</value></data>
   <data name="Online_Err_refused" xml:space="preserve"><value>L'administrateur a refusé.</value></data>
@@ -3201,4 +3202,6 @@ Continuer ?</value></data>
   <data name="Import_FileEmpty" xml:space="preserve"><value>Le fichier ne contient aucune ligne d'employé sous les titres : il n'y a rien à importer. Ajoutez vos employés sous la ligne des titres, puis importez-le de nouveau.</value></data>
   <data name="Import_FileUnreadable" xml:space="preserve"><value>Ce fichier ne peut pas être lu comme un tableau Excel (.xlsx) ou CSV : il est peut-être abîmé ou d'un autre type. Ouvrez-le dans Excel, enregistrez-le au format « Classeur Excel (.xlsx) », puis importez-le de nouveau.</value></data>
   <data name="Import_NoTitleRow" xml:space="preserve"><value>Colonne</value></data>
+  <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>À vérifier : valeurs que l'import n'a pas trouvées dans le fichier</value></data>
+  <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>Complétez la fiche puis enregistrez : ce message disparaît.</value></data>
 </root>
