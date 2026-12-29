@@ -77,17 +77,28 @@ So about 900 bytes per save, of which about 690 are sync bookkeeping. Since 2026
 Five-year projection, 200 employees, 100 saves a working day, 22 days, 12 months: 132 000 saves. Without the tidy-up: about 119 MB.
 With it: about 67 MB, of which about 45 MB sync bookkeeping (the last 180 days in full, the rest at 48 bytes). Under 100 MB.
 
-## P19 — two real machines: not done
+## P19 — two real machines: done on 2026-12-29 (1.69.0)
 
-Two reasons, both outside this PC:
-1. The server part of 1.68.0 (`backend/supabase/migrations/0018_online_changes.sql` and the `online` function) is **not deployed**.
-   Deploying changes the live server and needs the owner's yes. Until then, a real 1.68.0 PC cannot exchange through the real
-   server. 1.67.0 customers are not affected either way: the new server part only adds.
-2. I have one PC. A second Windows machine on another network has to be the owner's.
+The office ran on this PC (`OnlineTwoMachines169.Office169`), the online user on a separate Windows machine in a Microsoft
+data centre (`Person169`, Windows NT 10.0.26100, another network and another public address), both talking only through the
+**live** server after its 1.69.0 deployment, on a test licence made for the run and deleted after it.
 
-What stands in for it today: the real `OnlineHost` and `OnlineMember` (the very objects the program uses) through the real server
-code, in separate data folders, with the line cut and the office vanishing (76 tests). That is not two machines; the owner asked
-for the real proof and it is still owed.
+| Step | What happened | Result |
+|---|---|---|
+| T1 + T8 | Office program **closed**. On the other machine: 50 employees created, 10 deleted, 30 modified, attendance, leave, advances, a contract, equipment, training — 138 saves, none refused. Office opens. | **138 applied once, 0 refused, 0 duplicates**; 48 employees, 30 days, 10 leave, loans 30 045 DA on both; office took 10,8 s after opening |
+| T2 | No internet on the other machine, 27 saves over **3 program restarts** (creates, modifies, deletes). Line returns. | **27 delivered once in 13,2 s**; 59 employees, 33 days, loans 31 545 DA on both |
+| T3 | **Both offline at once** on the same employees. Both reconnect. | both sets present; BENALI: office's address + his department; KACI: same field, later one kept, earlier in history (1 line) |
+| T4 | Two different advance amounts (11 000 office / 13 000 online). | **2 decision lines waiting** (amount, instalment) with both values, both authors, both times; nothing overwritten; his other saves applied meanwhile; after the owner's choice 13 000 on both PCs |
+| T5 | SAIDI's same day typed on both, his departure left blank. | **1 row**, 08:00 / 16:00 — the blank did not erase the office's 16:00 |
+| T6 | 601 saves, the real line cut at 30, 60 and 90 %. | **+600 days, 0 duplicates** after the three cuts |
+| T7 | Licence renewed on the server while **40 saves** wait on the other machine. | **40 delivered**, and the office still sees him in « loans » after the renewal |
+| End | | **69 employees, 686 days (0 duplicates), 10 leave, 15 loans = 44 545 DA, identical on both PCs**; server calls: office 123, other machine 46 |
+
+What the run found first, on this PC with the two processes: one disputed advance held **all** of the online user's later work
+until the owner decided (T3 never completed). Fixed in `OfficeSync.Process`: only his saves on the same records wait
+(`A_decision_holds_only_its_own_record_and_his_other_work_goes_on`); the real run above is on the fixed build.
+
+T9 (45 and 60 days away, 200 employees) is the single-machine measure in « C3 » and P18; it was not repeated across two machines.
 
 ## Cost — server events per save (measured on the server logic, 10 saves 2 s apart, then 20 s idle)
 

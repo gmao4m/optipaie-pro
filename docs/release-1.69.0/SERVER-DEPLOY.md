@@ -42,6 +42,7 @@ Time: about 2 minutes, in this order.
 | Step | Result |
 |---|---|
 | Counts before | 875 licences, 7 activation keys (a test licence « TEST CLAUDE 1.69 » then added for the checks: 876) |
+| Counts after (the test licence, its module, device and online workspace deleted, 2026-12-29 19:05) | **875 licences, 7 activation keys** — where they started; online workspaces 5, members 5, saves waiting 0, month leases 0 |
 | Migration 0018 | 2 new tables, row security on both, 0 rules; the public keys cannot call `online_put` |
 | Function `online` | deployed; live code read back: `index.ts` `6aa10a9d…`, `core.ts` `be250bec…` (the private 2026-12-29 copy) |
 | Live calls that change nothing | an unknown operation → 400; a malformed `member.sync` → 400; `host.sync` from an unknown office → 403; a malformed `member.poll` → 400 |
