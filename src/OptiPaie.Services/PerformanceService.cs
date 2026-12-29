@@ -7,6 +7,7 @@ using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
 using OptiPaie.Core.Interfaces.Services;
 using OptiPaie.Core.Primitives;
+using Newtonsoft.Json;
 
 namespace OptiPaie.Services
 {
@@ -104,7 +105,8 @@ namespace OptiPaie.Services
             if (match != null) return match;
 
             // 3. any company template
-            if (company.Count > 0) return company[0];
+            EvalTemplate any = company.FirstOrDefault(t => t.Name != QuickGridName); // 1.70.0: never the quick 1-5 grid
+            if (any != null) return any;
 
             // 4. the built-in default, then any built-in
             var builtIns = all.Where(t => t.CompanyId == null).ToList();
@@ -1054,6 +1056,195 @@ namespace OptiPaie.Services
             if (band >= ClassificationBand.VeryGood) return "Perf_Reco_Promotion";
             if (band <= ClassificationBand.Average) return "Perf_Reco_Training";
             return "Perf_Reco_Keep";
+        }
+
+        // ===================== 1.70.0 QUICK EVALUATION =======================
+        // One grid per company, every criterion marked 1 to 5 with a word; the evaluation is stored in the same
+        // tables as the detailed one (template + period + evaluation + score lines), so every report keeps working.
+
+        public static readonly string[] QuickDefaultCriteria =
+        {
+            "Ponctualité", "Qualité du travail", "Rythme", "Respect des consignes", "Travail en équipe", "Initiative", "Propreté et sécurité"
+        };
+
+        private const string QuickGridName = "Grille de l'entreprise (1 à 5)";
+        private static string PromotionKey(long companyId) => "Performance.Promotion." + companyId;
+
+        private EvalTemplate QuickGrid(IUnitOfWork uow, long companyId, bool create)
+        {
+            EvalTemplate t = uow.Performance.GetTemplatesForCompany(companyId)
+                .FirstOrDefault(x => !x.IsDeleted && x.CompanyId == companyId && x.Name == QuickGridName);
+            if (t != null || !create) return t;
+            t = new EvalTemplate { CompanyId = companyId, Name = QuickGridName, Description = "Évaluation rapide : chaque critère noté de 1 à 5.", WeightingMode = WeightingMode.Simple };
+            t.Id = uow.Performance.InsertTemplate(t);
+            int order = 0;
+            foreach (string n in QuickDefaultCriteria) uow.Performance.InsertCriterion(QuickCriterion(t.Id, n, order++));
+            return t;
+        }
+
+        private static EvalCriterion QuickCriterion(long templateId, string name, int order) => new EvalCriterion
+        {
+            TemplateId = templateId, Name = name, Category = CriterionCategory.Behavioral, ScoreType = ScoreType.Stars5,
+            WeightPercent = 0m, HigherIsBetter = true, SortOrder = order
+        };
+
+        public IReadOnlyList<string> GetQuickCriteria(long companyId)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.BeginTransaction();
+                EvalTemplate t = QuickGrid(uow, companyId, create: true);
+                uow.Commit();
+                return uow.Performance.GetCriteria(t.Id).Where(c => !c.IsDeleted).OrderBy(c => c.SortOrder).Select(c => c.Name).ToList();
+            }
+        }
+
+        public Result SaveQuickCriteria(long companyId, IReadOnlyList<string> names)
+        {
+            Require();
+            List<string> clean = (names ?? new List<string>()).Select(n => (n ?? string.Empty).Trim()).Where(n => n.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (clean.Count == 0) return Result.Fail("Gardez au moins un critère. / احتفظ بمعيار واحد على الأقل.", "Performance_QuickEmpty");
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.BeginTransaction();
+                EvalTemplate t = QuickGrid(uow, companyId, create: true);
+                uow.Performance.DeleteCriteria(t.Id);
+                int order = 0;
+                foreach (string n in clean) uow.Performance.InsertCriterion(QuickCriterion(t.Id, n, order++));
+                uow.Commit();
+                return Result.Ok();
+            }
+        }
+
+        public Result<long> EnsurePeriod(long companyId, string name, PeriodCadence cadence, DateTime start, DateTime end)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                EvalPeriod same = uow.Performance.GetPeriodsByCompany(companyId)
+                    .FirstOrDefault(p => !p.IsDeleted && p.StartDate.Date == start.Date && p.EndDate.Date == end.Date);
+                if (same != null) return Result.Ok(same.Id);
+            }
+            return SavePeriod(new EvalPeriod { CompanyId = companyId, Name = name, Cadence = cadence, StartDate = start.Date, EndDate = end.Date, Status = PeriodStatus.Open });
+        }
+
+        public QuickBoard GetQuickBoard(long periodId)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                EvalPeriod period = uow.Performance.GetPeriod(periodId);
+                if (period == null) return new QuickBoard();
+                uow.BeginTransaction();
+                EvalTemplate grid = QuickGrid(uow, period.CompanyId, create: true);
+                uow.Commit();
+                List<string> criteria = uow.Performance.GetCriteria(grid.Id).Where(c => !c.IsDeleted).OrderBy(c => c.SortOrder).Select(c => c.Name).ToList();
+                var marks = LoadSetting<Dictionary<long, PromotionMark>>(uow, PromotionKey(period.CompanyId)) ?? new Dictionary<long, PromotionMark>();
+
+                // The latest earlier period with a finished evaluation, per employee (for « since last time »).
+                var earlier = uow.Performance.GetPeriodsByCompany(period.CompanyId)
+                    .Where(p => !p.IsDeleted && p.Id != period.Id && p.EndDate < period.StartDate.AddDays(1) && p.EndDate <= period.EndDate)
+                    .OrderByDescending(p => p.EndDate).ToList();
+                var previous = new Dictionary<long, Tuple<decimal, string>>();
+                foreach (EvalPeriod p in earlier)
+                    foreach (Evaluation e in uow.Performance.GetEvaluationsByPeriod(p.Id).Where(x => !x.IsDeleted && x.Status == EvaluationStatus.Done))
+                        if (!previous.ContainsKey(e.EmployeeId)) previous[e.EmployeeId] = Tuple.Create(e.TotalScore, p.Name);
+
+                var evals = uow.Performance.GetEvaluationsByPeriod(periodId).Where(e => !e.IsDeleted)
+                    .GroupBy(e => e.EmployeeId).ToDictionary(g => g.Key, g => g.First());
+                var rows = new List<QuickRow>();
+                foreach (Employee emp in uow.Employees.GetByCompany(period.CompanyId, includeInactive: false).Where(e => !e.IsDeleted))
+                {
+                    string name = FullName(emp);
+                    if (name.Length == 0) name = ((emp.LastNameAr ?? string.Empty) + " " + (emp.FirstNameAr ?? string.Empty)).Trim();
+                    var row = new QuickRow { EmployeeId = emp.Id, EmployeeName = name, Department = emp.Department, Poste = emp.Poste, Marks = new int?[criteria.Count] };
+                    if (evals.TryGetValue(emp.Id, out Evaluation ev))
+                    {
+                        row.EvaluationId = ev.Id;
+                        row.Done = ev.Status == EvaluationStatus.Done;
+                        row.Total = ev.TotalScore;
+                        row.Band = Classify(ev.TotalScore);
+                        List<EvaluationScore> lines = uow.Performance.GetScores(ev.Id).Where(s => !s.IsDeleted).OrderBy(s => s.SortOrder).ToList();
+                        bool sameGrid = ev.TemplateId == grid.Id && lines.Count == criteria.Count && lines.All(l => l.ScoreType == ScoreType.Stars5);
+                        if (sameGrid) for (int i = 0; i < lines.Count; i++) row.Marks[i] = lines[i].RawValue.HasValue ? (int?)decimal.ToInt32(lines[i].RawValue.Value) : null;
+                        else { row.OtherGrid = true; row.Marks = null; }
+                        if (marks.TryGetValue(ev.Id, out PromotionMark pm)) { row.PostAvailable = pm.PostAvailable; row.Aptitude = pm.Aptitude; }
+                    }
+                    if (previous.TryGetValue(emp.Id, out Tuple<decimal, string> prev)) { row.PreviousTotal = prev.Item1; row.PreviousPeriodName = prev.Item2; }
+                    rows.Add(row);
+                }
+                int rank = 0;
+                foreach (QuickRow r in rows.Where(r => r.Done).OrderByDescending(r => r.Total)) r.Rank = ++rank;
+                return new QuickBoard
+                {
+                    PeriodId = period.Id, PeriodName = period.Name, PeriodStart = period.StartDate, PeriodEnd = period.EndDate,
+                    PeriodClosed = period.Status == PeriodStatus.Closed, Criteria = criteria,
+                    Rows = rows.OrderBy(r => r.EmployeeName, StringComparer.OrdinalIgnoreCase).ToList(), DoneCount = rank
+                };
+            }
+        }
+
+        public Result<long> SaveQuickMarks(long periodId, long employeeId, IReadOnlyList<int?> marks, string evaluator)
+        {
+            Require();
+            if (marks == null || marks.Count == 0 || marks.All(m => !m.HasValue)) return Result.Fail<long>("Aucune note. / لا توجد أي علامة.", "Performance_QuickNoMark");
+            if (marks.Any(m => m.HasValue && (m.Value < 1 || m.Value > 5))) return Result.Fail<long>("Une note va de 1 à 5. / العلامة من 1 إلى 5.", "Performance_QuickRange");
+            long gridId;
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                EvalPeriod period = uow.Performance.GetPeriod(periodId);
+                if (period == null) return Result.Fail<long>("Période introuvable.", "Performance_PeriodNotFound");
+                uow.BeginTransaction();
+                gridId = QuickGrid(uow, period.CompanyId, create: true).Id;
+                uow.Commit();
+            }
+            Result<long> created = CreateEvaluation(periodId, employeeId, gridId);
+            if (created.IsFailure) return created;
+            EvaluationDetail d = GetEvaluationDetail(created.Value);
+            List<EvaluationScore> lines = d.Scores.OrderBy(s => s.SortOrder).ToList();
+            if (d.Evaluation.TemplateId != gridId || lines.Count != marks.Count)
+                return Result.Fail<long>("Cet employé a déjà une évaluation détaillée pour cette période : ouvrez-la dans « Évaluations ». / لهذا الموظف تقييم مفصل في هذه الفترة: افتحه في « التقييمات ».", "Performance_QuickOtherGrid");
+            if (d.Evaluation.Status == EvaluationStatus.Done)
+            {
+                Result reopened = ReopenEvaluation(d.Evaluation.Id);
+                if (reopened.IsFailure) return Result.Fail<long>(reopened.Error, reopened.ErrorCode);
+                d = GetEvaluationDetail(created.Value);
+                lines = d.Scores.OrderBy(s => s.SortOrder).ToList();
+            }
+            for (int i = 0; i < lines.Count; i++) lines[i].RawValue = marks[i].HasValue ? (decimal?)marks[i].Value : null;
+            Evaluation ev = d.Evaluation;
+            ev.EvaluatedDate = DateTime.Today;
+            if (!string.IsNullOrWhiteSpace(evaluator)) ev.Evaluator = evaluator;
+            Result saved = SaveEvaluation(ev, lines);
+            if (saved.IsFailure) return Result.Fail<long>(saved.Error, saved.ErrorCode);
+            if (marks.All(m => m.HasValue))
+            {
+                Result done = CompleteEvaluation(ev.Id);
+                if (done.IsFailure) return Result.Fail<long>(done.Error, done.ErrorCode);
+            }
+            return Result.Ok(ev.Id);
+        }
+
+        public Result SetPromotionMark(long companyId, long evaluationId, bool postAvailable, bool aptitude)
+        {
+            Require();
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                var marks = LoadSetting<Dictionary<long, PromotionMark>>(uow, PromotionKey(companyId)) ?? new Dictionary<long, PromotionMark>();
+                marks[evaluationId] = new PromotionMark { PostAvailable = postAvailable, Aptitude = aptitude };
+                uow.AppSettings.Upsert(PromotionKey(companyId), JsonConvert.SerializeObject(marks));
+                return Result.Ok();
+            }
+        }
+
+        private static T LoadSetting<T>(IUnitOfWork uow, string key) where T : class
+        {
+            AppSetting s = uow.AppSettings.Get(key);
+            if (s == null || string.IsNullOrWhiteSpace(s.SettingValue)) return null;
+            try { return JsonConvert.DeserializeObject<T>(s.SettingValue); }
+            catch (Exception) { return null; }
         }
 
         private static decimal Clamp(decimal v) => v < 0m ? 0m : (v > 100m ? 100m : v);

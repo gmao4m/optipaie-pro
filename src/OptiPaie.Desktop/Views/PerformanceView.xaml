@@ -108,6 +108,157 @@
 
         <TabControl Grid.Row="1" Margin="0,14,0,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedTabIndex}">
 
+            <!-- ================= 1.70.0 — ÉVALUER (the tab a customer uses) ================= -->
+            <TabItem Header="{loc:Loc Perf_Tab_Quick}" DataContext="{Binding Quick}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,12,0,16">
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding Intro}" />
+
+                        <!-- period · service · criteria -->
+                        <WrapPanel Margin="0,12,0,0">
+                            <TextBlock VerticalAlignment="Center" Margin="0,0,8,6" Text="{loc:Loc Perf_Quick_Period}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="190" Height="34" Margin="0,0,18,6" ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod, Mode=TwoWay}" />
+                            <TextBlock VerticalAlignment="Center" Margin="0,0,8,6" Text="{loc:Loc Perf_Quick_Service}" />
+                            <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="34" Margin="0,0,18,6" ItemsSource="{Binding Departments}" SelectedItem="{Binding SelectedDepartment, Mode=TwoWay}" />
+                            <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="14,0" Margin="0,0,0,6" Content="{loc:Loc Perf_Quick_EditCriteria}" Command="{Binding EditCriteriaCommand}" />
+                        </WrapPanel>
+
+                        <!-- the criteria, set once -->
+                        <Border Style="{StaticResource Card}" Padding="14" Margin="0,8,0,0" Visibility="{Binding Editing, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_CriteriaTitle}" />
+                                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding CriteriaEdit}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3">
+                                                <TextBox Width="320" Height="30" VerticalContentAlignment="Center" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                                <Button Style="{StaticResource SecondaryButton}" Height="30" Width="40" Padding="0" FontSize="14" Margin="8,0,0,0" Content="✕" ToolTip="{loc:Loc Perf_Quick_Remove}"
+                                                        Command="{Binding Vm.RemoveCriterionCommand}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Content="{loc:Loc Perf_Quick_AddCriterion}" Command="{Binding AddCriterionCommand}" />
+                                    <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="16,0" Margin="10,0,0,0" Content="{loc:Loc Common_Save}" Command="{Binding SaveCriteriaCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="12,0" Margin="10,0,0,0" Content="{loc:Loc Common_Cancel}" Command="{Binding CancelCriteriaCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- no employee: one sentence -->
+                        <Border Style="{StaticResource Card}" Padding="16" Margin="0,12,0,0" Visibility="{Binding NoEmployees, Converter={StaticResource BoolToVis}}">
+                            <TextBlock TextWrapping="Wrap" FontSize="14" Text="{Binding EmptyText}" />
+                        </Border>
+
+                        <!-- the whole team on one screen -->
+                        <Border Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0" Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="460">
+                                <StackPanel Margin="10">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Width="186" FontWeight="SemiBold" Text="{loc:Loc Perf_Col_Employee}" />
+                                        <ItemsControl ItemsSource="{Binding Criteria}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate><TextBlock Width="122" Margin="0,0,6,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding}" /></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Width="80" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Mark}" />
+                                        <TextBlock Width="120" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Word}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Rows}" VirtualizingPanel.IsVirtualizing="True">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Border}" Padding="0,4">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Button Width="180" Margin="0,0,6,0" HorizontalContentAlignment="Left" Height="30" Style="{StaticResource SecondaryButton}" Padding="8,0"
+                                                                Content="{Binding Name}" Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=1}}" CommandParameter="{Binding}" />
+                                                        <ItemsControl ItemsSource="{Binding Marks}" Visibility="{Binding Editable, Converter={StaticResource BoolToVis}}">
+                                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <ComboBox Style="{StaticResource AppComboBox}" Width="122" Height="30" Margin="0,0,6,0" ItemsSource="{Binding Items}" SelectedItem="{Binding Choice, Mode=TwoWay}" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextMuted}" Text="{Binding OtherGridText}"
+                                                                   Visibility="{Binding OtherGrid, Converter={StaticResource BoolToVis}}" />
+                                                        <TextBlock Width="80" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TotalText}" />
+                                                        <TextBlock Width="120" VerticalAlignment="Center" Text="{Binding WordText}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <WrapPanel Margin="0,12,0,0" Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+                            <Button Style="{StaticResource PrimaryButton}" Height="44" MinWidth="240" Padding="22,0" FontSize="15" FontWeight="SemiBold"
+                                    Content="{Binding SaveText}" Command="{Binding SaveCommand}" Margin="0,0,14,0" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="700" FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding Message}"
+                                       Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+                        </WrapPanel>
+
+                        <!-- the answer, and where it leads -->
+                        <Grid Margin="0,14,0,0" Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Result}" />
+                                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{loc:Loc Perf_Quick_PickName}"
+                                               Visibility="{Binding HasSelected, Converter={StaticResource InverseBoolToVis}}" />
+                                    <StackPanel Visibility="{Binding HasSelected, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Margin="0,8,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding ResultTitle}" />
+                                        <TextBlock Margin="0,6,0,0" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Text="{Binding ResultTotal}" />
+                                        <TextBlock Margin="0,4,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding ResultVerdict}" />
+                                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding ResultRank}" />
+                                        <TextBlock Margin="0,2,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding ResultChange}" />
+                                        <Button Style="{StaticResource PrimaryButton}" Height="38" HorizontalAlignment="Left" Padding="18,0" Margin="0,12,0,0"
+                                                Content="{loc:Loc Perf_Quick_Print}" Command="{Binding PrintCommand}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16">
+                                <StackPanel>
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Best}" />
+                                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Best}" />
+                                    <TextBlock Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{Binding NoBestText}" Visibility="{Binding HasBest, Converter={StaticResource InverseBoolToVis}}" />
+
+                                    <TextBlock Margin="0,12,0,0" FontSize="15" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Dropped}" />
+                                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Dropped}" />
+                                    <TextBlock Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{Binding NoDroppedText}" Visibility="{Binding HasDropped, Converter={StaticResource InverseBoolToVis}}" />
+
+                                    <TextBlock Margin="0,12,0,0" FontSize="15" FontWeight="SemiBold" Text="{loc:Loc Perf_Quick_Candidates}" />
+                                    <TextBlock Margin="0,2,0,6" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" Text="{Binding PromotionNote}" />
+                                    <ItemsControl ItemsSource="{Binding Candidates}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,3">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                                    <WrapPanel>
+                                                        <TextBlock Margin="0,0,12,0" Foreground="{DynamicResource TextMuted}" Text="{Binding ChoiceText}" />
+                                                        <CheckBox Margin="0,0,12,0" Content="{Binding PostText}" IsChecked="{Binding PostAvailable, Mode=TwoWay}" />
+                                                        <CheckBox Margin="0,0,12,0" Content="{Binding AptitudeText}" IsChecked="{Binding Aptitude, Mode=TwoWay}" />
+                                                        <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding ReadyText}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Text="{Binding NoCandidateText}" Visibility="{Binding HasCandidates, Converter={StaticResource InverseBoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ================= TAB 0 — OVERVIEW (control centre) ================= -->
             <TabItem Header="{loc:Loc Perf_Tab_Overview}">
                 <Grid DataContext="{Binding Overview}" Margin="0,10,0,0">

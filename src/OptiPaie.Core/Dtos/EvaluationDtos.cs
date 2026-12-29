@@ -239,4 +239,47 @@ namespace OptiPaie.Core.Dtos
         public string ActivePeriodName { get; set; }
         public bool HasActivePeriod { get; set; }
     }
+
+    /// <summary>1.70.0 — one line of the quick evaluation: one employee, his 1-5 marks, his result.</summary>
+    public sealed class QuickRow
+    {
+        public long EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string Department { get; set; }
+        public string Poste { get; set; }
+        public long? EvaluationId { get; set; }
+        /// <summary>One mark (1-5, null = not given) per criterion of the company's grid; null when the evaluation was made with another grid.</summary>
+        public int?[] Marks { get; set; }
+        public bool OtherGrid { get; set; }
+        public bool Done { get; set; }
+        /// <summary>0-100, as everywhere in the module.</summary>
+        public decimal? Total { get; set; }
+        public ClassificationBand? Band { get; set; }
+        /// <summary>1 = best of the period (done evaluations only).</summary>
+        public int? Rank { get; set; }
+        public decimal? PreviousTotal { get; set; }
+        public string PreviousPeriodName { get; set; }
+        public bool PostAvailable { get; set; }
+        public bool Aptitude { get; set; }
+    }
+
+    /// <summary>1.70.0 — the quick evaluation of one period: the grid, every active employee, how many are done.</summary>
+    public sealed class QuickBoard
+    {
+        public long PeriodId { get; set; }
+        public string PeriodName { get; set; }
+        public DateTime PeriodStart { get; set; }
+        public DateTime PeriodEnd { get; set; }
+        public bool PeriodClosed { get; set; }
+        public IReadOnlyList<string> Criteria { get; set; } = new List<string>();
+        public IReadOnlyList<QuickRow> Rows { get; set; } = new List<QuickRow>();
+        public int DoneCount { get; set; }
+    }
+
+    /// <summary>1.70.0 — the two things a promotion needs besides merit, ticked by the owner.</summary>
+    public sealed class PromotionMark
+    {
+        public bool PostAvailable { get; set; }
+        public bool Aptitude { get; set; }
+    }
 }

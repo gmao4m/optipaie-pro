@@ -21,14 +21,18 @@ namespace OptiPaie.Desktop.ViewModels
             Templates = new TemplatesTabViewModel(services);
             Reports = new ReportsTabViewModel(services);
             Overview = new OverviewTabViewModel(services, this);
+            Quick = new QuickEvaluationViewModel(services);
         }
+
+        /// <summary>1.70.0 — « Évaluer »: the first tab, the one a customer uses.</summary>
+        public QuickEvaluationViewModel Quick { get; }
 
         public OverviewTabViewModel Overview { get; }
         public EvaluationsTabViewModel Evaluations { get; }
         public TemplatesTabViewModel Templates { get; }
         public ReportsTabViewModel Reports { get; }
 
-        /// <summary>Bound to the hub TabControl. 0 Overview · 1 Evaluations · 2 Templates · 3 Reports.</summary>
+        /// <summary>Bound to the hub TabControl. 0 Évaluer (1.70.0) · 1 Overview · 2 Evaluations · 3 Templates · 4 Reports.</summary>
         public int SelectedTabIndex { get => _tab; set => Set(ref _tab, value); }
 
         public void OnActivated()
@@ -38,20 +42,21 @@ namespace OptiPaie.Desktop.ViewModels
             Templates.SetCompany(companyId);
             Reports.SetCompany(companyId);
             Overview.SetCompany(companyId);
+            Quick.SetCompany(companyId);
         }
 
         /// <summary>Jump to the evaluations board with a period selected (from an Overview action).</summary>
         public void GoToPeriod(long periodId)
         {
             Evaluations.SelectPeriod(periodId);
-            SelectedTabIndex = 1;
+            SelectedTabIndex = 2;
         }
 
         /// <summary>Jump to the per-employee report (from a decline alert's "handle" action).</summary>
         public void GoToReportEmployee(long employeeId)
         {
             Reports.ShowEmployee(employeeId);
-            SelectedTabIndex = 3;
+            SelectedTabIndex = 4;
         }
     }
 }

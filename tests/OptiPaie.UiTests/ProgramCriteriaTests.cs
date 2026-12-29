@@ -22,7 +22,8 @@ namespace OptiPaie.UiTests
             string demo = File.ReadAllText(Path.Combine(root, @"src\OptiPaie.Services\DemoDataSeeder.cs"));
             var names = Regex.Matches(sql, @"Department IS NULL\), '((?:[^']|'')+)'").Cast<Match>().Select(m => m.Groups[1].Value.Replace("''", "'"))
                 .Concat(Regex.Matches(demo, @"(?:Crit|Kpi)\(""([^""]+)""").Cast<Match>().Select(m => m.Groups[1].Value))
-                .Concat(new[] { "Modèle de base" }).Distinct().ToList();
+                .Concat(new[] { "Modèle de base", "Grille de l'entreprise (1 à 5)" })
+                .Concat(OptiPaie.Services.PerformanceService.QuickDefaultCriteria).Distinct().ToList();
 
             Assert.That(names.Count, Is.GreaterThanOrEqualTo(19), "the criteria were not read from the sources");
             Assert.That(names.Where(n => !UiNames.IsProgramCriterion(n)).ToList(), Is.Empty, "no Arabic name");

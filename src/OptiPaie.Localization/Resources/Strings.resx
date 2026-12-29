@@ -3255,4 +3255,49 @@ Continuer ?</value></data>
   <data name="Tc_Advanced" xml:space="preserve">
     <value>Options avancées (relier, semaine de travail, réglages)</value>
   </data>
+  <data name="Perf_Tab_Quick" xml:space="preserve">
+    <value>Évaluer</value>
+  </data>
+  <data name="Perf_Quick_Period" xml:space="preserve">
+    <value>Période :</value>
+  </data>
+  <data name="Perf_Quick_Service" xml:space="preserve">
+    <value>Service :</value>
+  </data>
+  <data name="Perf_Quick_EditCriteria" xml:space="preserve">
+    <value>Modifier les critères</value>
+  </data>
+  <data name="Perf_Quick_CriteriaTitle" xml:space="preserve">
+    <value>Les critères de votre entreprise (chacun noté de 1 à 5)</value>
+  </data>
+  <data name="Perf_Quick_Remove" xml:space="preserve">
+    <value>Retirer ce critère</value>
+  </data>
+  <data name="Perf_Quick_AddCriterion" xml:space="preserve">
+    <value>+ Ajouter un critère</value>
+  </data>
+  <data name="Perf_Quick_Mark" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="Perf_Quick_Word" xml:space="preserve">
+    <value>Appréciation</value>
+  </data>
+  <data name="Perf_Quick_Result" xml:space="preserve">
+    <value>Résultat</value>
+  </data>
+  <data name="Perf_Quick_PickName" xml:space="preserve">
+    <value>Cliquez sur le nom d'un employé pour voir son résultat.</value>
+  </data>
+  <data name="Perf_Quick_Print" xml:space="preserve">
+    <value>Imprimer sa fiche d'évaluation</value>
+  </data>
+  <data name="Perf_Quick_Best" xml:space="preserve">
+    <value>Les meilleurs de la période</value>
+  </data>
+  <data name="Perf_Quick_Dropped" xml:space="preserve">
+    <value>En baisse depuis la dernière fois</value>
+  </data>
+  <data name="Perf_Quick_Candidates" xml:space="preserve">
+    <value>Candidats à une promotion</value>
+  </data>
 </root>

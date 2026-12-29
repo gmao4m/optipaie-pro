@@ -356,5 +356,76 @@ namespace OptiPaie.Tests
             Assert.That(d.BestEmployee, Is.Not.Null);
             Assert.That(d.RecentActivity.Count, Is.GreaterThanOrEqualTo(1), "the behaviour appears in the activity feed");
         }
+            // ------------------------------------------------------------------ 1.70.0 — « Évaluer »
+
+        [Test]
+        public void Quick_TheGridIsReadyWithSevenCriteria_TheTeamIsMarked_ItEndsInARankAndAChange()
+        {
+            Assert.That(_service.GetQuickCriteria(_companyId), Is.EqualTo(PerformanceService.QuickDefaultCriteria), "usable without editing");
+            Assert.That(_service.GetQuickCriteria(_companyId).Count, Is.EqualTo(7), "asking twice makes no second grid");
+
+            // Last quarter, then this quarter.
+            long q3 = _service.EnsurePeriod(_companyId, "T3 2026", PeriodCadence.Monthly, new DateTime(2026, 7, 1), new DateTime(2026, 9, 30)).Value;
+            long q4 = _service.EnsurePeriod(_companyId, "T4 2026", PeriodCadence.Monthly, new DateTime(2026, 10, 1), new DateTime(2026, 12, 31)).Value;
+            Assert.That(_service.EnsurePeriod(_companyId, "T4 2026", PeriodCadence.Monthly, new DateTime(2026, 10, 1), new DateTime(2026, 12, 31)).Value, Is.EqualTo(q4), "the same dates are the same period");
+
+            int?[] all(int v) => Enumerable.Repeat((int?)v, 7).ToArray();
+            Assert.That(_service.SaveQuickMarks(q3, _benali, all(3), null).IsSuccess, Is.True);
+            Assert.That(_service.SaveQuickMarks(q3, _touati, all(5), null).IsSuccess, Is.True);
+
+            Assert.That(_service.SaveQuickMarks(q4, _benali, all(4), null).IsSuccess, Is.True);
+            Assert.That(_service.SaveQuickMarks(q4, _touati, all(3), null).IsSuccess, Is.True);
+            Assert.That(_service.SaveQuickMarks(q4, _saadi, new int?[] { 5, 5, 5, null, 5, 5, 5 }, null).IsSuccess, Is.True, "a half-marked line is kept, not finished");
+
+            QuickBoard b = _service.GetQuickBoard(q4);
+            Assert.That(b.Criteria.Count, Is.EqualTo(7));
+            QuickRow benali = b.Rows.Single(r => r.EmployeeId == _benali);
+            QuickRow touati = b.Rows.Single(r => r.EmployeeId == _touati);
+            QuickRow saadi = b.Rows.Single(r => r.EmployeeId == _saadi);
+            Assert.That(benali.Total, Is.EqualTo(80m), "4 / 5 everywhere = 80 / 100");
+            Assert.That(benali.Band, Is.EqualTo(ClassificationBand.VeryGood));
+            Assert.That(benali.Rank, Is.EqualTo(1));
+            Assert.That(touati.Rank, Is.EqualTo(2));
+            Assert.That(b.DoneCount, Is.EqualTo(2));
+            Assert.That(saadi.Done, Is.False);
+            Assert.That(saadi.Rank, Is.Null);
+            Assert.That(saadi.Marks[3], Is.Null);
+            Assert.That(benali.PreviousTotal, Is.EqualTo(60m), "since last time: 3 / 5");
+            Assert.That(benali.PreviousPeriodName, Is.EqualTo("T3 2026"));
+            Assert.That(touati.PreviousTotal, Is.EqualTo(100m), "touati dropped from 5 to 3");
+
+            // Marked again: the same evaluation, new marks, still one row.
+            Assert.That(_service.SaveQuickMarks(q4, _touati, all(5), null).IsSuccess, Is.True);
+            Assert.That(_service.GetQuickBoard(q4).Rows.Single(r => r.EmployeeId == _touati).Total, Is.EqualTo(100m));
+            Assert.That(_service.GetEvaluationBoard(q4).Count(r => r.EmployeeId == _touati && r.EvaluationId > 0), Is.EqualTo(1));
+
+            // The two promotion ticks are kept.
+            Assert.That(_service.SetPromotionMark(_companyId, benali.EvaluationId.Value, true, false).IsSuccess, Is.True);
+            QuickRow again = _service.GetQuickBoard(q4).Rows.Single(r => r.EmployeeId == _benali);
+            Assert.That(again.PostAvailable, Is.True);
+            Assert.That(again.Aptitude, Is.False);
+
+            // Marks outside 1-5 are refused with a sentence.
+            Assert.That(_service.SaveQuickMarks(q4, _saadi, all(6), null).IsFailure, Is.True);
+        }
+
+        [Test]
+        public void Quick_ChangingTheCriteria_KeepsWhatWasMarked_AndTheDetailedEvaluationKeepsItsDefault()
+        {
+            long q4 = _service.EnsurePeriod(_companyId, "T4 2026", PeriodCadence.Monthly, new DateTime(2026, 10, 1), new DateTime(2026, 12, 31)).Value;
+            Assert.That(_service.SaveQuickMarks(q4, _benali, Enumerable.Repeat((int?)4, 7).ToList(), null).IsSuccess, Is.True);
+
+            Assert.That(_service.SaveQuickCriteria(_companyId, new[] { "Ponctualité", "Qualité du travail", "Rangement de l'atelier" }).IsSuccess, Is.True);
+            Assert.That(_service.GetQuickCriteria(_companyId), Is.EqualTo(new[] { "Ponctualité", "Qualité du travail", "Rangement de l'atelier" }));
+            Assert.That(_service.SaveQuickCriteria(_companyId, new[] { " ", "" }).IsFailure, Is.True, "at least one criterion");
+
+            QuickRow benali = _service.GetQuickBoard(q4).Rows.Single(r => r.EmployeeId == _benali);
+            Assert.That(benali.Total, Is.EqualTo(80m), "the evaluation already made keeps its marks");
+            Assert.That(benali.OtherGrid, Is.True, "…and is shown as made on the earlier grid");
+
+            // A company with only the quick grid: the detailed evaluation still takes the program's own model.
+            long created = _service.CreateEvaluation(q4, _saadi, null).Value;
+            Assert.That(_service.GetEvaluationDetail(created).Evaluation.TemplateId, Is.Not.EqualTo(_service.GetTemplates(_companyId).Single(t => t.Name.StartsWith("Grille de l'entreprise", StringComparison.Ordinal)).TemplateId));
+        }
     }
 }

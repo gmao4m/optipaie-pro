@@ -123,5 +123,23 @@ namespace OptiPaie.Core.Interfaces.Services
 
         /// <summary>Pending evaluations in open periods that are closing or overdue (notifications).</summary>
         IReadOnlyList<EvaluationReminder> GetReminders(long companyId, DateTime asOf);
+
+        // ===================== 1.70.0 QUICK EVALUATION =======================
+
+        /// <summary>The company's grid (1 to 5 per criterion). Made the first time with seven criteria an Algerian company uses.</summary>
+        IReadOnlyList<string> GetQuickCriteria(long companyId);
+
+        /// <summary>Renames, removes or adds criteria. Evaluations already saved keep what they were marked on.</summary>
+        Result SaveQuickCriteria(long companyId, IReadOnlyList<string> names);
+
+        /// <summary>The period with exactly these dates, made if it does not exist yet.</summary>
+        Result<long> EnsurePeriod(long companyId, string name, PeriodCadence cadence, DateTime start, DateTime end);
+
+        QuickBoard GetQuickBoard(long periodId);
+
+        /// <summary>Saves one employee's 1-5 marks (one per criterion of the grid) and finishes the evaluation when every criterion is marked.</summary>
+        Result<long> SaveQuickMarks(long periodId, long employeeId, IReadOnlyList<int?> marks, string evaluator);
+
+        Result SetPromotionMark(long companyId, long evaluationId, bool postAvailable, bool aptitude);
     }
 }

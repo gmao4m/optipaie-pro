@@ -54,7 +54,14 @@ namespace OptiPaie.Desktop.Localization
             ["Qualité du travail / du code"] = "جودة العمل / البرمجة",
             ["Incidents résolus (réalisé / cible)"] = "الأعطال المعالجة (المحقق / المستهدف)",
             ["Respect des délais de projet"] = "احترام آجال المشروع",
-            ["Évolution des compétences"] = "تطور الكفاءات"
+            ["Évolution des compétences"] = "تطور الكفاءات",
+            // 1.70.0 — the quick grid (« Évaluer »)
+            ["Grille de l'entreprise (1 à 5)"] = "شبكة المؤسسة (من 1 إلى 5)",
+            ["Ponctualité"] = "الانضباط في المواعيد",
+            ["Rythme"] = "وتيرة العمل",
+            ["Respect des consignes"] = "احترام التعليمات",
+            ["Travail en équipe"] = "العمل ضمن الفريق",
+            ["Propreté et sécurité"] = "النظافة والسلامة"
         };
 
         /// <summary>True for a criterion or a model name written by the program, not by the customer.</summary>

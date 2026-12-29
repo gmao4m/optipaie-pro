@@ -3255,4 +3255,49 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Advanced" xml:space="preserve">
     <value>خيارات متقدمة (الربط، أسبوع العمل، الإعدادات)</value>
   </data>
+  <data name="Perf_Tab_Quick" xml:space="preserve">
+    <value>تقييم</value>
+  </data>
+  <data name="Perf_Quick_Period" xml:space="preserve">
+    <value>الفترة:</value>
+  </data>
+  <data name="Perf_Quick_Service" xml:space="preserve">
+    <value>المصلحة:</value>
+  </data>
+  <data name="Perf_Quick_EditCriteria" xml:space="preserve">
+    <value>تعديل المعايير</value>
+  </data>
+  <data name="Perf_Quick_CriteriaTitle" xml:space="preserve">
+    <value>معايير مؤسستك (كل معيار من 1 إلى 5)</value>
+  </data>
+  <data name="Perf_Quick_Remove" xml:space="preserve">
+    <value>حذف هذا المعيار</value>
+  </data>
+  <data name="Perf_Quick_AddCriterion" xml:space="preserve">
+    <value>+ إضافة معيار</value>
+  </data>
+  <data name="Perf_Quick_Mark" xml:space="preserve">
+    <value>العلامة</value>
+  </data>
+  <data name="Perf_Quick_Word" xml:space="preserve">
+    <value>التقدير</value>
+  </data>
+  <data name="Perf_Quick_Result" xml:space="preserve">
+    <value>النتيجة</value>
+  </data>
+  <data name="Perf_Quick_PickName" xml:space="preserve">
+    <value>اضغط على اسم موظف لترى نتيجته.</value>
+  </data>
+  <data name="Perf_Quick_Print" xml:space="preserve">
+    <value>طباعة بطاقة تقييمه</value>
+  </data>
+  <data name="Perf_Quick_Best" xml:space="preserve">
+    <value>الأفضل في هذه الفترة</value>
+  </data>
+  <data name="Perf_Quick_Dropped" xml:space="preserve">
+    <value>في تراجع منذ آخر مرة</value>
+  </data>
+  <data name="Perf_Quick_Candidates" xml:space="preserve">
+    <value>مرشحون للترقية</value>
+  </data>
 </root>
