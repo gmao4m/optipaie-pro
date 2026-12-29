@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -300,7 +300,7 @@ namespace OptiPaie.Tests
         }
 
         [Test]
-        public async Task Two_people_see_the_same_data_and_only_one_at_a_time_saves_in_a_section()
+        public async Task Two_people_see_the_same_data_and_both_save_in_the_same_section()
         {
             OnlineUser a = await _host.TurnOn(User("Amine", UserRole.Hr)), b = await _host.TurnOn(User("Nadia", UserRole.Hr));
             Assert.That(_backups, Is.EqualTo(1), "one full backup, before the first upload");
@@ -311,9 +311,12 @@ namespace OptiPaie.Tests
                 await Until(() => pa.Link.Connected && pb.Link.Connected, "both connected");
 
                 pa.Link.Enter("employees");
-                await Until(() => { try { pb.Link.BeforeWrite("employees"); return false; } catch (SectionBusyException x) { return x.UserName == "Amine"; } }, "Nadia is told Amine is there");
-                SectionBusyException mine = Assert.Throws<SectionBusyException>(() => Save(_host.BeforeWrite, _employees, Emp("REFUSED")));
-                Assert.That(mine.UserName, Is.EqualTo("Amine"), "the administrator too");
+                // 1.66: Nadia and the administrator were REFUSED (« Amine travaille dans cette partie ») while Amine was there:
+                //   Assert.Throws<SectionBusyException>(...).UserName == "Amine". 1.69.0 (brief, Part 1): nobody is refused for
+                //   that any more; she still SEES that he is there, and both saves go (field-level merge, OfflineSyncTests P7-P10).
+                await Until(() => pb.Link.IsBusy("employees"), "Nadia sees Amine is there");
+                Assert.DoesNotThrow(() => pb.Link.BeforeWrite("employees"), "Nadia is not refused");
+                Assert.That(Save(_host.BeforeWrite, _employees, Emp("ADMIN-SAME-TIME")).IsSuccess, "the administrator is not refused either");
 
                 var sw = Stopwatch.StartNew();
                 Assert.That(Save(pa.Link.BeforeWrite, pa.Employees, Emp("FROM-A")).IsSuccess);
@@ -323,13 +326,11 @@ namespace OptiPaie.Tests
                 await Until(() => Sees(_admin, "FROM-A"), "at the office");
                 await Until(() => Sees(pb.Db, "FROM-A"), "Nadia sees it");
                 TestContext.WriteLine("seen by the other PC: " + sw.ElapsedMilliseconds + " ms");
-                Assert.Throws<SectionBusyException>(() => Save(pb.Link.BeforeWrite, pb.Employees, Emp("FROM-B")));
-                Assert.That(Sees(pb.Db, "FROM-B"), Is.False);
-
+                // 1.66: refused, then saved once Amine left the section. 1.69.0: she saves while he is still there.
                 pb.Link.Enter("employees");
-                await Task.Delay(700);
-                pa.Link.Enter("leave"); // he leaves: the lock is free by itself
-                await Until(() => { try { return Save(pb.Link.BeforeWrite, pb.Employees, Emp("FROM-B")).IsSuccess; } catch (SectionBusyException) { return false; } }, "Nadia saves");
+                Assert.That(Save(pb.Link.BeforeWrite, pb.Employees, Emp("FROM-B")).IsSuccess, "Nadia saves while Amine is in the same section");
+                Assert.That(Sees(pb.Db, "FROM-B"), "kept on her PC at once");
+                pa.Link.Enter("leave");
                 await Until(() => Sees(_admin, "FROM-B"), "at the office");
                 await Until(() => Sees(pa.Db, "FROM-B"), "Amine sees it");
 
@@ -555,11 +556,11 @@ namespace OptiPaie.Tests
             {
                 await Until(() => p.Link.Connected, "connected");
                 p.Link.Enter("employees");
-                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds it");
+                await Until(() => _host.IsBusy("employees"), "he holds it"); // 1.66: _host.BeforeWrite threw
                 p.Link.Away(true); // five minutes without a key or a click
-                await Until(() => { try { _host.BeforeWrite("employees"); return true; } catch (SectionBusyException) { return false; } }, "free while he is away");
+                await Until(() => !_host.IsBusy("employees"), "free while he is away");
                 p.Link.Away(false);
-                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "his again when he comes back");
+                await Until(() => _host.IsBusy("employees"), "his again when he comes back"); // 1.66: _host.BeforeWrite threw
                 p.Link.Enter("leave");
 
                 _host.Enter("payroll");
@@ -653,14 +654,17 @@ namespace OptiPaie.Tests
             {
                 await Until(() => p.Link.Connected, "connected");
                 p.Link.Enter("employees");
-                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section");
+                // 1.66: the office's save was refused while he was in the section; 1.69.0: shown in « who is where », never a refusal.
+                await Until(() => _host.IsBusy("employees"), "he holds the section");
                 {
                     await Control("{\"silent\":true}"); // as the real server sometimes does: nobody is told he left
                     Cable(true, true);
                     var lost = Stopwatch.StartNew();
-                    await Until(() => { try { _host.BeforeWrite("employees"); return true; } catch (SectionBusyException) { return false; } }, "a lost connection frees the section", 150);
-                    TestContext.WriteLine("a lost connection freed the section after " + lost.ElapsedMilliseconds + " ms");
+                    // 1.66: the office waited (up to 150 s) until the lost connection freed the section, then saved.
+                    // 1.69.0: the office never waits for anybody's section: it saves at once, and it is measured.
                     Assert.That(Save(_host.BeforeWrite, _employees, Emp("OFFLINE-ADMIN")).IsSuccess);
+                    TestContext.WriteLine("the office saved " + lost.ElapsedMilliseconds + " ms after his connection was lost");
+                    Assert.That(lost.ElapsedMilliseconds, Is.LessThan(10000), "at once, not after the section is freed");
                     Assert.That(Sees(p.Db, "BENALI"), "he still reads");
                     // 1.68.0 (L4): without internet he writes too; it waits on his PC.
                     Assert.That(Save(p.Link.BeforeWrite, p.Employees, Emp("OFFLINE-USER")).IsSuccess);
@@ -694,7 +698,8 @@ namespace OptiPaie.Tests
             {
                 await Until(() => p.Link.Connected, "connected");
                 p.Link.Enter("employees");
-                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section");
+                // 1.66: the office's save was refused while he was in the section; 1.69.0: shown in « who is where », never a refusal.
+                await Until(() => _host.IsBusy("employees"), "he holds the section");
 
                 // 1. The office simply closes, the subscription runs: « closed » is the truth, and the server says nothing else.
                 _host.Dispose();
@@ -709,7 +714,7 @@ namespace OptiPaie.Tests
                 p.Link.Enter("leave");
                 await Until(() => { try { return Save(_host.BeforeWrite, _employees, Emp("OFFICE-2")).IsSuccess; } catch (SectionBusyException) { return false; } }, "the office saves", 20);
                 p.Link.Enter("employees");
-                await Until(() => { try { _host.BeforeWrite("employees"); return false; } catch (SectionBusyException) { return true; } }, "he holds the section again");
+                await Until(() => _host.IsBusy("employees"), "he holds the section again"); // 1.66: _host.BeforeWrite threw
 
                 // 2. The subscription ends and the office closes before its own check: the notice is never sent to his PC.
                 await Control("{\"subscription\":\"ended\"}");

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -3204,4 +3204,10 @@ Continuer ?</value></data>
   <data name="Import_NoTitleRow" xml:space="preserve"><value>Colonne</value></data>
   <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>À vérifier : valeurs que l'import n'a pas trouvées dans le fichier</value></data>
   <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>Complétez la fiche puis enregistrez : ce message disparaît.</value></data>
+  <data name="Users_ApplyRole" xml:space="preserve">
+    <value>Donner ce rôle</value>
+  </data>
+  <data name="Users_RoleApplied" xml:space="preserve">
+    <value>{0} a maintenant le rôle « {1} ».</value>
+  </data>
 </root>

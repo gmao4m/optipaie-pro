@@ -185,6 +185,16 @@ namespace OptiPaie.Data.Sync
         public static void Renumber(SQLiteConnection c, SQLiteTransaction tx, string table, long temp, long final)
         {
             if (temp == final) return;
+            if (string.Equals(table, "Employees", StringComparison.OrdinalIgnoreCase))
+                using (SQLiteCommand q = c.CreateCommand())
+                {
+                    // 1.69.0: his « à vérifier » note follows his new number (the office's own note, if any, stays).
+                    q.Transaction = tx;
+                    q.CommandText = "UPDATE OR IGNORE AppSettings SET SettingKey=@f WHERE SettingKey=@t; DELETE FROM AppSettings WHERE SettingKey=@t";
+                    q.Parameters.AddWithValue("@f", OfficeApply.ToCheckPrefix + final.ToString(CultureInfo.InvariantCulture));
+                    q.Parameters.AddWithValue("@t", OfficeApply.ToCheckPrefix + temp.ToString(CultureInfo.InvariantCulture));
+                    q.ExecuteNonQuery();
+                }
             TableShape shape = TableShape.Of(c, table);
             if (!shape.HasIntegerKey) return;
             string keyCol = shape.KeyColumns[0];

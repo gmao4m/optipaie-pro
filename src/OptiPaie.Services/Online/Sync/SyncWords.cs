@@ -42,6 +42,7 @@ namespace OptiPaie.Services.Online.Sync
             {
                 case "version": return "les deux PC n'ont pas la même version du programme";
                 case "link": return "une fiche liée n'est pas encore arrivée au bureau";
+                case "behind-decision": return "touche la même fiche qu'une saisie qui attend la décision de l'administrateur : passera juste après sa décision";
                 default: return code;
             }
         }

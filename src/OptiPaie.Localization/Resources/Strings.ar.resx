@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -3204,4 +3204,10 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Import_NoTitleRow" xml:space="preserve"><value>عمود</value></data>
   <data name="EmpEdit_ToCheckTitle" xml:space="preserve"><value>للتحقق: قيم لم يجدها الاستيراد في الملف</value></data>
   <data name="EmpEdit_ToCheckHint" xml:space="preserve"><value>أكمل البطاقة ثم احفظ: تختفي هذه الرسالة.</value></data>
+  <data name="Users_ApplyRole" xml:space="preserve">
+    <value>إعطاء هذا الدور</value>
+  </data>
+  <data name="Users_RoleApplied" xml:space="preserve">
+    <value>أصبح للمستخدم {0} الدور « {1} ».</value>
+  </data>
 </root>

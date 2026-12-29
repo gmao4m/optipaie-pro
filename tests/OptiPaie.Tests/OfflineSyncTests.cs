@@ -29,6 +29,30 @@ namespace OptiPaie.Tests
         };
 
         private long Office(string sql) => SyncRig.Count(_rig.Office, sql);
+
+        private static string Mine(SyncRig.Member m)
+        {
+            using (SQLiteConnection c = m.Db.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT DeviceSeq || ' ' || State FROM SyncChanges ORDER BY DeviceSeq";
+                var l = new List<string>();
+                using (SQLiteDataReader r = q.ExecuteReader()) while (r.Read()) l.Add(r.GetString(0));
+                return string.Join(", ", l);
+            }
+        }
+
+        private string Inbox()
+        {
+            using (SQLiteConnection c = _rig.Office.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT DeviceId || ' ' || ServerSeq || ' ' || State || ' ' || IFNULL(Reason,'') || ' ' || substr(Body, instr(Body,'\"Ops\"'), 90) FROM SyncInbox ORDER BY ServerSeq";
+                var l = new List<string>();
+                using (SQLiteDataReader r = q.ExecuteReader()) while (r.Read()) l.Add(r.GetString(0));
+                return string.Join(" || ", l);
+            }
+        }
         private static long On(SyncRig.Member m, string sql) => SyncRig.Count(m.Db, sql);
 
         [Test]
@@ -105,6 +129,43 @@ namespace OptiPaie.Tests
             Assert.That(On(b, "SELECT COUNT(*) FROM SyncChanges WHERE State NOT IN ('acked')"), Is.EqualTo(0));
         }
 
+        /// <summary>
+        /// 1.69.0, found by the two-process run of T3: one disputed advance held EVERY later save of that online user
+        /// (attendance, new employees…) until the administrator decided. Now only what touches the same record waits.
+        /// </summary>
+        [Test]
+        public void A_decision_holds_only_its_own_record_and_his_other_work_goes_on()
+        {
+            long loan = _rig.OfficeLoans.Save(Advance(_rig.Staff[0], 10000m)).Value;
+            SyncRig.Member a = _rig.Join("m1", 2), b = _rig.Join("m2", 3);
+            Loan la = a.Loans.Get(loan); la.Principal = 12000m; la.MonthlyInstallment = 12000m; Assert.That(a.Loans.Save(la).IsSuccess, Is.True);
+            a.Run(); // on the server first; b has not seen it when he types
+            Loan lb = b.Loans.Get(loan); lb.Principal = 15000m; lb.MonthlyInstallment = 15000m; Assert.That(b.Loans.Save(lb).IsSuccess, Is.True); // money: waits
+            Assert.That(b.Attendance.Save(Day(_rig.Staff[1], new DateTime(2026, 12, 7))).IsSuccess, Is.True);                                  // unrelated
+            lb = b.Loans.Get(loan); lb.Notes = "revu"; Assert.That(b.Loans.Save(lb).IsSuccess, Is.True);                                       // the same advance: waits behind
+            long hire = b.Employees.Create(_rig.Emp("NOUVEAU-B", 40000m)).Value;                                                               // unrelated
+            b.Run();
+            _rig.Settle();
+
+            Assert.That(_rig.OfficeSync.Decisions().Select(x => x.Field).Distinct().OrderBy(x => x), Is.EqualTo(new[] { "MonthlyInstallment", "Principal" }), "only the disputed advance's amounts wait for a decision");
+            Assert.That(_rig.OfficeLoans.Get(loan).Principal, Is.EqualTo(12000m), "nothing overwritten while it waits");
+            Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords WHERE EmployeeId=" + _rig.Staff[1] + " AND WorkDate LIKE '2026-12-07%'"), Is.EqualTo(1), "his attendance day is in. Inbox: " + Inbox());
+            Assert.That(Office("SELECT COUNT(*) FROM Employees WHERE LastNameFr='NOUVEAU-B'"), Is.EqualTo(1), "his new employee is in");
+            Assert.That(Office("SELECT COUNT(*) FROM Loans WHERE Id=" + loan + " AND Notes='revu'"), Is.Zero, "his later change of the same advance waits behind the decision");
+            Assert.That(Office("SELECT COUNT(*) FROM SyncInbox WHERE State='waiting' AND Reason='behind-decision'"), Is.EqualTo(1));
+            Assert.That(SyncWords.Reason("behind-decision"), Does.Contain("décision de l'administrateur"));
+            Assert.That(On(b, "SELECT COUNT(DISTINCT DeviceSeq) FROM SyncChanges WHERE State NOT IN ('acked')"), Is.EqualTo(2), "on his PC: the disputed save and the one behind it (one row per record). Inbox: " + Inbox() + " | his: " + Mine(b));
+
+            foreach (SyncDecisionRow row in _rig.OfficeSync.Decisions()) _rig.OfficeSync.Choose(row.Id, true, "admin");
+            _rig.Settle();
+            Assert.That(_rig.OfficeLoans.Get(loan).Principal, Is.EqualTo(15000m), "his amount, chosen");
+            Assert.That(Office("SELECT COUNT(*) FROM Loans WHERE Id=" + loan + " AND Notes='revu'"), Is.EqualTo(1), "then what waited behind it, in his order");
+            Assert.That(On(b, "SELECT COUNT(*) FROM SyncChanges WHERE State NOT IN ('acked')"), Is.EqualTo(0));
+            Assert.That(SyncRig.Print(b.Db), Is.EqualTo(SyncRig.Print(_rig.Office)), SyncRig.Diff(b.Db, _rig.Office));
+            Assert.That(SyncRig.Print(a.Db), Is.EqualTo(SyncRig.Print(_rig.Office)), SyncRig.Diff(a.Db, _rig.Office));
+            Assert.That(hire, Is.Not.Zero);
+        }
+
         [Test]
         public void P10_a_delete_against_an_edit_is_a_decision_both_ways()
         {
@@ -121,19 +182,24 @@ namespace OptiPaie.Tests
             Assert.That(b.Attendance.Delete(d2).IsSuccess, Is.True);
             a.Run(); b.Run();
             _rig.Settle();
-            // His saves are taken in his order: the second waits behind the first one's decision.
+            // 1.69.0: his two disputed saves are on two different records, so both reach the administrator at once.
+            // (Until 1.68.0 the second waited behind the first one's decision: old expectation « list.Count == 1 », then the
+            // second listed only after the first was decided. That queue also held his unrelated work: see
+            // A_decision_holds_only_its_own_record_and_his_other_work_goes_on.)
             List<SyncDecisionRow> list = _rig.OfficeSync.Decisions();
-            Assert.That(list.Count, Is.EqualTo(1), string.Join(" | ", list.Select(x => x.Kind + " " + x.What)));
-            Assert.That(list[0].Kind, Does.StartWith("Modifié d'un côté, supprimé"));
+            Assert.That(list.Count, Is.EqualTo(2), string.Join(" | ", list.Select(x => x.Kind + " " + x.What)));
+            SyncDecisionRow first = list.Single(x => x.Kind.StartsWith("Modifié d'un côté, supprimé", StringComparison.Ordinal));
+            SyncDecisionRow second = list.Single(x => x.Kind.StartsWith("Supprimé d'un côté, modifié", StringComparison.Ordinal));
             Assert.That(Office("SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + d1), Is.EqualTo(1), "the delete stays while it waits");
             Assert.That(Office("SELECT COUNT(*) FROM AttendanceRecords WHERE Id=" + d1 + " AND Notes IS NULL"), Is.EqualTo(1), "and the edit is not applied");
-            _rig.OfficeSync.Choose(list[0].Id, false, "admin"); // the administrator keeps the delete
+            Assert.That(Office("SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + d2), Is.EqualTo(0), "not deleted while it waits");
+            _rig.OfficeSync.Choose(first.Id, false, "admin"); // the administrator keeps the delete
             _rig.Settle();
             list = _rig.OfficeSync.Decisions();
             Assert.That(list.Count, Is.EqualTo(1));
             Assert.That(list[0].Kind, Does.StartWith("Supprimé d'un côté, modifié"));
             Assert.That(Office("SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + d2), Is.EqualTo(0), "not deleted while it waits");
-            _rig.OfficeSync.Choose(list[0].Id, true, "admin"); // this time he takes the delete
+            _rig.OfficeSync.Choose(second.Id, true, "admin"); // this time he takes the delete
             _rig.Settle();
             Assert.That(Office("SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + d2), Is.EqualTo(1));
             Assert.That(SyncRig.Count(b.Db, "SELECT IsDeleted FROM AttendanceRecords WHERE Id=" + d1), Is.EqualTo(1), "his edit was refused: his PC shows the delete");

@@ -284,6 +284,20 @@ namespace OptiPaie.Data.Sync
             Dictionary<string, Dictionary<long, long>> map, out string missing)
         {
             missing = null;
+            // 1.69.0: the « à vérifier » note of an employee is named after his number (Employee.ToCheck.<n>): a number given
+            // on his PC is translated inside the name too, so the note stays on the employee's record.
+            if (string.Equals(op.Table, "AppSettings", StringComparison.OrdinalIgnoreCase))
+            {
+                string name = (string)(op.Key["SettingKey"] ?? op.Fields["SettingKey"]);
+                if (name != null && name.StartsWith(ToCheckPrefix, StringComparison.Ordinal)
+                    && long.TryParse(name.Substring(ToCheckPrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out long who) && TempIds.IsTemp(who))
+                {
+                    if (!(map.TryGetValue("Employees", out var e) && e.TryGetValue(who, out long fin))) { missing = "Employees:" + who; return false; }
+                    string named = ToCheckPrefix + fin.ToString(CultureInfo.InvariantCulture);
+                    if (op.Key["SettingKey"] != null) op.Key["SettingKey"] = named;
+                    if (op.Fields["SettingKey"] != null) op.Fields["SettingKey"] = named;
+                }
+            }
             if (shape.HasIntegerKey && op.Op != "insert")
             {
                 string col = shape.KeyColumns[0];
@@ -319,6 +333,17 @@ namespace OptiPaie.Data.Sync
             bool isTemp = keyCol != null && TempIds.IsTemp(temp);
             if (isTemp && map.TryGetValue(op.Table, out var known) && known.ContainsKey(temp)) return; // given its number already
 
+            // 1.69.0 (the 1.66.2 rule, kept): what was created WITH an employee who was already here (his contract, his file)
+            // stays as the office has it. The office's record is never given a second contract from his PC.
+            if (string.Equals(op.Table, "AppSettings", StringComparison.OrdinalIgnoreCase) && map.TryGetValue(SamePeople, out var noted))
+            {
+                string name = (string)(op.Key["SettingKey"] ?? op.Fields["SettingKey"]);
+                if (name != null && name.StartsWith(ToCheckPrefix, StringComparison.Ordinal)
+                    && long.TryParse(name.Substring(ToCheckPrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out long who) && noted.ContainsKey(who)) return;
+            }
+            if (WithEmployee.Contains(op.Table) && op.Fields["EmployeeId"] != null && op.Fields["EmployeeId"].Type == JTokenType.Integer
+                && map.TryGetValue(SamePeople, out var already) && already.ContainsKey((long)op.Fields["EmployeeId"])) return;
+
             // Two PCs created the same thing (same employee and day…): the same record, never two.
             JObject same = FindSame(c, tx, shape, op, keyCol);
             if (same != null)
@@ -340,6 +365,24 @@ namespace OptiPaie.Data.Sync
                 return;
             }
 
+            // 1.69.0 (the 1.66.2 rule, kept): a new employee from his PC who is already here — same social security number,
+            // or same name, first name and birth date — is not created twice. What is typed for him lands on the office's
+            // record, and his PC is told in one sentence.
+            if (isTemp && string.Equals(op.Table, "Employees", StringComparison.OrdinalIgnoreCase))
+            {
+                long? person = SamePerson(c, tx, op.Fields);
+                if (person != null)
+                {
+                    AddMap(c, tx, save.DeviceId, op.Table, temp, person.Value, map);
+                    if (!map.TryGetValue(SamePeople, out var same1)) map[SamePeople] = same1 = new Dictionary<long, long>();
+                    same1[person.Value] = temp;
+                    string who = ((string)op.Fields["LastNameFr"] + " " + (string)op.Fields["FirstNameFr"]).Trim();
+                    string line = who + " : Déjà présent au bureau (même n° de sécurité sociale, ou même nom, prénom et date de naissance) : non créé une deuxième fois. Ce qui a été saisi pour lui est rattaché à sa fiche.";
+                    result.Reason = string.IsNullOrEmpty(result.Reason) ? line : result.Reason + "\n" + line;
+                    return;
+                }
+            }
+
             var cols = op.Fields.Properties().Where(p => !(isTemp && string.Equals(p.Name, keyCol, StringComparison.OrdinalIgnoreCase))).ToList();
             using (SQLiteCommand q = c.CreateCommand())
             {
@@ -358,6 +401,43 @@ namespace OptiPaie.Data.Sync
             }
             // One stamp for the whole new record (« * »): every field was written by this save. A field changed later gets its own.
             Stamp(c, tx, op.Table, SyncValues.KeyText(key), RowStamp, save);
+        }
+
+        /// <summary>1.69.0: the office's employees an arriving save matched (not a table: never written, never sent back).</summary>
+        private const string SamePeople = "~same-people";
+        /// <summary>The name of an employee's « à vérifier » note, followed by his number.</summary>
+        public const string ToCheckPrefix = "Employee.ToCheck.";
+        private static readonly HashSet<string> WithEmployee = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "EmploymentContracts", "EmployeeContractKinds", "LeaveOpeningBalances", "EmployeeElements" };
+
+        /// <summary>
+        /// 1.69.0: an employee of the same company already here (not in the bin): same social security number (its digits),
+        /// else same French name, first name and birth date. Null when nobody matches.
+        /// </summary>
+        private static long? SamePerson(SQLiteConnection c, SQLiteTransaction tx, JObject f)
+        {
+            if (f["CompanyId"] == null || f["CompanyId"].Type == JTokenType.Null) return null;
+            string nss = new string(((string)f["Nss"] ?? string.Empty).Where(char.IsDigit).ToArray());
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.Transaction = tx;
+                q.Parameters.AddWithValue("@c", SyncValues.ToDb(f["CompanyId"]));
+                if (nss.Length > 0)
+                {
+                    q.CommandText = "SELECT Id, Nss FROM Employees WHERE CompanyId=@c AND IFNULL(IsDeleted,0)=0 AND IFNULL(Nss,'')<>''";
+                    using (SQLiteDataReader r = q.ExecuteReader())
+                        while (r.Read())
+                            if (new string(r.GetString(1).Where(char.IsDigit).ToArray()) == nss) return r.GetInt64(0);
+                }
+                string last = ((string)f["LastNameFr"] ?? string.Empty).Trim(), first = ((string)f["FirstNameFr"] ?? string.Empty).Trim();
+                if (last.Length == 0 || f["BirthDate"] == null || f["BirthDate"].Type == JTokenType.Null) return null;
+                q.CommandText = "SELECT Id FROM Employees WHERE CompanyId=@c AND IFNULL(IsDeleted,0)=0 AND UPPER(TRIM(LastNameFr))=UPPER(@l) AND UPPER(TRIM(IFNULL(FirstNameFr,'')))=UPPER(@f) AND substr(BirthDate,1,10)=substr(@b,1,10) LIMIT 1";
+                q.Parameters.AddWithValue("@l", last);
+                q.Parameters.AddWithValue("@f", first);
+                q.Parameters.AddWithValue("@b", Convert.ToString(SyncValues.ToDb(f["BirthDate"]), CultureInfo.InvariantCulture));
+                object id = q.ExecuteScalar();
+                return id == null || id is DBNull ? (long?)null : Convert.ToInt64(id, CultureInfo.InvariantCulture);
+            }
         }
 
         /// <summary>The stamp that stands for every field of a record not changed since it was created.</summary>

@@ -361,11 +361,9 @@ namespace OptiPaie.Services.Online
                     if (again == 0 && !Answers(running)) { lock (_who) if (_month == running) _month = null; Tell(); continue; }
                     throw new SectionBusyException(SectionBusyReason.PayrollRunning);
                 }
-                if (busy != null && busy != _me)
-                {
-                    if (again == 0 && !Answers(busy)) continue; // he vanished without a word: his section is free
-                    throw new SectionBusyException(SectionBusyReason.OtherUser, Name(busy));
-                }
+                // 1.69.0: an online user in the same section no longer stops the administrator's save (field-level merge
+                // keeps both; the same money field waits for his decision). `busy` stays for the « who is where » list.
+                _ = busy;
                 return;
             }
         }
@@ -1019,7 +1017,12 @@ namespace OptiPaie.Services.Online
 
         private void Post(OnlineUser u, object message)
         {
-            if (_stop == null || u.Key == null || u.Device == null) return;
+            if (_stop == null || u.Key == null || u.Device == null)
+            {
+                OnlineLine.Trace?.Invoke("office not sent " + JObject.FromObject(message)["type"] + (_stop == null ? " (stopped)" : u.Key == null ? " (no key)" : " (no device)")); // tests only
+                return;
+            }
+            OnlineLine.Trace?.Invoke("office posts " + JObject.FromObject(message)["type"] + " to " + u.MemberId); // tests only: null in the program
             lock (_who) // numbered and queued in the same order
             {
                 if (_closing) return; // « bye » was the last word: nothing numbered after it may wake him again

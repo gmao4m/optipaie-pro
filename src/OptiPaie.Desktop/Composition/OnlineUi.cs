@@ -146,7 +146,11 @@ namespace OptiPaie.Desktop.Composition
             OptiPaie.Services.Online.Sync.SyncStatus st = s.OnlineMember.Status;
             if (s.OnlineMember.Ended != null)
                 return st.Waiting > 0 ? string.Format(L("Sync_EndedWaiting"), st.Waiting) : L("Online_Ended_" + s.OnlineMember.Ended); // typed work still leaves
-            if (s.OnlineMember.Waiting) return L("Online_Waiting"); // the one sentence: saved, and on its way to the office
+            if (s.OnlineMember.Waiting)
+            {
+                int people = s.OnlineMember.WaitingEmployees; // 1.66.2: « Nouveaux employés en attente : N », kept
+                return people > 0 ? L("Online_Waiting") + " " + string.Format(L("Online_WaitingEmployees"), people) : L("Online_Waiting");
+            }
             return SyncLine(s.OnlineMember, st);
         }
 
@@ -161,6 +165,7 @@ namespace OptiPaie.Desktop.Composition
             parts.Add(m.Connected ? L("Sync_Online") : line ? L("Sync_OfficeClosed") : L("Sync_Offline"));
             if (st.VersionProblem != null) parts.Add(st.VersionNeeded != null ? string.Format(L("Sync_VersionUpdate"), st.VersionNeeded) : L("Sync_Version"));
             if (st.Waiting > 0) parts.Add(string.Format(L(st.Waiting == 1 ? "Sync_WaitingOne" : "Sync_WaitingMany"), st.Waiting));
+            if (m.WaitingEmployees > 0) parts.Add(string.Format(L("Online_WaitingEmployees"), m.WaitingEmployees).TrimEnd('.')); // the 1.66.2 line, kept
             else parts.Add(L("Sync_AllDelivered"));
             if (st.LastDeliveredUtc != null) parts.Add(string.Format(L("Sync_LastDelivery"), st.LastDeliveredUtc.Value.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture)));
             if (st.Decisions > 0) parts.Add(string.Format(L("Sync_DecisionsWaiting"), st.Decisions));
@@ -268,7 +273,9 @@ namespace OptiPaie.Desktop.Composition
             if (section == null || SectionGuard.BeforeWrite == null) return false;
             if (_idle) return true; // nobody is typing: the screen may follow the others
             // 1.68.0: offline he works as usual (his saves wait in his change log): the screen never reloads under his hands.
-            return s.OnlineMember != null ? s.OnlineMember.Connected && s.OnlineMember.IsBusy(section) : s.OnlineHost.IsBusy(section);
+            // 1.69.0: somebody else in the same section no longer stops anybody, so both may be typing: the screen follows
+            // the others only while nobody types here (_idle above), never because another person is in the section.
+            return false;
         }
 
         // ------------------------------------------------------------------ the switch in the users screen

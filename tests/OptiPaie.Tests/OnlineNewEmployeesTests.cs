@@ -79,7 +79,8 @@ namespace OptiPaie.Tests
                 Assert.That(done.Value.Created, Is.EqualTo(11));
                 Assert.That(done.Value.ActiveContracts, Is.EqualTo(11));
                 Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Employees"), Is.EqualTo(officeBefore + 11), "she sees them at once");
-                Assert.That(p.Link.Waiting, Is.True);
+                // 1.66.2: p.Link.Waiting (its own waiting list). 1.69.0: the same saves wait in her change log.
+                Assert.That(p.Link.Status.Waiting, Is.GreaterThan(0));
                 Assert.That(p.Link.WaitingEmployees, Is.EqualTo(11), "the count she reads");
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees"), Is.EqualTo(officeBefore), "nothing at the office yet");
 
@@ -99,9 +100,9 @@ namespace OptiPaie.Tests
                 // Changing someone who was already at the office still needs the office.
                 Employee known = p.Employees.Get(Count(p.Db, "SELECT Id FROM Employees WHERE LastNameFr='BENALI'"));
                 known.Poste = "Chef";
-                SectionGuard.BeforeWrite = p.Link.BeforeWrite;
-                try { Assert.That(Assert.Throws<SectionBusyException>(() => p.Employees.Update(known)).Reason, Is.EqualTo(SectionBusyReason.AddOnly)); }
-                finally { SectionGuard.BeforeWrite = null; }
+                // 1.66.2: refused with AddOnly (changing someone already at the office needed the office).
+                // 1.69.0 (brief, Part 1): she changes him too, with the office closed; it waits and arrives.
+                Assert.That(With(p.Link.BeforeWrite, () => p.Employees.Update(known)).IsSuccess, "changed with the office closed");
 
                 // P5 - three restarts of her program (and of her PC: everything is in files).
                 for (int restart = 1; restart <= 3; restart++)
@@ -109,7 +110,7 @@ namespace OptiPaie.Tests
                     p.Dispose();
                     System.Data.SQLite.SQLiteConnection.ClearAllPools();
                     p = Open("PC-RH");
-                    Assert.That(p.Link.Waiting, Is.True, "still waiting, restart " + restart);
+                    Assert.That(p.Link.Status.Waiting, Is.GreaterThan(0), "still waiting, restart " + restart); // 1.66.2: p.Link.Waiting
                     Assert.That(p.Link.WaitingEmployees, Is.EqualTo(11), "restart " + restart);
                     Assert.That(Count(p.Db, "SELECT COUNT(*) FROM Employees"), Is.EqualTo(officeBefore + 11), "restart " + restart);
                 }
@@ -120,17 +121,21 @@ namespace OptiPaie.Tests
                 Employee five = Emp("EMPLOYE5-BUREAU");
                 five.Nss = "1990" + 5.ToString("00000000");
                 long officeFive = _employees.Create(five).Value;
-                Assert.That(officeHire, Is.EqualTo(first), "the same number on both PCs: the case that must not mix them up");
+                // 1.66.2: Is.EqualTo(first) — her new employee and the office's hire had the same number, and the renumbering
+                // had to keep them apart. 1.69.0: an online PC numbers its new records in its own range, so they never meet;
+                // the links (her day on HER employee, nothing on the office's hire) are still checked below.
+                Assert.That(officeHire, Is.Not.EqualTo(first), "two different numbers by construction");
 
                 var not = new List<string>();
                 p.Link.NotEntered += list => { lock (not) not.AddRange(list); };
                 (_host = NewHost()).Start(); // the owner opens his program
-                await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.UpToDate, "everything is in", 60);
+                await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.Status.Waiting == 0 && p.Link.UpToDate, "everything is in", 60);
 
                 // 10 new ones once, n° 5 not twice.
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees"), Is.EqualTo(officeBefore + 2 + 10));
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees WHERE LastNameFr LIKE 'EMPLOYE%' AND LastNameFr NOT LIKE '%BUREAU'"), Is.EqualTo(10));
                 Assert.That(Count(_admin, "SELECT COUNT(*) FROM Employees WHERE LastNameFr='EMPLOYE5'"), Is.EqualTo(0), "already there: not created");
+                Assert.That(Text(_admin, "SELECT Poste FROM Employees WHERE LastNameFr='BENALI'"), Is.EqualTo("Chef"), "her change of an office employee arrived");
                 Assert.That(Count(_admin, "SELECT COUNT(*) - COUNT(DISTINCT Nss) FROM Employees WHERE IFNULL(Nss,'')<>''"), Is.EqualTo(0), "no number twice");
                 Assert.That(Text(_admin, "SELECT Nss FROM Employees WHERE LastNameFr='EMPLOYE1'"), Is.EqualTo(LeadingZeros), "byte for byte");
                 for (int i = 2; i <= 11; i++)
@@ -194,14 +199,18 @@ namespace OptiPaie.Tests
                 Assert.That(With(p.Link.BeforeWrite, () => new LoanService(uow, AccessContext.Unrestricted).Save(advance)).IsSuccess);
                 Assert.That(p.Link.WaitingEmployees, Is.EqualTo(1));
 
-                // No payslip can be made for him on this PC before the office has him: the payroll needs the office.
-                Assert.That(Assert.Throws<SectionBusyException>(() => p.Link.BeforeWrite("payroll")).Reason, Is.EqualTo(SectionBusyReason.NoConnection));
+                // No payslip can be made for him on this PC before the office has him.
+                // 1.66.2: p.Link.BeforeWrite("payroll") refused with NoConnection. 1.69.0: the payroll offline follows the month
+                // lease, which the office holds by default: this PC is refused for the month, the office named.
+                SectionBusyException noPay = p.Link.Leases.Check(_company, 2026, 12);
+                Assert.That(noPay?.Reason, Is.EqualTo(SectionBusyReason.MonthLease));
+                Assert.That(noPay.UserName, Does.Contain("administrateur"));
 
                 long officeHire = _employees.Create(Emp("BUREAU")).Value; // the office took his number meanwhile
-                Assert.That(officeHire, Is.EqualTo(local));
+                Assert.That(officeHire, Is.Not.EqualTo(local)); // 1.66.2: Is.EqualTo(local); 1.69.0: his own range (see above)
 
                 (_host = NewHost()).Start();
-                await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.UpToDate, "everything is in", 60);
+                await Until(() => p.Link.Connected && !p.Link.Waiting && p.Link.Status.Waiting == 0 && p.Link.UpToDate, "everything is in", 60);
 
                 long his = Count(_admin, "SELECT Id FROM Employees WHERE LastNameFr='NADIR'");
                 Assert.That(his, Is.Not.EqualTo(local));

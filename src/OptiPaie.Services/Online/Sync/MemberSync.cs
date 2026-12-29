@@ -20,6 +20,8 @@ namespace OptiPaie.Services.Online.Sync
     public sealed class SyncStatus
     {
         public int Waiting { get; set; }          // saved here, not at the office yet
+        /// <summary>1.69.0: of those, the new employees (the 1.66.2 line « Nouveaux employés en attente : N »).</summary>
+        public int NewEmployees { get; set; }
         public int OnServer { get; set; }         // of those, already on the server (safe there too)
         public int Decisions { get; set; }        // waiting for the administrator's choice
         public int Refused { get; set; }          // refused by the office, with their reason
@@ -205,6 +207,9 @@ namespace OptiPaie.Services.Online.Sync
                 case "result":
                     MemberApply.Result(c, (string)m["save"], (ApplyOutcome)(int)m["outcome"], m["idMap"] as JObject, m["correction"] as JArray,
                         (string)m["reason"], (long?)m["seq"]);
+                    // 1.69.0: a save taken with a sentence for him (« Déjà présent au bureau… », the 1.66.2 notice, kept).
+                    if ((ApplyOutcome)(int)m["outcome"] == ApplyOutcome.Applied && !string.IsNullOrEmpty((string)m["reason"]))
+                        Note?.Invoke(((string)m["reason"]).Split('\n'));
                     ChangeLog.State.Set(c, null, "LastDeliveredUtc", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
                     total.Results++;
                     return true;
@@ -298,6 +303,9 @@ namespace OptiPaie.Services.Online.Sync
 
         // ------------------------------------------------------------------ what the strip shows
 
+        /// <summary>1.69.0: sentences the office sent back with a save it took (shown to him once).</summary>
+        public event Action<IReadOnlyList<string>> Note;
+
         public SyncStatus Status()
         {
             using (SQLiteConnection c = _db.CreateOpenConnection())
@@ -314,13 +322,18 @@ namespace OptiPaie.Services.Online.Sync
                 };
                 string last = ChangeLog.State.Get(c, null, "LastDeliveredUtc");
                 if (!string.IsNullOrEmpty(last)) s.LastDeliveredUtc = DateTime.Parse(last, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-                foreach (SyncSave w in ChangeLog.Saves(c, ChangeLog.Pending, ChangeLog.Sent).Take(50)) s.NotArrived.Add(Describe(w));
+                List<SyncSave> waiting = ChangeLog.Saves(c, ChangeLog.Pending, ChangeLog.Sent).ToList();
+                s.NewEmployees = waiting.Sum(NewEmployeesIn);
+                foreach (SyncSave w in waiting.Take(50)) s.NotArrived.Add(Describe(w));
                 foreach (SyncSave w in ChangeLog.Saves(c, ChangeLog.Refused).Take(20)) s.RefusedReasons.Add(Describe(w) + " — " + SyncWords.Reason(w.LastError));
                 return s;
             }
         }
 
         private static string Blank(string s) => string.IsNullOrEmpty(s) ? null : s;
+
+        /// <summary>1.69.0: how many employees a save creates (an import is one save with many).</summary>
+        public static int NewEmployeesIn(SyncSave s) => s == null ? 0 : s.Ops.Count(o => o.Op == "insert" && o.Table == "Employees");
 
         /// <summary>One line a person reads: when, and what kind of thing.</summary>
         public static string Describe(SyncSave s)

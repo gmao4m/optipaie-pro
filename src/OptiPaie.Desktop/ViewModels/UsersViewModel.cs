@@ -93,6 +93,7 @@ namespace OptiPaie.Desktop.ViewModels
             AddCommand = new RelayCommand(Add);
             DeleteCommand = new RelayCommand(Delete, () => _selected != null);
             ToggleActiveCommand = new RelayCommand(ToggleActive, () => _selected != null);
+            ApplyRoleCommand = new RelayCommand(ApplyRole, () => _selected != null && _newRole != null);
             ResetPasswordCommand = new RelayCommand(ResetPassword, () => _selected != null);
             CloseCommand = new RelayCommand(() => RequestClose?.Invoke());
 
@@ -152,6 +153,8 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand AddCommand { get; }
         public ICommand DeleteCommand { get; }
         public ICommand ToggleActiveCommand { get; }
+        /// <summary>1.69.0: gives the selected user the role chosen in the form (restrict, or give everything back).</summary>
+        public ICommand ApplyRoleCommand { get; }
         public ICommand ResetPasswordCommand { get; }
         public ICommand CloseCommand { get; }
 
@@ -269,6 +272,21 @@ namespace OptiPaie.Desktop.ViewModels
             Result r = _services.Users.Delete(_selected.Id);
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
             Refresh(); // an online user's access ends with his account, at the next connection at the latest
+        }
+
+        /// <summary>
+        /// 1.69.0: the owner's one switch per user. Every user starts with everything the owner gives him; here he takes
+        /// rights away (or gives them back). Only the owner may make someone an administrator (the service refuses others).
+        /// </summary>
+        private void ApplyRole()
+        {
+            User u = _services.Users.Get(_selected.Id);
+            if (u == null || _newRole == null || u.Role == _newRole.Value) return;
+            u.Role = _newRole.Value;
+            Result r = _services.Users.Update(u);
+            if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
+            StatusMessage = string.Format(L("Users_RoleApplied"), u.Username, _newRole.Label);
+            Refresh();
         }
 
         private void ToggleActive()

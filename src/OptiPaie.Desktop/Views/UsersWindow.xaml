@@ -180,6 +180,9 @@
             <TextBlock Grid.Row="0" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,0,10"
                        AutomationProperties.AutomationId="UsersStatus" TextWrapping="Wrap" MaxWidth="560" Text="{Binding StatusMessage}" />
             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <!-- 1.69.0: the owner restricts (or gives back) a user's rights: the role chosen above, on the selected row -->
+                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Content="{loc:Loc Users_ApplyRole}"
+                        AutomationProperties.AutomationId="UsersApplyRole" Command="{Binding ApplyRoleCommand}" />
                 <Button Style="{StaticResource SecondaryButton}" Content="{loc:Loc Users_ResetPassword}"
                         Command="{Binding ResetPasswordCommand}" />
                 <Button Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{loc:Loc Users_ToggleActive}"

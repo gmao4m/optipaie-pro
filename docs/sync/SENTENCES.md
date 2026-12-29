@@ -181,6 +181,7 @@ Written by `SyncWords` (`src/OptiPaie.Services/Online/Sync/SyncWords.cs`), in Fr
 | Version | les deux PC n'ont pas la même version du programme |
 | Version (a newer program's save, 2026-12-22) | ce PC a une version plus ancienne que le poste qui a fait cette saisie : installez la version *X* (Paramètres › Vérifier les mises à jour). La saisie est gardée ; elle passera seule après la mise à jour |
 | A linked record not arrived | une fiche liée n'est pas encore arrivée au bureau |
+| Behind a decision (1.69.0) | touche la même fiche qu'une saisie qui attend la décision de l'administrateur : passera juste après sa décision |
 | Decision: money | Montant modifié des deux côtés |
 | Decision: delete against edit | Supprimé d'un côté, modifié de l'autre / Modifié d'un côté, supprimé de l'autre |
 | Decision: same record twice | La même fiche créée deux fois |

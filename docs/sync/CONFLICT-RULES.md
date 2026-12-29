@@ -100,3 +100,9 @@ drift apart: the table below was generated from the same schema (migrations 0001
 The « Décisions » tab of « Synchronisation » shows, for each waiting decision: the record, the field, **his value with his name
 and time**, **the office's value with its author and time**, and two buttons: « Prendre la sienne » / « Garder celle du bureau ».
 Nothing is overwritten until he presses one. The choice is written in the history and travels back to the online PC.
+
+**What waits with it (1.69.0).** Only the online user's later saves that write the same record, or point to a record the
+disputed save created, wait behind the decision (« touche la même fiche qu'une saisie qui attend la décision de
+l'administrateur »), and they pass in his order right after the choice. Everything else of his — attendance, leave, other
+employees, other advances — is applied at once. Until 1.68.0 one disputed save held every later save of that user until the
+decision; the two-process run of T3 found it. Test: `A_decision_holds_only_its_own_record_and_his_other_work_goes_on`.

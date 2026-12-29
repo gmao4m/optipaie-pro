@@ -211,7 +211,12 @@ namespace OptiPaie.Services.Online.Sync
             List<SyncSave> waiting = Inbox("waiting");
             if (waiting.Count == 0) return total;
             SafeCopy();
-            var stopped = new HashSet<string>(Inbox("decision").Select(s => s.DeviceId));
+            var stopped = new HashSet<string>(); // his next saves wait behind one that cannot be applied yet (a record not arrived, a newer version)
+            // 1.69.0: a save waiting for the administrator's decision (money, delete against edit…) holds back only what of his
+            // touches the same records or what that save created; the rest of his work goes on, in his order. Before, one
+            // disputed advance held every later save of his — attendance, leave, new employees — until the decision.
+            var held = new Held();
+            foreach (SyncSave d in Inbox("decision")) held.Add(d);
             bool any = false;
             string versionWait = null;
             using (SQLiteConnection c = _db.CreateOpenConnection())
@@ -219,6 +224,7 @@ namespace OptiPaie.Services.Online.Sync
                 foreach (SyncSave save in waiting.OrderBy(s => s.ServerSeq).ThenBy(s => s.DeviceSeq))
                 {
                     if (stopped.Contains(save.DeviceId)) { total.Waiting++; continue; }
+                    if (held.Touches(c, save)) { held.Add(save); Note(c, save.SaveId, "behind-decision"); total.Waiting++; continue; }
                     OfficeRules rules = RulesFor(save.DeviceId);
                     if (rules == null) { Note(c, save.SaveId, "unknown_member"); stopped.Add(save.DeviceId); total.Waiting++; continue; }
                     ChangeLog.State.Set(c, null, "Applying", save.SaveId); // an apply cut by a crash is seen at the next start
@@ -232,7 +238,7 @@ namespace OptiPaie.Services.Online.Sync
                         case ApplyOutcome.Refused:
                             Done(c, save, r); total.Refused++; break;
                         case ApplyOutcome.Decision:
-                            Decide(c, save); stopped.Add(save.DeviceId); total.Decisions++; break;
+                            Decide(c, save); held.Add(save); total.Decisions++; break;
                         default: // Waiting (a record of his not arrived yet) or Version: his next saves wait behind it
                             if (r.Outcome == ApplyOutcome.Version) versionWait = save.DeviceId + ":newer:" + save.Schema + ":" + save.App;
                             Note(c, save.SaveId, r.Outcome == ApplyOutcome.Version ? "version:" + save.Schema + ":" + save.App : r.Reason);
@@ -259,6 +265,41 @@ namespace OptiPaie.Services.Online.Sync
                 Enqueue(c, tx, "r:" + save.SaveId, save.DeviceId, answer);
                 tx.Commit();
             }
+        }
+
+        /// <summary>
+        /// 1.69.0: the records held by saves waiting for a decision, per online user: a later save of his that touches one
+        /// of them (or points to a record such a save created) waits too, so that nothing of his is applied out of order on
+        /// the same record. Everything else of his is applied.
+        /// </summary>
+        private sealed class Held
+        {
+            private readonly Dictionary<string, HashSet<string>> _rows = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
+            /// <summary>Every record the save writes (« Table|key »), the ones it creates included.</summary>
+            public void Add(SyncSave s)
+            {
+                if (!_rows.TryGetValue(s.DeviceId, out HashSet<string> rows)) _rows[s.DeviceId] = rows = new HashSet<string>(StringComparer.Ordinal);
+                foreach (RowOp op in s.Ops) rows.Add(Row(op.Table, op.Key));
+            }
+
+            /// <summary>The save writes one of those records, or points (by a link of its table) to one of them.</summary>
+            public bool Touches(SQLiteConnection c, SyncSave s)
+            {
+                if (!_rows.TryGetValue(s.DeviceId, out HashSet<string> rows) || rows.Count == 0) return false;
+                foreach (RowOp op in s.Ops)
+                {
+                    if (rows.Contains(Row(op.Table, op.Key))) return true;
+                    TableShape shape = TableShape.Of(c, op.Table);
+                    foreach (JProperty p in op.Fields?.Properties() ?? Enumerable.Empty<JProperty>())
+                        if (p.Value.Type == JTokenType.Integer && shape.Links.TryGetValue(p.Name, out string target)
+                            && rows.Contains(target + "|" + ((long)p.Value).ToString(CultureInfo.InvariantCulture)))
+                            return true;
+                }
+                return false;
+            }
+
+            private static string Row(string table, JObject key) => table + "|" + SyncValues.KeyText(key ?? new JObject());
         }
 
         private void Decide(SQLiteConnection c, SyncSave save)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -144,6 +144,8 @@ namespace OptiPaie.Services.Online
             };
             _syncer.NeedCopy += () => { lock (_file) { _file.Rev = _seenCopy = 0; } Save(); Task.Run(() => Beat()); };
             _syncer.Changed += changed => Changed?.Invoke(changed);
+            _syncer.Note += lines => NotEntered?.Invoke(lines); // 1.69.0: « Déjà présent au bureau… » reaches him as in 1.66.2
+            Look(); // 1.69.0: what waits is counted at once (after a restart the header must not read 0 until the first exchange)
             try { using (var c = replica.CreateOpenConnection()) OptiPaie.Data.Sync.SyncCompact.Run(c, DateTime.UtcNow); } // 180 days: numbers only
             catch (Exception ex) { log.Warn("Sync tidy-up: " + ex.Message); }
         }
@@ -247,14 +249,14 @@ namespace OptiPaie.Services.Online
             get
             {
                 string left = _file.Left;
-                if (left == null) return 0;
+                if (left == null) return Status.NewEmployees; // 1.69.0: they wait in his change log
                 if (!ReferenceEquals(left, _countedLeft))
                 {
                     try { _countedEmployees = LeftRows().Count(r => (string)r["_"] == "Employees"); }
                     catch (Exception ex) { _log.Warn("Online, waiting count: " + ex.Message); _countedEmployees = 0; }
                     _countedLeft = left;
                 }
-                return _countedEmployees;
+                return _countedEmployees + Status.NewEmployees;
             }
         }
         private string _countedLeft;
@@ -443,7 +445,8 @@ namespace OptiPaie.Services.Online
             // 1.68.0: a different version of the office never stops a save. It is kept in his change log and leaves; the
             // office takes it when everything it names exists there (SyncVersions), else it waits there, kept.
             if (_month && SectionGuard.MonthRunSections.Contains(section)) throw new SectionBusyException(SectionBusyReason.PayrollRunning);
-            if (_busy.TryGetValue(section, out string name)) throw new SectionBusyException(SectionBusyReason.OtherUser, name);
+            // 1.69.0: somebody else in the same section never stops a save any more (it was « X travaille dans cette
+            // partie, réessayez »). Two people on different fields both keep their work; the same field waits for a decision.
             _asked = Stopwatch.StartNew();
         }
 
@@ -455,7 +458,7 @@ namespace OptiPaie.Services.Online
         {
             _asked = null;
             SyncSave save = _syncer.Record(connection, transaction, changes, _writing ?? "?", GivenUsername ?? UserId.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (save != null) { Status.Waiting++; _syncRing.Release(); } // gathered with the next saves (SyncPace)
+            if (save != null) { Status.Waiting++; Status.NewEmployees += MemberSync.NewEmployeesIn(save); _syncRing.Release(); } // gathered with the next saves (SyncPace)
         }
 
         /// <summary>One exchange soon (a burst of saves leaves together).</summary>
@@ -884,6 +887,7 @@ namespace OptiPaie.Services.Online
             try { m = JObject.Parse(Encoding.UTF8.GetString(_code.Open(Convert.FromBase64String(body), "down"))); }
             catch (Exception) { return; }
             long n = (long)m["n"];
+            OnlineLine.Trace?.Invoke("member heard " + (string)m["type"] + " n=" + n + (n <= _last ? " (older than " + _last + ": ignored)" : "")); // tests only: null in the program
             if (n <= _last) return;
             _last = n;
             _heard = DateTime.UtcNow;
