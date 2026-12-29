@@ -70,7 +70,21 @@ namespace OptiPaie.UiTests
             }
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
 
-            AppServices services = CompositionRoot.Build();
+            // LOCK (1.70.0): this tool must never open the program's default (live) database. It refuses unless
+            // FULLAUDIT_DB names an explicit database file in the temporary folder, and then works on a copy of it.
+            string source = Environment.GetEnvironmentVariable("FULLAUDIT_DB");
+            string temp = Path.GetFullPath(Path.GetTempPath());
+            if (string.IsNullOrWhiteSpace(source) || !File.Exists(source))
+                Assert.Fail("Refused: set FULLAUDIT_DB to a temporary database file (the default database is never opened).");
+            source = Path.GetFullPath(source);
+            if (!source.StartsWith(temp, StringComparison.OrdinalIgnoreCase) || source.IndexOf("OptiPaie DZ", StringComparison.OrdinalIgnoreCase) >= 0)
+                Assert.Fail("Refused: FULLAUDIT_DB must be a database in the temporary folder, never the live one: " + source);
+            string work = Path.Combine(temp, "optipaie-fullaudit-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(work);
+            File.Copy(source, Path.Combine(work, "optipaie.db"));
+            var config = new OptiPaie.Common.Configuration.AppConfiguration(work, "fr");
+            Assert.That(config.DatabaseFilePath, Does.StartWith(work), "the copy, never the default database");
+            AppServices services = CompositionRoot.Build(config);
             TranslationSource.Instance.Attach(services.Localization);
             services.CompanyContext.Reload();
 
