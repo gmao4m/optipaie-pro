@@ -292,6 +292,8 @@
                         </Border>
                     </Grid>
 
+                    <!-- 1.70.0: rarely read, so behind « Options avancées » (hidden, not removed) -->
+                    <Expander Margin="0,16,0,0" IsExpanded="False" Header="{loc:Loc Common_Advanced}" Foreground="{DynamicResource TextMuted}">
                     <!-- Effectif analytics (each dimension shown once) -->
                     <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,16,0,0">
                         <StackPanel>
@@ -299,6 +301,7 @@
                             <views:WorkforceSection DataContext="{Binding Workforce}" Margin="0,16,0,0" />
                         </StackPanel>
                     </Border>
+                    </Expander>
 
                     <!-- Payroll trend + grouped secondary indicators -->
                     <Grid Margin="0,16,0,0">
@@ -344,6 +347,8 @@
                                     <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="leave" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_OnLeave}" /><TextBlock Style="{StaticResource StatChipValue}" Text="{Binding OnLeave}" /></StackPanel></Border>
                                     <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="attendance" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_OnMission}" /><TextBlock Style="{StaticResource StatChipValue}" Text="{Binding OnMission}" /></StackPanel></Border>
                                 </UniformGrid>
+                                <Expander Margin="0,6,0,0" IsExpanded="False" Header="{loc:Loc Common_Advanced}" Foreground="{DynamicResource TextMuted}">
+                                <StackPanel>
                                 <!-- Recrutement & biens -->
                                 <TextBlock Style="{StaticResource SectionTitle}" Margin="0,6,0,10" Text="{loc:Loc Dashboard_Group_Recruitment}" />
                                 <UniformGrid Columns="4">
@@ -352,6 +357,8 @@
                                     <Border Style="{StaticResource StatChip}"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="assets" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_AssetsAssigned}" /><TextBlock Style="{StaticResource StatChipValue}" Text="{Binding AssetsAssigned}" /></StackPanel></Border>
                                     <Border Style="{StaticResource StatChip}" Margin="0,0,0,10"><Border.InputBindings><MouseBinding MouseAction="LeftClick" Command="{Binding OpenCommand}" CommandParameter="training" /></Border.InputBindings><StackPanel><TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Dashboard_Kpi_TrainingUpcoming}" /><TextBlock Style="{StaticResource StatChipValue}" Text="{Binding TrainingUpcoming}" /></StackPanel></Border>
                                 </UniformGrid>
+                                </StackPanel>
+                                </Expander>
                             </StackPanel>
                         </Border>
                     </Grid>

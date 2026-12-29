@@ -98,6 +98,7 @@
             <TabItem Header="{loc:Loc Close_TabJournal}">
                 <DockPanel Margin="0,8,0,0">
                     <TextBlock DockPanel.Dock="Bottom" Margin="2,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding JournalTotals}" />
+                    <TextBlock DockPanel.Dock="Top" Margin="2,0,0,6" Style="{StaticResource Caption}" Text="{loc:Loc Close_InDinars}" />
                     <DataGrid Style="{StaticResource Grid}" ColumnHeaderStyle="{StaticResource WrapHeader}" ItemsSource="{Binding JournalRows}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{loc:Loc Close_Col_Matricule}" Binding="{Binding Matricule}" Width="80" />

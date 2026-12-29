@@ -83,6 +83,13 @@ namespace OptiPaie.Desktop.Common
 
 
 
+        /// <summary>1.70.0: the plain sentence for the customer; the technical detail goes to the log for support only.</summary>
+        public static void ErrorQuiet(string plainMessage, System.Exception ex)
+        {
+            try { Logger?.Error(plainMessage, ex); } catch { /* logging must never mask the message */ }
+            Error(plainMessage);
+        }
+
         public static void ErrorWithLog(string businessMessage, System.Exception ex)
 
         {

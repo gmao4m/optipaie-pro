@@ -138,13 +138,13 @@
   <data name="Employee_Poste" xml:space="preserve"><value>Poste</value></data>
   <data name="Employee_Nss" xml:space="preserve"><value>N° sécurité sociale</value></data>
   <data name="Employee_NationalId" xml:space="preserve"><value>NIN</value></data>
-  <data name="Employee_BaseSalary" xml:space="preserve"><value>Salaire de base</value></data>
+  <data name="Employee_BaseSalary" xml:space="preserve"><value>Salaire de base (DA)</value></data>
   <data name="Employee_PaymentMode" xml:space="preserve"><value>Mode de paiement</value></data>
   <data name="Employee_Company" xml:space="preserve"><value>Entreprise</value></data>
   <data name="Employee_Active" xml:space="preserve"><value>Actif</value></data>
   <data name="Employee_MaritalStatus" xml:space="preserve"><value>Situation familiale</value></data>
   <data name="Employee_Dependents" xml:space="preserve"><value>Personnes à charge</value></data>
-  <data name="Employee_Rib" xml:space="preserve"><value>RIB</value></data>
+  <data name="Employee_Rib" xml:space="preserve"><value>N° de compte bancaire (RIB)</value></data>
 
   <data name="Gender_Male" xml:space="preserve"><value>Masculin</value></data>
   <data name="Gender_Female" xml:space="preserve"><value>Féminin</value></data>
@@ -276,7 +276,7 @@
   <data name="Msg_SelectEmployee" xml:space="preserve"><value>Veuillez sélectionner un employé.</value></data>
   <data name="Msg_PayrollSaved" xml:space="preserve"><value>Paie enregistrée avec succès.</value></data>
   <data name="Msg_PayrollCalculated" xml:space="preserve"><value>Paie calculée. Vérifiez puis enregistrez.</value></data>
-  <data name="Msg_NoData" xml:space="preserve"><value>Aucune donnée à afficher.</value></data>
+  <data name="Msg_NoData" xml:space="preserve"><value>Rien ici pour l'instant. Utilisez le bouton en haut pour ajouter le premier.</value></data>
   <data name="Msg_RestoreConfirm" xml:space="preserve"><value>La restauration remplacera la base actuelle. Continuer ?</value></data>
   <data name="Msg_RestartAfterRestore" xml:space="preserve"><value>Restauration effectuée. Veuillez redémarrer l'application.</value></data>
   <data name="Msg_NoSelection" xml:space="preserve"><value>Veuillez sélectionner un élément.</value></data>
@@ -404,7 +404,7 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>Archive</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>Rapports</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>Déclarations CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>Attestations CNAS (ATS / DRT)</value></data>
   <data name="AtsDrt_Title" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>Générez l'attestation de travail et de salaire (ATS) et la déclaration de reprise (DRT) — remplies automatiquement depuis le dossier de l'employé.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>Contrôle de préparation CNAS</value></data>
@@ -523,7 +523,7 @@
   <data name="Login_Err_UnknownIdentifier" xml:space="preserve"><value>Email ou nom d'utilisateur incorrect.</value></data>
   <data name="Login_Err_WrongPassword" xml:space="preserve"><value>Mot de passe incorrect.</value></data>
   <data name="Login_Err_Disabled" xml:space="preserve"><value>Ce compte est désactivé.</value></data>
-  <data name="Login_Err_Technical" xml:space="preserve"><value>Erreur technique — consultez le journal des erreurs.</value></data>
+  <data name="Login_Err_Technical" xml:space="preserve"><value>La connexion n'a pas pu se faire. Fermez et rouvrez le programme ; si cela continue, appelez le support.</value></data>
   <data name="Login_UseLicenseKey" xml:space="preserve"><value>Entrer avec ma clé (reçue à l'achat)</value></data>
   <data name="Login_CheckUpdates" xml:space="preserve"><value>Vérifier les mises à jour</value></data>
   <data name="Users_NeedAdminToEnable" xml:space="preserve"><value>Créez au moins un administrateur actif avant d'activer la connexion.</value></data>
@@ -595,7 +595,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Employees_TemplateTip" xml:space="preserve"><value>Télécharger un modèle vierge avec les bonnes colonnes</value></data>
   <data name="Employees_TemplateSaved" xml:space="preserve"><value>Le modèle a été enregistré :</value></data>
   <data name="Employees_ExportDone" xml:space="preserve"><value>Les employés ont été exportés :</value></data>
-  <data name="Employees_IoError" xml:space="preserve"><value>Impossible de lire ou d'écrire le fichier. / تعذّر قراءة الملف أو كتابته.</value></data>
+  <data name="Employees_IoError" xml:space="preserve"><value>Le fichier n'a pas pu être ouvert. S'il est ouvert dans Excel, fermez-le, puis réessayez.</value></data>
   <data name="Employees_ImportHeaders" xml:space="preserve"><value>Les colonnes du fichier ne correspondent pas au modèle. Colonnes obligatoires introuvables — téléchargez le « Modèle d'import (Excel) » et réessayez :
 أعمدة الملف لا تطابق النموذج. نزّل «النموذج» وأعد المحاولة. الأعمدة الناقصة:</value></data>
   <data name="Employees_ImportErrors" xml:space="preserve"><value>Le fichier contient {0} ligne(s) en erreur — rien ne sera importé. Corrigez le fichier puis réessayez. / الملف يحتوي على {0} سطرًا بها أخطاء — لن يُستورد شيء.</value></data>
@@ -683,14 +683,14 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Settings_Deactivate" xml:space="preserve"><value>Désactiver l'appareil</value></data>
   <data name="Settings_CheckUpdates" xml:space="preserve"><value>Vérifier les mises à jour</value></data>
   <data name="Settings_GroupSecurity" xml:space="preserve"><value>Données et sécurité</value></data>
-  <data name="Settings_BackupHint" xml:space="preserve"><value>Sauvegardez régulièrement votre base de données.</value></data>
+  <data name="Settings_BackupHint" xml:space="preserve"><value>Faites une copie de vos données chaque semaine, sur une clé USB par exemple.</value></data>
   <data name="Settings_BackupNow" xml:space="preserve"><value>Sauvegarder maintenant</value></data>
   <data name="Settings_RestoreBackup" xml:space="preserve"><value>Restaurer une sauvegarde</value></data>
 
   <!-- Payroll view (labels only — never affects the payroll engine or values) -->
   <data name="Common_Preview" xml:space="preserve"><value>Aperçu</value></data>
   <data name="Payroll_ManageItems" xml:space="preserve"><value>Gérer les rubriques</value></data>
-  <data name="Payroll_EmptyState" xml:space="preserve"><value>Choisissez un employé pour établir sa paie.</value></data>
+  <data name="Payroll_EmptyState" xml:space="preserve"><value>Pour payer tout le monde, cliquez « Traiter tout le mois ». Pour un seul employé, choisissez son nom en haut.</value></data>
   <data name="Payroll_Col_Label" xml:space="preserve"><value>Libellé</value></data>
   <data name="Payroll_Col_Base" xml:space="preserve"><value>Base</value></data>
   <data name="Payroll_Col_Rate" xml:space="preserve"><value>Taux</value></data>
@@ -1089,7 +1089,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Att_Today_Leave" xml:space="preserve"><value>Congé</value></data>
   <data name="Att_Today_Half" xml:space="preserve"><value>½ journée</value></data>
   <data name="Att_Today_Empty" xml:space="preserve"><value>Aucun employé dans cette entreprise. Ajoutez un employé pour commencer.</value></data>
-  <data name="Att_Today_MonthSection" xml:space="preserve"><value>Révision du mois (matrice)</value></data>
+  <data name="Att_Today_MonthSection" xml:space="preserve"><value>Vérifier tout le mois</value></data>
   <data name="Att_Today_Reports" xml:space="preserve"><value>Rapports</value></data>
   <data name="Att_Today_PrevDay" xml:space="preserve"><value>Jour précédent</value></data>
   <data name="Att_Today_NextDay" xml:space="preserve"><value>Jour suivant</value></data>
@@ -1910,7 +1910,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Contract_Clearance_Footer" xml:space="preserve"><value>Récupérez-les et enregistrez leur retour dans le module « Matériel ».</value></data>
   <data name="Contract_Msg_SelectEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
   <data name="Contract_Msg_SelectType" xml:space="preserve"><value>Sélectionnez un type de contrat.</value></data>
-  <data name="Contract_Msg_BaseSalaryInvalid" xml:space="preserve"><value>Salaire de base invalide.</value></data>
+  <data name="Contract_Msg_BaseSalaryInvalid" xml:space="preserve"><value>Tapez le salaire en chiffres, en dinars (par exemple 35000).</value></data>
   <data name="Contract_Msg_SalaryInvalid" xml:space="preserve"><value>Salaire invalide.</value></data>
   <data name="Contract_Required" xml:space="preserve"><value>Aucun contrat.</value></data>
   <data name="Contract_EmployeeNotFound" xml:space="preserve"><value>Employé introuvable.</value></data>
@@ -1978,7 +1978,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Loan_SourceManual" xml:space="preserve"><value>Manuel</value></data>
   <data name="Loan_SourcePayroll" xml:space="preserve"><value>Paie</value></data>
   <data name="Loan_RemainingInstallments" xml:space="preserve"><value>{0} mensualité(s) restante(s)</value></data>
-  <data name="Loan_AmountInvalid" xml:space="preserve"><value>Montant invalide.</value></data>
+  <data name="Loan_AmountInvalid" xml:space="preserve"><value>Tapez le montant en chiffres, en dinars (par exemple 20000).</value></data>
   <data name="Loan_RepaymentAddedMsg" xml:space="preserve"><value>Remboursement ajouté.</value></data>
   <data name="Loan_ConfirmRemoveRepayment" xml:space="preserve"><value>Supprimer ce remboursement ?</value></data>
   <data name="Loan_RepaymentRemovedMsg" xml:space="preserve"><value>Remboursement supprimé.</value></data>
@@ -2190,9 +2190,9 @@ Sauvegarde faite avant la suppression :
   <data name="Close_PaymentsNamed" xml:space="preserve"><value>Certains salariés ne figurent dans aucune liste — ils sont nommés ci-dessous.</value></data>
   <data name="Close_PaymentsOk" xml:space="preserve"><value>Chaque salarié payé ce mois figure dans une liste.</value></data>
   <data name="Close_Reconciled" xml:space="preserve"><value>Les totaux correspondent exactement aux bulletins enregistrés.</value></data>
-  <data name="Close_NotReconciled" xml:space="preserve"><value>Les totaux ne correspondent pas aux bulletins : impression refusée.</value></data>
+  <data name="Close_NotReconciled" xml:space="preserve"><value>Les totaux ne correspondent pas encore aux bulletins. Refaites « Traiter tout le mois », puis revenez ici.</value></data>
   <data name="Close_Saved" xml:space="preserve"><value>Enregistré :</value></data>
-  <data name="Close_SaveFailed" xml:space="preserve"><value>Le fichier n'a pas pu être enregistré.</value></data>
+  <data name="Close_SaveFailed" xml:space="preserve"><value>Le fichier n'a pas été enregistré. S'il est ouvert (Excel, PDF), fermez-le, puis réessayez.</value></data>
   <data name="Close_Col_Matricule" xml:space="preserve"><value>Matricule</value></data>
   <data name="Close_Col_Name" xml:space="preserve"><value>Nom et prénom</value></data>
   <data name="Close_Col_Days" xml:space="preserve"><value>Jours</value></data>
@@ -2668,7 +2668,7 @@ Continuer ?</value></data>
   <data name="Online_NeedOptionEnded" xml:space="preserve"><value>Votre abonnement « Utilisateurs en ligne » est terminé. Avez-vous reçu une nouvelle clé ? (Sinon, demandez-la à votre fournisseur.)</value></data>
   <data name="Payroll_SavedStatus" xml:space="preserve"><value>Paie enregistrée</value></data>
   <data name="Payroll_AttendanceChecked" xml:space="preserve"><value>Présence vérifiée : rien à signaler</value></data>
-  <data name="Payroll_SavedDialog" xml:space="preserve"><value>La paie a été enregistrée dans l'archive.</value></data>
+  <data name="Payroll_SavedDialog" xml:space="preserve"><value>Paie enregistrée. Vous pouvez l'imprimer, ou passer à l'employé suivant.</value></data>
   <data name="Batch_ResultCounts" xml:space="preserve"><value>{0} réussi(s) · {1} ignoré(s) · {2} échoué(s)</value></data>
   <data name="UpdCheck_Checking" xml:space="preserve"><value>Recherche d'une nouvelle version…</value></data>
   <data name="UpdCheck_NotSupported" xml:space="preserve"><value>La mise à jour automatique fonctionne après l'installation par le programme d'installation officiel.</value></data>
@@ -2717,7 +2717,7 @@ Continuer ?</value></data>
   <data name="Welcome_PasswordRequired" xml:space="preserve"><value>Saisissez votre mot de passe.</value></data>
   <data name="Welcome_NoAccount" xml:space="preserve"><value>Cet e-mail n'est pas connu sur cet ordinateur.</value></data>
   <data name="Welcome_WrongLogin" xml:space="preserve"><value>Email ou mot de passe incorrect.</value></data>
-  <data name="Welcome_TechError" xml:space="preserve"><value>Une erreur technique inattendue est survenue.</value></data>
+  <data name="Welcome_TechError" xml:space="preserve"><value>Un problème est survenu. Réessayez ; si cela continue, appelez le support.</value></data>
   <data name="Welcome_OfflineActivating" xml:space="preserve"><value>Ouverture avec le code…</value></data>
   <data name="Welcome_OfflineRefused" xml:space="preserve"><value>Ce code n'est pas accepté : </value></data>
   <data name="Welcome_Activating" xml:space="preserve"><value>Vérification de votre clé…</value></data>
@@ -2851,7 +2851,7 @@ Continuer ?</value></data>
   <data name="Reports_RowCount" xml:space="preserve"><value>{0} ligne(s)</value></data>
   <data name="Payroll_PickEmployee" xml:space="preserve"><value>Sélectionnez un employé.</value></data>
   <data name="Payroll_BaseSalaryRow" xml:space="preserve"><value>Salaire de base</value></data>
-  <data name="Payroll_CalcFailed" xml:space="preserve"><value>Le calcul a échoué.</value></data>
+  <data name="Payroll_CalcFailed" xml:space="preserve"><value>Le calcul n'a pas pu se faire. Vérifiez le salaire de base de l'employé, puis réessayez.</value></data>
   <data name="Payroll_CalcUpToDate" xml:space="preserve"><value>Calcul à jour</value></data>
   <data name="Payroll_AttendanceStrip" xml:space="preserve"><value>Présence : {0} absence(s) injustifiée(s) · {1} demi-journée(s) · {2} h travaillées · {3} h supplémentaires</value></data>
   <data name="Payroll_PartialMonth" xml:space="preserve"><value>Mois partiel : employé du {0} au {1} → {2} / {3} jours</value></data>
@@ -2876,7 +2876,7 @@ Continuer ?</value></data>
   <data name="Archive_PrintMonthTip" xml:space="preserve"><value>Tous les bulletins affichés dans un seul PDF (une page chacun).</value></data>
   <data name="Archive_PrintMonthDone" xml:space="preserve"><value>{0} bulletin(s) enregistré(s) dans le PDF.</value></data>
   <data name="Archive_PrintMonthPartial" xml:space="preserve"><value>{0} bulletin(s) enregistré(s), {1} n'ont pas pu être produits : {2}</value></data>
-  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>Impossible d'imprimer le mois.</value></data>
+  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>L'impression n'a pas pu se faire. Vérifiez que l'imprimante est allumée, puis réessayez.</value></data>
   <data name="Archive_ExportExcel" xml:space="preserve"><value>Exporter Excel</value></data>
   <data name="Archive_ExportExcelTip" xml:space="preserve"><value>Les bulletins affichés dans un fichier Excel (brut, CNAS, IRG, net) avec une ligne de total.</value></data>
   <data name="Archive_ExportDone" xml:space="preserve"><value>{0} bulletin(s) exporté(s) vers Excel.</value></data>
@@ -2886,12 +2886,12 @@ Continuer ?</value></data>
   <data name="Archive_ColEmployee" xml:space="preserve"><value>Employé · période</value></data>
   <data name="Archive_ColNet" xml:space="preserve"><value>Net à payer</value></data>
   <data name="Archive_PayslipMissing" xml:space="preserve"><value>Ce bulletin est introuvable.</value></data>
-  <data name="Archive_FicheFailed" xml:space="preserve"><value>Impossible de produire la fiche de paie.</value></data>
+  <data name="Archive_FicheFailed" xml:space="preserve"><value>Le bulletin n'a pas été créé. Si le PDF est ouvert, fermez-le, puis réessayez.</value></data>
   <data name="Cert_IssuedCount" xml:space="preserve"><value>{0} attestation(s) délivrée(s)</value></data>
   <data name="Cert_PickCompany" xml:space="preserve"><value>Sélectionnez d'abord une entreprise.</value></data>
   <data name="Cert_NoEmployee" xml:space="preserve"><value>Aucun employé dans cette entreprise.</value></data>
   <data name="Cert_Saved" xml:space="preserve"><value>Attestation enregistrée.</value></data>
-  <data name="Cert_PdfFailed" xml:space="preserve"><value>Impossible de générer le PDF.</value></data>
+  <data name="Cert_PdfFailed" xml:space="preserve"><value>Le PDF n'a pas été créé. S'il est ouvert, fermez-le, puis réessayez.</value></data>
   <data name="Cert_ConfirmDelete" xml:space="preserve"><value>Supprimer définitivement cette attestation ?</value></data>
   <data name="Cert_Deleted" xml:space="preserve"><value>Attestation supprimée.</value></data>
   <data name="WorkCal_RateLine" xml:space="preserve"><value>{0} : {1} {2} / h</value></data>
@@ -3299,5 +3299,29 @@ Continuer ?</value></data>
   </data>
   <data name="Perf_Quick_Candidates" xml:space="preserve">
     <value>Candidats à une promotion</value>
+  </data>
+  <data name="Common_Advanced" xml:space="preserve">
+    <value>Options avancées</value>
+  </data>
+  <data name="Batch_Reason_Unknown" xml:space="preserve">
+    <value>Bulletin non fait. Ouvrez la paie de cet employé pour voir ce qui manque.</value>
+  </data>
+  <data name="Common_ActionFailed" xml:space="preserve">
+    <value>Cela n'a pas pu se faire. Réessayez ; si cela continue, appelez le support.</value>
+  </data>
+  <data name="Payroll_Cnas" xml:space="preserve">
+    <value>Sécurité sociale (CNAS)</value>
+  </data>
+  <data name="Payroll_Irg" xml:space="preserve">
+    <value>Impôt sur salaire (IRG)</value>
+  </data>
+  <data name="Leave_InDays" xml:space="preserve">
+    <value>Tous les chiffres ci-dessous sont en jours.</value>
+  </data>
+  <data name="Close_InDinars" xml:space="preserve">
+    <value>Tous les montants sont en dinars (DA).</value>
+  </data>
+  <data name="Att_Today_Saved" xml:space="preserve">
+    <value>{0} : {1} — enregistré. Rien d'autre à faire.</value>
   </data>
 </root>

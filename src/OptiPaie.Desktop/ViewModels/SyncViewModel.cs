@@ -111,7 +111,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 if (IsMember) LoadMember(); else LoadOffice();
             }
-            catch (Exception ex) { Message = ex.Message; }
+            catch (Exception ex) { Message = L("Common_ActionFailed"); try { Dialogs.Logger?.Error("Sync screen load", ex); } catch { } }
             Raise(nameof(NoDecisions)); Raise(nameof(NoBin)); Raise(nameof(NoWaiting)); Raise(nameof(NoRefused));
         }
 

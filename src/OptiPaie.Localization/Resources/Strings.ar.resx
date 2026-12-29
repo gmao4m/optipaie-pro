@@ -138,7 +138,7 @@
   <data name="Employee_Poste" xml:space="preserve"><value>المنصب</value></data>
   <data name="Employee_Nss" xml:space="preserve"><value>رقم الضمان الاجتماعي</value></data>
   <data name="Employee_NationalId" xml:space="preserve"><value>رقم التعريف الوطني</value></data>
-  <data name="Employee_BaseSalary" xml:space="preserve"><value>الأجر القاعدي</value></data>
+  <data name="Employee_BaseSalary" xml:space="preserve"><value>الأجر القاعدي (دج)</value></data>
   <data name="Employee_PaymentMode" xml:space="preserve"><value>طريقة الدفع</value></data>
   <data name="Employee_Company" xml:space="preserve"><value>الشركة</value></data>
   <data name="Employee_Active" xml:space="preserve"><value>نشط</value></data>
@@ -276,7 +276,7 @@
   <data name="Msg_SelectEmployee" xml:space="preserve"><value>يرجى اختيار موظف.</value></data>
   <data name="Msg_PayrollSaved" xml:space="preserve"><value>تم حفظ الراتب بنجاح.</value></data>
   <data name="Msg_PayrollCalculated" xml:space="preserve"><value>تم حساب الراتب. تحقق ثم احفظ.</value></data>
-  <data name="Msg_NoData" xml:space="preserve"><value>لا توجد بيانات للعرض.</value></data>
+  <data name="Msg_NoData" xml:space="preserve"><value>لا شيء هنا بعد. استعمل الزر في الأعلى لإضافة الأول.</value></data>
   <data name="Msg_RestoreConfirm" xml:space="preserve"><value>الاستعادة ستستبدل قاعدة البيانات الحالية. هل تريد المتابعة؟</value></data>
   <data name="Msg_RestartAfterRestore" xml:space="preserve"><value>تمت الاستعادة. يرجى إعادة تشغيل التطبيق.</value></data>
   <data name="Msg_NoSelection" xml:space="preserve"><value>يرجى اختيار عنصر.</value></data>
@@ -404,7 +404,7 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>الأرشيف</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>التقارير</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>تصريحات CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS / DRT)</value></data>
   <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>أنشئ شهادة العمل والأجر (ATS) وتصريح استئناف العمل (DRT) — تُملأ تلقائيًا من ملف الموظف.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>التحقق من جاهزية CNAS</value></data>
@@ -523,7 +523,7 @@
   <data name="Login_Err_UnknownIdentifier" xml:space="preserve"><value>البريد أو اسم المستخدم غير صحيح</value></data>
   <data name="Login_Err_WrongPassword" xml:space="preserve"><value>كلمة المرور غير صحيحة</value></data>
   <data name="Login_Err_Disabled" xml:space="preserve"><value>هذا الحساب معطّل</value></data>
-  <data name="Login_Err_Technical" xml:space="preserve"><value>خطأ تقني — راجع سجل الأخطاء</value></data>
+  <data name="Login_Err_Technical" xml:space="preserve"><value>تعذّر الدخول. أغلق البرنامج وأعد فتحه، وإن تكرّر اتصل بالدعم.</value></data>
   <data name="Login_UseLicenseKey" xml:space="preserve"><value>الدخول بمفتاحي (وصلني عند الشراء)</value></data>
   <data name="Login_CheckUpdates" xml:space="preserve"><value>التحقق من التحديثات</value></data>
   <data name="Users_NeedAdminToEnable" xml:space="preserve"><value>أنشئ مسؤولاً نشطًا واحدًا على الأقل قبل تفعيل تسجيل الدخول.</value></data>
@@ -595,7 +595,7 @@
   <data name="Employees_TemplateTip" xml:space="preserve"><value>تنزيل نموذج فارغ بالأعمدة الصحيحة</value></data>
   <data name="Employees_TemplateSaved" xml:space="preserve"><value>تمّ حفظ النموذج:</value></data>
   <data name="Employees_ExportDone" xml:space="preserve"><value>تمّ تصدير الموظفين:</value></data>
-  <data name="Employees_IoError" xml:space="preserve"><value>تعذّر قراءة الملف أو كتابته. / Impossible de lire ou d'écrire le fichier.</value></data>
+  <data name="Employees_IoError" xml:space="preserve"><value>تعذّر فتح الملف. إن كان مفتوحًا في Excel أغلقه ثم أعد المحاولة.</value></data>
   <data name="Employees_ImportHeaders" xml:space="preserve"><value>أعمدة الملف لا تطابق النموذج. نزّل «النموذج» وأعد المحاولة. الأعمدة الإلزامية الناقصة:
 Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :</value></data>
   <data name="Employees_ImportErrors" xml:space="preserve"><value>الملف يحتوي على {0} سطرًا بها أخطاء — لن يُستورد شيء. صحِّح الملف ثم أعد المحاولة. / Le fichier contient {0} ligne(s) en erreur — rien n'est importé.</value></data>
@@ -683,14 +683,14 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Settings_Deactivate" xml:space="preserve"><value>إلغاء تفعيل الجهاز</value></data>
   <data name="Settings_CheckUpdates" xml:space="preserve"><value>التحقق من التحديثات</value></data>
   <data name="Settings_GroupSecurity" xml:space="preserve"><value>البيانات والأمان</value></data>
-  <data name="Settings_BackupHint" xml:space="preserve"><value>احفظ نسخة احتياطية من قاعدة بياناتك بانتظام.</value></data>
+  <data name="Settings_BackupHint" xml:space="preserve"><value>احفظ نسخة من بياناتك كل أسبوع، على مفتاح USB مثلًا.</value></data>
   <data name="Settings_BackupNow" xml:space="preserve"><value>احفظ الآن</value></data>
   <data name="Settings_RestoreBackup" xml:space="preserve"><value>استعادة نسخة احتياطية</value></data>
 
   <!-- Payroll view (labels only — never affects the payroll engine or values) -->
   <data name="Common_Preview" xml:space="preserve"><value>معاينة</value></data>
   <data name="Payroll_ManageItems" xml:space="preserve"><value>إدارة العناصر</value></data>
-  <data name="Payroll_EmptyState" xml:space="preserve"><value>اختر موظفاً لإعداد كشف أجره.</value></data>
+  <data name="Payroll_EmptyState" xml:space="preserve"><value>لدفع أجور الجميع، اضغط «معالجة الشهر كاملًا». لموظف واحد، اختر اسمه في الأعلى.</value></data>
   <data name="Payroll_Col_Label" xml:space="preserve"><value>البيان</value></data>
   <data name="Payroll_Col_Base" xml:space="preserve"><value>الأساس</value></data>
   <data name="Payroll_Col_Rate" xml:space="preserve"><value>النسبة</value></data>
@@ -1089,7 +1089,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Att_Today_Leave" xml:space="preserve"><value>عطلة</value></data>
   <data name="Att_Today_Half" xml:space="preserve"><value>نصف يوم</value></data>
   <data name="Att_Today_Empty" xml:space="preserve"><value>لا يوجد موظفون في هذه المؤسسة. أضف موظفًا للبدء.</value></data>
-  <data name="Att_Today_MonthSection" xml:space="preserve"><value>مراجعة الشهر (المصفوفة)</value></data>
+  <data name="Att_Today_MonthSection" xml:space="preserve"><value>مراجعة الشهر كاملًا</value></data>
   <data name="Att_Today_Reports" xml:space="preserve"><value>التقارير</value></data>
   <data name="Att_Today_PrevDay" xml:space="preserve"><value>اليوم السابق</value></data>
   <data name="Att_Today_NextDay" xml:space="preserve"><value>اليوم التالي</value></data>
@@ -1910,7 +1910,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Contract_Clearance_Footer" xml:space="preserve"><value>استرجعها وسجِّل إرجاعها في وحدة «العتاد».</value></data>
   <data name="Contract_Msg_SelectEmployee" xml:space="preserve"><value>اختر موظفاً.</value></data>
   <data name="Contract_Msg_SelectType" xml:space="preserve"><value>اختر نوع العقد.</value></data>
-  <data name="Contract_Msg_BaseSalaryInvalid" xml:space="preserve"><value>الأجر القاعدي غير صالح.</value></data>
+  <data name="Contract_Msg_BaseSalaryInvalid" xml:space="preserve"><value>اكتب الأجر بالأرقام بالدينار (مثلًا 35000).</value></data>
   <data name="Contract_Msg_SalaryInvalid" xml:space="preserve"><value>الأجر غير صالح.</value></data>
   <data name="Contract_Required" xml:space="preserve"><value>لا يوجد عقد.</value></data>
   <data name="Contract_EmployeeNotFound" xml:space="preserve"><value>الموظف غير موجود.</value></data>
@@ -1978,7 +1978,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Loan_SourceManual" xml:space="preserve"><value>يدوي</value></data>
   <data name="Loan_SourcePayroll" xml:space="preserve"><value>الأجر</value></data>
   <data name="Loan_RemainingInstallments" xml:space="preserve"><value>{0} قسط متبقٍّ</value></data>
-  <data name="Loan_AmountInvalid" xml:space="preserve"><value>المبلغ غير صالح.</value></data>
+  <data name="Loan_AmountInvalid" xml:space="preserve"><value>اكتب المبلغ بالأرقام بالدينار (مثلًا 20000).</value></data>
   <data name="Loan_RepaymentAddedMsg" xml:space="preserve"><value>تمت إضافة السداد.</value></data>
   <data name="Loan_ConfirmRemoveRepayment" xml:space="preserve"><value>حذف هذا السداد؟</value></data>
   <data name="Loan_RepaymentRemovedMsg" xml:space="preserve"><value>تم حذف السداد.</value></data>
@@ -2190,9 +2190,9 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Close_PaymentsNamed" xml:space="preserve"><value>بعض الموظفين غير مدرجين في أي قائمة — أسماؤهم أدناه.</value></data>
   <data name="Close_PaymentsOk" xml:space="preserve"><value>كل موظف مدفوع هذا الشهر مدرج في قائمة.</value></data>
   <data name="Close_Reconciled" xml:space="preserve"><value>المجاميع مطابقة تمامًا للكشوف المسجّلة.</value></data>
-  <data name="Close_NotReconciled" xml:space="preserve"><value>المجاميع لا تطابق الكشوف: الطباعة مرفوضة.</value></data>
+  <data name="Close_NotReconciled" xml:space="preserve"><value>المجاميع لا تطابق الكشوف بعد. أعد «معالجة الشهر كاملًا» ثم عد إلى هنا.</value></data>
   <data name="Close_Saved" xml:space="preserve"><value>حُفظ:</value></data>
-  <data name="Close_SaveFailed" xml:space="preserve"><value>تعذّر حفظ الملف.</value></data>
+  <data name="Close_SaveFailed" xml:space="preserve"><value>لم يُحفظ الملف. إن كان مفتوحًا (Excel أو PDF) أغلقه ثم أعد المحاولة.</value></data>
   <data name="Close_Col_Matricule" xml:space="preserve"><value>الرقم</value></data>
   <data name="Close_Col_Name" xml:space="preserve"><value>الاسم واللقب</value></data>
   <data name="Close_Col_Days" xml:space="preserve"><value>الأيام</value></data>
@@ -2668,7 +2668,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Online_NeedOptionEnded" xml:space="preserve"><value>انتهى اشتراك « المستخدمون أونلاين ». هل استلمت مفتاحًا جديدًا؟ (إن لم يكن، اطلبه من مزوّدك.)</value></data>
   <data name="Payroll_SavedStatus" xml:space="preserve"><value>تم حفظ الأجرة</value></data>
   <data name="Payroll_AttendanceChecked" xml:space="preserve"><value>تم التحقق من الحضور: لا شيء يستدعي الانتباه</value></data>
-  <data name="Payroll_SavedDialog" xml:space="preserve"><value>تم حفظ الأجرة في الأرشيف.</value></data>
+  <data name="Payroll_SavedDialog" xml:space="preserve"><value>حُفظ الأجر. يمكنك طباعته أو الانتقال إلى الموظف التالي.</value></data>
   <data name="Batch_ResultCounts" xml:space="preserve"><value>{0} ناجح · {1} متجاوَز · {2} فاشل</value></data>
   <data name="UpdCheck_Checking" xml:space="preserve"><value>جارٍ البحث عن نسخة جديدة…</value></data>
   <data name="UpdCheck_NotSupported" xml:space="preserve"><value>التحديث التلقائي يعمل بعد التثبيت عبر المُثبِّت الرسمي.</value></data>
@@ -2717,7 +2717,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Welcome_PasswordRequired" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
   <data name="Welcome_NoAccount" xml:space="preserve"><value>هذا البريد الإلكتروني غير معروف على هذا الحاسوب.</value></data>
   <data name="Welcome_WrongLogin" xml:space="preserve"><value>بريد إلكتروني أو كلمة مرور خاطئة.</value></data>
-  <data name="Welcome_TechError" xml:space="preserve"><value>حدث خطأ تقني غير متوقّع.</value></data>
+  <data name="Welcome_TechError" xml:space="preserve"><value>حدث خلل. أعد المحاولة، وإن تكرّر اتصل بالدعم.</value></data>
   <data name="Welcome_OfflineActivating" xml:space="preserve"><value>جارٍ الفتح بالرمز…</value></data>
   <data name="Welcome_OfflineRefused" xml:space="preserve"><value>هذا الرمز غير مقبول: </value></data>
   <data name="Welcome_Activating" xml:space="preserve"><value>جارٍ التحقق من مفتاحك…</value></data>
@@ -2851,7 +2851,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Reports_RowCount" xml:space="preserve"><value>{0} سطر</value></data>
   <data name="Payroll_PickEmployee" xml:space="preserve"><value>اختر موظفًا.</value></data>
   <data name="Payroll_BaseSalaryRow" xml:space="preserve"><value>الأجر القاعدي</value></data>
-  <data name="Payroll_CalcFailed" xml:space="preserve"><value>تعذّر الحساب.</value></data>
+  <data name="Payroll_CalcFailed" xml:space="preserve"><value>تعذّر الحساب. تحقّق من الأجر القاعدي للموظف ثم أعد المحاولة.</value></data>
   <data name="Payroll_CalcUpToDate" xml:space="preserve"><value>الحساب مُحدَّث</value></data>
   <data name="Payroll_AttendanceStrip" xml:space="preserve"><value>الحضور: {0} غياب غير مبرَّر · {1} نصف يوم · {2} ساعة عمل · {3} ساعة إضافية</value></data>
   <data name="Payroll_PartialMonth" xml:space="preserve"><value>شهر جزئي: موظف من {0} إلى {1} ← {2} / {3} يوم</value></data>
@@ -2876,7 +2876,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Archive_PrintMonthTip" xml:space="preserve"><value>كل الكشوف المعروضة في ملف PDF واحد (صفحة لكل كشف).</value></data>
   <data name="Archive_PrintMonthDone" xml:space="preserve"><value>حُفظ {0} كشف في ملف PDF.</value></data>
   <data name="Archive_PrintMonthPartial" xml:space="preserve"><value>حُفظ {0} كشف، وتعذّر إنتاج {1}: {2}</value></data>
-  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>تعذّرت طباعة الشهر.</value></data>
+  <data name="Archive_PrintMonthFailed" xml:space="preserve"><value>تعذّرت الطباعة. تأكّد أن الطابعة مشغّلة ثم أعد المحاولة.</value></data>
   <data name="Archive_ExportExcel" xml:space="preserve"><value>تصدير Excel</value></data>
   <data name="Archive_ExportExcelTip" xml:space="preserve"><value>الكشوف المعروضة في ملف Excel (الإجمالي، CNAS، IRG، الصافي) مع سطر المجموع.</value></data>
   <data name="Archive_ExportDone" xml:space="preserve"><value>صُدّر {0} كشف إلى Excel.</value></data>
@@ -2886,12 +2886,12 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Archive_ColEmployee" xml:space="preserve"><value>الموظف · الفترة</value></data>
   <data name="Archive_ColNet" xml:space="preserve"><value>الصافي للدفع</value></data>
   <data name="Archive_PayslipMissing" xml:space="preserve"><value>هذا الكشف غير موجود.</value></data>
-  <data name="Archive_FicheFailed" xml:space="preserve"><value>تعذّر إنشاء كشف الراتب.</value></data>
+  <data name="Archive_FicheFailed" xml:space="preserve"><value>لم يُنشأ الكشف. إن كان ملف PDF مفتوحًا أغلقه ثم أعد المحاولة.</value></data>
   <data name="Cert_IssuedCount" xml:space="preserve"><value>{0} شهادة مُسلَّمة</value></data>
   <data name="Cert_PickCompany" xml:space="preserve"><value>اختر مؤسسة أولًا.</value></data>
   <data name="Cert_NoEmployee" xml:space="preserve"><value>لا يوجد أي موظف في هذه المؤسسة.</value></data>
   <data name="Cert_Saved" xml:space="preserve"><value>سُجّلت الشهادة.</value></data>
-  <data name="Cert_PdfFailed" xml:space="preserve"><value>تعذّر إنشاء ملف PDF.</value></data>
+  <data name="Cert_PdfFailed" xml:space="preserve"><value>لم يُنشأ ملف PDF. إن كان مفتوحًا أغلقه ثم أعد المحاولة.</value></data>
   <data name="Cert_ConfirmDelete" xml:space="preserve"><value>حذف هذه الشهادة نهائيًا؟</value></data>
   <data name="Cert_Deleted" xml:space="preserve"><value>حُذفت الشهادة.</value></data>
   <data name="WorkCal_RateLine" xml:space="preserve"><value>{0}: {1} {2} / ساعة</value></data>
@@ -3299,5 +3299,29 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   </data>
   <data name="Perf_Quick_Candidates" xml:space="preserve">
     <value>مرشحون للترقية</value>
+  </data>
+  <data name="Common_Advanced" xml:space="preserve">
+    <value>خيارات متقدمة</value>
+  </data>
+  <data name="Batch_Reason_Unknown" xml:space="preserve">
+    <value>لم يُنجز الكشف. افتح أجر هذا الموظف لترى ما ينقص.</value>
+  </data>
+  <data name="Common_ActionFailed" xml:space="preserve">
+    <value>تعذّر ذلك. أعد المحاولة، وإن تكرّر اتصل بالدعم.</value>
+  </data>
+  <data name="Payroll_Cnas" xml:space="preserve">
+    <value>الضمان الاجتماعي (CNAS)</value>
+  </data>
+  <data name="Payroll_Irg" xml:space="preserve">
+    <value>الضريبة على الأجر (IRG)</value>
+  </data>
+  <data name="Leave_InDays" xml:space="preserve">
+    <value>كل الأرقام أدناه بالأيام.</value>
+  </data>
+  <data name="Close_InDinars" xml:space="preserve">
+    <value>كل المبالغ بالدينار (دج).</value>
+  </data>
+  <data name="Att_Today_Saved" xml:space="preserve">
+    <value>{0}: {1} — حُفظ. لا شيء آخر للقيام به.</value>
   </data>
 </root>

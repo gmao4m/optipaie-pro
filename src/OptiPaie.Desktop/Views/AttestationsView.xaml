@@ -190,6 +190,7 @@
                     </StackPanel>
                 </Border>
 
+                <Expander Margin="0,0,0,14" IsExpanded="False" Header="{loc:Loc Common_Advanced}" Foreground="{DynamicResource TextMuted}">
                 <!-- 5) Printer calibration for the pre-printed form -->
                 <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,14">
                     <StackPanel>
@@ -222,6 +223,7 @@
                                 Content="{loc:Loc AtsUi_PrintCalibration}" Command="{Binding PrintCalibrationCommand}" />
                     </StackPanel>
                 </Border>
+                </Expander>
             </StackPanel>
         </ScrollViewer>
 

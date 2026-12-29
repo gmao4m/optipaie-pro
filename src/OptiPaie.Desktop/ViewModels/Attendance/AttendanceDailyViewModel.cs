@@ -451,7 +451,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             row.SetStatus(status);
             row.MoreOpen = false;   // a pick closes the "more" popup
             Recompute();
-            StatusMessage = row.Name + " · " + AttendanceAppearance.Label(status);
+            StatusMessage = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_Today_Saved"], row.Name, AttendanceAppearance.Label(status));
         }
 
         private void Recompute()

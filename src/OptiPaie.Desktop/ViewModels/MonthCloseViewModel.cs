@@ -332,7 +332,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                Dialogs.Error(L("Close_SaveFailed") + Environment.NewLine + ex.Message);
+                Dialogs.ErrorQuiet(L("Close_SaveFailed"), ex);
             }
         }
 
@@ -353,7 +353,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                Dialogs.Error(L("Close_SaveFailed") + Environment.NewLine + ex.Message);
+                Dialogs.ErrorQuiet(L("Close_SaveFailed"), ex);
             }
         }
 
@@ -369,7 +369,7 @@ namespace OptiPaie.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                Dialogs.Error(L("Close_SaveFailed") + Environment.NewLine + ex.Message);
+                Dialogs.ErrorQuiet(L("Close_SaveFailed"), ex);
             }
         }
     }

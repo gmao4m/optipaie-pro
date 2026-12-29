@@ -284,7 +284,7 @@ namespace OptiPaie.Desktop.ViewModels
                 System.IO.File.Copy(source, dialog.FileName, true);
                 Dialogs.Info(t["Diag_Saved"] + "\r\n" + dialog.FileName);
             }
-            catch (System.Exception ex) { Dialogs.Error(ex.Message); }
+            catch (System.Exception ex) { Dialogs.ErrorQuiet(OptiPaie.Desktop.Localization.TranslationSource.Instance["Common_ActionFailed"], ex); }
         }
         public ICommand RestoreCommand { get; }
         public ICommand RenewCommand { get; }
@@ -668,7 +668,7 @@ namespace OptiPaie.Desktop.ViewModels
                 {
                     Dialogs.Error(OptiPaie.Desktop.Localization.TranslationSource.Instance["Legal_ReadOnly"]);
                 }
-                catch (Exception ex) { Dialogs.Error(ex.Message); }
+                catch (Exception ex) { Dialogs.ErrorQuiet(OptiPaie.Desktop.Localization.TranslationSource.Instance["Common_ActionFailed"], ex); }
                 _isOn = _rules.IsOn(_rule.Key); // always what is actually stored
                 Raise();
             }

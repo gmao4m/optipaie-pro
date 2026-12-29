@@ -401,7 +401,7 @@ namespace OptiPaie.Desktop.ViewModels
                 }
             }
 
-            return string.IsNullOrEmpty(r.Message) ? r.Code : OptiPaie.Desktop.Localization.ServiceText.Show(r.Message);
+            return string.IsNullOrEmpty(r.Message) ? OptiPaie.Desktop.Localization.TranslationSource.Instance["Batch_Reason_Unknown"] : OptiPaie.Desktop.Localization.ServiceText.Show(r.Message);
         }
 
         // -- run --------------------------------------------------------------
