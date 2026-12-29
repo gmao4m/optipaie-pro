@@ -47,6 +47,8 @@ namespace OptiPaie.Core.TimeClock
         public string Firmware { get; set; }
         public int? UserCount { get; set; }
         public int? PunchCount { get; set; }
+        /// <summary>1.70.0 — how many punches the device can hold (from its size answer), when it says so.</summary>
+        public int? PunchCapacity { get; set; }
         /// <summary>The device's own clock at the moment it was read (its local time), when known.</summary>
         public DateTime? DeviceTime { get; set; }
         /// <summary>The PC's local time at the same moment.</summary>

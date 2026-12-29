@@ -113,6 +113,12 @@ namespace OptiPaie.Core.TimeClock
         public List<string> Messages { get; } = new List<string>();
         public int NewPunches { get; set; }
         public int UnmatchedUsers { get; set; }
+        /// <summary>1.70.0 — punches of the period that belong to a known employee, and how many employees they cover.</summary>
+        public int PeriodPunches { get; set; }
+        public int PeriodEmployees { get; set; }
+        /// <summary>1.70.0 — punches of the period whose device number is tied to nobody yet (kept, waiting), and how many numbers.</summary>
+        public int UnknownPunches { get; set; }
+        public int UnknownNumbers { get; set; }
 
         public int Employees => Days.Where(d => d.Action != DayPlanAction.Nothing).Select(d => d.EmployeeId).Distinct().Count();
         public int ToWrite => Days.Count(d => d.Action == DayPlanAction.New || d.Action == DayPlanAction.Refresh || d.Action == DayPlanAction.Complete

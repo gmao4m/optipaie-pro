@@ -245,6 +245,8 @@ namespace OptiPaie.Services.TimeClock
             {
                 info.UserCount = sizes[4];
                 info.PunchCount = sizes[8];
+                // 1.70.0 — the punch capacity sits at the 17th number of the size answer; kept only when it makes sense.
+                if (sizes[16] >= 100 && sizes[16] >= sizes[8]) info.PunchCapacity = sizes[16];
             }
             info.DeviceTime = ReadClock();
             info.PcTime = DateTime.Now;
@@ -832,7 +834,7 @@ namespace OptiPaie.Services.TimeClock
         /// <summary>The plain sentences (FR / AR) — never an error code.</summary>
         public static class Plain
         {
-            public const string Unreachable = "L'appareil ne répond pas sur le réseau. / الجهاز لا يرد على الشبكة.";
+            public const string Unreachable = "La pointeuse ne répond pas. Vérifiez qu'elle est allumée et branchée au réseau, puis appuyez à nouveau. Sinon, prenez le fichier sur une clé USB. / الجهاز لا يرد. تأكد أنه مشغّل ومربوط بالشبكة، ثم اضغط مرة أخرى. وإلا خذ الملف من مفتاح USB.";
             public const string Busy = "Un autre programme utilise l'appareil en ce moment. Réessayez dans un instant, ou importez depuis une clé USB. / برنامج آخر يستعمل الجهاز الآن. أعد المحاولة بعد قليل، أو استورد من مفتاح USB.";
             public const string NeedsCode = "L'appareil est protégé par un code de communication. Saisissez-le (il se trouve dans le menu Communication de l'appareil). / الجهاز محمي برمز اتصال. أدخله (تجده في قائمة الاتصال في الجهاز).";
             public const string Strange = "L'appareil a répondu d'une façon inattendue. Rien n'a été modifié ; importez depuis une clé USB. / رد الجهاز بطريقة غير متوقعة. لم يتغير شيء؛ استورد من مفتاح USB.";

@@ -111,6 +111,8 @@ namespace OptiPaie.Tests
         public Misbehaviour Misbehave { get; set; }
         /// <summary>1.58.0 — how late a <see cref="Misbehaviour.LateReply"/> comes.</summary>
         public TimeSpan LateBy { get; set; } = TimeSpan.FromSeconds(90);
+        /// <summary>1.70.0 — how many punches the simulated device says it can hold (0 = it does not say).</summary>
+        public int PunchCapacity { get; set; }
         /// <summary>1.58.0 — the only framing this device accepts.</summary>
         public ZkFraming Framing { get; set; } = ZkFraming.ChecksumBeforeCount;
         /// <summary>1.58.0 — false: an older firmware that knows only the plain user / log commands.</summary>
@@ -332,6 +334,7 @@ namespace OptiPaie.Tests
                     var sizes = new byte[92];
                     lock (Users) { ZkProtocol.WriteI32(sizes, 16, Users.Count); ZkProtocol.WriteI32(sizes, 24, Users.Count); }
                     lock (Punches) ZkProtocol.WriteI32(sizes, 32, Punches.Count);
+                    ZkProtocol.WriteI32(sizes, 64, PunchCapacity);
                     Send(w, ZkProtocol.CmdAckOk, st.Id, p.Reply, sizes);
                     break;
                 case ZkProtocol.CmdGetTime:

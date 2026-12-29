@@ -56,6 +56,9 @@ namespace OptiPaie.Services.TimeClock
         Result<DateTime> SaveSetup(long companyId, WeekSetup setup);
 
         // import
+        /// <summary>1.70.0 — every punch read is kept at once, untouched, in our own record (the same punch twice is kept once).
+        /// Returns how many were new.</summary>
+        int KeepPunches(long companyId, ClockReading reading);
         bool HasImportedBefore(long companyId);
         ClockImportPreview Preview(long companyId, IEnumerable<ClockReading> readings, DateTime from, DateTime to);
         Result<ImportOutcome> Commit(ClockImportPreview preview, IEnumerable<ClockReading> readings);
@@ -873,6 +876,22 @@ namespace OptiPaie.Services.TimeClock
 
         private static string ImportedKey(long companyId) => "timeclock.imported." + companyId;
 
+        public int KeepPunches(long companyId, ClockReading reading)
+        {
+            Require();
+            if (reading == null || reading.Problem != null || string.IsNullOrEmpty(reading.SourceKey) || reading.Punches.Count == 0) return 0;
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                uow.BeginTransaction();
+                int added = uow.TimeClock.AddPunches(companyId, reading.Punches.Select(cp => new StoredPunch
+                {
+                    SourceKey = reading.SourceKey, UserNumber = (cp.UserNumber ?? "").Trim(), Time = cp.Time, State = cp.State
+                }).ToList());
+                uow.Commit();
+                return added;
+            }
+        }
+
         public bool HasImportedBefore(long companyId)
         {
             using (IUnitOfWork uow = _uowFactory.Create()) return uow.AppSettings.Get(ImportedKey(companyId)) != null;
@@ -1026,6 +1045,21 @@ namespace OptiPaie.Services.TimeClock
             }
             if (preview != null) preview.UnmatchedUsers = unmatched;
 
+            // 1.70.0 — what the period holds, said in one sentence: punches of known people, and punches of numbers
+            // not yet tied to anybody (kept, never dropped: they wait for « Relier »).
+            if (preview != null)
+            {
+                var known = new HashSet<long>();
+                var unknownUsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (StoredPunch s in all.Values.Where(x => x.Time >= from.Date && x.Time < to.Date.AddDays(1)))
+                {
+                    if (doorUsers.TryGetValue(s.SourceKey, out var m) && m.TryGetValue(s.UserNumber, out long e)) { preview.PeriodPunches++; known.Add(e); }
+                    else { preview.UnknownPunches++; unknownUsers.Add(s.SourceKey + "|" + s.UserNumber); }
+                }
+                preview.PeriodEmployees = known.Count;
+                preview.UnknownNumbers = unknownUsers.Count;
+            }
+
             foreach (StoredPunch s in all.Values)
             {
                 if (!doorUsers.TryGetValue(s.SourceKey, out var map) || !map.TryGetValue(s.UserNumber, out long emp)) continue;
@@ -1072,8 +1106,14 @@ namespace OptiPaie.Services.TimeClock
                             + cov.ToString("dd/MM/yyyy", Inv) + ": نقرأ ابتداء من هذا التاريخ. قبله لا نفترض شيئا (لا غياب مخترع).");
                     int? off = r.Info.ClockOffsetMinutes;
                     if (off.HasValue && Math.Abs(off.Value) >= rules.ClockWarnMinutes)
-                        preview.Messages.Add("L'horloge de « " + DoorName(p.C, r.SourceKey) + " » a " + Math.Abs(off.Value) + " minutes d'écart avec l'ordinateur : les heures lues peuvent être décalées. Vous pouvez la régler avec le bouton « Mettre l'heure à jour ». / ساعة « "
-                            + DoorName(p.C, r.SourceKey) + " » تختلف بـ " + Math.Abs(off.Value) + " دقيقة عن الحاسوب: قد تكون الساعات المقروءة منزاحة. يمكنك ضبطها بزر « ضبط الساعة ».");
+                    {
+                        // 1.70.0 — said in days or hours when it is large (« 3 jours », not « 4320 minutes »).
+                        int m = Math.Abs(off.Value);
+                        string fr = m >= 1440 ? (m / 1440) + " jour(s)" : m >= 120 ? (m / 60) + " heures" : m + " minutes";
+                        string ar = m >= 1440 ? (m / 1440) + " يوم" : m >= 120 ? (m / 60) + " ساعة" : m + " دقيقة";
+                        preview.Messages.Add("L'horloge de « " + DoorName(p.C, r.SourceKey) + " » a " + fr + " d'écart avec l'ordinateur : les heures lues peuvent être décalées. Vous pouvez la régler avec le bouton « Mettre l'heure à jour ». / ساعة « "
+                            + DoorName(p.C, r.SourceKey) + " » تختلف بـ " + ar + " عن الحاسوب: قد تكون الساعات المقروءة منزاحة. يمكنك ضبطها بزر « ضبط الساعة ».");
+                    }
                 }
                 foreach (var g in gaps.Where(g => readDoors.Contains(g.Key) && g.Value.Value.HasValue))
                 {

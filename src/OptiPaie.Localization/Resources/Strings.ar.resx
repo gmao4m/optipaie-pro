@@ -2493,8 +2493,8 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_UnknownModel" xml:space="preserve"><value>جهاز بصمة</value></data>
   <data name="Tc_RemoveConfirm" xml:space="preserve"><value>إزالة هذا الجهاز من القائمة؟ التسجيلات المحفوظة تبقى، ولا يتغيّر أي شيء في الجهاز.</value></data>
   <data name="Tc_Reading" xml:space="preserve"><value>جارٍ قراءة «{0}»…</value></data>
-  <data name="Tc_ReadOk" xml:space="preserve"><value>تمت قراءة {0} شخصًا و{1} تسجيلًا. لم يُحفظ أي شيء بعد.</value></data>
-  <data name="Tc_ReadTitle" xml:space="preserve"><value>ما تمت قراءته في هذه النافذة (لم يُحفظ شيء بعد)</value></data>
+  <data name="Tc_ReadOk" xml:space="preserve"><value>تمت قراءة {0} شخصًا و{1} بصمة وحُفظت. لم يُدرج شيء في الحضور بعد.</value></data>
+  <data name="Tc_ReadTitle" xml:space="preserve"><value>تمت القراءة والحفظ (لم يُدرج شيء في الحضور بعد)</value></data>
   <data name="Tc_SetClockConfirm" xml:space="preserve"><value>ضبط ساعة الجهاز على ساعة هذا الحاسوب؟ هذا هو الشيء الوحيد الذي نغيّره في الجهاز، وفقط عندما تطلب ذلك.</value></data>
   <data name="Tc_ClockSet" xml:space="preserve"><value>تم ضبط ساعة الجهاز.</value></data>
   <data name="Tc_ClockOff" xml:space="preserve"><value>ساعة الجهاز مختلفة بـ {0} دقيقة. التسجيلات تُقرأ كما هي: راجعها، أو اضبط الساعة.</value></data>
@@ -3209,5 +3209,50 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   </data>
   <data name="Users_RoleApplied" xml:space="preserve">
     <value>أصبح للمستخدم {0} الدور « {1} ».</value>
+  </data>
+  <data name="Tc_Pull" xml:space="preserve">
+    <value>جلب الحضور من الجهاز</value>
+  </data>
+  <data name="Tc_PullTitle" xml:space="preserve">
+    <value>جهاز البصمة</value>
+  </data>
+  <data name="Tc_PullPeriod" xml:space="preserve">
+    <value>الفترة:</value>
+  </data>
+  <data name="Tc_PullTo" xml:space="preserve">
+    <value>إلى</value>
+  </data>
+  <data name="Tc_Col_In" xml:space="preserve">
+    <value>الدخول</value>
+  </data>
+  <data name="Tc_Col_Out" xml:space="preserve">
+    <value>الخروج</value>
+  </data>
+  <data name="Tc_Col_Hours" xml:space="preserve">
+    <value>ساعات العمل</value>
+  </data>
+  <data name="Tc_Col_Extra" xml:space="preserve">
+    <value>ساعات إضافية</value>
+  </data>
+  <data name="Tc_Col_State" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Tc_Col_InAttendance" xml:space="preserve">
+    <value>في الحضور؟</value>
+  </data>
+  <data name="Tc_UnknownNumber" xml:space="preserve">
+    <value>الرقم في الجهاز</value>
+  </data>
+  <data name="Tc_UnknownName" xml:space="preserve">
+    <value>الاسم في الجهاز</value>
+  </data>
+  <data name="Tc_UnknownPunches" xml:space="preserve">
+    <value>البصمات</value>
+  </data>
+  <data name="Tc_LinkThis" xml:space="preserve">
+    <value>ربط</value>
+  </data>
+  <data name="Tc_Advanced" xml:space="preserve">
+    <value>خيارات متقدمة (الربط، أسبوع العمل، الإعدادات)</value>
   </data>
 </root>

@@ -559,5 +559,103 @@ namespace OptiPaie.Tests
                 Assert.That(p.ToWrite, Is.EqualTo(0));
             }
         }
+            // ------------------------------------------------------------------ 1.70.0 — the one big button
+
+        private int StoredPunches()
+        {
+            using (IUnitOfWork uow = _uow.Create()) return uow.TimeClock.CountPunches(_company);
+        }
+
+        [Test]
+        public void A170_PunchesAreKeptAtRead_UnknownNumbersAreCountedNotDropped_AndThreePullsChangeNothing()
+        {
+            using (ZkSimulator sim = Month())
+            {
+                // Two numbers nobody in the company has: their punches must be kept and counted, never dropped.
+                sim.AddUser("901", "OUVRIER INCONNU");
+                sim.AddUser("902", "");
+                for (int day = 2; day <= 6; day++)
+                {
+                    sim.AddPunch("901", new DateTime(2026, 11, day, 8, 0, 0));
+                    sim.AddPunch("901", new DateTime(2026, 11, day, 16, 0, 0));
+                }
+                sim.AddPunch("902", new DateTime(2026, 11, 9, 8, 5, 0));
+                ClockDevice dev = Link(sim);
+
+                ClockReading r = _svc.ReadDevice(dev);
+                Assert.That(r.Ok, Is.True, r.Problem);
+                Assert.That(StoredPunches(), Is.Zero, "reading alone stores nothing (as before)");
+
+                // The big button keeps every punch at once, untouched.
+                Assert.That(_svc.KeepPunches(_company, r), Is.EqualTo(sim.Punches.Count));
+                Assert.That(StoredPunches(), Is.EqualTo(sim.Punches.Count));
+
+                ClockImportPreview p = _svc.Preview(_company, new[] { r }, MonthStart, MonthEnd);
+                Assert.That(p.UnknownPunches, Is.EqualTo(11), "10 punches of n° 901 and 1 of n° 902, counted, not dropped");
+                Assert.That(p.UnknownNumbers, Is.EqualTo(2));
+                Assert.That(p.PeriodPunches, Is.EqualTo(sim.Punches.Count - 11 - sim.Punches.Count(x => x.Time >= MonthEnd.AddDays(1))));
+                Assert.That(p.PeriodEmployees, Is.EqualTo(30));
+
+                int days = _svc.Commit(p, new[] { r }).Value.DaysWritten;
+                int count = AttendanceCount();
+                Assert.That(days, Is.GreaterThan(500));
+
+                // Pull twice more: nothing new is kept, nothing new is written.
+                for (int i = 0; i < 2; i++)
+                {
+                    ClockReading again = _svc.ReadDevice(dev);
+                    Assert.That(_svc.KeepPunches(_company, again), Is.Zero, "the same punch is never kept twice");
+                    ClockImportPreview q = _svc.Preview(_company, new[] { again }, MonthStart, MonthEnd);
+                    Assert.That(q.ToWrite, Is.Zero, "a second and third pull has nothing to add");
+                    Assert.That(_svc.Commit(q, new[] { again }).Value.DaysWritten, Is.Zero);
+                }
+                Assert.That(StoredPunches(), Is.EqualTo(sim.Punches.Count));
+                Assert.That(AttendanceCount(), Is.EqualTo(count));
+
+                // The unknown number is tied once to an employee: his punches now count, and it is remembered.
+                ClockUser who = r.Users.Single(u => u.Number == "901");
+                Assert.That(_svc.Confirm(_company, r.SourceKey, who, _emp[29]).IsSuccess, Is.True);
+                ClockImportPreview after = _svc.Preview(_company, new[] { _svc.ReadDevice(dev) }, MonthStart, MonthEnd);
+                Assert.That(after.UnknownPunches, Is.EqualTo(1), "only n° 902 still waits");
+                Assert.That(after.UnknownNumbers, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void A170_WhyNothingArrived_ANumberTiedToNobodyGivesNoDay_TheKeptPunchesStillWaitForIt()
+        {
+            // The device's names are not the employees' names (a real K40 holds short names such as « LI »):
+            // before 1.70.0 the read worked and then nothing appeared anywhere.
+            using (ZkSimulator sim = new ZkSimulator())
+            {
+                sim.AddUser("1", "LI");
+                sim.AddUser("2", "AM");
+                for (int day = 2; day <= 5; day++)
+                    foreach (string n in new[] { "1", "2" })
+                    {
+                        sim.AddPunch(n, new DateTime(2026, 11, day, 7, 55, 0));
+                        sim.AddPunch(n, new DateTime(2026, 11, day, 17, 2, 0));
+                    }
+                ClockDevice dev = Link(sim);
+                ClockReading r = _svc.ReadDevice(dev);
+                Assert.That(r.Users.Count, Is.EqualTo(2));
+                Assert.That(r.Punches.Count, Is.EqualTo(16));
+                _svc.KeepPunches(_company, r);
+
+                ClockImportPreview p = _svc.Preview(_company, new[] { r }, MonthStart, MonthEnd);
+                Assert.That(p.ToWrite, Is.Zero, "the root cause: punches of a number tied to nobody make no day");
+                Assert.That(p.UnknownPunches, Is.EqualTo(16), "…but they are now counted and shown, with one choice per number");
+
+                Assert.That(_svc.Confirm(_company, r.SourceKey, r.Users.Single(u => u.Number == "1"), _emp[0]).IsSuccess, Is.True);
+                Assert.That(_svc.Confirm(_company, r.SourceKey, r.Users.Single(u => u.Number == "2"), _emp[1]).IsSuccess, Is.True);
+                ClockImportPreview q = _svc.Preview(_company, new[] { r }, MonthStart, MonthEnd);
+                Assert.That(q.UnknownPunches, Is.Zero);
+                Assert.That(q.PeriodEmployees, Is.EqualTo(2));
+                Assert.That(q.Days.Count(d => d.Result != null && d.Result.PunchCount == 2), Is.EqualTo(8), "4 days each, entry and exit");
+                Assert.That(_svc.Commit(q, new[] { r }).Value.DaysWritten, Is.GreaterThanOrEqualTo(8));
+                Assert.That(Day(0, 2).CheckIn, Is.EqualTo("07:55"));
+                Assert.That(Day(0, 2).CheckOut, Is.EqualTo("17:02"));
+            }
+        }
     }
 }

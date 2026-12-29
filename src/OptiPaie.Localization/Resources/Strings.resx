@@ -2493,8 +2493,8 @@ Continuer ?</value></data>
   <data name="Tc_UnknownModel" xml:space="preserve"><value>Pointeuse</value></data>
   <data name="Tc_RemoveConfirm" xml:space="preserve"><value>Retirer cette pointeuse de la liste ? Les pointages déjà enregistrés restent. Rien n'est changé sur l'appareil.</value></data>
   <data name="Tc_Reading" xml:space="preserve"><value>Lecture de « {0} »…</value></data>
-  <data name="Tc_ReadOk" xml:space="preserve"><value>{0} personnes, {1} pointages lus. Rien n'est encore enregistré.</value></data>
-  <data name="Tc_ReadTitle" xml:space="preserve"><value>Lu dans cette fenêtre (rien n'est encore enregistré)</value></data>
+  <data name="Tc_ReadOk" xml:space="preserve"><value>{0} personnes, {1} pointages lus et gardés. Rien n'est encore mis dans la présence.</value></data>
+  <data name="Tc_ReadTitle" xml:space="preserve"><value>Lu et gardé (rien n'est encore mis dans la présence)</value></data>
   <data name="Tc_SetClockConfirm" xml:space="preserve"><value>Mettre l'heure de la pointeuse à l'heure de cet ordinateur ? C'est la seule chose que nous changeons sur l'appareil, et seulement quand vous le demandez.</value></data>
   <data name="Tc_ClockSet" xml:space="preserve"><value>L'heure de la pointeuse est à jour.</value></data>
   <data name="Tc_ClockOff" xml:space="preserve"><value>L'heure de la pointeuse est décalée de {0} minutes. Les pointages sont lus tels quels : vérifiez-les, ou mettez l'heure à jour.</value></data>
@@ -3209,5 +3209,50 @@ Continuer ?</value></data>
   </data>
   <data name="Users_RoleApplied" xml:space="preserve">
     <value>{0} a maintenant le rôle « {1} ».</value>
+  </data>
+  <data name="Tc_Pull" xml:space="preserve">
+    <value>Récupérer les pointages</value>
+  </data>
+  <data name="Tc_PullTitle" xml:space="preserve">
+    <value>La pointeuse</value>
+  </data>
+  <data name="Tc_PullPeriod" xml:space="preserve">
+    <value>Période :</value>
+  </data>
+  <data name="Tc_PullTo" xml:space="preserve">
+    <value>au</value>
+  </data>
+  <data name="Tc_Col_In" xml:space="preserve">
+    <value>Entrée</value>
+  </data>
+  <data name="Tc_Col_Out" xml:space="preserve">
+    <value>Sortie</value>
+  </data>
+  <data name="Tc_Col_Hours" xml:space="preserve">
+    <value>Heures travaillées</value>
+  </data>
+  <data name="Tc_Col_Extra" xml:space="preserve">
+    <value>Heures sup.</value>
+  </data>
+  <data name="Tc_Col_State" xml:space="preserve">
+    <value>Situation</value>
+  </data>
+  <data name="Tc_Col_InAttendance" xml:space="preserve">
+    <value>Dans la présence ?</value>
+  </data>
+  <data name="Tc_UnknownNumber" xml:space="preserve">
+    <value>N° dans la pointeuse</value>
+  </data>
+  <data name="Tc_UnknownName" xml:space="preserve">
+    <value>Nom dans la pointeuse</value>
+  </data>
+  <data name="Tc_UnknownPunches" xml:space="preserve">
+    <value>Pointages</value>
+  </data>
+  <data name="Tc_LinkThis" xml:space="preserve">
+    <value>Relier</value>
+  </data>
+  <data name="Tc_Advanced" xml:space="preserve">
+    <value>Options avancées (relier, semaine de travail, réglages)</value>
   </data>
 </root>
