@@ -3552,4 +3552,10 @@ Continuer ?</value></data>
   <data name="Dash2_Process" xml:space="preserve">
     <value>Ouvrir</value>
   </data>
+  <data name="Emp2_Subtitle" xml:space="preserve">
+    <value>Tous vos salariés. Cherchez un nom, ouvrez son dossier ou ajoutez un nouveau salarié.</value>
+  </data>
+  <data name="Emp2_EmptyHint" xml:space="preserve">
+    <value>Ou ajoutez-en un nouveau : son dossier, son contrat et sa paie partent de là.</value>
+  </data>
 </root>

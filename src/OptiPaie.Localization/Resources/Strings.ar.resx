@@ -3552,4 +3552,10 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Dash2_Process" xml:space="preserve">
     <value>فتح</value>
   </data>
+  <data name="Emp2_Subtitle" xml:space="preserve">
+    <value>كل موظفيك. ابحث عن اسم، افتح ملفه أو أضف موظفا جديدا.</value>
+  </data>
+  <data name="Emp2_EmptyHint" xml:space="preserve">
+    <value>أو أضف موظفا جديدا: ملفه وعقده وراتبه تبدأ من هنا.</value>
+  </data>
 </root>

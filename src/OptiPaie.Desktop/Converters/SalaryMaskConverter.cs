@@ -54,7 +54,10 @@ namespace OptiPaie.Desktop.Converters
                 return SalaryVisibility.Masked;
             }
 
-            return amount.ToString(format, culture) + " " + OptiPaie.Desktop.Localization.UiMoney.Da;
+            // 1.72.0: one number format everywhere — « 60 000,00 DA » (French grouping, never « 60,000.00 »), with
+            // unbreakable spaces so an Arabic screen never splits or reverses the number.
+            return amount.ToString(format, System.Globalization.CultureInfo.GetCultureInfo("fr-FR")).Replace('\u202F', '\u00A0').Replace(' ', '\u00A0')
+                   + "\u00A0" + OptiPaie.Desktop.Localization.UiMoney.Da;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
