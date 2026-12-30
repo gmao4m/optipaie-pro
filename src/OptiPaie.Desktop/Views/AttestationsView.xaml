@@ -1,7 +1,9 @@
 <UserControl x:Class="OptiPaie.Desktop.Views.AttestationsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
+             xmlns:common="clr-namespace:OptiPaie.Desktop.Common">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
@@ -18,7 +20,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -27,11 +29,16 @@
 
         <!-- Header: emerald title + gold underline -->
         <StackPanel Grid.Row="0">
-            <TextBlock Style="{StaticResource H1}" Text="{loc:Loc AtsDrt_Title}" />
-            <Border Height="3" Width="120" HorizontalAlignment="Left" CornerRadius="2" Margin="2,8,0,0"
-                    Background="{DynamicResource Accent}" />
-            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" Text="{loc:Loc AtsDrt_Subtitle}" />
-            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+            <!-- 1.72.0: one job, one tab bar (the menu keeps both entries) -->
+            <Border Style="{StaticResource SegmentBar}" Visibility="{Binding Source={x:Static common:ShellNav.CnasAllowed}, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SegmentOff}" Content="{loc:Loc Shell_Nav_Cnas}" AutomationProperties.AutomationId="Tab_cnas"
+                            Command="{x:Static common:ShellNav.Go}" CommandParameter="cnas" />
+                    <Border Style="{StaticResource SegmentOn}" Margin="4,0,0,0"><TextBlock Style="{StaticResource SegmentOnText}" Text="{loc:Loc Shell_Nav_Attestations}" /></Border>
+                </StackPanel>
+            </Border>
+            <ui:PageHeader Title="{loc:Loc AtsDrt_Title}" Subtitle="{loc:Loc AtsDrt_Subtitle}" />
+            <TextBlock Style="{StaticResource NoteText}" Margin="0,-8,0,0">
                 <Run Text="{loc:Loc AtsUi_CompanyPrefix}" /><Run Text="{Binding CompanyDisplay, Mode=OneWay}" FontWeight="SemiBold" />
             </TextBlock>
         </StackPanel>
@@ -155,7 +162,7 @@
                                 <DataGridTextColumn Header="{loc:Loc AtsUi_ColDays}" Binding="{Binding DaysWorked, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                                 <DataGridTextColumn Header="{loc:Loc AtsUi_ColReason}" Binding="{Binding AbsenceReason}" Width="1.2*" />
                                 <DataGridTextColumn Header="{loc:Loc AtsUi_ColBase}" Binding="{Binding ContributionBase, UpdateSourceTrigger=PropertyChanged}" Width="1.3*" />
-                                <DataGridTextColumn Header="{loc:Loc AtsUi_ColShare}" Binding="{Binding EmployeeShare}" IsReadOnly="True" Width="1.3*" />
+                                <DataGridTextColumn Header="{loc:Loc AtsUi_ColShare}" Binding="{Binding EmployeeShare, StringFormat=N2, ConverterCulture=fr-FR}" IsReadOnly="True" Width="1.3*" ElementStyle="{StaticResource NumCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

@@ -3588,4 +3588,7 @@ Continuer ?</value></data>
   <data name="Cert2_EmptyHint" xml:space="preserve">
     <value>Choisissez un employé : l'attestation se remplit seule avec son poste, son salaire et son ancienneté, prête à imprimer.</value>
   </data>
+  <data name="Cnas2_Subtitle" xml:space="preserve">
+    <value>Préparez et vérifiez les déclarations du mois (DAC) et de l'année (DAS) à partir des paies enregistrées.</value>
+  </data>
 </root>

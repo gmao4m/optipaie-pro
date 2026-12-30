@@ -3588,4 +3588,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Cert2_EmptyHint" xml:space="preserve">
     <value>اختر موظفاً: تمتلئ الشهادة وحدها بمنصبه وأجره وأقدميته، جاهزة للطباعة.</value>
   </data>
+  <data name="Cnas2_Subtitle" xml:space="preserve">
+    <value>حضّر وراجع تصريحات الشهر (DAC) والسنة (DAS) انطلاقاً من الرواتب المسجّلة.</value>
+  </data>
 </root>

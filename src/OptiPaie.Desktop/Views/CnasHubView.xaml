@@ -2,11 +2,29 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:OptiPaie.Desktop.Views"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
-    <Grid>
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
+             xmlns:common="clr-namespace:OptiPaie.Desktop.Common">
+    <Grid Margin="{StaticResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <!-- 1.72.0: one job, one tab bar (the menu keeps both entries) -->
+            <Border Style="{StaticResource SegmentBar}" Visibility="{Binding Source={x:Static common:ShellNav.AttestationsAllowed}, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource SegmentOn}"><TextBlock Style="{StaticResource SegmentOnText}" Text="{loc:Loc Shell_Nav_Cnas}" /></Border>
+                    <Button Style="{StaticResource SegmentOff}" Margin="4,0,0,0" Content="{loc:Loc Shell_Nav_Attestations}" AutomationProperties.AutomationId="Tab_attestations"
+                            Command="{x:Static common:ShellNav.Go}" CommandParameter="attestations" />
+                </StackPanel>
+            </Border>
+            <ui:PageHeader Title="{loc:Loc Shell_Nav_Cnas}" Subtitle="{loc:Loc Cnas2_Subtitle}" />
+        </StackPanel>
+
         <!-- Legal deductions switched OFF: a clear notice INSTEAD of the declarations, never a
              declaration full of zeros. -->
-        <Border Margin="24,24,24,0" VerticalAlignment="Top" Padding="20,16" CornerRadius="10"
+        <Border Grid.Row="1" VerticalAlignment="Top" Padding="20,16" CornerRadius="10"
                 Background="{DynamicResource SurfaceMuted}" BorderBrush="{DynamicResource Warning}" BorderThickness="1.5"
                 Visibility="{Binding LegalDeductionsDisabled, Converter={StaticResource BoolToVis}}">
             <StackPanel>
@@ -17,7 +35,7 @@
             </StackPanel>
         </Border>
 
-        <TabControl Margin="24,16,24,0" Background="Transparent" BorderThickness="0"
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0"
                     Visibility="{Binding LegalDeductionsDisabled, Converter={StaticResource InverseBoolToVis}}">
             <TabItem Header="{loc:Loc Cnas_Tab_Readiness}">
                 <views:CnasReadinessView DataContext="{Binding Readiness}" Margin="0,8,0,0" />
