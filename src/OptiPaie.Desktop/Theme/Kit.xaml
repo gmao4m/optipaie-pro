@@ -382,4 +382,18 @@
         </Setter>
     </Style>
 
+    <!-- 1.72.0 — EMPTY LIST: an EmptyState laid over a table, shown only while the list is empty.
+         Bind Tag to the list's Count (ObservableCollection raises Count). -->
+    <Style x:Key="EmptyOverList" TargetType="{x:Type ui:EmptyState}" BasedOn="{StaticResource {x:Type ui:EmptyState}}">
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,40,0,0" />
+        <Style.Triggers>
+            <Trigger Property="Tag">
+                <Trigger.Value><sys:Int32>0</sys:Int32></Trigger.Value>
+                <Setter Property="Visibility" Value="Visible" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
 </ResourceDictionary>

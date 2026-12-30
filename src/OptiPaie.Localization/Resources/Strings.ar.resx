@@ -3579,4 +3579,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Loan2_ReportSubtitle" xml:space="preserve">
     <value>الشهر المختار: ما أُعطي، ما اقتُطع وما بقي على كل موظف.</value>
   </data>
+  <data name="Contract2_ColSalary" xml:space="preserve">
+    <value>الأجر (دج)</value>
+  </data>
+  <data name="Cert2_Empty" xml:space="preserve">
+    <value>لم تُسلَّم أي شهادة بعد.</value>
+  </data>
+  <data name="Cert2_EmptyHint" xml:space="preserve">
+    <value>اختر موظفاً: تمتلئ الشهادة وحدها بمنصبه وأجره وأقدميته، جاهزة للطباعة.</value>
+  </data>
 </root>
