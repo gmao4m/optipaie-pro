@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace OptiPaie.Core.TimeClock
@@ -93,6 +93,8 @@ namespace OptiPaie.Core.TimeClock
         public string Problem { get; set; }
         /// <summary>1.64.4 — a plain sentence to show with the preview (the dates of a file that could be read two ways).</summary>
         public string Notice { get; set; }
+        /// <summary>1.70.0 — punches read with an impossible date (before 2000): set aside, counted and said on screen, never silently dropped.</summary>
+        public int ImpossibleDates { get; set; }
         public bool Ok => Info.Reach == ClockReach.Ok && Problem == null;
         /// <summary>1.58.0 — the technical report of the attempt that produced this reading (never shown to the customer).</summary>
         public DeviceReport Report { get; set; }

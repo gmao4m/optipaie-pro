@@ -100,6 +100,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             PullCommand = new RelayCommand(() => _ = PullAsync(), () => !Busy && !Pulling);
             InsertCommand = new RelayCommand(Insert, () => !Busy && !Pulling && Preview != null && !PreviewIsDryRun && Preview.ToWrite > 0);
             LinkUnknownCommand = new RelayCommand(p => Assign(p as MatchItem), p => p is MatchItem m && m.Chosen != null);
+            ShowAllCommand = new RelayCommand(ShowAll, () => !Pulling);
+            InsertLastMonthCommand = new RelayCommand(InsertLastMonth, () => !Busy && !Pulling && _history?.Newest != null);
+            ShiftCommand = new RelayCommand(() => _ = ShiftAsync(true), () => !Busy && !Pulling && ShiftDevice != null);
+            UnshiftCommand = new RelayCommand(() => _ = ShiftAsync(false), () => !Busy && !Pulling && ShiftedDevice != null);
+            DiagnosticCommand = new RelayCommand(() => _ = DiagnosticAsync(), () => !_diagnosing);
             _tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _tick.Tick += (s, e) => { _seconds++; Raise(nameof(PullText)); };
 
@@ -113,7 +118,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>Opened by the button: search at once when no device is linked yet (it is what the user came for).</summary>
         public void Start()
         {
-            if (Devices.Count == 0) _ = SearchAsync();
+            if (Devices.Count == 0) { _ = SearchAsync(); return; }
+            // 1.70.0 — a linked device is read at once (read only, the line is let go right after): the window opens on
+            // what it holds — people, punches, the oldest and the newest — before anything is pressed.
+            _ = ShowKeptAsync();
+            _ = PullAsync();
         }
 
         /// <summary>
@@ -364,6 +373,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>One short screen in the customer's language; the USB route is always on it (in the XAML).</summary>
         private void ShowAttempt(DeviceReport report, bool worked, string title, string text, Action retry, bool canContinue = false)
         {
+            if (!worked) { _lastProblem = title + " — " + text; _lastFailReport = report; }
             _attemptReport = report;
             _retry = worked ? null : retry;
             HasAttempt = true;
@@ -712,8 +722,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         private ClockImportPreview _preview;
         private bool _previewIsDryRun, _dryRunDone;
 
-        public DateTime From { get => _from; set { if (Set(ref _from, value)) Preview = null; } }
-        public DateTime To { get => _to; set { if (Set(ref _to, value)) Preview = null; } }
+        public DateTime From { get => _from; set { if (Set(ref _from, value)) { Preview = null; RefreshInsert(); } } }
+        public DateTime To { get => _to; set { if (Set(ref _to, value)) { Preview = null; RefreshInsert(); } } }
         public DateTime DryRunDate { get => _dryRunDate; set => Set(ref _dryRunDate, value); }
         public bool ImportedBefore { get; private set; }
         public bool NeedsDryRun => !ImportedBefore && !DryRunDone;
@@ -799,7 +809,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public ICommand PullCommand { get; }
         public ICommand InsertCommand { get; }
         public ICommand LinkUnknownCommand { get; }
-        public ObservableCollection<ResultRow> ResultRows { get; } = new ObservableCollection<ResultRow>();
+        private ObservableCollection<ResultRow> _resultRows = new ObservableCollection<ResultRow>();
+        /// <summary>1.70.0 — EVERYTHING the device gave (default: all of it), one row per person or unknown number and day.</summary>
+        public ObservableCollection<ResultRow> ResultRows { get => _resultRows; private set => Set(ref _resultRows, value); }
         public ObservableCollection<MatchItem> UnknownItems { get; } = new ObservableCollection<MatchItem>();
 
         public bool Pulling
@@ -831,11 +843,18 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 {
                     ClockReading r = Readings.Select(x => x.Reading).LastOrDefault(x => x.Problem == null && x.SourceKey == d.Device.SourceKey);
                     string serial = string.IsNullOrWhiteSpace(d.Device.SerialNumber) ? "—" : d.Device.SerialNumber;
-                    lines.Add(r == null
-                        ? One(string.Format(CultureInfo.InvariantCulture, "Pointeuse reliée : {0} (n° {1}). Appuyez sur le bouton vert pour lire ses pointages. / الجهاز مربوط: {0} (الرقم التسلسلي {1}). اضغط الزر الأخضر لجلب البصمات.", d.Name, serial))
-                        : One(string.Format(CultureInfo.InvariantCulture, "Connectée : {0} (n° {1}) — {2} personnes enregistrées dans la pointeuse — {3} pointages gardés. / متصل: {0} (الرقم التسلسلي {1}) — {2} موظف مسجل في الجهاز — {3} بصمة محفوظة.",
-                            d.Name, serial, r.Users.Count, r.Punches.Count.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")))));
+                    if (r == null)
+                        lines.Add(One(string.Format(CultureInfo.InvariantCulture, "Pointeuse reliée : {0} (n° {1}). Appuyez sur le bouton vert pour lire ses pointages. / الجهاز مربوط: {0} (الرقم التسلسلي {1}). اضغط الزر الأخضر لجلب البصمات.", d.Name, serial)));
+                    else if (r.Punches.Count == 0)
+                        lines.Add(One(string.Format(CultureInfo.InvariantCulture, "Connectée : {0} (n° {1}) — {2} personnes enregistrées — aucun pointage dans sa mémoire. / متصل: {0} (الرقم التسلسلي {1}) — {2} موظف مسجل — لا توجد أي بصمة في ذاكرته.",
+                            d.Name, serial, r.Users.Count)));
+                    else
+                        lines.Add(One(string.Format(CultureInfo.InvariantCulture, "Connectée : {0} (n° {1}) — {2} personnes enregistrées — {3} pointages, du {4:dd/MM/yyyy} au {5:dd/MM/yyyy}. / متصل: {0} (الرقم التسلسلي {1}) — {2} موظف مسجل — {3} بصمة، من {4:dd/MM/yyyy} إلى {5:dd/MM/yyyy}.",
+                            d.Name, serial, r.Users.Count, N(r.Punches.Count), r.Punches.Min(x => x.Time), r.Punches.Max(x => x.Time))));
                 }
+                if (_history != null && _history.HeldPunches > 0)
+                    lines.Add(One(string.Format(CultureInfo.InvariantCulture, "Gardés dans le programme : {0} pointages, du {1:dd/MM/yyyy} au {2:dd/MM/yyyy}. / محفوظة في البرنامج: {0} بصمة، من {1:dd/MM/yyyy} إلى {2:dd/MM/yyyy}.",
+                        N(_history.HeldPunches), _history.Oldest.Value, _history.Newest.Value)));
                 return string.Join(Environment.NewLine, lines);
             }
         }
@@ -874,39 +893,254 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             if (!Pulling) ShowResult();
         }
 
-        /// <summary>The period's days, as the attendance would read them, with one plain sentence on top.</summary>
+        private static string N(int n) => n.ToString("N0", CultureInfo.GetCultureInfo("fr-FR"));
+
+        // ------------------------------------------------------------------ 1.70.0 — see everything (urgent brief of 2026-12-30)
+
+        private ClockHistory _history;
+        private DateTime? _viewFrom, _viewTo;
+        private string _emptyText, _insertEmptyText, _clockText, _diagText, _lastProblem;
+        private DeviceReport _lastFailReport;
+        private bool _diagnosing, _canShowAll;
+        private int _historyRun;
+
+        public ICommand ShowAllCommand { get; }
+        public ICommand InsertLastMonthCommand { get; }
+        public ICommand ShiftCommand { get; }
+        public ICommand UnshiftCommand { get; }
+        public ICommand DiagnosticCommand { get; }
+
+        /// <summary>The history currently shown (tests and the screenshot harness read it).</summary>
+        public ClockHistory History => _history;
+
+        /// <summary>The period of the table. Empty = everything the device holds (the default).</summary>
+        public DateTime? ViewFrom
+        {
+            get => _viewFrom ?? _history?.From;
+            set { if (Nullable.Equals(_viewFrom ?? _history?.From, value)) return; _viewFrom = value; Raise(nameof(ViewFrom)); if (HasResult) _ = ShowHistoryAsync(); }
+        }
+        public DateTime? ViewTo
+        {
+            get => _viewTo ?? _history?.To;
+            set { if (Nullable.Equals(_viewTo ?? _history?.To, value)) return; _viewTo = value; Raise(nameof(ViewTo)); if (HasResult) _ = ShowHistoryAsync(); }
+        }
+
+        /// <summary>An empty table always says why, with real numbers.</summary>
+        public string EmptyText { get => _emptyText; private set { Set(ref _emptyText, value); Raise(nameof(HasEmpty)); } }
+        public bool HasEmpty => !string.IsNullOrEmpty(_emptyText);
+        public bool CanShowAll { get => _canShowAll; private set => Set(ref _canShowAll, value); }
+        public string ShowAllText => One("Tout afficher / عرض كل شيء");
+        public string InsertEmptyText { get => _insertEmptyText; private set { Set(ref _insertEmptyText, value); Raise(nameof(HasInsertEmpty)); } }
+        public bool HasInsertEmpty => !string.IsNullOrEmpty(_insertEmptyText);
+        public string InsertLastMonthText => One("Prendre le mois du dernier pointage / أخذ شهر آخر بصمة");
+        public string InsertPeriodText => One("Période à mettre dans la présence : du / الفترة التي تُدرج في الحضور: من");
+        public string ToWord => One("au / إلى");
+
+        /// <summary>A device clock off by minutes or days: said, with one button to correct the times shown and imported.</summary>
+        public string ClockText { get => _clockText; private set { Set(ref _clockText, value); Raise(nameof(HasClock)); } }
+        public bool HasClock => !string.IsNullOrEmpty(_clockText);
+        public LinkedDevice ShiftDevice => Devices.FirstOrDefault(d => d.ClockOffsetMinutes.HasValue && Math.Abs(d.ClockOffsetMinutes.Value) >= 60
+                                                                     && ShiftOf(d) != -d.ClockOffsetMinutes.Value);
+        public LinkedDevice ShiftedDevice => Devices.FirstOrDefault(d => ShiftOf(d) != 0);
+        public bool CanShift => ShiftDevice != null;
+        public bool CanUnshift => ShiftedDevice != null;
+        public string ShiftText => ShiftDevice == null ? string.Empty
+            : One(string.Format(CultureInfo.InvariantCulture, "Décaler les heures de {0} / تصحيح الساعات بـ {1}", Span(ShiftDevice.ClockOffsetMinutes.Value, false), Span(ShiftDevice.ClockOffsetMinutes.Value, true)));
+        public string UnshiftText => One("Annuler la correction des heures / إلغاء تصحيح الساعات");
+
+        public string DiagnosticText => One("Rapport de diagnostic / تقرير التشخيص");
+        public string DiagText { get => _diagText; private set { Set(ref _diagText, value); Raise(nameof(HasDiag)); } }
+        public bool HasDiag => !string.IsNullOrEmpty(_diagText);
+
+        private int ShiftOf(LinkedDevice d) => _history != null && d.Device.SourceKey != null && _history.Shifts.TryGetValue(d.Device.SourceKey, out int m) ? m : 0;
+
+        private static string Span(int minutes, bool arabic)
+        {
+            int m = Math.Abs(minutes);
+            if (m >= 1440) { int d = (int)Math.Round(m / 1440.0); return arabic ? d + " يوم" : d + " jour" + (d > 1 ? "s" : ""); }
+            if (m >= 60) { int h = (int)Math.Round(m / 60.0); return arabic ? h + " ساعة" : h + " heure" + (h > 1 ? "s" : ""); }
+            return arabic ? m + " دقيقة" : m + " minute" + (m > 1 ? "s" : "");
+        }
+
+        /// <summary>Before any read: what the program already kept (the window never opens on nothing it knows).</summary>
+        private async Task ShowKeptAsync()
+        {
+            ClockHistory h = await OffThread(() => _clock.History(_companyId, null, null, null), () => null);
+            if (h == null || _closed || _history != null) return;
+            _history = h;
+            Raise(nameof(DeviceText));
+        }
+
+        /// <summary>The device's whole history in the table (default: everything), then the attendance line for its own period.</summary>
         private void ShowResult()
         {
             if (!HasReadings) return;
-            RunPreview(false);
-            ClockImportPreview p = Preview;
-            ResultRows.Clear();
-            foreach (PreviewDay d in p.Days.Where(x => x.Result != null && (x.Result.PunchCount > 0 || x.Result.Finding == DayFinding.Absent || x.Result.Finding == DayFinding.MissingPunch))
-                                           .OrderBy(x => x.EmployeeName, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Date))
-                ResultRows.Add(new ResultRow(d, this));
-            ResultText = One(string.Format(CultureInfo.InvariantCulture,
-                "{0} pointages récupérés pour {1} employés, du {2:dd/MM} au {3:dd/MM}. / تم جلب {0} بصمة لـ {1} موظفا، من {2:dd/MM} إلى {3:dd/MM}.",
-                p.PeriodPunches.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")), p.PeriodEmployees, p.From, p.To));
+            _ = ShowHistoryAsync();
+        }
+
+        private async Task ShowHistoryAsync()
+        {
+            List<ClockReading> good = GoodReadings();
+            DateTime? a = _viewFrom, b = _viewTo;
+            int mine = ++_historyRun;   // only the newest request is shown: an older one that ends later is dropped
+            ClockHistory h = await OffThread(() => _clock.History(_companyId, good, a, b), () => null);
+            if (_closed || h == null || mine != _historyRun) return;
+            _history = h;
+            var rows = h.Rows.Select(r => new ResultRow(r, this)).ToList();
+            ResultRows = new ObservableCollection<ResultRow>(rows);
+            Raise(nameof(ViewFrom)); Raise(nameof(ViewTo)); Raise(nameof(DeviceText));
+
+            var text = new List<string>();
+            if (h.HeldPunches > 0)
+                text.Add(One(string.Format(CultureInfo.InvariantCulture, "La pointeuse a donné {0} pointages, du {1:dd/MM/yyyy} au {2:dd/MM/yyyy}. / أعطى الجهاز {0} بصمة، من {1:dd/MM/yyyy} إلى {2:dd/MM/yyyy}.",
+                    N(h.HeldPunches), h.Oldest.Value, h.Newest.Value)));
+            if (h.PeriodPunches > 0)
+            {
+                if (h.MatchedPunches == 0)
+                    text.Add(One(string.Format(CultureInfo.InvariantCulture, "Affichés : {0} pointages du {1:dd/MM/yyyy} au {2:dd/MM/yyyy}, tous dans le tableau. Ils viennent de {3} numéros de la pointeuse pas encore reliés à vos employés : reliez-les ci-dessous. / المعروض: {0} بصمة من {1:dd/MM/yyyy} إلى {2:dd/MM/yyyy}، كلها في الجدول. هي لـ {3} أرقام في الجهاز غير مربوطة بعد بموظفيك: اربطها في الأسفل.",
+                        N(h.PeriodPunches), h.From, h.To, h.UnknownNumbers)));
+                else
+                    text.Add(One(string.Format(CultureInfo.InvariantCulture, "Affichés : {0} pointages du {1:dd/MM/yyyy} au {2:dd/MM/yyyy} — {3} pour {4} employés reliés{5}. / المعروض: {0} بصمة من {1:dd/MM/yyyy} إلى {2:dd/MM/yyyy} — {3} لـ {4} موظفا مربوطا{6}.",
+                        N(h.PeriodPunches), h.From, h.To, N(h.MatchedPunches), h.Employees,
+                        h.UnknownPunches > 0 ? ", " + N(h.UnknownPunches) + " de " + h.UnknownNumbers + " numéros pas encore reliés" : "",
+                        h.UnknownPunches > 0 ? "، " + N(h.UnknownPunches) + " لـ " + h.UnknownNumbers + " أرقام غير مربوطة بعد" : "")));
+                if (h.Days > 0)
+                    text.Add(One(string.Format(CultureInfo.InvariantCulture, "Dans la présence : {0} jours déjà enregistrés, {1} jours pas encore. / في الحضور: {0} يوم مسجل مسبقا، {1} يوم غير مسجل بعد.",
+                        N(h.DaysInAttendance), N(h.Days - h.DaysInAttendance))));
+            }
+            ResultText = string.Join(Environment.NewLine, text);
+
+            // An empty table is never left alone.
+            CanShowAll = false;
+            if (h.HeldPunches == 0)
+                EmptyText = One("La pointeuse n'a donné aucun pointage : sa mémoire est vide (neuve, ou vidée par un autre programme). Faites pointer une personne, puis appuyez de nouveau sur « Récupérer les pointages ». Si elle a été vidée, ses anciens pointages sont peut-être sur une clé USB : « Fichier (clé USB) » ci-dessous. / لم يعط الجهاز أي بصمة: ذاكرته فارغة (جديد، أو أفرغه برنامج آخر). اطلب من شخص أن يبصم، ثم اضغط مرة أخرى « جلب الحضور من الجهاز ». إذا أُفرغ، قد تكون البصمات القديمة في مفتاح USB: « ملف (مفتاح USB) » في الأسفل.");
+            else if (h.PeriodPunches == 0)
+            {
+                EmptyText = One(string.Format(CultureInfo.InvariantCulture, "L'appareil contient {0} pointages, du {1:dd/MM/yyyy} au {2:dd/MM/yyyy}. Votre période affiche {3:dd/MM/yyyy} au {4:dd/MM/yyyy} et ne correspond à aucun. Appuyez ici pour tout afficher. / يحتوي الجهاز على {0} بصمة، من {1:dd/MM/yyyy} إلى {2:dd/MM/yyyy}. الفترة المختارة من {3:dd/MM/yyyy} إلى {4:dd/MM/yyyy} لا تحتوي أي بصمة. اضغط هنا لعرض كل شيء.",
+                    N(h.HeldPunches), h.Oldest.Value, h.Newest.Value, h.From, h.To));
+                CanShowAll = true;
+            }
+            else EmptyText = null;
+
+            UnknownText = h.UnknownPunches == 0 ? null : One(string.Format(CultureInfo.InvariantCulture,
+                "{0} pointages de {1} numéros que le programme ne connaît pas encore. Ils sont gardés et montrés dans le tableau. Choisissez l'employé de chaque numéro ci-dessous : c'est retenu pour toujours. / {0} بصمة لـ {1} أرقام غير معروفة. هي محفوظة وظاهرة في الجدول. اختر الموظف لكل رقم في الأسفل: يبقى محفوظا دائما.",
+                N(h.UnknownPunches), h.UnknownNumbers));
             RefreshMatches();
             UnknownItems.Clear();
             foreach (MatchItem m in ChoiceMatches.Concat(ProposedMatches).Where(m => m.Row.PunchCount > 0)) UnknownItems.Add(m);
-            UnknownText = p.UnknownPunches == 0 ? null : One(string.Format(CultureInfo.InvariantCulture,
-                "{0} pointages de {1} numéros que le programme ne connaît pas encore. Ils sont gardés. Choisissez l'employé de chaque numéro ci-dessous : c'est retenu pour toujours. / {0} بصمة لـ {1} أرقام غير معروفة. هي محفوظة. اختر الموظف لكل رقم في الأسفل: يبقى محفوظا دائما.",
-                p.UnknownPunches.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")), p.UnknownNumbers));
-            // The « not yet tied » line is said by the box with one choice per number just below.
-            var warn = p.Messages.Where(x => !x.Contains("ne sont pas encore reliés")).Select(One).ToList();
+
+            // The clock: said in days, and one click corrects the times (the punches themselves stay as read).
+            LinkedDevice off = Devices.FirstOrDefault(d => d.ClockOffsetMinutes.HasValue && Math.Abs(d.ClockOffsetMinutes.Value) >= 3);
+            if (off != null)
+            {
+                int m = off.ClockOffsetMinutes.Value, shift = ShiftOf(off);
+                ClockText = shift == -m
+                    ? One(string.Format(CultureInfo.InvariantCulture, "L'horloge de la pointeuse {0} {1} : les heures sont corrigées de {1}. Réglez aussi son horloge (« Mettre l'heure à jour ») pour les prochains pointages. / ساعة الجهاز {2} بـ {3}: الساعات مصححة بـ {3}. اضبط أيضا ساعته (« ضبط الساعة ») للبصمات القادمة.",
+                        m > 0 ? "avance de" : "retarde de", Span(m, false), m > 0 ? "متقدمة" : "متأخرة", Span(m, true)))
+                    : One(string.Format(CultureInfo.InvariantCulture, "L'horloge de la pointeuse {0} {1} par rapport à l'ordinateur. Les pointages sont affichés quand même, à l'heure de la pointeuse. {2} / ساعة الجهاز {3} بـ {4} عن الحاسوب. البصمات معروضة رغم ذلك، بساعة الجهاز. {5}",
+                        m > 0 ? "avance de" : "retarde de", Span(m, false), Math.Abs(m) >= 60 ? "Appuyez sur « Décaler les heures » si cet écart était là depuis le début." : "",
+                        m > 0 ? "متقدمة" : "متأخرة", Span(m, true), Math.Abs(m) >= 60 ? "اضغط « تصحيح الساعات » إذا كان هذا الفرق موجودا منذ البداية." : ""));
+            }
+            else ClockText = null;
+            Raise(nameof(CanShift)); Raise(nameof(CanUnshift)); Raise(nameof(ShiftText));
+
+            HasResult = true;
+            RefreshInsert();
+        }
+
+        /// <summary>The attendance line of the card: its own period (the current month by default), its own counts.</summary>
+        private void RefreshInsert()
+        {
+            if (!HasResult || Step != 0 || !HasReadings || Pulling) return;
+            RunPreview(false);
+            ClockImportPreview p = Preview;
+            var warn = p.Messages.Where(x => !x.Contains("ne sont pas encore reliés") && !x.StartsWith("L'horloge de", StringComparison.Ordinal)).Select(One).ToList();
             foreach (ClockReading r in Readings.Select(x => x.Reading).Where(x => x.Problem == null && x.Info?.PunchCapacity > 0))
                 if (r.Info.PunchCount >= r.Info.PunchCapacity * 0.9)
                     warn.Add(One(string.Format(CultureInfo.InvariantCulture,
                         "La mémoire de la pointeuse est presque pleine ({0} pointages sur {1}). Quand elle sera pleine, elle n'enregistrera plus. Tout est déjà gardé dans le programme : vous pouvez la vider depuis son menu sans rien perdre. / ذاكرة الجهاز شبه ممتلئة ({0} بصمة من {1}). عندما تمتلئ لن يسجل شيئا. كل شيء محفوظ في البرنامج: يمكنك تفريغها من قائمة الجهاز دون أن تخسر شيئا.",
-                        r.Info.PunchCount.Value.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")), r.Info.PunchCapacity.Value.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")))));
+                        N(r.Info.PunchCount.Value), N(r.Info.PunchCapacity.Value))));
+            int impossible = GoodReadings().Sum(r => r.ImpossibleDates);
+            if (impossible > 0)
+                warn.Add(One(string.Format(CultureInfo.InvariantCulture,
+                    "{0} pointages ont une date impossible (avant l'an 2000 : horloge remise à zéro ou mémoire abîmée). Ils ne peuvent être placés sur aucun jour : ils sont comptés ici et dans le rapport de diagnostic. / {0} بصمة بتاريخ مستحيل (قبل سنة 2000: ساعة أعيد ضبطها أو ذاكرة معطوبة). لا يمكن وضعها في أي يوم: هي محسوبة هنا وفي تقرير التشخيص.", N(impossible))));
             WarnText = warn.Count == 0 ? null : string.Join(Environment.NewLine, warn);
-            if (p.ToWrite == 0 && p.PeriodPunches > 0)
-                DoneText = One("Tout est déjà dans la présence. Rien à ajouter. / كل شيء موجود في الحضور. لا شيء لإضافته.");
-            HasResult = true;
+            InsertEmptyText = p.PeriodPunches + p.UnknownPunches == 0 && _history?.Newest != null
+                ? One(string.Format(CultureInfo.InvariantCulture, "Aucun pointage du {0:dd/MM/yyyy} au {1:dd/MM/yyyy} : rien à mettre dans la présence pour cette période. Le dernier pointage de la pointeuse est du {2:dd/MM/yyyy}. / لا توجد أي بصمة من {0:dd/MM/yyyy} إلى {1:dd/MM/yyyy}: لا شيء يُدرج في الحضور لهذه الفترة. آخر بصمة في الجهاز بتاريخ {2:dd/MM/yyyy}.",
+                    p.From, p.To, _history.Newest.Value))
+                : null;
+            DoneText = p.ToWrite == 0 && p.PeriodPunches > 0 ? One("Tout est déjà dans la présence pour cette période. Rien à ajouter. / كل شيء موجود في الحضور لهذه الفترة. لا شيء لإضافته.") : null;
             Raise(nameof(InsertText));
             CommandManager.InvalidateRequerySuggested();
         }
+
+        private void ShowAll()
+        {
+            _viewFrom = null; _viewTo = null;
+            _ = ShowHistoryAsync();
+        }
+
+        private void InsertLastMonth()
+        {
+            DateTime n = _history.Newest.Value.Date;
+            _from = new DateTime(n.Year, n.Month, 1);
+            _to = n;
+            Raise(nameof(From)); Raise(nameof(To));
+            Preview = null;
+            RefreshInsert();
+        }
+
+        private async Task ShiftAsync(bool on)
+        {
+            LinkedDevice d = on ? ShiftDevice : ShiftedDevice;
+            if (d == null) return;
+            int minutes = on ? -d.ClockOffsetMinutes.Value : 0;
+            Result r = await OffThread(() => _clock.SetClockShift(_companyId, d.Device.SourceKey, minutes), () => Result.Fail("Erreur / خطأ"));
+            if (r.IsFailure) { Status = One(r.Error); return; }
+            Preview = null;
+            await ShowHistoryAsync();
+        }
+
+        /// <summary>« Rapport de diagnostic »: one small file the customer sends on WhatsApp — counts and device numbers only.</summary>
+        private async Task DiagnosticAsync()
+        {
+            _diagnosing = true;
+            CommandManager.InvalidateRequerySuggested();
+            try
+            {
+                List<ClockReading> good = Readings.Select(x => x.Reading).ToList();
+                ClockImportPreview p = Preview;
+                string problem = _lastProblem, version = OptiPaie.Services.TimeClock.DeviceReports.ProgramVersion();
+                DeviceReport fail = _lastFailReport;
+                string text = await OffThread(() => _clock.Diagnostic(_companyId, good, p, problem, fail, version), () => null);
+                if (text == null) { DiagText = One("Le rapport n'a pas pu être préparé. Réessayez. / تعذر تحضير التقرير. أعد المحاولة."); return; }
+                string path = WriteDiagnostic(text);
+                try { Clipboard.SetText(text); } catch (Exception) { }
+                DiagText = path == null
+                    ? One("Le rapport n'a pas pu être enregistré, mais il est copié : collez-le dans WhatsApp. / تعذر حفظ التقرير، لكنه منسوخ: الصقه في WhatsApp.")
+                    : One(string.Format(CultureInfo.InvariantCulture, "Rapport enregistré : {0} — envoyez ce fichier sur WhatsApp (il est aussi copié). Il ne contient aucun nom. / تم حفظ التقرير: {0} — أرسل هذا الملف عبر WhatsApp (هو منسوخ أيضا). لا يحتوي أي اسم.", path));
+            }
+            finally { _diagnosing = false; CommandManager.InvalidateRequerySuggested(); }
+        }
+
+        /// <summary>Where the diagnostic is written (the screenshot harness points it at a temporary folder).</summary>
+        public string DiagnosticFolder { get; set; }
+
+        private string WriteDiagnostic(string text)
+        {
+            try
+            {
+                string dir = DiagnosticFolder ?? OptiPaie.Desktop.Common.SaveFolder.Default;
+                System.IO.Directory.CreateDirectory(dir);
+                string path = System.IO.Path.Combine(dir, "diagnostic-pointeuse-" + DateTime.Now.ToString("yyyyMMdd-HHmm", CultureInfo.InvariantCulture) + ".txt");
+                System.IO.File.WriteAllText(path, text, new System.Text.UTF8Encoding(false));
+                LastDiagnosticPath = path;
+                return path;
+            }
+            catch (Exception) { return null; }
+        }
+
+        public string LastDiagnosticPath { get; private set; }
 
         /// <summary>« Mettre dans la présence »: the same save as the last step, then one sentence on what happened.</summary>
         private void Insert()
@@ -916,6 +1150,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Save();
             if (Preview == null) return;
             ShowResult();
+            RefreshInsert();
             if (Saved && (!was || before > (Preview?.ToWrite ?? 0)))
                 DoneText = One(string.Format(CultureInfo.InvariantCulture,
                     "C'est fait : {0} jours sont dans la présence. La paie du mois les utilise maintenant. / تم: {0} يوم في الحضور. أجور الشهر تستعملها الآن.", before));
@@ -958,6 +1193,26 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 : vm.One("À ajouter / للإضافة");
         }
 
+        /// <summary>1.70.0 — a row of the device's history: a known employee, or a device number tied to nobody (marked, never hidden).</summary>
+        public ResultRow(HistoryRow h, TimeClockViewModel vm)
+        {
+            var fr = CultureInfo.GetCultureInfo("fr-FR");
+            IsUnknown = !h.Known;
+            Name = h.Known ? h.EmployeeName
+                : vm.One("N° " + h.Number + (string.IsNullOrWhiteSpace(h.DeviceName) ? "" : " (" + h.DeviceName.Trim() + ")") + (h.Ignored ? " — ignoré / رقم " : " — non relié / رقم ")
+                         + h.Number + (string.IsNullOrWhiteSpace(h.DeviceName) ? "" : " (" + h.DeviceName.Trim() + ")") + (h.Ignored ? " — متجاهل" : " — غير مربوط"));
+            Date = h.Date.ToString("ddd dd/MM/yyyy", vm.Arabic ? CultureInfo.GetCultureInfo("ar-DZ") : fr);
+            In = h.First.ToString("HH:mm", CultureInfo.InvariantCulture);
+            Out = h.Count > 1 ? h.Last.ToString("HH:mm", CultureInfo.InvariantCulture) : "—";
+            Hours = h.Hours > 0 ? h.Hours.ToString("0.##", fr) + (vm.Arabic ? " سا" : " h") : "—";
+            Overtime = h.Count > 2 ? vm.One(h.Count + " pointages / " + h.Count + " بصمات") : string.Empty;
+            Word = !h.Known ? vm.One(h.Ignored ? "Ignoré / متجاهل" : "Numéro non relié / رقم غير مربوط")
+                 : h.Count == 1 ? vm.One("Un seul pointage / بصمة واحدة") : vm.One("Présent / حاضر");
+            InAttendance = !h.Known ? (h.Ignored ? string.Empty : vm.One("Choisissez l'employé de ce numéro ci-dessus / اختر الموظف لهذا الرقم في الأعلى"))
+                : h.InAttendance ? vm.One("Déjà dans la présence / موجود في الحضور") : vm.One("Pas encore dans la présence / غير مسجل في الحضور بعد");
+        }
+
+        public bool IsUnknown { get; }
         public string Name { get; }
         public string Date { get; }
         public string In { get; }

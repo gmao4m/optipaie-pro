@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -657,5 +658,100 @@ namespace OptiPaie.Tests
                 Assert.That(Day(0, 2).CheckOut, Is.EqualTo("17:02"));
             }
         }
-    }
+    
+        // ------------------------------------------------------------------ 1.70.0 — urgent brief of 2026-12-30: she must see everything
+
+        /// <summary>
+        /// Her reality, all at once: a device on the wall since August holding tens of thousands of punches, its people
+        /// known only by short names that match nobody, and its clock 3 days ahead.
+        /// </summary>
+        [Test]
+        public void A170_HerDevice_EverythingIsShown_UnknownNumbersAreRows_WrongClockNeverEmpties_ThreePullsKeepOnce_DiagnosticHasNoName()
+        {
+            using (var sim = new ZkSimulator { Model = "K40/ID", Serial = "A8N5201660229", PunchCapacity = 80000, ClockOffset = TimeSpan.FromDays(3) })
+            {
+                string[] shortNames = { "LI", "LA", "BE", "AM", "DJ", "KA", "SA", "NO", "RI", "YA", "MO", "HA", "ZE", "TO", "CH", "" };
+                for (int u = 0; u < shortNames.Length; u++) sim.AddUser((11 + u).ToString(CultureInfo.InvariantCulture), shortNames[u]);
+                // 03/08/2026 → 29/12/2026, six days a week, 16 people, about 10 punches a day each (lunch, prayers, doors).
+                for (DateTime d = new DateTime(2026, 8, 3); d <= new DateTime(2026, 12, 29); d = d.AddDays(1))
+                {
+                    if (d.DayOfWeek == DayOfWeek.Friday) continue;
+                    for (int u = 0; u < shortNames.Length; u++)
+                        for (int k = 0; k < 10; k++)
+                            sim.AddPunch((11 + u).ToString(CultureInfo.InvariantCulture), d.AddHours(7).AddMinutes(u + k * 61));
+                }
+                int held = sim.Punches.Count;
+                Assert.That(held, Is.GreaterThan(20000), "tens of thousands of punches");
+                ClockDevice dev = Link(sim);
+
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                ClockReading r = _svc.ReadDevice(dev);
+                long readMs = sw.ElapsedMilliseconds;
+                Assert.That(r.Ok, Is.True, r.Problem);
+                Assert.That(r.Punches.Count, Is.EqualTo(held), "every punch read");
+                Assert.That(r.Info.ClockOffsetMinutes, Is.InRange(3 * 1440 - 2, 3 * 1440 + 2), "the clock is 3 days ahead");
+                Assert.That(_svc.KeepPunches(_company, r), Is.EqualTo(held));
+
+                // The default is EVERYTHING the device holds, not the current month.
+                sw.Restart();
+                ClockHistory h = _svc.History(_company, new[] { r }, null, null);
+                long historyMs = sw.ElapsedMilliseconds;
+                Assert.That(h.HeldPunches, Is.EqualTo(held));
+                Assert.That(h.PeriodPunches, Is.EqualTo(held), "the table covers all of it");
+                Assert.That(h.Oldest, Is.EqualTo(new DateTime(2026, 8, 3, 7, 0, 0)));
+                Assert.That(h.From, Is.EqualTo(new DateTime(2026, 8, 3)));
+                Assert.That(h.To, Is.EqualTo(new DateTime(2026, 12, 29)));
+                // Short names match nobody: every punch is still a row, marked, counted — none dropped.
+                Assert.That(h.UnknownPunches, Is.EqualTo(held));
+                Assert.That(h.UnknownNumbers, Is.EqualTo(16));
+                Assert.That(h.Rows.Sum(x => x.Count), Is.EqualTo(held), "no punch is missing from the table");
+                Assert.That(h.Rows.All(x => !x.Known), Is.True);
+
+                // A period that holds nothing: the history still knows how much the device holds and from when to when.
+                ClockHistory empty = _svc.History(_company, new[] { r }, new DateTime(2026, 1, 1), new DateTime(2026, 1, 31));
+                Assert.That(empty.PeriodPunches, Is.Zero);
+                Assert.That(empty.Rows, Is.Empty);
+                Assert.That(empty.HeldPunches, Is.EqualTo(held), "what the empty sentence says");
+                Assert.That(empty.Newest, Is.Not.Null);
+
+                // One number tied by hand: its punches become an employee's rows, with « already in attendance » or not.
+                Assert.That(_svc.Confirm(_company, r.SourceKey, r.Users.Single(x => x.Number == "11"), _emp[0]).IsSuccess, Is.True);
+                ClockHistory tied = _svc.History(_company, new[] { r }, null, null);
+                Assert.That(tied.MatchedNumbers, Is.EqualTo(1));
+                Assert.That(tied.UnknownNumbers, Is.EqualTo(15));
+                Assert.That(tied.MatchedPunches + tied.UnknownPunches, Is.EqualTo(held));
+                Assert.That(tied.Days, Is.GreaterThan(100));
+                Assert.That(tied.DaysInAttendance, Is.Zero, "nothing was put in the attendance yet: history is not new work");
+
+                // The clock: one correction moves the times shown by 3 days; the punches kept are untouched.
+                Assert.That(_svc.SetClockShift(_company, r.SourceKey, -r.Info.ClockOffsetMinutes.Value).IsSuccess, Is.True);
+                ClockHistory shifted = _svc.History(_company, new[] { r }, null, null);
+                Assert.That(shifted.Oldest.Value, Is.EqualTo(h.Oldest.Value.AddMinutes(-r.Info.ClockOffsetMinutes.Value)));
+                Assert.That(shifted.HeldPunches, Is.EqualTo(held));
+                Assert.That(StoredPunches(), Is.EqualTo(held), "the correction never rewrites a punch");
+                ClockImportPreview pv = _svc.Preview(_company, new[] { r }, new DateTime(2026, 11, 1), new DateTime(2026, 11, 30));
+                Assert.That(pv.Days.Where(x => x.EmployeeId == _emp[0] && x.Result != null && x.Result.PunchCount > 0).Min(x => x.Date),
+                            Is.EqualTo(new DateTime(2026, 11, 1)), "the import uses the corrected days too");
+
+                // Three pulls: each punch kept once.
+                for (int i = 0; i < 2; i++) Assert.That(_svc.KeepPunches(_company, _svc.ReadDevice(dev)), Is.Zero);
+                Assert.That(StoredPunches(), Is.EqualTo(held), "after three pulls");
+
+                // The diagnostic: counts and device numbers, never a name or an identity number.
+                string diag = _svc.Diagnostic(_company, new[] { r }, pv, "Pointeuse injoignable — test", null, "1.70.0-test");
+                TestContext.WriteLine(diag);
+                StringAssert.Contains("A8N5201660229", diag);
+                StringAssert.Contains(held.ToString(CultureInfo.InvariantCulture), diag);
+                StringAssert.Contains("Écart d'horloge", diag);
+                StringAssert.Contains("Pointeuse injoignable", diag);
+                using (IUnitOfWork uow = _uow.Create())
+                    foreach (Employee e in uow.Employees.GetByCompany(_company, true))
+                        foreach (string n in new[] { e.LastNameFr, e.FirstNameFr, e.LastNameAr, e.FirstNameAr, e.Nss, e.NationalId }.Where(x => !string.IsNullOrWhiteSpace(x) && x.Length >= 3))
+                            Assert.That(diag, Does.Not.Contain(n), "no employee name or identity number");
+                foreach (string n in shortNames.Where(x => x.Length > 0))
+                    Assert.That(System.Text.RegularExpressions.Regex.IsMatch(diag, "\\b" + n + "\\b"), Is.False, "no device name either: " + n);
+                TestContext.WriteLine("read " + held + " punches in " + readMs + " ms; history of all of them in " + historyMs + " ms; rows " + h.Rows.Count);
+            }
+        }
+}
 }

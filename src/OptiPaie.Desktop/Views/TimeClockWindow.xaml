@@ -1,4 +1,4 @@
-<Window x:Class="OptiPaie.Desktop.Views.TimeClockWindow"
+﻿<Window x:Class="OptiPaie.Desktop.Views.TimeClockWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
@@ -62,10 +62,16 @@
                             <Button Style="{StaticResource PrimaryButton}" Height="46" MinWidth="280" Padding="22,0" FontSize="16" FontWeight="SemiBold"
                                     Content="{loc:Loc Tc_Pull}" Command="{Binding PullCommand}" Margin="0,0,16,6" />
                             <TextBlock VerticalAlignment="Center" Margin="0,0,6,6" Text="{loc:Loc Tc_PullPeriod}" />
-                            <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding From}" />
+                            <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding ViewFrom}" />
                             <TextBlock VerticalAlignment="Center" Margin="0,0,6,6" Text="{loc:Loc Tc_PullTo}" />
-                            <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding To}" />
+                            <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding ViewTo}" />
+                            <!-- 1.70.0 — the table shows everything the device holds by default; this puts it back after a narrower period -->
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Margin="0,0,6,6" Content="{Binding ShowAllText}" Command="{Binding ShowAllCommand}" />
+                            <!-- 1.70.0 — one small file the customer sends on WhatsApp: counts and device numbers only -->
+                            <Button Style="{StaticResource SecondaryButton}" Height="30" Padding="12,0" Margin="0,0,6,6" Content="{Binding DiagnosticText}" Command="{Binding DiagnosticCommand}" />
                         </WrapPanel>
+                        <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding DiagText}"
+                                   Visibility="{Binding HasDiag, Converter={StaticResource BoolToVis}}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding Pulling, Converter={StaticResource BoolToVis}}">
                             <ProgressBar Width="220" Height="8" IsIndeterminate="True" VerticalAlignment="Center" Margin="0,0,10,0" />
                             <TextBlock VerticalAlignment="Center" Text="{Binding PullText}" />
@@ -74,10 +80,55 @@
                             <Border Margin="0,12,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusSuccessSoft}">
                                 <TextBlock FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding ResultText}" />
                             </Border>
+                            <!-- 1.70.0 — an empty table always says why, with real numbers and the button that shows everything -->
+                            <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasEmpty, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" Text="{Binding EmptyText}" />
+                                    <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Height="34" Padding="18,0" Margin="0,8,0,0" Content="{Binding ShowAllText}"
+                                            Command="{Binding ShowAllCommand}" Visibility="{Binding CanShowAll, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                            <!-- 1.70.0 — a wrong device clock never empties the screen: said in days, corrected in one click -->
+                            <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasClock, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" Text="{Binding ClockText}" />
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <Button Style="{StaticResource PrimaryButton}" Height="32" Padding="16,0" Margin="0,0,8,0" Content="{Binding ShiftText}" Command="{Binding ShiftCommand}"
+                                                Visibility="{Binding CanShift, Converter={StaticResource BoolToVis}}" />
+                                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="16,0" Content="{Binding UnshiftText}" Command="{Binding UnshiftCommand}"
+                                                Visibility="{Binding CanUnshift, Converter={StaticResource BoolToVis}}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
                             <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasWarn, Converter={StaticResource BoolToVis}}">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding WarnText}" />
                             </Border>
-                            <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasUnknown, Converter={StaticResource BoolToVis}}">
+                            <!-- 1.70.0 — the device's history first (what she came to see), the numbers to tie just under it -->
+                            <DataGrid Margin="0,10,0,0" MaxHeight="420" ItemsSource="{Binding ResultRows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30" EnableRowVirtualization="True"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <DataGrid.RowStyle>
+                                    <!-- 1.70.0 — a device number tied to nobody is a row like the others, marked -->
+                                    <Style TargetType="DataGridRow">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsUnknown}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource StatusPendingSoft}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Employee}" Binding="{Binding Name, Mode=OneWay}" Width="190" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Date}" Binding="{Binding Date, Mode=OneWay}" Width="110" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_In}" Binding="{Binding In, Mode=OneWay}" Width="80" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Out}" Binding="{Binding Out, Mode=OneWay}" Width="80" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Hours}" Binding="{Binding Hours, Mode=OneWay}" Width="150" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Extra}" Binding="{Binding Overtime, Mode=OneWay}" Width="100" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_State}" Binding="{Binding Word, Mode=OneWay}" Width="170" />
+                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_InAttendance}" Binding="{Binding InAttendance, Mode=OneWay}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <Border Margin="0,10,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasUnknown, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" Text="{Binding UnknownText}" />
                                     <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding UnknownItems}">
@@ -104,20 +155,22 @@
                                     </ItemsControl>
                                 </StackPanel>
                             </Border>
-                            <DataGrid Margin="0,10,0,0" MaxHeight="420" ItemsSource="{Binding ResultRows}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                                      IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30" EnableRowVirtualization="True">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Employee}" Binding="{Binding Name, Mode=OneWay}" Width="190" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Date}" Binding="{Binding Date, Mode=OneWay}" Width="110" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_In}" Binding="{Binding In, Mode=OneWay}" Width="80" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Out}" Binding="{Binding Out, Mode=OneWay}" Width="80" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Hours}" Binding="{Binding Hours, Mode=OneWay}" Width="150" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_Extra}" Binding="{Binding Overtime, Mode=OneWay}" Width="100" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_State}" Binding="{Binding Word, Mode=OneWay}" Width="170" />
-                                    <DataGridTextColumn Header="{loc:Loc Tc_Col_InAttendance}" Binding="{Binding InAttendance, Mode=OneWay}" Width="*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
+                            <!-- 1.70.0 — what goes into the attendance has its own period (the current month by default): the
+                                 device's whole history can be looked at without being taken for new work -->
                             <WrapPanel Margin="0,12,0,0">
+                                <TextBlock VerticalAlignment="Center" Margin="0,0,6,6" Text="{Binding InsertPeriodText}" />
+                                <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding From}" />
+                                <TextBlock VerticalAlignment="Center" Margin="0,0,6,6" Text="{Binding ToWord}" />
+                                <DatePicker Width="130" Height="30" Margin="0,0,6,6" VerticalAlignment="Center" SelectedDate="{Binding To}" />
+                            </WrapPanel>
+                            <Border Margin="0,4,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource StatusPendingSoft}" Visibility="{Binding HasInsertEmpty, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding InsertEmptyText}" />
+                                    <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Height="32" Padding="16,0" Margin="0,6,0,0"
+                                            Content="{Binding InsertLastMonthText}" Command="{Binding InsertLastMonthCommand}" />
+                                </StackPanel>
+                            </Border>
+                            <WrapPanel Margin="0,8,0,0">
                                 <Button Style="{StaticResource PrimaryButton}" Height="42" MinWidth="260" Padding="20,0" FontSize="15" FontWeight="SemiBold"
                                         Content="{Binding InsertText}" Command="{Binding InsertCommand}" Margin="0,0,12,0" />
                                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="640" FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding DoneText}"

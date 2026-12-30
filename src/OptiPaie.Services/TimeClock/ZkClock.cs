@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -116,6 +116,8 @@ namespace OptiPaie.Services.TimeClock
         /// answered garbage, or does not know the chosen command set. Never « zero people » by mistake.
         /// </summary>
         public bool ReadFailed { get; private set; }
+        /// <summary>1.70.0 — records read whose date is impossible (before 2000): counted, never silently dropped.</summary>
+        public int ImpossibleDates { get; private set; }
 
         /// <summary>True when the device refused the chosen command set (« I do not know this command »).</summary>
         public bool SetRefused { get; private set; }
@@ -354,9 +356,11 @@ namespace OptiPaie.Services.TimeClock
                         State = raw[o + 7]
                     };
                 }
-                if (p.Time.Year >= 2000) punches.Add(p);
+                // 1.70.0 — a record with an impossible date (before 2000: a broken record or a reset clock) cannot be
+                // placed on any day. It is never dropped in silence: it is counted, and the screen and the diagnostic say so.
+                if (p.Time.Year >= 2000) punches.Add(p); else ImpossibleDates++;
             }
-            Note("punches → " + punches.Count + " records of " + size + " B");
+            Note("punches → " + punches.Count + " records of " + size + " B" + (ImpossibleDates > 0 ? ", " + ImpossibleDates + " with an impossible date set aside" : ""));
             return punches;
         }
 
@@ -422,7 +426,7 @@ namespace OptiPaie.Services.TimeClock
                     {
                         reading.Info = c.ReadInfo();
                         if (withUsers) reading.Users.AddRange(c.ReadUsers(reading.Info.UserCount));
-                        if (withPunches && !c.ReadFailed) reading.Punches.AddRange(c.ReadPunches(reading.Info.PunchCount, reading.Users));
+                        if (withPunches && !c.ReadFailed) { reading.Punches.AddRange(c.ReadPunches(reading.Info.PunchCount, reading.Users)); reading.ImpossibleDates = c.ImpossibleDates; }
                         if (c.OutOfTime)
                         {
                             reading.Info.Reach = ClockReach.TimedOut;

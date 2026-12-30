@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using OptiPaie.Core.Enums;
@@ -136,5 +136,57 @@ namespace OptiPaie.Core.TimeClock
         public int PunchesRecorded { get; set; }
         public int SkippedChangedMeanwhile { get; set; }
         public int LinksSaved { get; set; }
+    }
+
+    /// <summary>1.70.0 — one person (or one unknown device number) on one day, straight from the punches kept.</summary>
+    public sealed class HistoryRow
+    {
+        public string SourceKey { get; set; }
+        public string Number { get; set; }
+        public string DeviceName { get; set; }
+        public long? EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        /// <summary>The user chose « Ignorer » for this device number (a visitor, a test card).</summary>
+        public bool Ignored { get; set; }
+        public DateTime Date { get; set; }
+        public DateTime First { get; set; }
+        public DateTime Last { get; set; }
+        public int Count { get; set; }
+        /// <summary>Last minus first, in hours, when the day has two punches or more.</summary>
+        public decimal Hours => Count > 1 ? Math.Round((decimal)(Last - First).TotalHours, 2) : 0m;
+        public bool Known => EmployeeId.HasValue;
+        /// <summary>An attendance record already exists for this employee on this day.</summary>
+        public bool InAttendance { get; set; }
+    }
+
+    /// <summary>
+    /// 1.70.0 — everything the devices ever gave us (our own record of punches), for a period that defaults to ALL of it.
+    /// Nothing is filtered out: a punch of a number tied to nobody is a row, marked, and counted.
+    /// </summary>
+    public sealed class ClockHistory
+    {
+        public List<HistoryRow> Rows { get; } = new List<HistoryRow>();
+        /// <summary>Every punch kept, all periods.</summary>
+        public int HeldPunches { get; set; }
+        public DateTime? Oldest { get; set; }
+        public DateTime? Newest { get; set; }
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        /// <summary>Punches inside From..To.</summary>
+        public int PeriodPunches { get; set; }
+        public int MatchedPunches { get; set; }
+        public int MatchedNumbers { get; set; }
+        public int UnknownPunches { get; set; }
+        public int UnknownNumbers { get; set; }
+        public List<string> UnknownNumberList { get; } = new List<string>();
+        public int IgnoredPunches { get; set; }
+        /// <summary>Days of known employees in the period, and how many of them are already in the attendance.</summary>
+        public int Days { get; set; }
+        public int DaysInAttendance { get; set; }
+        public int Employees { get; set; }
+        /// <summary>Punches read with an impossible date (before 2000): set aside, counted.</summary>
+        public int ImpossibleDates { get; set; }
+        /// <summary>The correction applied to each device's times, in minutes (device key → minutes).</summary>
+        public Dictionary<string, int> Shifts { get; } = new Dictionary<string, int>();
     }
 }

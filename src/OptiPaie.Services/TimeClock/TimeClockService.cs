@@ -62,6 +62,16 @@ namespace OptiPaie.Services.TimeClock
         bool HasImportedBefore(long companyId);
         ClockImportPreview Preview(long companyId, IEnumerable<ClockReading> readings, DateTime from, DateTime to);
         Result<ImportOutcome> Commit(ClockImportPreview preview, IEnumerable<ClockReading> readings);
+
+        // 1.70.0 — see everything
+        /// <summary>Everything the devices gave us, one row per person (or unknown number) and day. <paramref name="from"/> and
+        /// <paramref name="to"/> null = all of it. Never filters a punch out.</summary>
+        ClockHistory History(long companyId, IEnumerable<ClockReading> readings, DateTime? from, DateTime? to);
+        /// <summary>The correction added to a device's times (minutes), for a device whose clock is known to be wrong.</summary>
+        int GetClockShift(long companyId, string sourceKey);
+        Result SetClockShift(long companyId, string sourceKey, int minutes);
+        /// <summary>The « Rapport de diagnostic »: counts and device numbers only, never a name or an identity number.</summary>
+        string Diagnostic(long companyId, IEnumerable<ClockReading> readings, ClockImportPreview insertPreview, string lastProblem, DeviceReport lastReport, string programVersion);
     }
 
     public sealed class TimeClockService : ITimeClockService
@@ -989,9 +999,13 @@ namespace OptiPaie.Services.TimeClock
             PunchRules rules = rulesSetup.Rules ?? new PunchRules();
 
             // Every punch read now (pending until the user confirms) + our own record.
+            // 1.70.0 — a device whose clock is known to be wrong has its times corrected (« shift ») for the days; the
+            // punches themselves stay exactly as read.
+            Dictionary<string, int> shift = Shifts(uow, companyId);
+            int maxShift = shift.Values.Select(Math.Abs).DefaultIfEmpty(0).Max();
             DateTime wFrom = from.Date.AddDays(-1), wTo = to.Date.AddDays(2);
             var all = new Dictionary<string, StoredPunch>();
-            foreach (StoredPunch s in uow.TimeClock.GetPunches(companyId, wFrom, wTo)) all[PunchKey(s.SourceKey, s.UserNumber, s.Time)] = s;
+            foreach (StoredPunch s in uow.TimeClock.GetPunches(companyId, wFrom.AddMinutes(-maxShift), wTo.AddMinutes(maxShift))) all[PunchKey(s.SourceKey, s.UserNumber, s.Time)] = s;
             var ledgerKeys = new HashSet<string>(all.Keys);
             foreach (ClockReading r in readings.Where(r => r.Problem == null))
                 foreach (ClockPunch cp in r.Punches)
@@ -999,7 +1013,8 @@ namespace OptiPaie.Services.TimeClock
                     var sp = new StoredPunch { SourceKey = r.SourceKey, UserNumber = (cp.UserNumber ?? "").Trim(), Time = cp.Time, State = cp.State };
                     p.Pending.Add(sp);
                     string k = PunchKey(sp.SourceKey, sp.UserNumber, sp.Time);
-                    if (sp.Time >= wFrom && sp.Time < wTo && !all.ContainsKey(k)) all[k] = sp;
+                    DateTime st = Sh(shift, sp);
+                    if (st >= wFrom && st < wTo && !all.ContainsKey(k)) all[k] = sp;
                 }
             if (preview != null)
             {
@@ -1051,7 +1066,7 @@ namespace OptiPaie.Services.TimeClock
             {
                 var known = new HashSet<long>();
                 var unknownUsers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (StoredPunch s in all.Values.Where(x => x.Time >= from.Date && x.Time < to.Date.AddDays(1)))
+                foreach (StoredPunch s in all.Values.Where(x => Sh(shift, x) >= from.Date && Sh(shift, x) < to.Date.AddDays(1)))
                 {
                     if (doorUsers.TryGetValue(s.SourceKey, out var m) && m.TryGetValue(s.UserNumber, out long e)) { preview.PeriodPunches++; known.Add(e); }
                     else { preview.UnknownPunches++; unknownUsers.Add(s.SourceKey + "|" + s.UserNumber); }
@@ -1064,7 +1079,7 @@ namespace OptiPaie.Services.TimeClock
             {
                 if (!doorUsers.TryGetValue(s.SourceKey, out var map) || !map.TryGetValue(s.UserNumber, out long emp)) continue;
                 if (!p.PunchesOf.TryGetValue(emp, out var list)) p.PunchesOf[emp] = list = new List<DateTime>();
-                list.Add(s.Time);
+                list.Add(Sh(shift, s));
             }
 
             // What each door can speak for: from its first punch (ours or the device's) onward, EXCEPT the days no
@@ -1083,7 +1098,7 @@ namespace OptiPaie.Services.TimeClock
                     if (!deviceFirst.HasValue || s.Time < deviceFirst.Value) deviceFirst = s.Time;
                 DateTime? first = ledgerFirst;
                 if (deviceFirst.HasValue && (!first.HasValue || deviceFirst.Value < first.Value)) first = deviceFirst;
-                if (first.HasValue) coverage[door] = first.Value.Date;
+                if (first.HasValue) coverage[door] = first.Value.AddMinutes(shift.TryGetValue(door, out int dm) ? dm : 0).Date;
                 if (ledgerLast.HasValue)
                 {
                     if (!readDoors.Contains(door) || !deviceFirst.HasValue)
@@ -1386,6 +1401,213 @@ namespace OptiPaie.Services.TimeClock
                 default:
                     return null;
             }
+        }
+
+        // ================================================================== 1.70.0 — see everything
+
+        private static string ShiftKey(long companyId) => "timeclock.shift." + companyId;
+
+        private static Dictionary<string, int> Shifts(IUnitOfWork uow, long companyId) =>
+            LoadSetting<Dictionary<string, int>>(uow, ShiftKey(companyId)) ?? new Dictionary<string, int>();
+
+        private static DateTime Sh(Dictionary<string, int> shift, StoredPunch s) =>
+            s.SourceKey != null && shift.TryGetValue(s.SourceKey, out int m) && m != 0 ? s.Time.AddMinutes(m) : s.Time;
+
+        public int GetClockShift(long companyId, string sourceKey)
+        {
+            using (IUnitOfWork uow = _uowFactory.Create())
+                return sourceKey != null && Shifts(uow, companyId).TryGetValue(sourceKey, out int m) ? m : 0;
+        }
+
+        public Result SetClockShift(long companyId, string sourceKey, int minutes)
+        {
+            Require();
+            if (string.IsNullOrEmpty(sourceKey)) return Result.Fail("Pointeuse inconnue. / جهاز غير معروف.");
+            if (Math.Abs(minutes) > 3 * 366 * 1440) return Result.Fail("Correction trop grande (plus de 3 ans). / تصحيح كبير جدا (أكثر من 3 سنوات).");
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                Dictionary<string, int> all = Shifts(uow, companyId);
+                if (minutes == 0) all.Remove(sourceKey); else all[sourceKey] = minutes;
+                SaveSetting(uow, ShiftKey(companyId), all);
+            }
+            Audit.Record("TimeClockShift", companyId, AuditAction.Updated, "Correction des heures de la pointeuse : " + minutes + " min");
+            return Result.Ok();
+        }
+
+        public ClockHistory History(long companyId, IEnumerable<ClockReading> readings, DateTime? from, DateTime? to)
+        {
+            Require();
+            var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null && r.Problem == null).ToList();
+            var h = new ClockHistory { ImpossibleDates = list.Sum(r => r.ImpossibleDates) };
+            using (IUnitOfWork uow = _uowFactory.Create())
+            {
+                Ctx c = Load(uow, companyId);
+                Dictionary<string, int> shift = Shifts(uow, companyId);
+                foreach (var kv in shift) h.Shifts[kv.Key] = kv.Value;
+
+                // Our own record (everything ever read) + what was just read, each punch once.
+                var all = new Dictionary<string, StoredPunch>();
+                foreach (StoredPunch sp in uow.TimeClock.GetPunches(companyId, new DateTime(1990, 1, 1), new DateTime(2200, 1, 1)))
+                    all[PunchKey(sp.SourceKey, sp.UserNumber, sp.Time)] = sp;
+                foreach (ClockReading r in list)
+                    foreach (ClockPunch cp in r.Punches)
+                    {
+                        var sp = new StoredPunch { SourceKey = r.SourceKey, UserNumber = (cp.UserNumber ?? "").Trim(), Time = cp.Time, State = cp.State };
+                        string k = PunchKey(sp.SourceKey, sp.UserNumber, sp.Time);
+                        if (!all.ContainsKey(k)) all[k] = sp;
+                    }
+                h.HeldPunches = all.Count;
+                if (all.Count == 0) { h.From = (from ?? DateTime.Today).Date; h.To = (to ?? DateTime.Today).Date; return h; }
+                var timed = all.Values.Select(sp => new { P = sp, T = Sh(shift, sp) }).ToList();
+                h.Oldest = timed.Min(x => x.T);
+                h.Newest = timed.Max(x => x.T);
+                h.From = (from ?? h.Oldest.Value).Date;
+                h.To = (to ?? h.Newest.Value).Date;
+
+                // Who is who: the same rule as the import (confirmed links + certain automatic matches).
+                var who = new Dictionary<string, MatchVerdict>(StringComparer.OrdinalIgnoreCase);
+                var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string door in all.Values.Select(x => x.SourceKey).Where(k => k != null).Distinct())
+                {
+                    var users = new List<ClockUser>();
+                    foreach (ClockReading r in list.Where(r => r.SourceKey == door))
+                        foreach (ClockUser u in UsersOf(r))
+                            if (!users.Any(x => string.Equals(x.Number, u.Number, StringComparison.OrdinalIgnoreCase))) users.Add(u);
+                    foreach (string n in all.Values.Where(x => x.SourceKey == door).Select(x => x.UserNumber).Distinct(StringComparer.OrdinalIgnoreCase))
+                        if (!users.Any(x => string.Equals(x.Number, n, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            ClockLink l = c.Links.FirstOrDefault(x => x.SourceKey == door && string.Equals(x.UserNumber, n, StringComparison.OrdinalIgnoreCase));
+                            users.Add(new ClockUser { Number = n, Name = l?.DeviceName ?? string.Empty, Card = l?.Card });
+                        }
+                    foreach (MatchVerdict v in c.Matcher.MatchAll(door, users))
+                    {
+                        string key = door + "|" + (v.User.Number ?? "").Trim();
+                        who[key] = v;
+                        names[key] = v.User.Name;
+                    }
+                }
+                var byId = c.Employees.ToDictionary(e => e.Id);
+
+                var inPeriod = timed.Where(x => x.T.Date >= h.From && x.T.Date <= h.To).ToList();
+                h.PeriodPunches = inPeriod.Count;
+                var matchedNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var unknownNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var g in inPeriod.GroupBy(x => (Door: x.P.SourceKey ?? "", Number: (x.P.UserNumber ?? "").Trim().ToUpperInvariant(), Day: x.T.Date)))
+                {
+                    string key = g.Key.Door + "|" + g.First().P.UserNumber.Trim();
+                    who.TryGetValue(key, out MatchVerdict v);
+                    long? emp = v != null && v.IsAutomatic && v.EmployeeId.HasValue && byId.ContainsKey(v.EmployeeId.Value) ? v.EmployeeId : null;
+                    var row = new HistoryRow
+                    {
+                        SourceKey = g.Key.Door, Number = g.First().P.UserNumber.Trim(), Date = g.Key.Day,
+                        DeviceName = names.TryGetValue(key, out string dn) ? dn : null,
+                        EmployeeId = emp, EmployeeName = emp.HasValue ? NameOf(byId[emp.Value]) : null,
+                        Ignored = !emp.HasValue && v != null && v.Ignored,
+                        First = g.Min(x => x.T), Last = g.Max(x => x.T), Count = g.Count()
+                    };
+                    h.Rows.Add(row);
+                    if (row.Known) { h.MatchedPunches += row.Count; matchedNumbers.Add(key); }
+                    else if (row.Ignored) h.IgnoredPunches += row.Count;
+                    else { h.UnknownPunches += row.Count; unknownNumbers.Add(key); }
+                }
+                h.MatchedNumbers = matchedNumbers.Count;
+                h.UnknownNumbers = unknownNumbers.Count;
+                h.UnknownNumberList.AddRange(unknownNumbers.Select(k => k.Substring(k.IndexOf('|') + 1)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase));
+
+                // Which of those days are already in the attendance.
+                List<long> emps = h.Rows.Where(r => r.Known).Select(r => r.EmployeeId.Value).Distinct().ToList();
+                if (emps.Count > 0)
+                {
+                    var done = new HashSet<(long, DateTime)>(uow.Attendance.GetByEmployeesAndDateRange(emps, h.From, h.To)
+                        .Where(r => !r.IsDeleted).Select(r => (r.EmployeeId, r.WorkDate.Date)));
+                    foreach (HistoryRow r in h.Rows.Where(r => r.Known)) r.InAttendance = done.Contains((r.EmployeeId.Value, r.Date));
+                }
+                var knownDays = h.Rows.Where(r => r.Known).GroupBy(r => (r.EmployeeId.Value, r.Date)).ToList();
+                h.Days = knownDays.Count;
+                h.DaysInAttendance = knownDays.Count(g => g.Any(r => r.InAttendance));
+                h.Employees = emps.Count;
+                h.Rows.Sort((a, b) =>
+                {
+                    int k = (a.Known ? 0 : 1).CompareTo(b.Known ? 0 : 1);
+                    if (k != 0) return k;
+                    k = string.Compare(a.EmployeeName ?? a.Number, b.EmployeeName ?? b.Number, StringComparison.OrdinalIgnoreCase);
+                    return k != 0 ? k : b.Date.CompareTo(a.Date);
+                });
+            }
+            return h;
+        }
+
+        public string Diagnostic(long companyId, IEnumerable<ClockReading> readings, ClockImportPreview insertPreview, string lastProblem, DeviceReport lastReport, string programVersion)
+        {
+            var list = (readings ?? Enumerable.Empty<ClockReading>()).Where(r => r != null).ToList();
+            ClockHistory h = History(companyId, list, null, null);
+            var sb = new System.Text.StringBuilder();
+            Action<string, object> line = (k, v) => sb.Append(k).Append(" : ").Append(v == null ? "—" : Convert.ToString(v, Inv)).Append("\r\n");
+            sb.Append("OptiraRH PRO — rapport de diagnostic de la pointeuse (aucun nom, aucun numéro d'identité)\r\n");
+            line("Créé le", DateTime.Now.ToString("yyyy-MM-dd HH:mm", Inv));
+            line("Version du programme", programVersion);
+            line("Windows", Environment.OSVersion.VersionString);
+            IReadOnlyList<ClockDevice> devices = GetDevices(companyId);
+            line("Pointeuses reliées", devices.Count);
+            int i = 0;
+            foreach (ClockDevice d in devices)
+            {
+                i++;
+                ClockReading r = list.LastOrDefault(x => x.SourceKey == d.SourceKey && x.Problem == null);
+                sb.Append("\r\n[Pointeuse ").Append(i).Append("]\r\n");
+                line("Modèle", d.Model);
+                line("Numéro de série", d.SerialNumber);
+                line("Port", d.Port + (d.Udp ? " (UDP)" : " (TCP)"));
+                line("Lue cette fois", r != null ? "oui" : "non");
+                if (r != null)
+                {
+                    line("Firmware", r.Info.Firmware);
+                    line("Personnes dans la pointeuse", r.Info.UserCount);
+                    line("Pointages dans la pointeuse", r.Info.PunchCount);
+                    line("Capacité", r.Info.PunchCapacity);
+                    line("Personnes lues", r.Users.Count);
+                    line("Pointages lus", r.Punches.Count);
+                    line("Pointages à date impossible mis de côté", r.ImpossibleDates);
+                    if (r.Punches.Count > 0)
+                    {
+                        line("Plus ancien pointage lu", r.Punches.Min(p => p.Time).ToString("yyyy-MM-dd HH:mm", Inv));
+                        line("Plus récent pointage lu", r.Punches.Max(p => p.Time).ToString("yyyy-MM-dd HH:mm", Inv));
+                    }
+                    line("Écart d'horloge (minutes, + = la pointeuse avance)", r.Info.ClockOffsetMinutes);
+                }
+                line("Correction des heures appliquée (minutes)", h.Shifts.TryGetValue(d.SourceKey ?? "", out int sh) ? sh : 0);
+            }
+            sb.Append("\r\n[Dans le programme]\r\n");
+            line("Pointages gardés", h.HeldPunches);
+            line("Plus ancien gardé (heures corrigées)", h.Oldest?.ToString("yyyy-MM-dd HH:mm", Inv));
+            line("Plus récent gardé (heures corrigées)", h.Newest?.ToString("yyyy-MM-dd HH:mm", Inv));
+            line("Reliés à un employé (pointages)", h.MatchedPunches);
+            line("Reliés à un employé (numéros)", h.MatchedNumbers);
+            line("Non reliés (pointages)", h.UnknownPunches);
+            line("Non reliés (numéros)", h.UnknownNumbers);
+            line("Numéros non reliés", h.UnknownNumberList.Count == 0 ? "—" : string.Join(", ", h.UnknownNumberList.Take(60)));
+            line("Ignorés (pointages)", h.IgnoredPunches);
+            line("Jours d'employés reliés", h.Days);
+            line("dont déjà dans la présence", h.DaysInAttendance);
+            if (insertPreview != null)
+            {
+                line("Période de présence", insertPreview.From.ToString("yyyy-MM-dd", Inv) + " au " + insertPreview.To.ToString("yyyy-MM-dd", Inv));
+                line("Jours produits", insertPreview.Days.Count(d => d.Result != null && d.Result.Finding != DayFinding.NotScheduled));
+                line("Jours à ajouter", insertPreview.ToWrite);
+                line("Jours en conflit", insertPreview.Conflicts);
+                line("Jours protégés / mois clôturés", insertPreview.Protected + " / " + insertPreview.ClosedDays);
+            }
+            sb.Append("\r\n[Dernière erreur]\r\n");
+            line("Message", string.IsNullOrEmpty(lastProblem) ? "aucune" : lastProblem);
+            if (lastReport != null)
+            {
+                line("Opération", lastReport.Kind);
+                line("Résultat", lastReport.Outcome);
+                line("Durée (ms)", lastReport.TotalMs);
+                foreach (string e in lastReport.Errors ?? new List<string>()) line("Erreur", e);
+                foreach (DeviceReportStep st in lastReport.Steps ?? new List<DeviceReportStep>()) line("Essai " + st.Variant, st.Result + " (" + st.Ms + " ms)");
+            }
+            return sb.ToString();
         }
 
         // ================================================================== settings (JSON in AppSettings)
