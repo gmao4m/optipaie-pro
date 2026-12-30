@@ -159,11 +159,14 @@ namespace OptiPaie.UiTests
             return n;
         }
 
+        /// <summary>1.72.0: set by the button audit, so a button that opens another section counts as working.</summary>
+        internal static Action<string> NavHook;
+
         internal static object BuildVm(Assembly asm, string vmName, AppServices services)
         {
             Type t = asm.GetTypes().FirstOrDefault(x => x.Name == vmName);
             if (t == null) return null;
-            Action<string> nav = _ => { };
+            Action<string> nav = k => NavHook?.Invoke(k);
             foreach (ConstructorInfo c in t.GetConstructors())
             {
                 ParameterInfo[] p = c.GetParameters();

@@ -1,0 +1,140 @@
+section	tab	control	id	what happened	detail
+dashboard		Actualiser		WORKS	screen changed (11 updates)
+dashboard		Pointage		WORKS	opens section attendance
+dashboard		Congés		WORKS	opens section leave
+dashboard		Nouvel employé		WORKS	opens section employees
+dashboard		Établir une paie		WORKS	opens section payroll
+dashboard		(icon) DashboardMass	DashboardMass	WORKS	opens section payroll
+dashboard		(icon)		WORKS	window:EmployeeListWindow
+dashboard		Congé à approuver — CHERIF Test 10/01/2027 → 14/01/2027 Ouvrir		WORKS	opens section leave
+employees		Modèle d'import (Excel)		WORKS	windows-dialog:Save As
+employees		Exporter		WORKS	windows-dialog:Save As
+employees		Importer		WORKS	windows-dialog:Open
+employees		Nouvel employé		WORKS	window:EmployeeEditWindow
+employees		⋯		NOTHING	pressed: no window, no file, no change on screen
+employees		›		WORKS	window:EmployeeProfileWindow
+employees		Choisir plusieurs	ChooseSeveral	WORKS	screen changed (8 updates)
+employees		Corbeille	EmployeeBin	WORKS	window:EmployeeBinWindow
+employees		Ouvrir le dossier	OpenFile	WORKS	window:EmployeeProfileWindow
+employees		Fin de contrat	EndContract	WORKS	window:ContractTerminateWindow
+attendance		Réglages du pointage	AttPointageSettings	WORKS	window:PointageSettingsWindow
+attendance		Lier une pointeuse	AttTimeClockLine	WORKS	window:TimeClockWindow
+attendance		Rapports		WORKS	window:AttendanceReportsWindow
+attendance		<		WORKS	screen changed (0 updates)
+attendance		>		WORKS	screen changed (0 updates)
+attendance		Afficher le calendrier		NOTHING	pressed: no window, no file, no change on screen
+attendance		Aujourd'hui		NOTHING	pressed: no window, no file, no change on screen
+attendance		Présent		WORKS	screen changed (0 updates)
+attendance		Absent		WORKS	screen changed (0 updates)
+attendance		Congé payé		WORKS	screen changed (0 updates)
+attendance		Demi-journée		WORKS	screen changed (0 updates)
+attendance		...		NOTHING	pressed: no window, no file, no change on screen
+attendance		{DisconnectedItem}		NOTHING	pressed: no window, no file, no change on screen
+payroll		Primes fixes		WORKS	window:StandingPrimesWindow
+payroll		Clôture du mois		WORKS	window:MonthCloseWindow
+payroll		Traiter tout le mois		WORKS	window:BatchPayrollWindow
+payroll		Ajouter		DISABLED	greyed out now
+payroll		Gérer les rubriques		WORKS	window:PayrollItemsWindow
+payroll		Aperçu		WORKS	window:message: La fiche de paie de AMRANI Test (12/2026) n'a pas pu être produite. Les détails techniques ont été enregistrés : transmettez-les au
+payroll		Imprimer		WORKS	window:message: La fiche de paie de AMRANI Test (12/2026) n'a pas pu être produite. Les détails techniques ont été enregistrés : transmettez-les au
+payroll		Exporter PDF		WORKS	windows-dialog:Save As
+payroll		Enregistrer la paie		WORKS	window:message: Paie enregistrée. Vous pouvez l'imprimer, ou passer à l'employé suivant.
+leave		Nouvelle demande		WORKS	window:LeaveEditWindow
+leave		⋯		NOTHING	pressed: no window, no file, no change on screen
+leave		›		DISABLED	greyed out now
+leave	Soldes	Afficher le calendrier		NOTHING	pressed: no window, no file, no change on screen
+leave	Soldes	Exporter PDF		WORKS	windows-dialog:Save As
+leave	Soldes	Excel		WORKS	windows-dialog:Save As
+leave	Soldes	Attestation de solde		WORKS	windows-dialog:Save As
+leave	Soldes	Soldes d'ouverture		WORKS	window:LeaveOpeningWindow
+loans		Suivi prêts & avances	TabLoansReport	WORKS	opens section loansreport
+loans		Nouvelle avance ou prêt		WORKS	window:LoanEditWindow
+loans		Rapport PDF		WORKS	windows-dialog:Save As
+loans		Calculer sa paie		DISABLED	greyed out now
+loans		⋯		NOTHING	pressed: no window, no file, no change on screen
+loans		›		WORKS	window:LoanDetailWindow
+loansreport		Prêts & avances	TabLoans	WORKS	opens section loans
+loansreport		Exporter (Excel)		WORKS	windows-dialog:Save As
+loansreport		Imprimer		WORKS	windows-dialog:Save As
+contracts		Nouveau contrat		WORKS	window:ContractEditWindow
+contracts		⋯		NOTHING	pressed: no window, no file, no change on screen
+contracts		›		DISABLED	greyed out now
+certificates		Nouvelle attestation		WORKS	window:CertificateEditWindow
+certificates		Nouvelle attestation	EmptyStateAction	WORKS	window:CertificateEditWindow
+cnas		ATS / DRT (CNAS)	Tab_attestations	WORKS	opens section attestations
+cnas		Renseigner le N° employeur		WORKS	window:CompanyEditWindow
+cnas	DAC	Exporter PDF		WORKS	windows-dialog:Save As
+cnas	DAC	Copier		NOTHING	pressed: no window, no file, no change on screen
+cnas	DAS	Générer les fichiers DAS		WORKS	screen changed (0 updates)
+cnas	DAS	AMRANI Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	BELKACEM Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	BENALI Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	BOUDIAF Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	CHERIF Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	FERHAT Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	GHERBI Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	HADDAD Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	KADDOUR Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	MEZIANE Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	SAADI Test		WORKS	window:EmployeeProfileWindow
+cnas	DAS	TOUATI Test		WORKS	window:EmployeeProfileWindow
+attestations		Déclarations CNAS	Tab_cnas	WORKS	opens section cnas
+attestations		Afficher le calendrier		NOTHING	pressed: no window, no file, no change on screen
+attestations		Construire le tableau		NOTHING	pressed: no window, no file, no change on screen
+attestations		Générer l'attestation		WORKS	screen changed (2 updates)
+performance		Modifier les critères		WORKS	screen changed (0 updates)
+performance		AMRANI Test		WORKS	screen changed (0 updates)
+performance		BELKACEM Test		WORKS	screen changed (0 updates)
+performance		BENALI Test		WORKS	screen changed (0 updates)
+performance		BOUDIAF Test		WORKS	screen changed (0 updates)
+performance		CHERIF Test		WORKS	screen changed (0 updates)
+performance		FERHAT Test		WORKS	screen changed (0 updates)
+performance		GHERBI Test		WORKS	screen changed (0 updates)
+performance		HADDAD Test		WORKS	screen changed (0 updates)
+performance		KADDOUR Test		WORKS	screen changed (0 updates)
+performance		MEZIANE Test		WORKS	screen changed (0 updates)
+performance		SAADI Test		WORKS	screen changed (0 updates)
+performance		TOUATI Test		WORKS	screen changed (0 updates)
+performance		Enregistrer les notes		DISABLED	greyed out now
+performance	Évaluer	✕		WORKS	screen changed (0 updates)
+performance	Évaluer	+ Ajouter un critère		WORKS	screen changed (0 updates)
+performance	Évaluer	Enregistrer		WORKS	screen changed (0 updates)
+performance	Évaluer	Annuler		NOTHING	pressed: no window, no file, no change on screen
+performance	Évaluer	{DisconnectedItem}		WORKS	screen changed (0 updates)
+performance	Évaluer	Imprimer sa fiche d'évaluation		DISABLED	greyed out now
+performance	Vue d'ensemble	Enregistrer un comportement		WORKS	window:BehaviorQuickWindow
+performance	Vue d'ensemble	Évaluer maintenant		DISABLED	greyed out now
+performance	Vue d'ensemble	Nouvelle période		WORKS	window:PeriodEditWindow
+performance	Évaluations	Clôturer		DISABLED	greyed out now
+performance	Évaluations	Supprimer		DISABLED	greyed out now
+performance	Modèles	Nouveau modèle		WORKS	window:TemplateEditorWindow
+performance	Modèles	⋯		NOTHING	pressed: no window, no file, no change on screen
+performance	Rapports	Exporter Excel		WORKS	window:message: Aucune donnée à afficher pour le moment.
+performance	Rapports	Exporter PDF		WORKS	window:message: Aucune donnée à afficher pour le moment.
+training		Nouvelle formation		WORKS	window:TrainingEditWindow
+assets		Nouveau bien		WORKS	window:AssetEditWindow
+assets		Nouveau bien	EmptyStateAction	WORKS	window:AssetEditWindow
+ats		+ Poste		WORKS	window:AtsPostingEditWindow
+ats		+ Candidat		DISABLED	greyed out now
+archive		Imprimer le mois		WORKS	windows-dialog:Save As
+archive		Exporter Excel		WORKS	windows-dialog:Save As
+archive		Bulletins annulés / corrigés		WORKS	window:PayslipHistoryWindow
+archive		⋯		NOTHING	pressed: no window, no file, no change on screen
+archive		›		WORKS	window:message: La fiche de paie de AMRANI Test (12/2026) n'a pas pu être produite. Les détails techniques ont été enregistrés : transmettez-les au
+reports		(icon)		DISABLED	cannot act now
+reports		Exporter ▾		NOTHING	pressed: no window, no file, no change on screen
+settings		Renouveler / Activer		WORKS	window:ActivationWindow
+settings		Vérifier les mises à jour		WORKS	window:message: La mise à jour automatique fonctionne après l'installation par le programme d'installation officiel.    Version actuelle : 1.71.0
+settings		Actualiser la licence		WORKS	window:message: Aucune licence n'est activée sur cet ordinateur.
+settings		À utiliser uniquement pour déplacer votre licence vers un autre ordinateur.		WORKS	window:message: Désactiver la licence sur cet appareil ? Vos données ne seront pas supprimées, mais une réactivation sera nécessaire au prochain dé
+settings		Sauvegarder maintenant		WORKS	window:message: Sauvegarde créée :  C:\Users\PC\AppData\Local\Temp\optipaie-audit-88e3eee3b7b440058c62095f0dc125ed\Backups\optipaie_20261230_213840
+settings		Restaurer une sauvegarde		WORKS	windows-dialog:Restaurer une sauvegarde
+settings		Restaurer		WORKS	window:message: Revenir aux données telles qu'elles étaient avant la mise à jour du 30/12/2026 21:36 ? Tout ce qui a été saisi depuis sera perdu.
+settings		Calcul de l'IRG et de la CNAS		WORKS	window:LegalDeductionsConfirmWindow
+settings		Activer le diagnostic	DiagnosticStart	WORKS	screen changed (1 updates)
+settings		Enregistrer le fichier	DiagnosticSave	WORKS	windows-dialog:Save As
+companies		Nouvelle entreprise		WORKS	window:message: Votre licence Mono-société autorise une seule entreprise. Pour gérer plusieurs entreprises, passez à une licence Multi-sociétés.
+companies		⋯		NOTHING	pressed: no window, no file, no change on screen
+companies		›		WORKS	window:CompanyEditWindow
+companies		Supprimer		WORKS	window:message: Voulez-vous vraiment supprimer cette entreprise ?
+companies		Modifier		WORKS	window:CompanyEditWindow

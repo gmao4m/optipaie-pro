@@ -192,3 +192,43 @@ Of the 23, after reading each one's code: **3 were really dead or silent and are
 | companies |  | › | WORKS: window:CompanyEditWindow  | works |
 | companies |  | Supprimer | WORKS: window:message: Voulez-vous vraiment supprimer cette entreprise ?  | works |
 | companies |  | Modifier | WORKS: window:CompanyEditWindow  | works |
+
+## After the rework (1.72.0, same 12-employee company, same harness)
+
+| Section | Pressed before | Pressed after | No visible effect before | after |
+|---|---:|---:|---:|---:|
+| dashboard | 6 | 8 | 5 | 0 |
+| employees | 11 | 10 | 1 | 1 |
+| attendance | 13 | 13 | 4 | 4 |
+| payroll | 9 | 9 | 1 | 0 |
+| leave | 8 | 8 | 2 | 2 |
+| loans | 5 | 6 | 1 | 1 |
+| contracts | 3 | 3 | 1 | 1 |
+| certificates | 1 | 2 | 0 | 0 |
+| cnas | 16 | 17 | 1 | 1 |
+| attestations | 3 | 4 | 2 | 2 |
+| performance | 29 | 29 | 2 | 2 |
+| training | 1 | 1 | 0 | 0 |
+| assets | 1 | 2 | 0 | 0 |
+| ats | 2 | 2 | 0 | 0 |
+| archive | 5 | 5 | 1 | 1 |
+| reports | 2 | 2 | 1 | 1 |
+| settings | 10 | 10 | 0 | 0 |
+| companies | 5 | 5 | 1 | 1 |
+| loansreport | 0 | 3 | 0 | 0 |
+| **total** | **130** | **139** | **23** | **17** |
+
+The harness now also counts a press that opens another section (the dashboard cards, the shared tab bars) as working.
+Errors: 0 before, 0 after.
+
+The 17 left all open a pop-up that is not a window, so the harness cannot see them, or are correct no-ops:
+- « ⋯ »: the row menu.
+- « Afficher le calendrier »: the date picker.
+- « Exporter ▾ »: a drop-down.
+- « Copier »: shows a « Copié » bubble.
+- « Aujourd'hui » when today is already shown.
+- « Construire le tableau »: rebuilds the same table.
+- « Annuler » with nothing to cancel.
+- Two items in the virtualised attendance rows.
+
+None of them is a silent dead button.

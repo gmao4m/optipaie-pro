@@ -71,6 +71,9 @@ namespace OptiPaie.UiTests
             services.Localization.SetLanguage(Environment.GetEnvironmentVariable("UX_LANG") ?? "fr");
             ThemeManager.Apply(false);
             ShellOpen.Hook = (p, v) => _events.Add("file:" + (v ?? "open") + " " + Path.GetExtension(p));
+            // 1.72.0: a press that opens another section (dashboard cards, the shared tab bars) is an effect too.
+            UxShots.NavHook = k => _events.Add("opens section " + k);
+            OptiPaie.Desktop.Common.ShellNav.Navigate = k => _events.Add("opens section " + k);
 
             string outDir = Environment.GetEnvironmentVariable("UX_OUT") ?? Path.GetTempPath();
             string tag = Environment.GetEnvironmentVariable("UX_TAG") ?? "now";
