@@ -53,6 +53,7 @@ namespace OptiPaie.Desktop.ViewModels
             NewEmployeeCommand = new RelayCommand(() => _navigate("employees"));
             AttendanceCommand = new RelayCommand(() => _navigate("attendance"));
             LeaveCommand = new RelayCommand(() => _navigate("leave"));
+            OpenCompaniesCommand = new RelayCommand(() => _navigate("companies"));
         }
 
         // ── header ──
@@ -132,6 +133,28 @@ namespace OptiPaie.Desktop.ViewModels
         public bool HasApprovals => Approvals.Count > 0;
         public bool HasDeadlines => Deadlines.Count > 0;
 
+        // ── 1.72.0: the six figures, the two charts and the one « à faire » list ──
+        private string _masseValue = "—", _masseContext = "", _employeesContext = "", _presentContext = "", _leaveContext = "",
+            _loansValue = "0", _loansContext = "", _contractsContext = "", _todoHeader = "", _attendanceCaption = "", _masseChartCaption = "";
+        public string MasseValue { get => _masseValue; private set => Set(ref _masseValue, value); }
+        public string MasseUnit => MasseValue == "—" ? string.Empty : L("Common_CurrencyDa");
+        public string MasseContext { get => _masseContext; private set => Set(ref _masseContext, value); }
+        public string EmployeesContext { get => _employeesContext; private set => Set(ref _employeesContext, value); }
+        public string PresentContext { get => _presentContext; private set => Set(ref _presentContext, value); }
+        public string LeaveContext { get => _leaveContext; private set => Set(ref _leaveContext, value); }
+        public string LoansValue { get => _loansValue; private set => Set(ref _loansValue, value); }
+        public string LoansContext { get => _loansContext; private set => Set(ref _loansContext, value); }
+        public string ContractsContext { get => _contractsContext; private set => Set(ref _contractsContext, value); }
+        public string TodoHeader { get => _todoHeader; private set => Set(ref _todoHeader, value); }
+        public string AttendanceCaption { get => _attendanceCaption; private set => Set(ref _attendanceCaption, value); }
+        public string MasseChartCaption { get => _masseChartCaption; private set => Set(ref _masseChartCaption, value); }
+        public ObservableCollection<QueueRow> Todo { get; } = new ObservableCollection<QueueRow>();
+        public bool HasTodo => Todo.Count > 0;
+        public ObservableCollection<ChartBar> MasseBars { get; } = new ObservableCollection<ChartBar>();
+        public ObservableCollection<ChartBar> AttendanceBars { get; } = new ObservableCollection<ChartBar>();
+        public bool HasMasseBars => MasseBars.Any(b => b.Amount > 0m);
+        public bool HasAttendanceBars => AttendanceBars.Any(b => b.Expected > 0);
+
         // ── activity journal ──
         public ObservableCollection<ActivityLine> RecentActivity { get; } = new ObservableCollection<ActivityLine>();
         public bool HasActivity => RecentActivity.Count > 0;
@@ -142,6 +165,7 @@ namespace OptiPaie.Desktop.ViewModels
         public ICommand NewEmployeeCommand { get; }
         public ICommand AttendanceCommand { get; }
         public ICommand LeaveCommand { get; }
+        public ICommand OpenCompaniesCommand { get; }
 
         public void OnActivated() => Reload(useCache: true);
 
@@ -278,6 +302,7 @@ namespace OptiPaie.Desktop.ViewModels
             DeadlinesHeader = L("Dashboard_Deadlines") + (Deadlines.Count > 0 ? " (" + Deadlines.Count + ")" : string.Empty);
             Raise(nameof(HasApprovals));
             Raise(nameof(HasDeadlines));
+            ApplyFigures(o, blockers);
 
             // Activity journal — collapse consecutive identical events (same summary, same minute,
             // same actor) into one row with a count, so a burst of identical edits reads as "×3"
@@ -309,6 +334,77 @@ namespace OptiPaie.Desktop.ViewModels
             }
             Raise(nameof(HasActivity));
         }
+
+        /// <summary>1.72.0 — the six figure cards, the two charts and the one « à faire » list, from the same overview.</summary>
+        private void ApplyFigures(DashboardOverview o, IReadOnlyList<Blocker> blockers)
+        {
+            MasseValue = o.PayslipCount > 0 ? Num(o.MasseSalariale) : "—";
+            Raise(nameof(MasseUnit));
+            MasseContext = MasseSubtext + " · " + MonthName(o.PayrollYear, o.PayrollMonth);
+            EmployeesContext = L("Dash2_EmployeesCtx");
+            DailyPresence todayRow = o.AttendanceMonth.LastOrDefault();
+            PresentContext = !string.IsNullOrEmpty(PresentSubtext) ? PresentSubtext
+                : todayRow != null && todayRow.Expected > 0 ? string.Format(L("Dash2_PresentCtx"), todayRow.Expected) : L("Dash2_PresentNone");
+            LeaveContext = o.PendingLeave > 0 ? string.Format(L("Dash2_LeaveCtxPending"), o.PendingLeave) : L("Dash2_LeaveCtxNone");
+            LoansValue = o.ActiveLoans.ToString(Fr);
+            LoansContext = o.ActiveLoans == 0 ? L("Dash2_LoansNone")
+                : o.ShowSalaryFigures ? string.Format(L("Dash2_LoansCtx"), Num(o.LoanOutstanding)) : L("Dash2_LoansCtxNoMoney");
+            ContractsContext = o.Deadlines.Count == 0 ? L("Dash2_ContractsNone") : L("Dash2_ContractsCtx");
+
+            Todo.Clear();
+            foreach (QueueRow r in Approvals) Todo.Add(r);
+            foreach (QueueRow r in Deadlines) Todo.Add(r);
+            TodoHeader = L("Dash2_Todo") + (Todo.Count > 0 ? " (" + Todo.Count.ToString(Fr) + ")" : string.Empty);
+            Raise(nameof(HasTodo));
+
+            // Wage bill, six months: one bar each, the amount above it, the month under it.
+            MasseBars.Clear();
+            decimal max = o.MasseTrend.Count > 0 ? o.MasseTrend.Max(m => m.Amount) : 0m;
+            foreach (MonthlyMass m in o.MasseTrend)
+            {
+                MasseBars.Add(new ChartBar
+                {
+                    Label = Capitalize(new DateTime(m.Year, m.Month, 1).ToString("MMM", _services.Localization.CurrentCulture)).TrimEnd('.'),
+                    Value = m.Amount > 0m ? Short(m.Amount) : "—",
+                    Height = max > 0m ? Math.Max(3.0, (double)(m.Amount / max) * 120.0) : 3.0,
+                    Amount = m.Amount,
+                    IsCurrent = m.Year == o.PayrollYear && m.Month == o.PayrollMonth,
+                    Tip = MonthName(m.Year, m.Month) + " : " + (m.Amount > 0m ? FormatDa(m.Amount) : L("Dashboard_PayrollNotComputed"))
+                });
+            }
+            MasseChartCaption = string.IsNullOrEmpty(MasseTrendCaption) ? L("Dash2_MasseChartHint") : MasseTrendCaption;
+            Raise(nameof(HasMasseBars));
+
+            // Attendance, this month: one bar per day, its height = the share of the expected people present.
+            AttendanceBars.Clear();
+            int expected = 0, present = 0;
+            foreach (DailyPresence d in o.AttendanceMonth)
+            {
+                expected += d.Expected; present += d.Present;
+                double share = d.Expected > 0 ? d.Present / (double)d.Expected : 0.0;
+                AttendanceBars.Add(new ChartBar
+                {
+                    Label = d.Day.Day == 1 || d.Day.Day % 5 == 0 ? d.Day.Day.ToString(Fr) : string.Empty,
+                    Height = d.Expected > 0 ? Math.Max(3.0, share * 120.0) : 3.0,
+                    Expected = d.Expected,
+                    Kind = d.Expected == 0 ? "rest" : share >= 0.95 ? "good" : share >= 0.8 ? "mid" : "low",
+                    Tip = d.Day.ToString("dddd d MMMM", _services.Localization.CurrentCulture) + " : "
+                          + (d.Expected == 0 ? L("Dash2_DayOff") : string.Format(L("Dash2_DayTip"), d.Present, d.Expected))
+                });
+            }
+            AttendanceCaption = expected == 0 ? L("Dash2_AttendanceNone")
+                : string.Format(L("Dash2_AttendanceCtx"), Math.Round(present * 100.0 / expected, 1).ToString("0.#", Fr), present, expected);
+            Raise(nameof(HasAttendanceBars));
+        }
+
+        /// <summary>A number with thin, unbreakable thousands spaces (never split or reversed in Arabic).</summary>
+        private static string Num(decimal amount) => amount.ToString("N0", Fr).Replace('\u202F', '\u00A0').Replace(' ', '\u00A0');
+
+        /// <summary>A short amount over a bar: 661 k, 1,2 M.</summary>
+        private static string Short(decimal amount)
+            => amount >= 1000000m ? (amount / 1000000m).ToString("0.#", Fr) + "\u00A0M"
+             : amount >= 1000m ? Math.Round(amount / 1000m).ToString("0", Fr) + "\u00A0k"
+             : amount.ToString("0", Fr);
 
         private QueueRow BuildApproval(ApprovalItem a)
         {
@@ -603,6 +699,19 @@ namespace OptiPaie.Desktop.ViewModels
     }
 
     /// <summary>One localized, clickable row in the approvals or deadlines queue.</summary>
+    /// <summary>1.72.0 — one bar of a dashboard chart (drawn with plain borders, no chart library).</summary>
+    public sealed class ChartBar
+    {
+        public string Label { get; set; }
+        public string Value { get; set; }
+        public string Tip { get; set; }
+        public double Height { get; set; }
+        public decimal Amount { get; set; }
+        public int Expected { get; set; }
+        public bool IsCurrent { get; set; }
+        public string Kind { get; set; }
+    }
+
     public sealed class QueueRow
     {
         public string Title { get; set; }

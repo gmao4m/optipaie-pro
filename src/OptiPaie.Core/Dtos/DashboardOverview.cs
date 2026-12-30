@@ -30,6 +30,9 @@ namespace OptiPaie.Core.Dtos
         /// when the role may not see pay.</summary>
         public IReadOnlyList<MonthlyMass> MasseTrend { get; set; } = new List<MonthlyMass>();
 
+        /// <summary>1.72.0 — the current month, day 1 to today, for the attendance chart.</summary>
+        public IReadOnlyList<DailyPresence> AttendanceMonth { get; set; } = new List<DailyPresence>();
+
         // ── module KPIs ──
         public int ActiveContracts { get; set; }
         public int ContractsExpiringSoon { get; set; }
@@ -113,6 +116,16 @@ namespace OptiPaie.Core.Dtos
         public int Month { get; set; }
         public string ModuleKey { get; set; }
         public int Rank { get; set; }
+    }
+
+    /// <summary>1.72.0 — one day of the current month on the dashboard's attendance chart.</summary>
+    public sealed class DailyPresence
+    {
+        public DateTime Day { get; set; }
+        /// <summary>People expected at work that day (employed, on their schedule, not a holiday).</summary>
+        public int Expected { get; set; }
+        /// <summary>Of those, present (an untouched expected day counts present, as everywhere since 1.52.0).</summary>
+        public int Present { get; set; }
     }
 
     /// <summary>Base-salary mass reconstructed for one calendar month.</summary>

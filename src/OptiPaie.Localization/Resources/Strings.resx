@@ -3462,4 +3462,94 @@ Continuer ?</value></data>
   <data name="Kit_Copied" xml:space="preserve">
     <value>Copié</value>
   </data>
+  <data name="Dash2_Title" xml:space="preserve">
+    <value>Tableau de bord</value>
+  </data>
+  <data name="Dash2_Subtitle" xml:space="preserve">
+    <value>Votre entreprise aujourd'hui, en six chiffres. Cliquez sur un chiffre pour ouvrir sa section.</value>
+  </data>
+  <data name="Dash2_EmployeesCtx" xml:space="preserve">
+    <value>salariés en poste aujourd'hui</value>
+  </data>
+  <data name="Dash2_PresentCtx" xml:space="preserve">
+    <value>sur {0} attendus aujourd'hui</value>
+  </data>
+  <data name="Dash2_PresentNone" xml:space="preserve">
+    <value>personne n'est attendu aujourd'hui</value>
+  </data>
+  <data name="Dash2_OnLeave" xml:space="preserve">
+    <value>Congés en cours</value>
+  </data>
+  <data name="Dash2_LeaveCtxPending" xml:space="preserve">
+    <value>{0} en attente de votre accord</value>
+  </data>
+  <data name="Dash2_LeaveCtxNone" xml:space="preserve">
+    <value>aucune demande en attente</value>
+  </data>
+  <data name="Dash2_Loans" xml:space="preserve">
+    <value>Avances et prêts en cours</value>
+  </data>
+  <data name="Dash2_LoansCtx" xml:space="preserve">
+    <value>{0} DA restent à retenir</value>
+  </data>
+  <data name="Dash2_LoansCtxNoMoney" xml:space="preserve">
+    <value>à retenir sur les prochaines paies</value>
+  </data>
+  <data name="Dash2_LoansNone" xml:space="preserve">
+    <value>aucune avance en cours</value>
+  </data>
+  <data name="Dash2_Contracts" xml:space="preserve">
+    <value>Contrats qui arrivent à terme</value>
+  </data>
+  <data name="Dash2_ContractsCtx" xml:space="preserve">
+    <value>dans les 30 prochains jours</value>
+  </data>
+  <data name="Dash2_ContractsNone" xml:space="preserve">
+    <value>aucun dans les 30 prochains jours</value>
+  </data>
+  <data name="Dash2_Todo" xml:space="preserve">
+    <value>À faire</value>
+  </data>
+  <data name="Dash2_TodoEmpty" xml:space="preserve">
+    <value>Rien à faire aujourd'hui : tout est à jour.</value>
+  </data>
+  <data name="Dash2_MasseChart" xml:space="preserve">
+    <value>Masse salariale des 6 derniers mois</value>
+  </data>
+  <data name="Dash2_MasseChartHint" xml:space="preserve">
+    <value>Calculez la paie du mois pour voir son montant ici.</value>
+  </data>
+  <data name="Dash2_MasseChartEmpty" xml:space="preserve">
+    <value>Aucune paie enregistrée pour ces six mois.</value>
+  </data>
+  <data name="Dash2_AttendanceChart" xml:space="preserve">
+    <value>Présence ce mois-ci</value>
+  </data>
+  <data name="Dash2_AttendanceCtx" xml:space="preserve">
+    <value>{0} % de présence : {1} jours travaillés sur {2} attendus</value>
+  </data>
+  <data name="Dash2_AttendanceNone" xml:space="preserve">
+    <value>Aucun jour de travail attendu pour l'instant ce mois-ci.</value>
+  </data>
+  <data name="Dash2_DayOff" xml:space="preserve">
+    <value>jour de repos ou férié</value>
+  </data>
+  <data name="Dash2_DayTip" xml:space="preserve">
+    <value>{0} présents sur {1}</value>
+  </data>
+  <data name="Dash2_LegendGood" xml:space="preserve">
+    <value>95 % et plus</value>
+  </data>
+  <data name="Dash2_LegendMid" xml:space="preserve">
+    <value>80 à 95 %</value>
+  </data>
+  <data name="Dash2_LegendLow" xml:space="preserve">
+    <value>moins de 80 %</value>
+  </data>
+  <data name="Dash2_LegendRest" xml:space="preserve">
+    <value>repos</value>
+  </data>
+  <data name="Dash2_Process" xml:space="preserve">
+    <value>Ouvrir</value>
+  </data>
 </root>

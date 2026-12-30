@@ -228,6 +228,44 @@ namespace OptiPaie.Services
             }
             o.NobodyExpectedToday = expectedToday == 0;
 
+            // ── 1.72.0: the month so far, for the attendance chart (one query; the same rule as today) ──
+            try
+            {
+                DateTime monthStart = new DateTime(today.Year, today.Month, 1);
+                ISet<DateTime> monthHolidays = WorkCalendar != null ? WorkCalendar.GetHolidayDates(companyId, monthStart, today) : new HashSet<DateTime>();
+                var marks = new Dictionary<DateTime, Dictionary<long, AttendanceRecord>>();
+                foreach (AttendanceRecord a in _attendance.GetCompanyMonth(companyId, today.Year, today.Month))
+                {
+                    if (a.WorkDate.Date > today) continue;
+                    if (!marks.TryGetValue(a.WorkDate.Date, out var day)) marks[a.WorkDate.Date] = day = new Dictionary<long, AttendanceRecord>();
+                    day[a.EmployeeId] = a;
+                }
+                var month = new List<DailyPresence>();
+                for (DateTime d = monthStart; d <= today; d = d.AddDays(1))
+                {
+                    var p = new DailyPresence { Day = d };
+                    marks.TryGetValue(d, out var dayMarks);
+                    foreach (Employee e in roster)
+                    {
+                        if (!OptiPaie.Core.Payroll.EmploymentWindow.IsEmployedOn(e, d)) continue;
+                        if (monthHolidays.Contains(d) || (calendar != null && !e.WorksOn(d.DayOfWeek, calendar))) continue;
+                        p.Expected++;
+                        if (dayMarks == null || !dayMarks.TryGetValue(e.Id, out AttendanceRecord r)
+                            || r.Status == AttendanceStatus.Present || r.Status == AttendanceStatus.Late
+                            || r.Status == AttendanceStatus.Mission || r.Status == AttendanceStatus.RestWorked)
+                        {
+                            p.Present++;
+                        }
+                    }
+                    month.Add(p);
+                }
+                o.AttendanceMonth = month;
+            }
+            catch
+            {
+                o.AttendanceMonth = new List<DailyPresence>(); // a chart never takes the dashboard down
+            }
+
             // ── contracts: active count + upcoming expiries (fixed window, never overdue) ──
             var deadlines = new List<DeadlineItem>();
             int activeContracts = 0;

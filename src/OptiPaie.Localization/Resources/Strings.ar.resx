@@ -3462,4 +3462,94 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Kit_Copied" xml:space="preserve">
     <value>تم النسخ</value>
   </data>
+  <data name="Dash2_Title" xml:space="preserve">
+    <value>لوحة القيادة</value>
+  </data>
+  <data name="Dash2_Subtitle" xml:space="preserve">
+    <value>شركتك اليوم في ستة أرقام. اضغط على أي رقم لفتح قسمه.</value>
+  </data>
+  <data name="Dash2_EmployeesCtx" xml:space="preserve">
+    <value>موظف في منصبه اليوم</value>
+  </data>
+  <data name="Dash2_PresentCtx" xml:space="preserve">
+    <value>من أصل {0} منتظرين اليوم</value>
+  </data>
+  <data name="Dash2_PresentNone" xml:space="preserve">
+    <value>لا أحد منتظر اليوم</value>
+  </data>
+  <data name="Dash2_OnLeave" xml:space="preserve">
+    <value>العطل الجارية</value>
+  </data>
+  <data name="Dash2_LeaveCtxPending" xml:space="preserve">
+    <value>{0} في انتظار موافقتك</value>
+  </data>
+  <data name="Dash2_LeaveCtxNone" xml:space="preserve">
+    <value>لا توجد طلبات في الانتظار</value>
+  </data>
+  <data name="Dash2_Loans" xml:space="preserve">
+    <value>التسبيقات والقروض الجارية</value>
+  </data>
+  <data name="Dash2_LoansCtx" xml:space="preserve">
+    <value>يبقى {0} دج للاقتطاع</value>
+  </data>
+  <data name="Dash2_LoansCtxNoMoney" xml:space="preserve">
+    <value>تقتطع من الرواتب القادمة</value>
+  </data>
+  <data name="Dash2_LoansNone" xml:space="preserve">
+    <value>لا توجد تسبيقات جارية</value>
+  </data>
+  <data name="Dash2_Contracts" xml:space="preserve">
+    <value>عقود تقترب من نهايتها</value>
+  </data>
+  <data name="Dash2_ContractsCtx" xml:space="preserve">
+    <value>خلال 30 يوما القادمة</value>
+  </data>
+  <data name="Dash2_ContractsNone" xml:space="preserve">
+    <value>لا شيء خلال 30 يوما القادمة</value>
+  </data>
+  <data name="Dash2_Todo" xml:space="preserve">
+    <value>ما يجب فعله</value>
+  </data>
+  <data name="Dash2_TodoEmpty" xml:space="preserve">
+    <value>لا شيء للقيام به اليوم: كل شيء محدّث.</value>
+  </data>
+  <data name="Dash2_MasseChart" xml:space="preserve">
+    <value>كتلة الأجور خلال 6 أشهر الأخيرة</value>
+  </data>
+  <data name="Dash2_MasseChartHint" xml:space="preserve">
+    <value>احسب رواتب الشهر ليظهر مبلغها هنا.</value>
+  </data>
+  <data name="Dash2_MasseChartEmpty" xml:space="preserve">
+    <value>لا توجد رواتب محفوظة في هذه الأشهر الستة.</value>
+  </data>
+  <data name="Dash2_AttendanceChart" xml:space="preserve">
+    <value>الحضور هذا الشهر</value>
+  </data>
+  <data name="Dash2_AttendanceCtx" xml:space="preserve">
+    <value>نسبة الحضور {0} %: {1} يوم عمل من أصل {2} منتظرة</value>
+  </data>
+  <data name="Dash2_AttendanceNone" xml:space="preserve">
+    <value>لا توجد أيام عمل منتظرة حتى الآن هذا الشهر.</value>
+  </data>
+  <data name="Dash2_DayOff" xml:space="preserve">
+    <value>يوم راحة أو عطلة</value>
+  </data>
+  <data name="Dash2_DayTip" xml:space="preserve">
+    <value>{0} حاضر من أصل {1}</value>
+  </data>
+  <data name="Dash2_LegendGood" xml:space="preserve">
+    <value>95 % فأكثر</value>
+  </data>
+  <data name="Dash2_LegendMid" xml:space="preserve">
+    <value>من 80 إلى 95 %</value>
+  </data>
+  <data name="Dash2_LegendLow" xml:space="preserve">
+    <value>أقل من 80 %</value>
+  </data>
+  <data name="Dash2_LegendRest" xml:space="preserve">
+    <value>راحة</value>
+  </data>
+  <data name="Dash2_Process" xml:space="preserve">
+    <value>فتح</value>
+  </data>
 </root>
