@@ -860,6 +860,23 @@ namespace OptiPaie.Tests
             }
         }
 
+        [Test]
+        public async Task A_month_handed_over_is_known_on_his_PC_without_anyone_asking_the_server_by_hand()
+        {
+            // 1.69.1: the program itself never asked the server who holds a month; his PC kept refusing the month the
+            // administrator had just handed to him (the tests asked by hand: Leases.Refresh).
+            OnlineUser u = await _host.TurnOn(User("Amine", UserRole.Payroll));
+            using (Pc p = await Join(u, "PC-A"))
+            {
+                await Until(() => p.Link.Connected, "connected");
+                DateTime now = DateTime.Today;
+                await _host.Leases.Give(_company, now.Year, now.Month, u.MemberId, "Amine", 24);
+                await Until(() => p.Link.Leases.Check(_company, now.Year, now.Month) == null, "his PC knows the month is his");
+                await _host.Leases.TakeBack(_company, now.Year, now.Month);
+                await Until(() => p.Link.Leases.Check(_company, now.Year, now.Month) != null, "and that it was taken back");
+            }
+        }
+
         private void Loan(SqliteConnectionFactory f, string label)
         {
             using (IUnitOfWork w = new UnitOfWorkFactory(f).Create())

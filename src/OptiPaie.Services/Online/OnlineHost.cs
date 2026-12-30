@@ -543,6 +543,9 @@ namespace OptiPaie.Services.Online
                 return new JObject { ["workspaceId"] = f?.WorkspaceId, ["hostSecret"] = f?.Secret };
             });
             _leases = new MonthLeases(_db, relay, MonthLeases.Office);
+            // 1.69.1: the online PCs on the line learn at once that a month was handed to one of them or taken back
+            // (1.69.0 told nobody: the PC it was handed to kept refusing that month).
+            _leases.Moved += (c, y, m) => { foreach (OnlineUser u in Users.Where(Alive)) Post(u, new { type = "lease", c, y, m }); };
             _chain = new OfficeChain(_db, Path.Combine(_dir, "chain"));
             _sync = new OfficeSync(_db, relay, _schema, Path.Combine(_dir, "avant-sync"), _log)
             {

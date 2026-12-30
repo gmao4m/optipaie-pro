@@ -50,6 +50,9 @@ namespace OptiPaie.Services.Online.Sync
 
         public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
+        /// <summary>1.69.1: the administrator handed a month over or took it back (company, year, month): his online users are told.</summary>
+        public event Action<long, int, int> Moved;
+
         public static string Period(long company, int year, int month) =>
             company.ToString(CultureInfo.InvariantCulture) + ":" + year.ToString("0000", CultureInfo.InvariantCulture) + "-" + month.ToString("00", CultureInfo.InvariantCulture);
 
@@ -100,8 +103,12 @@ namespace OptiPaie.Services.Online.Sync
             Ask(company, year, month, new JObject { ["act"] = "show" }, ct);
 
         /// <summary>Administrator: hands the month to one online user, for so many hours.</summary>
-        public Task<LeaseLine> Give(long company, int year, int month, string memberId, string memberName, int hours, CancellationToken ct = default(CancellationToken)) =>
-            Ask(company, year, month, new JObject { ["act"] = "give", ["to"] = memberId, ["name"] = memberName, ["hours"] = hours }, ct);
+        public async Task<LeaseLine> Give(long company, int year, int month, string memberId, string memberName, int hours, CancellationToken ct = default(CancellationToken))
+        {
+            LeaseLine l = await Ask(company, year, month, new JObject { ["act"] = "give", ["to"] = memberId, ["name"] = memberName, ["hours"] = hours }, ct).ConfigureAwait(false);
+            Moved?.Invoke(company, year, month);
+            return l;
+        }
 
         /// <summary>
         /// Administrator: takes the month back. Written here first, so it holds at once even with no internet: a payroll
@@ -110,7 +117,12 @@ namespace OptiPaie.Services.Online.Sync
         public async Task<LeaseLine> TakeBack(long company, int year, int month, CancellationToken ct = default(CancellationToken))
         {
             Keep(new LeaseLine { CompanyId = company, Year = year, Month = month });
-            try { return await Ask(company, year, month, new JObject { ["act"] = "take" }, ct).ConfigureAwait(false); }
+            try
+            {
+                LeaseLine l = await Ask(company, year, month, new JObject { ["act"] = "take" }, ct).ConfigureAwait(false);
+                Moved?.Invoke(company, year, month);
+                return l;
+            }
             catch (Exception ex) when (!(ex is OperationCanceledException)) { return Local(company, year, month); }
         }
 

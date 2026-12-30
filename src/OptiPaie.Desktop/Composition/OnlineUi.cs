@@ -77,7 +77,7 @@ namespace OptiPaie.Desktop.Composition
                 SectionGuard.OnlineCopy = true;
                 SectionGuard.BeforeWrite = s.OnlineMember.BeforeWrite;
                 SectionGuard.BeginMonthRun = s.OnlineMember.BeginMonthRun;
-                SectionGuard.MonthAllowed = (c, y, m) => s.OnlineMember.Leases.Check(c, y, m); // 1.68.0: one PC per month, also offline
+                SectionGuard.MonthAllowed = s.OnlineMember.MonthAllowed; // 1.68.0: one PC per month, also offline; 1.69.1: asks the server before saying no
                 return;
             }
             bool on = s.OnlineHost != null && s.OnlineHost.IsOn;

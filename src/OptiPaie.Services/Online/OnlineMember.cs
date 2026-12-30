@@ -240,6 +240,39 @@ namespace OptiPaie.Services.Online
         /// <summary>The administrator's program is open, and so is the line to it.</summary>
         public bool Connected => _live;
 
+        private DateTime _leasesAsked = DateTime.MinValue;
+
+        /// <summary>
+        /// 1.69.1: may this PC calculate, close and write the payslips of that month? The last answer kept here decides (it
+        /// works offline); when it says no, the server is asked first (a few seconds at most), because the administrator may
+        /// have just handed the month over. 1.69.0 never asked: the PC the month was handed to kept refusing it.
+        /// </summary>
+        public SectionBusyException MonthAllowed(long company, int year, int month)
+        {
+            if (_leases.Check(company, year, month) == null) return null;
+            try { Task.Run(() => _leases.Refresh(company, year, month)).Wait(TimeSpan.FromSeconds(6)); }
+            catch (Exception ex) { _log.Warn("Lease: " + (ex.InnerException ?? ex).Message); }
+            return _leases.Check(company, year, month);
+        }
+
+        /// <summary>Last month and this month, for every company, at most once an hour: kept here so the answer holds offline.</summary>
+        private async Task AskLeases(CancellationToken ct)
+        {
+            if (DateTime.UtcNow < _leasesAsked.AddHours(1)) return;
+            _leasesAsked = DateTime.UtcNow;
+            var companies = new List<long>();
+            using (SQLiteConnection c = _db.CreateOpenConnection())
+            using (SQLiteCommand q = c.CreateCommand())
+            {
+                q.CommandText = "SELECT Id FROM Companies";
+                using (SQLiteDataReader r = q.ExecuteReader()) while (r.Read()) companies.Add(r.GetInt64(0));
+            }
+            DateTime now = DateTime.Today;
+            foreach (long company in companies)
+                foreach (DateTime d in new[] { now.AddMonths(-1), now })
+                    await _leases.Refresh(company, d.Year, d.Month, ct).ConfigureAwait(false);
+        }
+
         /// <summary>He entered something while it was closed: it has not reached the office yet.</summary>
         public bool Waiting => _file.Left != null;
 
@@ -522,6 +555,8 @@ namespace OptiPaie.Services.Online
                         }
                         if (r.Version) SyncProblem = "version";
                         if (_syncer.Status().Waiting > 0) pause = 60000; // something still waits for its answer: look again soon
+                        try { await AskLeases(ct).ConfigureAwait(false); }
+                        catch (Exception ex) when (!(ex is OperationCanceledException)) { _log.Warn("Lease: " + ex.Message); }
                     }
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
@@ -933,6 +968,14 @@ namespace OptiPaie.Services.Online
                     return;
                 case "repair": // 1.68.0: the administrator pressed « Réparer »
                     RequestRepair();
+                    return;
+                case "lease": // 1.69.1: the administrator handed a month over or took it back: ask the server who holds it now
+                    long lc = (long)m["c"]; int ly = (int)m["y"], lm = (int)m["m"];
+                    Task.Run(async () =>
+                    {
+                        try { await _leases.Refresh(lc, ly, lm).ConfigureAwait(false); Changed?.Invoke(false); }
+                        catch (Exception ex) { _log.Warn("Lease: " + ex.Message); }
+                    });
                     return;
             }
         }
