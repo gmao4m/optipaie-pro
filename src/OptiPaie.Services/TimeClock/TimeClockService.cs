@@ -72,9 +72,36 @@ namespace OptiPaie.Services.TimeClock
         Result SetClockShift(long companyId, string sourceKey, int minutes);
         /// <summary>The « Rapport de diagnostic »: counts and device numbers only, never a name or an identity number.</summary>
         string Diagnostic(long companyId, IEnumerable<ClockReading> readings, ClockImportPreview insertPreview, string lastProblem, DeviceReport lastReport, string programVersion);
+
+        // 1.71.0 — one settings place, automatic sync, the human is always right
+        PointagePrefs GetPrefs(long companyId);
+        Result SavePrefs(long companyId, PointagePrefs prefs);
+        /// <summary>The day the figures start from (« Compter à partir du »): the saved one, else the first day of the month the first device was linked.</summary>
+        DateTime? CountFrom(long companyId);
+        /// <summary>The device mode in force (« Automatique » resolved from the punches).</summary>
+        DeviceMode ResolvedMode(long companyId);
+        /// <summary>Usual arrival time seen in the punches (median first punch of the day), for the start-time suggestion; null when too few.</summary>
+        TimeSpan? UsualArrival(long companyId);
+        /// <summary>Reads every linked device now (bounded, never throws), keeps the new punches, and — only if
+        /// « Mettre automatiquement dans la présence » is on — writes the new days, never a day changed by hand.</summary>
+        ClockSyncState SyncNow(long companyId, CancellationToken token);
+        ClockSyncState GetSyncState(long companyId);
+        /// <summary>Days the device wrote and a person changed afterwards.</summary>
+        IReadOnlyList<HandDay> HandDays(long companyId, DateTime from, DateTime to);
+        /// <summary>« Reprendre la valeur de la pointeuse » for one day changed by hand.</summary>
+        Result RevertToDevice(long companyId, long employeeId, DateTime date);
+        /// <summary>The working days seen in the punches (Sunday first), null when too few to say.</summary>
+        bool[] UsualWorkDays(long companyId);
+        /// <summary>Punches kept from before a day (stored, out of the figures).</summary>
+        int CountPunchesBefore(long companyId, DateTime day);
+        /// <summary>The start time and the week were confirmed by the customer (until then they are the defaults, said on screen).</summary>
+        bool StartConfirmed(long companyId);
+        /// <summary>« Réglages du pointage »: one start time and one tolerance for the device AND the screens typed by hand,
+        /// optionally the working days; marks them confirmed.</summary>
+        Result SaveStart(long companyId, string start, int toleranceMinutes, bool[] workDays);
     }
 
-    public sealed class TimeClockService : ITimeClockService
+    public sealed partial class TimeClockService : ITimeClockService
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string TagNote = "[Pointeuse]";
@@ -994,6 +1021,11 @@ namespace OptiPaie.Services.TimeClock
         private Plan Build(IUnitOfWork uow, long companyId, List<ClockReading> readings, DateTime from, DateTime to, ClockImportPreview preview)
         {
             var p = new Plan { C = Load(uow, companyId), Versions = Versions(uow, companyId) };
+            // 1.71.0 — the device mode and « Compter à partir du » apply to every version of the week.
+            bool entryOnly = ResolvedMode(uow, companyId, readings.Where(r => r.Problem == null)
+                .SelectMany(r => r.Punches.Select(cp => new StoredPunch { SourceKey = r.SourceKey, UserNumber = cp.UserNumber, Time = cp.Time }))) == DeviceMode.EntryOnly;
+            foreach (WeekSetup v in p.Versions) (v.Rules = v.Rules ?? new PunchRules()).EntryOnly = entryOnly;
+            DateTime? countFrom = CountFrom(uow, companyId);
             p.ById = p.C.Employees.ToDictionary(e => e.Id);
             WeekSetup rulesSetup = PunchDays.VersionFor(p.Versions, to) ?? p.Versions.First();
             PunchRules rules = rulesSetup.Rules ?? new PunchRules();
@@ -1176,6 +1208,7 @@ namespace OptiPaie.Services.TimeClock
                     CoveredFrom = cov,
                     NotCovered = notCovered,
                     LastDecidable = Today().AddDays(-1),
+                    CountFrom = countFrom,
                     OwnWorkDays = e.UsesOwnSchedule ? new[] { e.SchedSun, e.SchedMon, e.SchedTue, e.SchedWed, e.SchedThu, e.SchedFri, e.SchedSat } : null
                 };
             }
@@ -1461,7 +1494,15 @@ namespace OptiPaie.Services.TimeClock
                 var timed = all.Values.Select(sp => new { P = sp, T = Sh(shift, sp) }).ToList();
                 h.Oldest = timed.Min(x => x.T);
                 h.Newest = timed.Max(x => x.T);
-                h.From = (from ?? h.Oldest.Value).Date;
+                // 1.71.0 — by default the table starts at « Compter à partir du » (older punches stay stored, counted,
+                // one click away); never past the newest punch, so the screen is never empty because of it.
+                DateTime? cf = CountFrom(uow, companyId);
+                if (cf.HasValue && cf.Value > h.Oldest.Value && cf.Value <= h.Newest.Value)
+                {
+                    h.CountFrom = cf.Value;
+                    h.OlderPunches = timed.Count(x => x.T < cf.Value);
+                }
+                h.From = (from ?? h.CountFrom ?? h.Oldest.Value).Date;
                 h.To = (to ?? h.Newest.Value).Date;
 
                 // Who is who: the same rule as the import (confirmed links + certain automatic matches).
@@ -1594,11 +1635,30 @@ namespace OptiPaie.Services.TimeClock
                 line("Période de présence", insertPreview.From.ToString("yyyy-MM-dd", Inv) + " au " + insertPreview.To.ToString("yyyy-MM-dd", Inv));
                 line("Jours produits", insertPreview.Days.Count(d => d.Result != null && d.Result.Finding != DayFinding.NotScheduled));
                 line("Jours à ajouter", insertPreview.ToWrite);
-                line("Jours en conflit", insertPreview.Conflicts);
+                line("Jours modifiés à la main (gardés)", insertPreview.Conflicts);
                 line("Jours protégés / mois clôturés", insertPreview.Protected + " / " + insertPreview.ClosedDays);
             }
+            // 1.71.0 — the settings that explain the figures (no name, no identity number).
+            PointagePrefs prefs = GetPrefs(companyId);
+            WeekSetup week = GetSetup(companyId, Today());
+            DayPlan firstDay = week.Days.FirstOrDefault(d => d != null && d.Kind != DayKind.Rest);
+            sb.Append("\r\n[Réglages du pointage]\r\n");
+            line("Mode", prefs.Mode + " → " + ResolvedMode(companyId));
+            line("Heure d'arrivée", (firstDay?.Start ?? "—") + (prefs.StartConfirmed ? " (confirmée)" : " (par défaut, pas encore confirmée)"));
+            line("Tolérance de retard (min)", (week.Rules ?? new PunchRules()).LateToleranceMinutes);
+            line("Arrivée habituelle vue dans les pointages", UsualArrival(companyId)?.ToString(@"hh\:mm", Inv) ?? "—");
+            line("Compter à partir du", CountFrom(companyId)?.ToString("yyyy-MM-dd", Inv) ?? "tout");
+            line("Plus anciens, gardés hors des chiffres", h.OlderPunches);
+            line("Synchronisation automatique", prefs.AutoSync ? "oui" : "non");
+            line("Présence automatique", prefs.AutoInsert ? "oui" : "non");
+            ClockSyncState sync = GetSyncState(companyId);
+            if (sync != null)
+            {
+                line("Dernière synchronisation réussie", sync.LastOkUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", Inv) ?? "jamais");
+                line("Dernier essai", sync.LastTryUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", Inv) ?? "—");
+            }
             sb.Append("\r\n[Dernière erreur]\r\n");
-            line("Message", string.IsNullOrEmpty(lastProblem) ? "aucune" : lastProblem);
+            line("Message", string.IsNullOrEmpty(lastProblem) ? (sync?.Problem ?? "aucune") : lastProblem);
             if (lastReport != null)
             {
                 line("Opération", lastReport.Kind);

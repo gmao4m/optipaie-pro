@@ -631,8 +631,10 @@ namespace OptiPaie.Services
             if (TryParseTime(record.CheckIn, out TimeSpan arrival) &&
                 TryParseTime(settings.StandardStart, out TimeSpan start))
             {
-                double minutes = (arrival - start).TotalMinutes - settings.LateToleranceMinutes;
-                if (minutes > 0) late = (int)Math.Ceiling(minutes);
+                // 1.71.0 — the same rule as the device: late only past the tolerance, then counted from the start
+                // (08:00 + 15 min tolerance: 08:40 is 40 min late). Until 1.70.0: (arrival - start) - tolerance.
+                double minutes = (arrival - start).TotalMinutes;
+                if (minutes > settings.LateToleranceMinutes) late = (int)Math.Ceiling(minutes);
             }
 
             record.LateMinutes = late;

@@ -370,6 +370,10 @@ namespace OptiPaie.Desktop
                 StartTrialWatchdog();
                 WarmAttendanceScreen();
                 CheckLoanLedger();
+                // 1.71.0 — the fingerprint devices are read by themselves: now, then every 15 minutes, off the main
+                // thread (the office PC only: an online member's PC never reads a device by itself).
+                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                    new Action(() => { try { OptiPaie.Desktop.Composition.PointageSync.Start(Services); } catch (Exception ex) { Services?.Logger?.Error("Pointage sync start", ex); } }));
             }
         }
 

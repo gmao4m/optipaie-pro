@@ -201,7 +201,8 @@ namespace OptiPaie.Tests
                 Assert.That(Day(0, 2).Status, Is.EqualTo(AttendanceStatus.Present));
                 Assert.That(Day(0, 2).CheckIn, Is.EqualTo("07:52"));
                 Assert.That(Day(1, 2).Status, Is.EqualTo(AttendanceStatus.Late));
-                Assert.That(Day(1, 2).LateMinutes, Is.EqualTo(20));
+                // 1.71.0 — past the tolerance, lateness counts from the start time (one rule for the device and the hand). Was: Is.EqualTo(20).
+                Assert.That(Day(1, 2).LateMinutes, Is.EqualTo(30));
                 Assert.That(Day(2, 4), Is.Null, "a missing punch invents nothing (left as it is until settled)");
                 Assert.That(Day(3, 2).Status, Is.EqualTo(AttendanceStatus.Present), "double punches are one event");
                 Assert.That(Day(4, 2).CheckIn, Is.EqualTo("21:55"));

@@ -1,0 +1,17 @@
+P2 no device: « Lier une pointeuse »
+P9 step 1: Étape 1 sur 3 : chercher
+P9 step 2: Étape 2 sur 3 : confirmer — K40/ID · n° A8N5201660229 · 127.0.0.1:49782 · 12 personnes · 597 pointages
+P9 step 3: C'est fait : « K40/ID » (n° A8N5201660229, 127.0.0.1) est reliée. Ses pointages seront lus tout seuls dans un instant, puis toutes les 15 minutes.
+sync 1: 597 new punches, problem none
+P4 sync 2: 0 new, sync 3: 0 new (nothing changes)
+Réglages: Heure d'arrivée 08:00 et tolérance 10 min : ce sont les réglages par défaut, pas encore confirmés. D'après la pointeuse, vos salariés arrivent en général vers 08:32, ils pointent le samedi, dimanche, lundi, mardi, mercredi.
+Réglages saved: Enregistré. Les jours à venir et le prochain import utilisent ces réglages (le calendrier de travail de la société suit les mêmes jours) ; un mois clôturé ne change pas. · start 08:30 · tolerance 15
+P1 buttons visible on first open: 3 — Récupérer les pointages | Mettre dans la présence (252 jours) | Fermer
+December into the attendance: 252 days · missing exit 0
+P2 linked: « Pointeuse K40/ID connectée — dernière lecture à l'instant » — N° de série A8N5201660229 · 127.0.0.1
+12 personnes · 597 pointages · 03/12/2020 → 29/12/2026
+Lecture automatique toutes les 15 minutes. Cliquez pour ouvrir la pointeuse.
+P2 « Lier une pointeuse » visible on the attendance screen with a device linked: 0
+P5 December after the fix (matrix): présence 94,3 % · absence 1,1 % · retard 15,2 % · jours ouvrés 22
+P10 first payslip: gains 47350 · deductions 0 · CNAS 4261,50 · IRG 3931,60 · net 39156,90 · days 31,0
+P10 December payroll: 12 payslips, 0 failed, largest gap between the lines and the net 0,00 DA over 12 payslips

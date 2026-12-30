@@ -2566,8 +2566,8 @@ Continuer ?</value></data>
   <data name="Tc_Preview" xml:space="preserve"><value>Aperçu</value></data>
   <data name="Tc_Save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="Tc_DrySummary" xml:space="preserve"><value>Essai (rien n'est enregistré) : {0} salariés, {1} jours seraient écrits, {2} à choisir, {3} signalés, {4} congés gardés, {5} jours de mois clôturé.</value></data>
-  <data name="Tc_PreviewSummary" xml:space="preserve"><value>Aperçu : {0} salariés, {1} jours à écrire, {2} à choisir, {3} signalés, {4} congés gardés, {5} jours de mois clôturé.</value></data>
-  <data name="Tc_SaveConfirm" xml:space="preserve"><value>Écrire {0} jours dans le pointage ? Les jours saisis à la main restent tels quels, sauf ceux que vous avez cochés.</value></data>
+  <data name="Tc_PreviewSummary" xml:space="preserve"><value>Aperçu : {0} salariés, {1} jours à écrire, {2} modifiés à la main (gardés), {3} signalés, {4} congés gardés, {5} jours de mois clôturé.</value></data>
+  <data name="Tc_SaveConfirm" xml:space="preserve"><value>Mettre {0} jours dans la présence ? Les jours modifiés à la main restent les vôtres (sauf ceux où vous avez coché « Reprendre la pointeuse »).</value></data>
   <data name="Tc_Saved" xml:space="preserve"><value>{0} jours écrits, {1} pointages gardés dans notre historique.</value></data>
   <data name="Tc_SkippedMeanwhile" xml:space="preserve"><value>{0} jours ont été changés par quelqu'un pendant l'aperçu : ils n'ont pas été touchés.</value></data>
   <data name="Tc_Col_Date" xml:space="preserve"><value>Jour</value></data>
@@ -2577,7 +2577,7 @@ Continuer ?</value></data>
   <data name="Tc_Col_Existing" xml:space="preserve"><value>Déjà saisi</value></data>
   <data name="Tc_Col_What" xml:space="preserve"><value>Ce qui sera fait</value></data>
   <data name="Tc_Col_Choice" xml:space="preserve"><value>Votre choix</value></data>
-  <data name="Tc_TakeDevice" xml:space="preserve"><value>Prendre la pointeuse</value></data>
+  <data name="Tc_TakeDevice" xml:space="preserve"><value>Reprendre la pointeuse</value></data>
   <data name="Tc_NoRecord" xml:space="preserve"><value>Rien</value></data>
   <data name="Tc_Settle_LeaveAsIs" xml:space="preserve"><value>Laisser tel quel</value></data>
   <data name="Tc_Settle_Present" xml:space="preserve"><value>Présent, journée normale</value></data>
@@ -2588,7 +2588,7 @@ Continuer ?</value></data>
   <data name="Tc_Action_New" xml:space="preserve"><value>Nouveau</value></data>
   <data name="Tc_Action_Refresh" xml:space="preserve"><value>Mis à jour</value></data>
   <data name="Tc_Action_Complete" xml:space="preserve"><value>Heures ajoutées</value></data>
-  <data name="Tc_Action_Conflict" xml:space="preserve"><value>Saisi à la main : à choisir</value></data>
+  <data name="Tc_Action_Conflict" xml:space="preserve"><value>Modifié à la main : gardé (le vôtre)</value></data>
   <data name="Tc_Action_Protected" xml:space="preserve"><value>Congé / absence justifiée : gardé</value></data>
   <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>Mois clôturé : gardé</value></data>
   <data name="Tc_Action_ToSettle" xml:space="preserve"><value>Pointage manquant : à régler</value></data>

@@ -248,12 +248,73 @@ namespace OptiPaie.Core.TimeClock
         /// <summary>Overtime worked between these hours is night overtime (paid at the night rate already in the program).</summary>
         public string NightStart { get; set; } = "21:00";
         public string NightEnd { get; set; } = "05:00";
+        /// <summary>
+        /// 1.71.0 — one device at the entrance only: a punch means present, the first punch of the day is the arrival,
+        /// no exit is asked for, worked hours come from the planned day, overtime is never invented. Set at each import
+        /// from <see cref="PointagePrefs"/> (whatever a stored week says, the import overwrites it).
+        /// </summary>
+        public bool EntryOnly { get; set; }
+    }
+
+    /// <summary>1.71.0 — how many devices the company punches on.</summary>
+    public enum DeviceMode
+    {
+        /// <summary>Decided from the punches: mostly one punch a day per person = entry only.</summary>
+        Auto = 0,
+        /// <summary>One device at the entrance: a punch means present.</summary>
+        EntryOnly = 1,
+        /// <summary>Arrival and departure are both punched (one device used twice, or two devices).</summary>
+        EntryAndExit = 2
+    }
+
+    /// <summary>1.71.0 — the « Réglages du pointage » that are not the working week (one JSON setting per company).</summary>
+    public sealed class PointagePrefs
+    {
+        /// <summary>Read the devices by themselves: when the program opens, then every 15 minutes.</summary>
+        public bool AutoSync { get; set; } = true;
+        /// <summary>« Mettre automatiquement dans la présence » — OFF by default. Never touches a day changed by hand.</summary>
+        public bool AutoInsert { get; set; }
+        public DeviceMode Mode { get; set; } = DeviceMode.Auto;
+        /// <summary>Punches before this day stay stored but are left out of the figures and the attendance. Null = the month the first device was linked.</summary>
+        public DateTime? CountFrom { get; set; }
+        /// <summary>The customer saved the start time and the tolerance at least once (until then, the screen says they are the defaults).</summary>
+        public bool StartConfirmed { get; set; }
+    }
+
+    /// <summary>1.71.0 — the last automatic (or manual) read, for the status line of the attendance screen.</summary>
+    public sealed class ClockSyncState
+    {
+        public DateTime? LastTryUtc { get; set; }
+        public DateTime? LastOkUtc { get; set; }
+        /// <summary>Null when the last try worked; else the plain sentence (FR / AR) of what to do.</summary>
+        public string Problem { get; set; }
+        public int NewPunches { get; set; }
+        public int DaysWritten { get; set; }
+        public string Model { get; set; }
+        public string Serial { get; set; }
+        public string Address { get; set; }
+        public int People { get; set; }
+        public int Punches { get; set; }
+        public DateTime? Oldest { get; set; }
+        public DateTime? Newest { get; set; }
+        public int Devices { get; set; }
+    }
+
+    /// <summary>1.71.0 — a day the device wrote and a person changed afterwards: hers, kept, marked « modifié à la main ».</summary>
+    public sealed class HandDay
+    {
+        public long EmployeeId { get; set; }
+        public DateTime Date { get; set; }
+        /// <summary>What the device had written (« Présent 07:52 »), to go back to it in one click.</summary>
+        public string DeviceText { get; set; }
     }
 
     /// <summary>One saved version of the whole setup. A new version applies from <see cref="EffectiveFrom"/>
     /// onward only — a month already closed is never re-read with a newer setup.</summary>
     public sealed class WeekSetup
     {
+        /// <summary>1.71.0 — saved from « Réglages du pointage » (the customer confirmed the start time and the days).</summary>
+        public bool Confirmed { get; set; }
         public DateTime EffectiveFrom { get; set; } = new DateTime(2000, 1, 1);
         /// <summary>Seven days, index 0 = Sunday … 6 = Saturday.</summary>
         public List<DayPlan> Days { get; set; } = new List<DayPlan>();

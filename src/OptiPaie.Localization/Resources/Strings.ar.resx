@@ -2566,8 +2566,8 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Preview" xml:space="preserve"><value>معاينة</value></data>
   <data name="Tc_Save" xml:space="preserve"><value>حفظ</value></data>
   <data name="Tc_DrySummary" xml:space="preserve"><value>تجربة (لا يُحفظ شيء): {0} عامل، {1} يوم سيُكتب، {2} للاختيار، {3} مُعلَّم، {4} عطلة محفوظة، {5} يوم من شهر مُغلق.</value></data>
-  <data name="Tc_PreviewSummary" xml:space="preserve"><value>معاينة: {0} عامل، {1} يوم للكتابة، {2} للاختيار، {3} مُعلَّم، {4} عطلة محفوظة، {5} يوم من شهر مُغلق.</value></data>
-  <data name="Tc_SaveConfirm" xml:space="preserve"><value>كتابة {0} يوم في الحضور؟ الأيام المُدخلة يدويًا تبقى كما هي، إلا التي اخترتها.</value></data>
+  <data name="Tc_PreviewSummary" xml:space="preserve"><value>معاينة: {0} عامل، {1} يوم للكتابة، {2} عُدّل يدويا (يبقى)، {3} مُعلَّم، {4} عطلة محفوظة، {5} يوم من شهر مُغلق.</value></data>
+  <data name="Tc_SaveConfirm" xml:space="preserve"><value>إدخال {0} يوم في الحضور؟ الأيام التي عدّلتها يدويا تبقى كما أدخلتها (إلا التي اخترت فيها « الرجوع إلى قيمة الجهاز »).</value></data>
   <data name="Tc_Saved" xml:space="preserve"><value>تمت كتابة {0} يوم، وحُفظ {1} تسجيل في سجلنا.</value></data>
   <data name="Tc_SkippedMeanwhile" xml:space="preserve"><value>{0} يوم غيّره شخص ما أثناء المعاينة: لم يُمَسّ.</value></data>
   <data name="Tc_Col_Date" xml:space="preserve"><value>اليوم</value></data>
@@ -2577,7 +2577,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Col_Existing" xml:space="preserve"><value>المُدخل حاليًا</value></data>
   <data name="Tc_Col_What" xml:space="preserve"><value>ما سيحدث</value></data>
   <data name="Tc_Col_Choice" xml:space="preserve"><value>اختيارك</value></data>
-  <data name="Tc_TakeDevice" xml:space="preserve"><value>اعتماد الجهاز</value></data>
+  <data name="Tc_TakeDevice" xml:space="preserve"><value>الرجوع إلى قيمة الجهاز</value></data>
   <data name="Tc_NoRecord" xml:space="preserve"><value>لا شيء</value></data>
   <data name="Tc_Settle_LeaveAsIs" xml:space="preserve"><value>تركه كما هو</value></data>
   <data name="Tc_Settle_Present" xml:space="preserve"><value>حاضر، يوم عادي</value></data>
@@ -2588,7 +2588,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Tc_Action_New" xml:space="preserve"><value>جديد</value></data>
   <data name="Tc_Action_Refresh" xml:space="preserve"><value>تحديث</value></data>
   <data name="Tc_Action_Complete" xml:space="preserve"><value>إضافة الأوقات</value></data>
-  <data name="Tc_Action_Conflict" xml:space="preserve"><value>مُدخل يدويًا: للاختيار</value></data>
+  <data name="Tc_Action_Conflict" xml:space="preserve"><value>عُدّل يدويا: يبقى (قيمتك)</value></data>
   <data name="Tc_Action_Protected" xml:space="preserve"><value>عطلة / غياب مبرر: يبقى</value></data>
   <data name="Tc_Action_ClosedMonth" xml:space="preserve"><value>شهر مُغلق: يبقى</value></data>
   <data name="Tc_Action_ToSettle" xml:space="preserve"><value>تسجيل ناقص: للتسوية</value></data>

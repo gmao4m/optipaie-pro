@@ -105,10 +105,30 @@
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,0"
                         Content="{loc:Loc Att_Today_GoToday}" Command="{Binding Daily.TodayCommand}" />
                 </StackPanel>
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
-                        Content="{loc:Loc Week_Button}" ToolTip="{loc:Loc Week_Intro}" Command="{Binding WorkWeeksCommand}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
-                        Content="{loc:Loc Tc_TimeClockButton}" ToolTip="{loc:Loc Tc_TimeClockTip}" Command="{Binding TimeClockCommand}" />
+                <!-- 1.71.0 — every pointage setting in one place (« Semaines de travail » moved there, with the calendar and the
+                     attendance settings: none deleted). -->
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttPointageSettings"
+                        Content="{Binding PointageSettingsText}" ToolTip="{loc:Loc Week_Intro}" Command="{Binding PointageSettingsCommand}" />
+                <!-- 1.71.0 — « Lier une pointeuse » only when nothing is linked; else the honest line, which opens the device window -->
+                <Button Height="34" Margin="10,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttTimeClockLine"
+                        Content="{Binding TimeClockLabel}" ToolTip="{Binding TimeClockDetail}" Command="{Binding TimeClockCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TimeClockLinked}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusSuccessText}" />
+                                    <Setter Property="Background" Value="{DynamicResource StatusSuccessSoft}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding TimeClockProblem}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusPendingText}" />
+                                    <Setter Property="Background" Value="{DynamicResource StatusPendingSoft}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,4" Padding="12,0" Content="{Binding RetryText}" Command="{Binding RetrySyncCommand}"
+                        Visibility="{Binding TimeClockProblem, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
                         Content="{loc:Loc Att_Today_Reports}" Command="{Binding ReportsCommand}" />
             </WrapPanel>
@@ -301,10 +321,17 @@
                                   SelectedValuePath="Value" DisplayMemberPath="Label" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="90" Height="32" Margin="0,0,8,0"
                                   ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="32" Margin="0,0,8,0"
-                                 Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+                        <!-- 1.71.0 — the filter works on the table AND the figures; a hint says what to type; a status filter -->
+                        <Grid Width="200" Height="32" Margin="0,0,8,0">
+                            <TextBox Style="{StaticResource AppTextBox}" Height="32" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="AttMonthSearch" />
+                            <TextBlock Text="{Binding SearchHint}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                       IsHitTestVisible="False" Visibility="{Binding Search, Converter={StaticResource EmptyToVis}}" />
+                        </Grid>
+                        <ComboBox Style="{StaticResource AppComboBox}" Width="170" Height="32" Margin="0,0,8,0" AutomationProperties.AutomationId="AttMonthStatus"
+                                  ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}" DisplayMemberPath="Label" />
                         <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Att_CurrentMonth}" Command="{Binding TodayCommand}" />
-                        <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{loc:Loc Att_WorkCalendarButton}" Command="{Binding WorkCalendarCommand}" />
+                        <!-- 1.71.0 — « Calendrier de travail » moved into « Réglages du pointage »; this quiet link opens it -->
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{Binding PointageSettingsText}" Command="{Binding PointageSettingsCommand}" />
                         <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" AutomationProperties.AutomationId="PeriodDates"
                                    Text="{Binding PeriodDates}" Visibility="{Binding PeriodDates, Converter={StaticResource NonEmptyToVis}}" />
                     </WrapPanel>
@@ -354,7 +381,7 @@
                         <TextBlock VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource TextMuted}"
                                    Text="{loc:Loc AttMatrix_PaintHint}" />
                         <Border Width="1" Background="{DynamicResource Border}" Margin="10,2" />
-                        <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{loc:Loc Shell_Nav_Settings}" Command="{Binding SettingsCommand}" />
+                        <!-- 1.71.0 — the attendance settings moved into « Réglages du pointage » (reachable from there) -->
                     </WrapPanel>
                 </Border>
 

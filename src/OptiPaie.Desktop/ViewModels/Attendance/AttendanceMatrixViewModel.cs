@@ -53,6 +53,9 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Daily = new AttendanceDailyViewModel(services);
             ReportsCommand = new RelayCommand(OpenReports);
             TimeClockCommand = new RelayCommand(OpenTimeClock, () => _services.TimeClock != null);
+            PointageSettingsCommand = new RelayCommand(OpenPointageSettings, () => _services.TimeClock != null && (_selectedCompany ?? _services.CompanyContext.Active) != null);
+            RetrySyncCommand = new RelayCommand(() => { TimeClockLabel = TimeClockProblem ? Tr("Lecture en cours…", "جارٍ القراءة…") : TimeClockLabel; _ = OptiPaie.Desktop.Composition.PointageSync.RunAsync(); });
+            OptiPaie.Desktop.Composition.PointageSync.Changed += RefreshTimeClockLine;
 
             for (int m = 1; m <= 12; m++) Months.Add(new MonthOption(m, OptiPaie.Desktop.Localization.UiMonths.Name(m, Fr.DateTimeFormat.GetMonthName(m))));
             for (int y = DateTime.Today.Year - 5; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
@@ -183,8 +186,52 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>Opens the attendance reports (company sheet, per-employee summary, period totals).</summary>
         public ICommand ReportsCommand { get; }
 
-        /// <summary>1.57.0 « Lier une pointeuse »: the one button beside the manual entry.</summary>
+        /// <summary>1.57.0 « Lier une pointeuse »: the one button beside the manual entry. 1.71.0: once a device is linked
+        /// it never says « Lier » again — it is the honest line « Pointeuse K40 connectée — dernière lecture il y a 3 minutes ».</summary>
         public ICommand TimeClockCommand { get; }
+        public ICommand PointageSettingsCommand { get; }
+        public ICommand RetrySyncCommand { get; }
+
+        private string _tcLabel, _tcDetail;
+        private bool _tcProblem, _tcLinked;
+        public string TimeClockLabel { get => _tcLabel; private set => Set(ref _tcLabel, value); }
+        public string TimeClockDetail { get => _tcDetail; private set => Set(ref _tcDetail, value); }
+        public bool TimeClockProblem { get => _tcProblem; private set => Set(ref _tcProblem, value); }
+        public bool TimeClockLinked { get => _tcLinked; private set => Set(ref _tcLinked, value); }
+        public string PointageSettingsText => Tr("Réglages du pointage", "إعدادات الحضور");
+        public string RetryText => Tr("Réessayer", "إعادة المحاولة");
+        public string SearchHint => Tr("Rechercher un employé…", "البحث عن موظف…");
+        private static string Tr(string fr, string ar) => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? ar : fr;
+
+        /// <summary>Reads the line again (after each automatic read, and when the screen opens). Never throws.</summary>
+        public void RefreshTimeClockLine()
+        {
+            try
+            {
+                Company c = _selectedCompany ?? _services.CompanyContext.Active;
+                if (c == null || _services.TimeClock == null) { TimeClockLabel = Tr("Lier une pointeuse", "ربط جهاز البصمة"); TimeClockLinked = false; TimeClockProblem = false; return; }
+                OptiPaie.Desktop.Composition.PointageSync.Line l = OptiPaie.Desktop.Composition.PointageSync.Describe(
+                    _services.TimeClock, c.Id, OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft, DateTime.UtcNow);
+                TimeClockLabel = l.Text;
+                TimeClockDetail = l.Detail;
+                TimeClockProblem = l.Problem;
+                TimeClockLinked = l.Linked;
+            }
+            catch (Exception) { /* the line is advisory */ }
+        }
+
+        private void OpenPointageSettings()
+        {
+            Company company = _selectedCompany ?? _services.CompanyContext.Active;
+            if (company == null || _services.TimeClock == null) return;
+            var vm = new PointageSettingsViewModel(_services, _services.TimeClock, company.Id);
+            var win = new OptiPaie.Desktop.Views.PointageSettingsWindow { DataContext = vm, Owner = System.Windows.Application.Current.MainWindow };
+            OptiPaie.Desktop.App.ApplyFlowDirection(win);
+            vm.RequestClose = () => win.Close();
+            win.ShowDialog();
+            RefreshTimeClockLine();
+            ReloadInPlace();
+        }
 
         public void OnActivated()
         {
@@ -196,6 +243,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Daily.Date = DateTime.Today; // opens on today; also triggers Daily.Load()
             Daily.Load();                // ensure load even if the date was already today
             Load();
+            RefreshTimeClockLine();
         }
 
         public void ReloadInPlace()
@@ -231,6 +279,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             vm.RequestClose = () => win.Close();
             win.ContentRendered += (s, e) => vm.Start();
             win.ShowDialog();
+            RefreshTimeClockLine();
             if (vm.Saved) ReloadInPlace();
         }
 
@@ -373,7 +422,13 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             }
 
             StatusMessage = string.Format(OptiPaie.Desktop.Localization.TranslationSource.Instance["Att_ShownCount"], Rows.Count, _allRows.Count, PeriodLabel);
+            // 1.71.0 — the filter used to narrow the table only, the figures above it stayed on everyone, so it looked
+            // as if it did nothing. The figures now follow exactly what is shown.
+            RecomputeKpis();
         }
+
+        /// <summary>1.71.0 — a filter is on (the figures are those of the people shown).</summary>
+        public bool IsFiltered => (_search ?? string.Empty).Trim().Length > 0 || _statusFilter.HasValue;
 
         // ---------------------------------------------------------------- painting (auto-save)
 
@@ -456,7 +511,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private void RecomputeKpis()
         {
-            int employees = _allRows.Count;
+            // 1.71.0 — the people shown by the filter (search, status), not always everyone.
+            List<MatrixRowViewModel> shown = Rows.Count > 0 || IsFiltered ? Rows.ToList() : _allRows.ToList();
+            Raise(nameof(IsFiltered));
+            int employees = shown.Count;
             int workingDays = 0;
             CompanyWorkCalendar cal = _calendar ?? new CompanyWorkCalendar();
             for (int day = 1; day <= DayCount; day++)
@@ -468,7 +526,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             int present = 0, absent = 0, late = 0, leave = 0, mission = 0;
             int presentToday = 0, onLeaveToday = 0, onMissionToday = 0;
 
-            foreach (MatrixRowViewModel row in _allRows)
+            foreach (MatrixRowViewModel row in shown)
             {
                 foreach (MatrixCellViewModel cell in row.Cells)
                 {
@@ -503,7 +561,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             // mid-month hire/exit no longer deflates the presence rate (numerator already excludes
             // pre-hire/post-exit days — no cell is painted there).
             int possible = 0;
-            foreach (MatrixRowViewModel row in _allRows)
+            foreach (MatrixRowViewModel row in shown)
             {
                 for (int d = 1; d <= DayCount && d <= row.Cells.Count; d++)
                 {

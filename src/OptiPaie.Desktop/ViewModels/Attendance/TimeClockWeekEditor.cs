@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -17,13 +17,16 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
     /// </summary>
     public sealed class WeekEditor : ObservableObject
     {
-        private readonly TimeClockViewModel _vm;
+        private readonly Func<bool> _arabic;
         private string _late, _early, _minOt, _nightStart, _nightEnd;
         private bool _noPunchAbsent;
         private DateTime _appliesFrom;
         private EmployeeChoice _personToAdd;
 
-        public WeekEditor(TimeClockViewModel vm) { _vm = vm; }
+        public WeekEditor(TimeClockViewModel vm) : this(() => vm.Arabic) { }
+
+        /// <summary>1.71.0 — the same editor in « Réglages du pointage ».</summary>
+        public WeekEditor(Func<bool> arabic) { _arabic = arabic ?? (() => false); }
 
         public ObservableCollection<DayRow> Days { get; } = new ObservableCollection<DayRow>();
         public ObservableCollection<OverrideRow> Overrides { get; } = new ObservableCollection<OverrideRow>();
@@ -58,7 +61,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Employees = employees.Where(e => e.IsActive).OrderBy(TimeClockViewModel.NameOf, StringComparer.OrdinalIgnoreCase)
                                  .Select(e => new EmployeeChoice(e.Id, TimeClockViewModel.NameOf(e))).ToList();
             Raise(nameof(Employees));
-            var culture = new CultureInfo(_vm.Arabic ? "ar-DZ" : "fr-FR");
+            var culture = new CultureInfo(_arabic() ? "ar-DZ" : "fr-FR");
             Days.Clear();
             for (int i = 0; i < 7; i++)
             {

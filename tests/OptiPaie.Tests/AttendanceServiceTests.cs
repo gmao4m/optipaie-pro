@@ -144,7 +144,8 @@ namespace OptiPaie.Tests
             _service.Save(Day(_employeeId, new DateTime(Year, 3, 4), "08:35", "16:00"));
 
             AttendanceRecord record = _service.Get(_employeeId, new DateTime(Year, 3, 4));
-            Assert.That(record.LateMinutes, Is.EqualTo(25), "35 min after the start, net of the 10 min tolerance");
+            // 1.71.0 — past the tolerance, lateness counts from the start time (one rule for the device and the hand). Was: Is.EqualTo(25), "35 min after the start, net of the 10 min tolerance".
+            Assert.That(record.LateMinutes, Is.EqualTo(35), "35 min after the start: beyond the 10 min tolerance, counted from the start");
             Assert.That(record.Status, Is.EqualTo(AttendanceStatus.Late), "a worked day with lateness is reported as Retard");
             Assert.That(record.WorkedHours, Is.EqualTo(7.42m).Within(0.01m));
         }
@@ -238,7 +239,8 @@ namespace OptiPaie.Tests
             Assert.That(summary.AbsentDays, Is.EqualTo(1));
             Assert.That(summary.LeaveDays, Is.EqualTo(1));
             Assert.That(summary.LateCount, Is.EqualTo(1));
-            Assert.That(summary.LateMinutes, Is.EqualTo(10));
+            // 1.71.0 — past the tolerance, lateness counts from the start time (one rule for the device and the hand). Was: Is.EqualTo(10) (the minutes past the tolerance).
+            Assert.That(summary.LateMinutes, Is.EqualTo(20));
             Assert.That(summary.OvertimeHours, Is.EqualTo(2m));
             Assert.That(summary.WorkedHours, Is.EqualTo(25.67m).Within(0.02m));
             Assert.That(summary.PresentDays - summary.UntouchedPresentDays, Is.EqualTo(3), "worked days, late ones included");

@@ -168,6 +168,10 @@ namespace OptiPaie.Core.TimeClock
         public List<HistoryRow> Rows { get; } = new List<HistoryRow>();
         /// <summary>Every punch kept, all periods.</summary>
         public int HeldPunches { get; set; }
+        /// <summary>1.71.0 — « Compter à partir du » when it cuts the history (null = it does not).</summary>
+        public DateTime? CountFrom { get; set; }
+        /// <summary>1.71.0 — punches kept from before <see cref="CountFrom"/>: stored, out of the figures.</summary>
+        public int OlderPunches { get; set; }
         public DateTime? Oldest { get; set; }
         public DateTime? Newest { get; set; }
         public DateTime From { get; set; }

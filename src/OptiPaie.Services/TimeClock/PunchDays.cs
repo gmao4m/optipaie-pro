@@ -85,6 +85,8 @@ namespace OptiPaie.Services.TimeClock
             /// <summary>The last day that may be decided (yesterday by default: today is still in progress).</summary>
             public DateTime LastDecidable { get; set; } = DateTime.Today.AddDays(-1);
             public bool[] OwnWorkDays { get; set; }
+            /// <summary>1.71.0 — « Compter à partir du »: before this day nothing is decided (old punches stay stored, out of the figures).</summary>
+            public DateTime? CountFrom { get; set; }
         }
 
         /// <summary>
@@ -156,7 +158,8 @@ namespace OptiPaie.Services.TimeClock
             bool holiday = ctx.Holidays != null && ctx.Holidays.Contains(day);
             bool leave = ctx.LeaveDays != null && ctx.LeaveDays.Contains(day);
 
-            if (!employed || !decidable)
+            bool counted = !ctx.CountFrom.HasValue || day >= ctx.CountFrom.Value.Date;
+            if (!employed || !decidable || !counted)
             {
                 r.Finding = DayFinding.NotScheduled;
                 return r;
@@ -181,6 +184,8 @@ namespace OptiPaie.Services.TimeClock
                 else r.Finding = DayFinding.NotScheduled;
                 return r;
             }
+            if (rules.EntryOnly)
+                return EntryOnlyDay(r, day, plan, start, end, overnight, p, rules, working, holiday);
             if (p.Count == 1)
             {
                 r.Finding = DayFinding.MissingPunch;
@@ -206,8 +211,7 @@ namespace OptiPaie.Services.TimeClock
             double worked = (last - first).TotalMinutes - Overlap(first, last, bs, be);
             r.WorkedHours = Hours(worked);
 
-            double lateBy = (first - sStart).TotalMinutes - rules.LateToleranceMinutes;
-            r.LateMinutes = lateBy > 0 ? (int)Math.Ceiling(lateBy) : 0;
+            r.LateMinutes = LateMinutes(first, sStart, rules);
             double earlyBy = (sEnd - last).TotalMinutes - rules.EarlyToleranceMinutes;
             r.EarlyMinutes = earlyBy > 0 ? (int)Math.Ceiling(earlyBy) : 0;
 
@@ -226,6 +230,41 @@ namespace OptiPaie.Services.TimeClock
                       : r.EarlyMinutes > 0 ? DayFinding.LeftEarly
                       : DayFinding.Worked;
             if (p.Count % 2 == 1) { r.Flagged = true; r.Note = Notes.OddPunches; }
+            return r;
+        }
+
+        /// <summary>
+        /// 1.71.0 — late only past the tolerance, and then counted from the start time: start 08:00, tolerance 15 min →
+        /// 08:14 is on time, 08:40 is 40 min late. (Until 1.70.0 the tolerance was taken off: 08:40 gave 30 min.)
+        /// </summary>
+        public static int LateMinutes(DateTime arrival, DateTime scheduledStart, PunchRules rules)
+        {
+            double lateBy = (arrival - scheduledStart).TotalMinutes;
+            return lateBy > (rules?.LateToleranceMinutes ?? 0) ? (int)Math.Ceiling(lateBy) : 0;
+        }
+
+        /// <summary>
+        /// 1.71.0 — one device at the entrance: a punch means present, the first punch is the arrival, no exit is asked
+        /// for, the worked hours are the planned day's, overtime is never invented (typed by hand). A punch on a rest
+        /// day or a holiday is not turned into paid hours: it waits for a person (one click), like a forgotten punch.
+        /// </summary>
+        private static DayResult EntryOnlyDay(DayResult r, DateTime day, DayPlan plan, TimeSpan start, TimeSpan end, bool overnight,
+                                              List<DateTime> p, PunchRules rules, bool working, bool holiday)
+        {
+            r.LastPunch = null;
+            if (!working)
+            {
+                r.Finding = DayFinding.MissingPunch;
+                r.Flagged = true;
+                r.Note = Notes.EntryOnlyRestDay;
+                return r;
+            }
+            DateTime sStart = day + start;
+            DateTime sEnd = overnight ? day.AddDays(1) + end : day + end;
+            (DateTime bs, DateTime be) = BreakOf(plan, day, sStart, sEnd);
+            r.WorkedHours = Hours((sEnd - sStart).TotalMinutes - (be - bs).TotalMinutes);
+            r.LateMinutes = LateMinutes(p[0], sStart, rules);
+            r.Finding = r.LateMinutes > 0 ? DayFinding.Late : DayFinding.Worked;
             return r;
         }
 
@@ -289,6 +328,7 @@ namespace OptiPaie.Services.TimeClock
             public const string MissingPunch = "Pointage manquant (oubli d'entrée ou de sortie) : aucune heure n'a été inventée. À régler en un clic. / بصمة ناقصة (نسيان دخول أو خروج): لم نخترع أي ساعة. تُسوّى بنقرة.";
             public const string NoPunch = "Aucun pointage ce jour de travail : compté absent. Vérifiez. / لا توجد أي بصمة في يوم عمل: يُحسب غائبا. تحقّق.";
             public const string PunchesOnLeave = "Des pointages existent un jour de congé approuvé : le congé est gardé, les pointages sont ignorés. / توجد بصمات في يوم عطلة معتمدة: نحتفظ بالعطلة ونتجاهل البصمات.";
+            public const string EntryOnlyRestDay = "Pointage un jour de repos ou férié (pointeuse d'entrée seule) : les heures ne sont pas connues, rien n'est inventé. À saisir à la main. / بصمة في يوم راحة أو عطلة (جهاز دخول فقط): الساعات غير معروفة، لا نخترع شيئا. تُدخل يدويا.";
             public const string OddPunches = "Nombre impair de pointages : première = arrivée, dernière = départ. Vérifiez. / عدد فردي من البصمات: الأولى دخول والأخيرة خروج. تحقّق.";
         }
     }

@@ -105,6 +105,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             ShiftCommand = new RelayCommand(() => _ = ShiftAsync(true), () => !Busy && !Pulling && ShiftDevice != null);
             UnshiftCommand = new RelayCommand(() => _ = ShiftAsync(false), () => !Busy && !Pulling && ShiftedDevice != null);
             DiagnosticCommand = new RelayCommand(() => _ = DiagnosticAsync(), () => !_diagnosing);
+            SettingsCommand = new RelayCommand(OpenSettings);
+            RevertCommand = new RelayCommand(p => _ = RevertAsync(p as ResultRow), p => p is ResultRow r && r.IsHand && !Busy && !Pulling);
             _tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _tick.Tick += (s, e) => { _seconds++; Raise(nameof(PullText)); };
 
@@ -118,6 +120,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         /// <summary>Opened by the button: search at once when no device is linked yet (it is what the user came for).</summary>
         public void Start()
         {
+            OptiPaie.Desktop.Composition.PointageSync.WindowOpen = true;
             if (Devices.Count == 0) { _ = SearchAsync(); return; }
             // 1.70.0 — a linked device is read at once (read only, the line is let go right after): the window opens on
             // what it holds — people, punches, the oldest and the newest — before anything is pressed.
@@ -132,6 +135,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public void Cancel()
         {
             _closed = true;
+            OptiPaie.Desktop.Composition.PointageSync.WindowOpen = false;
             try { _life.Cancel(); } catch (Exception) { }
         }
 
@@ -153,12 +157,55 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             set
             {
                 if (!Set(ref _step, value)) return;
-                Raise(nameof(IsDevices)); Raise(nameof(IsMatching)); Raise(nameof(IsWeek)); Raise(nameof(IsImport));
+                Raise(nameof(IsDevices)); Raise(nameof(IsMatching)); Raise(nameof(IsWeek)); Raise(nameof(IsImport)); Raise(nameof(IsNotDevices));
                 if (value == 1) RefreshMatches();
             }
         }
 
         public bool IsDevices => Step == 0;
+        /// <summary>1.71.0 — in a detailed step: the « Retour » button brings her back to the one screen.</summary>
+        public bool IsNotDevices => Step != 0;
+        public string BackText => One("← Retour à la pointeuse / ← العودة إلى جهاز البصمة");
+        public string DetailedText => One("Étapes détaillées / الخطوات المفصلة");
+        public string SettingsText => One("Réglages du pointage (heure d'arrivée, semaine, pointeuses…) / إعدادات الحضور (ساعة الوصول، الأسبوع، الأجهزة…)");
+        public string WeekMovedText => One("La semaine de travail, l'heure d'arrivée et la tolérance se règlent maintenant à un seul endroit : « Réglages du pointage ». / أسبوع العمل وساعة الوصول والتسامح تُضبط الآن في مكان واحد: « إعدادات الحضور ».");
+        private bool _advancedOpen;
+        /// <summary>1.71.0 — « Options avancées », collapsed when the window opens.</summary>
+        public bool AdvancedOpen { get => _advancedOpen; set => Set(ref _advancedOpen, value); }
+        public ICommand SettingsCommand { get; }
+        public ICommand RevertCommand { get; }
+
+        /// <summary>« Réglages du pointage », from inside the device window. The week and the table are read again after.</summary>
+        private void OpenSettings()
+        {
+            try
+            {
+                var vm = new PointageSettingsViewModel(_services, _clock, _companyId);
+                var win = new OptiPaie.Desktop.Views.PointageSettingsWindow { DataContext = vm };
+                if (System.Windows.Application.Current?.Windows.OfType<System.Windows.Window>().FirstOrDefault(x => x.IsActive) is System.Windows.Window owner) win.Owner = owner;
+                OptiPaie.Desktop.App.ApplyFlowDirection(win);
+                vm.RequestClose = () => win.Close();
+                win.ShowDialog();
+            }
+            catch (Exception ex) { _services.Logger?.Error("Pointage settings", ex); }
+            Week.Load(_clock.GetSetup(_companyId, DateTime.Today), _clock.FirstOpenDay(_companyId), Employees());
+            Preview = null;
+            if (HasResult) { _ = ShowHistoryAsync(); RefreshInsert(); }
+        }
+
+        /// <summary>« Reprendre la pointeuse » on a day changed by hand: one click, the device's value comes back.</summary>
+        private async Task RevertAsync(ResultRow row)
+        {
+            if (row?.EmployeeId == null) return;
+            long emp = row.EmployeeId.Value; DateTime day = row.Day;
+            Result r = await OffThread(() => _clock.RevertToDevice(_companyId, emp, day), () => Result.Fail("— / —"));
+            if (_closed) return;
+            if (r.IsFailure) { Status = One(r.Error); return; }
+            Saved = true;
+            Status = One("C'est fait : la valeur de la pointeuse est revenue pour ce jour. / تم: رجعت قيمة جهاز البصمة لهذا اليوم.");
+            await ShowHistoryAsync();
+            RefreshInsert();
+        }
         public bool IsMatching => Step == 1;
         public bool IsWeek => Step == 2;
         public bool IsImport => Step == 3;
@@ -735,12 +782,26 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             private set
             {
                 Set(ref _preview, value);
-                Raise(nameof(HasPreview)); Raise(nameof(PreviewSummary)); Raise(nameof(PreviewMessages));
+                Raise(nameof(HasPreview)); Raise(nameof(PreviewSummary)); Raise(nameof(PreviewMessages)); Raise(nameof(CanInsert));
                 CommandManager.InvalidateRequerySuggested();
             }
         }
 
         public bool HasPreview => Preview != null;
+        /// <summary>1.71.0 — « Mettre N jours dans la présence » is shown only when there is something to put in.</summary>
+        /// <summary>1.71.0 — one device at the entrance: a single punch is a present day, not « un seul pointage ».</summary>
+        internal bool EntryOnly
+        {
+            get
+            {
+                if (_entryOnly.HasValue) return _entryOnly.Value;
+                try { _entryOnly = _clock.ResolvedMode(_companyId) == OptiPaie.Core.TimeClock.DeviceMode.EntryOnly; } catch (Exception) { _entryOnly = false; }
+                return _entryOnly.Value;
+            }
+        }
+        private bool? _entryOnly;
+
+        public bool CanInsert => Preview != null && !PreviewIsDryRun && Preview.ToWrite > 0;
         public bool PreviewIsDryRun { get => _previewIsDryRun; private set => Set(ref _previewIsDryRun, value); }
         public ObservableCollection<PreviewRow> PreviewRows { get; } = new ObservableCollection<PreviewRow>();
         public string PreviewMessages => Preview == null ? string.Empty : One(string.Join(Environment.NewLine, Preview.Messages));
@@ -980,13 +1041,19 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private async Task ShowHistoryAsync()
         {
+            _entryOnly = null; // the mode is read again for each table (a newly read month can change it)
             List<ClockReading> good = GoodReadings();
             DateTime? a = _viewFrom, b = _viewTo;
             int mine = ++_historyRun;   // only the newest request is shown: an older one that ends later is dropped
             ClockHistory h = await OffThread(() => _clock.History(_companyId, good, a, b), () => null);
             if (_closed || h == null || mine != _historyRun) return;
             _history = h;
-            var rows = h.Rows.Select(r => new ResultRow(r, this)).ToList();
+            // 1.71.0 — the days a person changed after the device wrote them: hers, marked, one click to go back.
+            Dictionary<(long, DateTime), HandDay> hand = await OffThread(
+                () => _clock.HandDays(_companyId, h.From, h.To).ToDictionary(x => (x.EmployeeId, x.Date)),
+                () => new Dictionary<(long, DateTime), HandDay>());
+            if (_closed || mine != _historyRun) return;
+            var rows = h.Rows.Select(r => new ResultRow(r, this, r.Known && hand.TryGetValue((r.EmployeeId.Value, r.Date), out HandDay hd) ? hd : null)).ToList();
             ResultRows = new ObservableCollection<ResultRow>(rows);
             Raise(nameof(ViewFrom)); Raise(nameof(ViewTo)); Raise(nameof(DeviceText));
 
@@ -1008,6 +1075,11 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                     text.Add(One(string.Format(CultureInfo.InvariantCulture, "Dans la présence : {0} jours déjà enregistrés, {1} jours pas encore. / في الحضور: {0} يوم مسجل مسبقا، {1} يوم غير مسجل بعد.",
                         N(h.DaysInAttendance), N(h.Days - h.DaysInAttendance))));
             }
+            if (h.OlderPunches > 0 && h.CountFrom.HasValue && h.From >= h.CountFrom.Value)
+                text.Add(One(string.Format(CultureInfo.InvariantCulture, "{0} pointages plus anciens (avant le {1:dd/MM/yyyy}, la date à partir de laquelle on compte) sont gardés, hors des chiffres. « Tout afficher » les montre ; la date se change dans « Réglages du pointage ». / {0} بصمة أقدم (قبل {1:dd/MM/yyyy}، التاريخ الذي نحسب منه) محفوظة، خارج الأرقام. « عرض الكل » يُظهرها؛ التاريخ يُغيَّر في « إعدادات الحضور ».",
+                    N(h.OlderPunches), h.CountFrom.Value)));
+            if (hand.Count > 0)
+                text.Add(One(string.Format(CultureInfo.InvariantCulture, "{0} jours modifiés à la main : ils restent tels que vous les avez saisis. / {0} يوم عُدّل يدويا: يبقى كما أدخلته.", hand.Count)));
             ResultText = string.Join(Environment.NewLine, text);
 
             // An empty table is never left alone.
@@ -1076,7 +1148,8 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
 
         private void ShowAll()
         {
-            _viewFrom = null; _viewTo = null;
+            // 1.71.0 — « Tout afficher » = from the oldest punch kept (the default view starts at « Compter à partir du »).
+            _viewFrom = _history?.Oldest?.Date; _viewTo = null;
             _ = ShowHistoryAsync();
         }
 
@@ -1188,14 +1261,17 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Word = vm.FindingWord(d.Result.Finding);
             InAttendance = d.Action == DayPlanAction.Nothing
                 ? vm.One("Déjà dans la présence / موجود في الحضور")
-                : d.Action == DayPlanAction.Conflict ? vm.One("Différent de ce qui est saisi : à choisir à l'étape 4 / مختلف عما هو مسجل: اختر في الخطوة 4")
+                : d.Action == DayPlanAction.Conflict ? vm.One("Modifié à la main : gardé tel quel / عُدّل يدويا: يبقى كما هو")
                 : d.Action == DayPlanAction.Protected || d.Action == DayPlanAction.ClosedMonth ? vm.One("Gardé tel quel (congé ou mois clôturé) / يبقى كما هو (عطلة أو شهر مغلق)")
                 : vm.One("À ajouter / للإضافة");
         }
 
         /// <summary>1.70.0 — a row of the device's history: a known employee, or a device number tied to nobody (marked, never hidden).</summary>
-        public ResultRow(HistoryRow h, TimeClockViewModel vm)
+        public ResultRow(HistoryRow h, TimeClockViewModel vm, HandDay hand = null)
         {
+            EmployeeId = h.EmployeeId;
+            Day = h.Date;
+            IsHand = hand != null;
             var fr = CultureInfo.GetCultureInfo("fr-FR");
             IsUnknown = !h.Known;
             Name = h.Known ? h.EmployeeName
@@ -1207,10 +1283,24 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Hours = h.Hours > 0 ? h.Hours.ToString("0.##", fr) + (vm.Arabic ? " سا" : " h") : "—";
             Overtime = h.Count > 2 ? vm.One(h.Count + " pointages / " + h.Count + " بصمات") : string.Empty;
             Word = !h.Known ? vm.One(h.Ignored ? "Ignoré / متجاهل" : "Numéro non relié / رقم غير مربوط")
-                 : h.Count == 1 ? vm.One("Un seul pointage / بصمة واحدة") : vm.One("Présent / حاضر");
+                 : h.Count == 1 ? (vm.EntryOnly ? vm.One("Présent (arrivée) / حاضر (وصول)") : vm.One("Un seul pointage / بصمة واحدة")) : vm.One("Présent / حاضر");
             InAttendance = !h.Known ? (h.Ignored ? string.Empty : vm.One("Choisissez l'employé de ce numéro ci-dessus / اختر الموظف لهذا الرقم في الأعلى"))
+                : hand != null ? vm.One("Modifié à la main — gardé (pointeuse : " + vm.One(hand.DeviceText) + ") / عُدّل يدويا — يبقى (الجهاز: " + Arabic(hand.DeviceText) + ")")
                 : h.InAttendance ? vm.One("Déjà dans la présence / موجود في الحضور") : vm.One("Pas encore dans la présence / غير مسجل في الحضور بعد");
+            RevertText = vm.One("Reprendre la pointeuse / الرجوع إلى قيمة الجهاز");
         }
+
+        private static string Arabic(string bilingual)
+        {
+            int i = (bilingual ?? string.Empty).IndexOf(" / ", StringComparison.Ordinal);
+            return i < 0 ? bilingual : bilingual.Substring(i + 3);
+        }
+
+        /// <summary>1.71.0 — a day the device wrote and a person changed afterwards (« modifié à la main »).</summary>
+        public bool IsHand { get; }
+        public long? EmployeeId { get; }
+        public DateTime Day { get; }
+        public string RevertText { get; }
 
         public bool IsUnknown { get; }
         public string Name { get; }

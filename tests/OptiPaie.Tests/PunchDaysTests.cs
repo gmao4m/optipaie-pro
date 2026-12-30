@@ -46,7 +46,8 @@ namespace OptiPaie.Tests
             Assert.That(One(Sun, "08:09", "17:00").LateMinutes, Is.EqualTo(0), "within 10 minutes");
             DayResult r = One(Sun, "08:25", "17:00");
             Assert.That(r.Finding, Is.EqualTo(DayFinding.Late));
-            Assert.That(r.LateMinutes, Is.EqualTo(15));
+            // 1.71.0 — past the tolerance, lateness counts from the start time (one rule for the device and the hand). Was: Is.EqualTo(15).
+            Assert.That(r.LateMinutes, Is.EqualTo(25));
         }
 
         [Test]
@@ -182,7 +183,7 @@ namespace OptiPaie.Tests
             later.EffectiveFrom = Sun.AddDays(30);
             w.Add(later);
             Assert.That(One(Sun, w, Ctx(), "08:00", "17:00").LateMinutes, Is.EqualTo(0), "the old week still rules the old days");
-            Assert.That(One(Sun.AddDays(35), w, Ctx(), "08:00", "16:00").LateMinutes, Is.EqualTo(50), "the new week from its first day");
+            Assert.That(One(Sun.AddDays(35), w, Ctx(), "08:00", "16:00").LateMinutes, Is.EqualTo(60), "the new week from its first day"); // 1.71.0 — past the tolerance, lateness counts from the start time (one rule for the device and the hand). Was: 50.
         }
 
         [Test]

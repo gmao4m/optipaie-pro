@@ -1,0 +1,77 @@
+<Window x:Class="OptiPaie.Desktop.Views.AddDeviceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="760" Height="520" MinWidth="620" MinHeight="420" ResizeMode="CanResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Title="{Binding Title}"
+        FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}"
+        TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="{Binding Title}" />
+            <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" Text="{Binding StepLine}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <!-- 1. search, or type the address -->
+            <Border Style="{StaticResource Card}" Padding="16" VerticalAlignment="Top" Visibility="{Binding IsStep1, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Step1Text}" />
+                    <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Height="42" Padding="22,0" Margin="0,14,0,0" FontSize="15"
+                            Content="{Binding SearchText}" Command="{Binding SearchCommand}" AutomationProperties.AutomationId="AddDeviceSearch" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding AddressLabel}" />
+                        <TextBox Style="{StaticResource AppTextBox}" Width="200" Height="32" FlowDirection="LeftToRight" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.AutomationId="AddDeviceAddress" />
+                        <Button Style="{StaticResource SecondaryButton}" Height="32" Padding="14,0" Margin="8,0,0,0" Content="{Binding TryText}" Command="{Binding TryCommand}"
+                                AutomationProperties.AutomationId="AddDeviceTry" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <!-- 2. confirm the device found -->
+            <Border Style="{StaticResource Card}" Padding="16" VerticalAlignment="Top" Visibility="{Binding IsStep2, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" Text="{Binding Step2Text}" />
+                    <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding Found}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="{Binding Model}" />
+                                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Text="{Binding Identity}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Height="34" Padding="16,0" VerticalAlignment="Center"
+                                                Content="{Binding DataContext.ChooseText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource StatusPendingText}" Text="{Binding NothingText}"
+                               Visibility="{Binding NothingFound, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Height="32" Padding="14,0" Margin="0,12,0,0" Content="{Binding BackText}" Command="{Binding BackCommand}" />
+                </StackPanel>
+            </Border>
+            <!-- 3. done -->
+            <Border Padding="16" CornerRadius="10" VerticalAlignment="Top" Background="{DynamicResource StatusSuccessSoft}" Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}">
+                <TextBlock TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource StatusSuccessText}" Text="{Binding DoneText}" />
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <ProgressBar Width="90" Height="6" Margin="0,0,10,0" IsIndeterminate="{Binding Busy}" Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}" />
+                <TextBlock TextWrapping="Wrap" MaxWidth="520" Foreground="{DynamicResource TextMuted}" Text="{Binding Status}" />
+            </StackPanel>
+            <Button HorizontalAlignment="Right" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="110" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+        </Grid>
+    </Grid>
+</Window>
