@@ -3576,4 +3576,7 @@ Continuer ?</value></data>
   <data name="Leave2_Year" xml:space="preserve">
     <value>Année</value>
   </data>
+  <data name="Loan2_ReportSubtitle" xml:space="preserve">
+    <value>Le mois choisi : ce qui a été donné, ce qui est déjà retenu et ce qui reste dû, salarié par salarié.</value>
+  </data>
 </root>

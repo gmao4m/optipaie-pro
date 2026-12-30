@@ -3576,4 +3576,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Leave2_Year" xml:space="preserve">
     <value>السنة</value>
   </data>
+  <data name="Loan2_ReportSubtitle" xml:space="preserve">
+    <value>الشهر المختار: ما أُعطي، ما اقتُطع وما بقي على كل موظف.</value>
+  </data>
 </root>

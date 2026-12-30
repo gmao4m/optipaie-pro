@@ -38,6 +38,7 @@ namespace OptiPaie.UiTests
             ("payroll",      "PayrollViewModel",         "PayrollView"),
             ("leave",        "LeaveViewModel",           "LeaveView"),
             ("loans",        "LoanViewModel",            "LoanView"),
+            ("loansreport",  "LoanReportViewModel",      "LoanReportView"),
             ("contracts",    "ContractViewModel",        "ContractView"),
             ("certificates", "CertificateViewModel",     "CertificateView"),
             ("cnas",         "CnasHubViewModel",         "CnasHubView"),

@@ -1,7 +1,9 @@
 <UserControl x:Class="OptiPaie.Desktop.Views.LoanReportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
+             xmlns:common="clr-namespace:OptiPaie.Desktop.Common">
     <!-- 1.50.0 « Suivi des avances »: three figures, each alone, then one table. No tabs. -->
     <UserControl.Resources>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
@@ -40,7 +42,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -50,15 +52,24 @@
         </Grid.RowDefinitions>
 
         <!-- Title + month -->
-        <Grid Grid.Row="0">
-            <TextBlock Style="{StaticResource H1}" Text="{loc:Loc LoanReport_Title}" HorizontalAlignment="Left" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Grid.Row="0">
+            <!-- 1.72.0: one job, one tab bar (the menu keeps both entries) -->
+            <Border Style="{StaticResource SegmentBar}" Visibility="{Binding Source={x:Static common:ShellNav.LoansAllowed}, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource SegmentOff}" Content="{loc:Loc Loan_Title}" AutomationProperties.AutomationId="TabLoans"
+                            Command="{x:Static common:ShellNav.Go}" CommandParameter="loans" />
+                    <Border Style="{StaticResource SegmentOn}" Margin="4,0,0,0"><TextBlock Style="{StaticResource SegmentOnText}" Text="{loc:Loc Shell_Nav_LoansReport}" /></Border>
+                </StackPanel>
+            </Border>
+        <ui:PageHeader Title="{loc:Loc LoanReport_Title}" Subtitle="{loc:Loc Loan2_ReportSubtitle}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="130" Height="32" ItemsSource="{Binding Months}" AutomationProperties.Name="Mois"
                           SelectedValue="{Binding SelectedMonth}" SelectedValuePath="Value" DisplayMemberPath="Label" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="86" Height="32" Margin="8,0,0,0" AutomationProperties.Name="Annee"
                           ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
             </StackPanel>
-        </Grid>
+        </ui:PageHeader>
+        </StackPanel>
 
         <!-- The three figures, each alone -->
         <Grid Grid.Row="1" Margin="0,18,0,0">

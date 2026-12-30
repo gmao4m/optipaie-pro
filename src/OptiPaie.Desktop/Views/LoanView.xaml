@@ -2,7 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
+             xmlns:common="clr-namespace:OptiPaie.Desktop.Common">
     <UserControl.Resources>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="{DynamicResource BrandSoft}" />
@@ -36,7 +38,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -45,12 +47,22 @@
         </Grid.RowDefinitions>
 
         <!-- Title + selectors -->
-        <Grid Grid.Row="0">
-            <StackPanel HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Loan_Title}" />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="{loc:Loc Loan_Subtitle}" />
+        <StackPanel Grid.Row="0">
+            <!-- 1.72.0: one job, one tab bar (the menu keeps both entries) -->
+            <Border Style="{StaticResource SegmentBar}" Visibility="{Binding Source={x:Static common:ShellNav.LoansReportAllowed}, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource SegmentOn}"><TextBlock Style="{StaticResource SegmentOnText}" Text="{loc:Loc Loan_Title}" /></Border>
+                    <Button Style="{StaticResource SegmentOff}" Margin="4,0,0,0" Content="{loc:Loc Shell_Nav_LoansReport}" AutomationProperties.AutomationId="TabLoansReport"
+                            Command="{x:Static common:ShellNav.Go}" CommandParameter="loansreport" />
+                </StackPanel>
+            </Border>
+            <ui:PageHeader Title="{loc:Loc Loan_Title}" Subtitle="{loc:Loc Loan_Subtitle}">
+                <!-- Company selection is global (header selector) -->
+                <Button Style="{StaticResource PrimaryButton}" Height="34"
+                        Content="{loc:Loc Loan_New}" Command="{Binding NewCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
+            </ui:PageHeader>
                 <!-- 1.49.0: « Minimum que l'employé garde toujours » - the deductions stop at it, the rest is carried. -->
-                <Expander Margin="0,8,0,0" IsExpanded="False" Header="{loc:Loc Common_Advanced}" Foreground="{DynamicResource TextMuted}">
+                <ui:AdvancedOptions Margin="0,0,0,0">
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="{loc:Loc Loan_FloorLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Padding="4,0" Width="70" Height="30" Margin="8,0,4,0" VerticalContentAlignment="Center"
@@ -64,15 +76,8 @@
                     <Button Style="{StaticResource SecondaryButton}" Height="30" Margin="10,0,0,0" Content="{loc:Loc Common_Save}"
                             Command="{Binding SaveFloorCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
-                </Expander>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <!-- Company selection is global (header selector) -->
-
-                <Button Style="{StaticResource PrimaryButton}" Height="32" Margin="10,0,0,0"
-                        Content="{loc:Loc Loan_New}" Command="{Binding NewCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
-            </StackPanel>
-        </Grid>
+                </ui:AdvancedOptions>
+        </StackPanel>
 
         <!-- KPIs + filters -->
         <Grid Grid.Row="1" Margin="0,18,0,0">
@@ -99,17 +104,22 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <ComboBox Width="160" Height="32" Margin="0,0,8,0" ItemsSource="{Binding EmployeeFilters}"
+                <!-- 1.72.0: each filter says what it filters (they all read « Tous ») -->
+                <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource NoteText}" Text="{loc:Loc Payroll_Employee}" Margin="2,0,0,3" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="160" Height="32" ItemsSource="{Binding EmployeeFilters}"
                           SelectedItem="{Binding SelectedEmployeeFilter}" DisplayMemberPath="Name"
-                          ToolTip="{loc:Loc Payroll_Employee}" />
-                <ComboBox Width="120" Height="32" Margin="0,0,8,0" ItemsSource="{Binding StateFilters}"
+                          ToolTip="{loc:Loc Payroll_Employee}" /></StackPanel>
+                <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource NoteText}" Text="{loc:Loc Common_Status}" Margin="2,0,0,3" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32" ItemsSource="{Binding StateFilters}"
                           SelectedItem="{Binding SelectedState}" DisplayMemberPath="Label"
-                          ToolTip="{loc:Loc Common_Status}" />
-                <ComboBox Width="120" Height="32" Margin="0,0,8,0" ItemsSource="{Binding Months}"
-                          SelectedItem="{Binding SelectedMonth}" DisplayMemberPath="Label" />
-                <ComboBox Width="80" Height="32" Margin="0,0,8,0" ItemsSource="{Binding Years}"
-                          SelectedItem="{Binding SelectedYear}" ToolTip="{loc:Loc Loan_Filter_Year}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{loc:Loc Loan_Report}"
+                          ToolTip="{loc:Loc Common_Status}" /></StackPanel>
+                <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource NoteText}" Text="{loc:Loc Payroll_Month}" Margin="2,0,0,3" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="120" Height="32" ItemsSource="{Binding Months}"
+                          SelectedItem="{Binding SelectedMonth}" DisplayMemberPath="Label" /></StackPanel>
+                <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource NoteText}" Text="{loc:Loc Payroll_Year}" Margin="2,0,0,3" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="86" Height="32" ItemsSource="{Binding Years}"
+                          SelectedItem="{Binding SelectedYear}" ToolTip="{loc:Loc Loan_Filter_Year}" /></StackPanel>
+                <Button Style="{StaticResource SecondaryButton}" Height="32" VerticalAlignment="Bottom" Content="{loc:Loc Loan_Report}"
                         Command="{Binding ReportCommand}" />
             </StackPanel>
         </Grid>

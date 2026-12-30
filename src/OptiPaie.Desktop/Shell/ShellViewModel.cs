@@ -57,6 +57,9 @@ namespace OptiPaie.Desktop.Shell
             _services = services;
             _registry = services.Modules;
             _gate = services.LicenseGate;
+            // 1.72.0: the shared tab bars of paired screens open menu entries through this same navigation.
+            OptiPaie.Desktop.Common.ShellNav.Navigate = Navigate;
+            OptiPaie.Desktop.Common.ShellNav.CanOpen = CanShow;
 
             BuildNavigation();
 
