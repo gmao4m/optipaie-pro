@@ -1,7 +1,8 @@
 ﻿<UserControl x:Class="OptiPaie.Desktop.Views.AttendanceMatrixView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls">
     <UserControl.Resources>
         <Style x:Key="Kpi" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface}" />
@@ -69,7 +70,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="18,14">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -80,37 +81,15 @@
         </Grid.RowDefinitions>
 
         <!-- ============ TODAY (primary) ============ -->
-        <!-- The title keeps its own place: on a narrow screen the date bar and the buttons go to a second
-             line instead of covering it (1366 x 768 cut it to « Pointag… »). -->
-        <Grid Grid.Row="0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <DockPanel Grid.Row="0" LastChildFill="True">
-            <TextBlock DockPanel.Dock="Left" Style="{StaticResource H1}" Text="{loc:Loc Att_Today_Title}" VerticalAlignment="Top" Margin="0,0,16,0" />
-            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&lt;" FontWeight="Bold" FontSize="14"
-                        ToolTip="{loc:Loc Att_Today_PrevDay}" Command="{Binding Daily.PrevDayCommand}" />
-                <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                        CornerRadius="8" Padding="14,0" Margin="6,0" MinWidth="230">
-                    <TextBlock Text="{Binding Daily.DateText}" FontSize="15" FontWeight="SemiBold"
-                               VerticalAlignment="Center" HorizontalAlignment="Center" />
-                </Border>
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&gt;" FontWeight="Bold" FontSize="14"
-                        ToolTip="{loc:Loc Att_Today_NextDay}" Command="{Binding Daily.NextDayCommand}" />
-                <DatePicker SelectedDate="{Binding Daily.Date, Mode=TwoWay}" SelectedDateFormat="Short" Height="34" Width="150" Margin="6,0,0,0"
-                            VerticalContentAlignment="Center" ToolTip="{loc:Loc Att_Today_PickDate}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,0"
-                        Content="{loc:Loc Att_Today_GoToday}" Command="{Binding Daily.TodayCommand}" />
-                </StackPanel>
+        <!-- 1.72.0: the shared page header. Tools on the right; no green button — the work here is the rows below. -->
+        <ui:PageHeader Grid.Row="0" Title="{loc:Loc Att_Today_Title}" Subtitle="{loc:Loc Att_Today_Subtitle}" Margin="0,0,0,14">
+            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <!-- 1.71.0 — every pointage setting in one place (« Semaines de travail » moved there, with the calendar and the
                      attendance settings: none deleted). -->
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttPointageSettings"
+                <Button Style="{StaticResource TertiaryButton}" Height="34" Margin="0,0,0,4" Padding="10,0" AutomationProperties.AutomationId="AttPointageSettings"
                         Content="{Binding PointageSettingsText}" ToolTip="{loc:Loc Week_Intro}" Command="{Binding PointageSettingsCommand}" />
                 <!-- 1.71.0 — « Lier une pointeuse » only when nothing is linked; else the honest line, which opens the device window -->
-                <Button Height="34" Margin="10,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttTimeClockLine"
+                <Button Height="34" Margin="8,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttTimeClockLine"
                         Content="{Binding TimeClockLabel}" ToolTip="{Binding TimeClockDetail}" Command="{Binding TimeClockCommand}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
@@ -129,50 +108,59 @@
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,4" Padding="12,0" Content="{Binding RetryText}" Command="{Binding RetrySyncCommand}"
                         Visibility="{Binding TimeClockProblem, Converter={StaticResource BoolToVis}}" />
-                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="10,0,0,4" Padding="12,0"
+                <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="8,0,0,4" Padding="12,0"
                         Content="{loc:Loc Att_Today_Reports}" Command="{Binding ReportsCommand}" />
             </WrapPanel>
-            </DockPanel>
-            <TextBlock Grid.Row="1" Style="{StaticResource Caption}" Margin="0,4,0,0" Text="{loc:Loc Att_Today_Subtitle}" TextWrapping="Wrap" />
-        </Grid>
+        </ui:PageHeader>
 
-        <!-- Legend — always visible, every coloured status with its full name -->
-        <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                CornerRadius="10" Padding="14,9" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="{loc:Loc Att_Today_Legend}" FontWeight="SemiBold" FontSize="12"
-                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <ItemsControl ItemsSource="{Binding Daily.Legend}" VerticalAlignment="Center">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
-                                <Border Width="22" Height="22" CornerRadius="5" Background="{Binding Fill}"
-                                        BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
-                                    <TextBlock Text="{Binding Letter}" FontSize="12" FontWeight="SemiBold" Foreground="#1B2430"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock Text="{Binding Label}" Margin="6,0,0,0" FontSize="12"
-                                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
+        <!-- 1.72.0: ONE bar for the day — which day (left) and how it stands (right) -->
+        <Border Grid.Row="1" Style="{StaticResource KitCard}" Margin="0" Padding="12,10">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&lt;" FontWeight="Bold" FontSize="14"
+                            ToolTip="{loc:Loc Att_Today_PrevDay}" AutomationProperties.Name="{loc:Loc Att_Today_PrevDay}" Command="{Binding Daily.PrevDayCommand}" />
+                    <Border Background="{DynamicResource SurfaceMuted}" CornerRadius="8" Padding="14,0" Margin="6,0" MinWidth="230" Height="34">
+                        <TextBlock Text="{Binding Daily.DateText}" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    </Border>
+                    <Button Style="{StaticResource SecondaryButton}" Height="34" Padding="13,0" Content="&gt;" FontWeight="Bold" FontSize="14"
+                            ToolTip="{loc:Loc Att_Today_NextDay}" AutomationProperties.Name="{loc:Loc Att_Today_NextDay}" Command="{Binding Daily.NextDayCommand}" />
+                    <DatePicker SelectedDate="{Binding Daily.Date, Mode=TwoWay}" SelectedDateFormat="Short" Height="34" Width="150" Margin="8,0,0,0"
+                                VerticalContentAlignment="Center" ToolTip="{loc:Loc Att_Today_PickDate}" />
+                    <Button Style="{StaticResource TertiaryButton}" Height="34" Margin="4,0,0,0"
+                            Content="{loc:Loc Att_Today_GoToday}" Command="{Binding Daily.TodayCommand}" />
+                </StackPanel>
+                <!-- Live summary, or the rest-day line -->
+                <Grid Margin="16,0,4,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Daily.SummaryLine}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right"
+                               Visibility="{Binding Daily.IsRestDay, Converter={StaticResource InverseBoolToVis}}" />
+                    <TextBlock Text="{Binding Daily.RestDayText}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right"
+                               Foreground="{DynamicResource Warning}" Visibility="{Binding Daily.IsRestDay, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+            </DockPanel>
         </Border>
 
-        <!-- Live summary + rest-day banner -->
-        <Grid Grid.Row="2" Margin="0,12,0,0">
-            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                    CornerRadius="10" Padding="16,11" Visibility="{Binding Daily.IsRestDay, Converter={StaticResource InverseBoolToVis}}">
-                <TextBlock Text="{Binding Daily.SummaryLine}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </Border>
-            <Border Background="{DynamicResource SurfaceMuted}" BorderBrush="{DynamicResource Warning}" BorderThickness="1.5"
-                    CornerRadius="10" Padding="16,11" Visibility="{Binding Daily.IsRestDay, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding Daily.RestDayText}" FontSize="15" FontWeight="SemiBold"
-                           Foreground="{DynamicResource Warning}" VerticalAlignment="Center" />
-            </Border>
-        </Grid>
+        <!-- Legend — always visible, every coloured status with its full name (a quiet line, no box) -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="4,12,0,0">
+            <TextBlock Text="{loc:Loc Att_Today_Legend}" FontWeight="SemiBold" FontSize="12.5"
+                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <ItemsControl ItemsSource="{Binding Daily.Legend}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <Border Width="22" Height="22" CornerRadius="5" Background="{Binding Fill}"
+                                    BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
+                                <TextBlock Text="{Binding Letter}" FontSize="12" FontWeight="SemiBold" Foreground="#1B2430"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="{Binding Label}" Margin="6,0,0,0" FontSize="12.5"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
 
         <!-- Daily list: everyone employed that day; the people who do not work that day show « Repos » -->
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0">
