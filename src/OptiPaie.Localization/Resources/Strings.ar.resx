@@ -3558,4 +3558,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Emp2_EmptyHint" xml:space="preserve">
     <value>أو أضف موظفا جديدا: ملفه وعقده وراتبه تبدأ من هنا.</value>
   </data>
+  <data name="Pay2_Subtitle" xml:space="preserve">
+    <value>احسب رواتب الشهر كله بضغطة واحدة، أو صحّح كشف أجر موظف واحد في الأسفل.</value>
+  </data>
+  <data name="Pay2_ColGain" xml:space="preserve">
+    <value>الاستحقاق (دج)</value>
+  </data>
+  <data name="Pay2_ColDeduction" xml:space="preserve">
+    <value>الاقتطاع (دج)</value>
+  </data>
 </root>

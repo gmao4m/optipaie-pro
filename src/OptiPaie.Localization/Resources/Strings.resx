@@ -3558,4 +3558,13 @@ Continuer ?</value></data>
   <data name="Emp2_EmptyHint" xml:space="preserve">
     <value>Ou ajoutez-en un nouveau : son dossier, son contrat et sa paie partent de là.</value>
   </data>
+  <data name="Pay2_Subtitle" xml:space="preserve">
+    <value>Calculez la paie de tout le mois en un clic, ou corrigez le bulletin d'un salarié ci-dessous.</value>
+  </data>
+  <data name="Pay2_ColGain" xml:space="preserve">
+    <value>Gain (DA)</value>
+  </data>
+  <data name="Pay2_ColDeduction" xml:space="preserve">
+    <value>Retenue (DA)</value>
+  </data>
 </root>
