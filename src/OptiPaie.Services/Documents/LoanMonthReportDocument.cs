@@ -132,7 +132,7 @@ namespace OptiPaie.Services.Documents
                     });
                 });
 
-                page.Footer().AlignCenter().Text("OptiPaie PRO").FontSize(9);
+                page.Footer().Element(HouseFooter.Footer);   // 1.72.0: house footer
             });
         }
 

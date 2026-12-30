@@ -61,11 +61,8 @@ namespace OptiPaie.Services.Documents
                 page.Header().Column(col => Header(col, company));
                 // Tighter vertical rhythm so the signature stays on page 1 (it used to fall alone on page 2).
                 page.Content().PaddingVertical(10).Column(col => Body(col, employee, certificate));
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
-                    t.Span(company.NameFr ?? string.Empty).FontSize(8).FontColor("#999");
-                });
+                // 1.72.0: house footer, the company name kept in front
+                page.Footer().Element(c => HouseFooter.Footer(c, company.NameFr));
             });
         }
 

@@ -97,7 +97,7 @@ namespace OptiPaie.Services.Documents
                     col.Item().PaddingTop(40).AlignRight().Text(ar ? "التوقيع والختم" : "Signature et cachet").SemiBold();
                 });
 
-                page.Footer().AlignCenter().Text("OptiPaie PRO").FontSize(9);
+                page.Footer().Element(HouseFooter.Footer);   // 1.72.0: house footer
             });
         }
 
@@ -232,7 +232,7 @@ namespace OptiPaie.Services.Documents
                     });
                 });
 
-                page.Footer().AlignCenter().Text("OptiPaie PRO").FontSize(9);
+                page.Footer().Element(HouseFooter.Footer);   // 1.72.0: house footer
             });
         }
 
@@ -305,13 +305,7 @@ namespace OptiPaie.Services.Documents
                     }
                 });
 
-                page.Footer().AlignCenter().Text(x =>
-                {
-                    x.Span("OptiPaie PRO · ");
-                    x.CurrentPageNumber();
-                    x.Span(" / ");
-                    x.TotalPages();
-                });
+                page.Footer().Element(HouseFooter.Footer);   // 1.72.0: house footer
             });
         }
 

@@ -82,16 +82,8 @@ namespace OptiPaie.Services.Documents
             row.AutoItem().PaddingRight(10).Text(value).FontSize(8).FontColor(Ink);
         }
 
-        public static void Footer(IContainer c)
-        {
-            c.AlignCenter().Text(t =>
-            {
-                t.Span("OptiPaie PRO   ").FontSize(7.5f).FontColor("#9AA3AB");
-                t.CurrentPageNumber().FontSize(7.5f).FontColor("#9AA3AB");
-                t.Span(" / ").FontSize(7.5f).FontColor("#9AA3AB");
-                t.TotalPages().FontSize(7.5f).FontColor("#9AA3AB");
-            });
-        }
+        // 1.72.0: the house footer (print date · OptiPaie PRO · page / pages), shared by every report.
+        public static void Footer(IContainer c) => HouseFooter.Footer(c);
 
         public static void SectionTitle(ColumnDescriptor col, string text)
         {
