@@ -294,16 +294,7 @@ namespace OptiPaie.Desktop.Documents
             }
         }
 
-        private static void Open(string path, string verb)
-        {
-            var info = new ProcessStartInfo(path) { UseShellExecute = true };
-            if (!string.IsNullOrEmpty(verb))
-            {
-                info.Verb = verb;
-            }
-
-            Process.Start(info);
-        }
+        private static void Open(string path, string verb) => OptiPaie.Desktop.Common.ShellOpen.Start(path, verb);
 
         private static decimal LissageFromTrace(PayrollResult result)
         {

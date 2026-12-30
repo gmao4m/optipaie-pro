@@ -359,7 +359,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             try
             {
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                OptiPaie.Desktop.Common.ShellOpen.Start(path);
             }
             catch (Exception ex)
             {

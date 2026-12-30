@@ -167,7 +167,7 @@ namespace OptiPaie.Desktop.Documents
                 // A paper a person signs: say where it is and ASK before opening it.
                 if (Dialogs.Confirm("Solde de tout compte enregistré :\n" + dialog.FileName + "\n\nL'ouvrir maintenant ? · فتح الوثيقة الآن؟"))
                 {
-                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                    try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                     catch { Dialogs.Info(dialog.FileName); }
                 }
             }

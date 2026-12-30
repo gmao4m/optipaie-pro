@@ -215,7 +215,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void Open(string path)
         {
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            try { OptiPaie.Desktop.Common.ShellOpen.Start(path); }
             catch (Exception ex)
             {
                 _services.Logger.Warn("Ouverture du fichier impossible : " + ex.Message);

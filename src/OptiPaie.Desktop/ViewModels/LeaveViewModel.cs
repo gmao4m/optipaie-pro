@@ -433,7 +433,7 @@ namespace OptiPaie.Desktop.ViewModels
             try
             {
                 generate(dialog.FileName);
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                 catch { Dialogs.Info(L("Common_FileSaved") + Environment.NewLine + dialog.FileName); }
             }
             catch (Exception ex)
@@ -887,7 +887,7 @@ namespace OptiPaie.Desktop.ViewModels
             try
             {
                 generate(dialog.FileName);
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                 catch { Dialogs.Info(L("Common_FileSaved") + Environment.NewLine + dialog.FileName); }
             }
             catch (Exception ex)

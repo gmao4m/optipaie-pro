@@ -149,7 +149,7 @@ namespace OptiPaie.Desktop.ViewModels
             string url = string.IsNullOrWhiteSpace(_fallbackUrl) ? FallbackInstallerUrl : _fallbackUrl;
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                OptiPaie.Desktop.Common.ShellOpen.Start(url);
             }
             catch (Exception ex)
             {

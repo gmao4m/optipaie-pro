@@ -58,7 +58,8 @@ namespace OptiPaie.Desktop.ViewModels
             Catalog = new ObservableCollection<PayrollElement>();
             Lines = new ObservableCollection<PayrollLineVM>();
 
-            AddElementCommand = new RelayCommand(AddElement);
+            // 1.72.0 audit: it used to do nothing, silently, when no element was chosen; now it waits (greyed) for one.
+            AddElementCommand = new RelayCommand(AddElement, () => SelectedEmployee != null && SelectedCatalogElement != null);
             RemoveLineCommand = new RelayCommand(p => RemoveLine(p as PayrollLineVM));
             SaveCommand = new RelayCommand(Save);
             PreviewCommand = new RelayCommand(() => WithFiche(m => _fiche.Preview(m)));

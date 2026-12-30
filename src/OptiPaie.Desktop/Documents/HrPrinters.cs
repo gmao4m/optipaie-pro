@@ -121,7 +121,7 @@ namespace OptiPaie.Desktop.Documents
                 services.Audit?.Record(auditEntity, auditId, OptiPaie.Core.Auditing.AuditAction.Created, auditText);
                 if (Dialogs.Confirm(services.Localization.GetString("Doc_SavedOpenNow") + "\n" + dialog.FileName))
                 {
-                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                    try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                     catch { Dialogs.Info(dialog.FileName); }
                 }
             }

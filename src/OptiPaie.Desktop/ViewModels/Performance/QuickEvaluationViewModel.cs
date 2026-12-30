@@ -306,7 +306,7 @@ namespace OptiPaie.Desktop.ViewModels.Performance
             {
                 Document.Create(new Documents.QuickEvaluationSheetDocument(m).Compose).GeneratePdf(dlg.FileName);
                 Message = One(Tr("La fiche est enregistrée. Elle s'ouvre pour l'impression ; faites-la signer et rangez-la dans le dossier de l'employé.", "تم حفظ البطاقة. تفتح للطباعة؛ وقّعها مع الموظف وضعها في ملفه."));
-                try { System.Diagnostics.Process.Start(dlg.FileName); } catch (Exception) { }
+                try { OptiPaie.Desktop.Common.ShellOpen.Start(dlg.FileName); } catch (Exception) { }
             }
             catch (Exception ex) { Dialogs.ErrorWithLog(Tr("La fiche n'a pas pu être créée. Fermez le fichier s'il est ouvert, puis réessayez.", "تعذّر إنشاء البطاقة. أغلق الملف إن كان مفتوحا ثم أعد المحاولة."), ex); }
         }

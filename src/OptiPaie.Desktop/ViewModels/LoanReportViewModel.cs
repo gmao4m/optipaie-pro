@@ -155,7 +155,7 @@ namespace OptiPaie.Desktop.ViewModels
                 new LoanMonthReportDocument(_report, ar, Visible()).GeneratePdf(dialog.FileName);
                 if (Dialogs.Confirm(string.Format(Fr, L("LoanReport_Saved"), dialog.FileName) + Environment.NewLine + L("LoanReport_OpenNow")))
                 {
-                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                    try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                     catch { /* opening is best-effort */ }
                 }
             }

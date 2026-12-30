@@ -609,7 +609,7 @@ namespace OptiPaie.Desktop.ViewModels
 
                 if (exported.Exported > 0)
                 {
-                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                    try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                     catch { /* opening is best-effort */ }
                 }
             }

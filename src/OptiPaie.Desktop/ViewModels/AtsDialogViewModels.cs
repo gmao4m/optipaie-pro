@@ -291,7 +291,7 @@ namespace OptiPaie.Desktop.ViewModels
             try
             {
                 string full = Path.Combine(DataRoot(), a.RelativePath);
-                if (File.Exists(full)) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(full) { UseShellExecute = true });
+                if (File.Exists(full)) OptiPaie.Desktop.Common.ShellOpen.Start(full);
                 else Dialogs.Info(L("Recruit_CvMissing"));
             }
             catch (Exception ex) { _services.Logger.Warn("Recrutement open CV: " + ex.Message); }

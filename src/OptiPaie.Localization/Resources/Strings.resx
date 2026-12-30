@@ -3453,4 +3453,13 @@ Continuer ?</value></data>
   <data name="Kit_Demo_MessageText" xml:space="preserve">
     <value>La paie de décembre est enregistrée. Vous pouvez maintenant imprimer les fiches de paie.</value>
   </data>
+  <data name="Kit_PickElementFirst" xml:space="preserve">
+    <value>Choisissez d'abord un élément dans la liste.</value>
+  </data>
+  <data name="Kit_PickEmployeeFirst" xml:space="preserve">
+    <value>Choisissez d'abord un salarié.</value>
+  </data>
+  <data name="Kit_Copied" xml:space="preserve">
+    <value>Copié</value>
+  </data>
 </root>

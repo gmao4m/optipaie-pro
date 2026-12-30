@@ -54,7 +54,8 @@ namespace OptiPaie.Desktop.ViewModels
         {
             _services = services;
             GenerateCommand = new RelayCommand(Generate, () => _selectedEmployee != null);
-            BuildGridCommand = new RelayCommand(BuildGrid);
+            // 1.72.0 audit: it used to do nothing, silently, with no employee chosen; now it waits (greyed) for one.
+            BuildGridCommand = new RelayCommand(BuildGrid, () => _company != null && _selectedEmployee != null);
             PrintCalibrationCommand = new RelayCommand(PrintCalibration);
         }
 
@@ -347,7 +348,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private static void TryOpen(string path)
         {
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            try { OptiPaie.Desktop.Common.ShellOpen.Start(path); }
             catch { /* opening is best-effort; the file is saved regardless */ }
         }
 

@@ -258,7 +258,7 @@ namespace OptiPaie.Desktop.ViewModels
         private void OpenFolder()
         {
             if (_lastFolder.Length == 0) return;
-            try { Process.Start(new ProcessStartInfo(_lastFolder) { UseShellExecute = true }); }
+            try { OptiPaie.Desktop.Common.ShellOpen.Start(_lastFolder); }
             catch (Exception ex) { _services.Logger.Warn("Ouverture du dossier impossible : " + ex.Message); }
         }
 

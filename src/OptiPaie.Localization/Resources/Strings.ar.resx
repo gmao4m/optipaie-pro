@@ -3453,4 +3453,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Kit_Demo_MessageText" xml:space="preserve">
     <value>تم حفظ أجور شهر ديسمبر. يمكنك الآن طباعة كشوف الأجور.</value>
   </data>
+  <data name="Kit_PickElementFirst" xml:space="preserve">
+    <value>اختر أولا عنصرا من القائمة.</value>
+  </data>
+  <data name="Kit_PickEmployeeFirst" xml:space="preserve">
+    <value>اختر موظفا أولا.</value>
+  </data>
+  <data name="Kit_Copied" xml:space="preserve">
+    <value>تم النسخ</value>
+  </data>
 </root>

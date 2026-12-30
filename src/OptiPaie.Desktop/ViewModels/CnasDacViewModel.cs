@@ -363,7 +363,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void OpenFile(string path)
         {
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+            try { OptiPaie.Desktop.Common.ShellOpen.Start(path); }
             catch (Exception ex)
             {
                 _services.Logger.Warn("Ouverture du PDF impossible : " + ex.Message);

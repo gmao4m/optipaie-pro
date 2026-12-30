@@ -105,6 +105,7 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="8,0,0,0" Content="{loc:Loc Common_Add}" Command="{Binding AddElementCommand}"
+                        ToolTip="{loc:Loc Kit_PickElementFirst}" ToolTipService.ShowOnDisabled="True"
                         Visibility="{Binding CanEditPayroll, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="8,0,0,0" Content="{loc:Loc Payroll_ManageItems}" Command="{Binding ManageItemsCommand}" />
             </StackPanel>

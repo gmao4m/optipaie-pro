@@ -633,7 +633,7 @@ namespace OptiPaie.Desktop.ViewModels
                 bool arabic = _services.Localization.IsRightToLeft;
                 var doc = new EmployeeDossierDocument(BuildDossierData(arabic), arabic);
                 QuestPDF.Fluent.Document.Create(doc.Compose).GeneratePdf(dialog.FileName);
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dialog.FileName) { UseShellExecute = true }); }
+                try { OptiPaie.Desktop.Common.ShellOpen.Start(dialog.FileName); }
                 catch { /* opening is best-effort */ }
             }
             catch (Exception ex)

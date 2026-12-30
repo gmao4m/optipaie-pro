@@ -38,6 +38,16 @@ namespace OptiPaie.Desktop.Behaviors
             try
             {
                 Clipboard.SetText(text);
+                // 1.72.0 audit: the copy gave no sign it worked; a small « Copié » now shows for a moment.
+                var button = (FrameworkElement)sender;
+                var tip = new System.Windows.Controls.ToolTip
+                {
+                    Content = OptiPaie.Desktop.Localization.TranslationSource.Instance["Kit_Copied"],
+                    PlacementTarget = button, Placement = PlacementMode.Top, IsOpen = true
+                };
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromSeconds(1.2) };
+                timer.Tick += (s, a) => { timer.Stop(); tip.IsOpen = false; };
+                timer.Start();
             }
             catch
             {
