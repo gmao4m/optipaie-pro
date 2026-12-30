@@ -3591,4 +3591,13 @@ Continuer ?</value></data>
   <data name="Cnas2_Subtitle" xml:space="preserve">
     <value>Préparez et vérifiez les déclarations du mois (DAC) et de l'année (DAS) à partir des paies enregistrées.</value>
   </data>
+  <data name="Recruit2_Subtitle" xml:space="preserve">
+    <value>Publier un poste, suivre les candidats étape par étape, puis embaucher en un clic : la fiche employé se crée toute seule.</value>
+  </data>
+  <data name="Asset2_Empty" xml:space="preserve">
+    <value>Aucun bien à afficher.</value>
+  </data>
+  <data name="Asset2_EmptyHint" xml:space="preserve">
+    <value>Ajoutez un ordinateur, un téléphone ou un véhicule, puis remettez-le à un employé : vous saurez toujours qui a quoi.</value>
+  </data>
 </root>

@@ -3591,4 +3591,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Cnas2_Subtitle" xml:space="preserve">
     <value>حضّر وراجع تصريحات الشهر (DAC) والسنة (DAS) انطلاقاً من الرواتب المسجّلة.</value>
   </data>
+  <data name="Recruit2_Subtitle" xml:space="preserve">
+    <value>انشر منصباً، تابع المترشحين خطوة بخطوة، ثم وظّف بنقرة واحدة: تُنشأ بطاقة الموظف وحدها.</value>
+  </data>
+  <data name="Asset2_Empty" xml:space="preserve">
+    <value>لا توجد ممتلكات لعرضها.</value>
+  </data>
+  <data name="Asset2_EmptyHint" xml:space="preserve">
+    <value>أضف حاسوباً أو هاتفاً أو سيارة، ثم سلّمه لموظف: تعرف دائماً من عنده ماذا.</value>
+  </data>
 </root>

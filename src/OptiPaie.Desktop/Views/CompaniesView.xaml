@@ -2,21 +2,19 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors">
-    <Grid Margin="28">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0">
-            <StackPanel HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Shell_Nav_Companies}" />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="{loc:Loc Companies_Subtitle}" />
-            </StackPanel>
-            <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding NewCommand}"
+        <!-- 1.72.0: the shared page header (kit) -->
+        <ui:PageHeader Grid.Row="0" Title="{loc:Loc Shell_Nav_Companies}" Subtitle="{loc:Loc Companies_Subtitle}">
+            <Button Style="{StaticResource PrimaryButton}" Height="34" Command="{Binding NewCommand}"
                     Content="{loc:Loc Companies_New}" />
-        </Grid>
+        </ui:PageHeader>
 
         <Grid Grid.Row="1" Margin="0,22,0,0">
             <Grid.ColumnDefinitions>
