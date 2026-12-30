@@ -3567,4 +3567,13 @@ Continuer ?</value></data>
   <data name="Pay2_ColDeduction" xml:space="preserve">
     <value>Retenue (DA)</value>
   </data>
+  <data name="Leave2_Subtitle" xml:space="preserve">
+    <value>Les demandes, les soldes et les congés pris. Un congé approuvé va tout seul dans la présence et la paie.</value>
+  </data>
+  <data name="Leave2_More" xml:space="preserve">
+    <value>Plus d'outils ▾</value>
+  </data>
+  <data name="Leave2_Year" xml:space="preserve">
+    <value>Année</value>
+  </data>
 </root>

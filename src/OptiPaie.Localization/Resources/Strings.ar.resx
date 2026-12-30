@@ -3567,4 +3567,13 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Pay2_ColDeduction" xml:space="preserve">
     <value>الاقتطاع (دج)</value>
   </data>
+  <data name="Leave2_Subtitle" xml:space="preserve">
+    <value>الطلبات والأرصدة والعطل المأخوذة. العطلة الموافق عليها تدخل وحدها في الحضور والرواتب.</value>
+  </data>
+  <data name="Leave2_More" xml:space="preserve">
+    <value>أدوات أخرى ▾</value>
+  </data>
+  <data name="Leave2_Year" xml:space="preserve">
+    <value>السنة</value>
+  </data>
 </root>

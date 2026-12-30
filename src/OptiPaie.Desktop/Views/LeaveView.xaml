@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:beh="clr-namespace:OptiPaie.Desktop.Behaviors"
-             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization">
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls">
     <UserControl.Resources>
         <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="{DynamicResource BrandSoft}" />
@@ -50,26 +51,19 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="24,20">
+    <Grid Margin="{StaticResource PagePadding}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!-- Title + year + new request -->
-        <Grid Grid.Row="0">
-            <StackPanel HorizontalAlignment="Left">
-                <TextBlock Style="{StaticResource H1}" Text="{loc:Loc Dashboard_Leave}" />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" Text="{loc:Loc Leave_Subtitle}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                <ComboBox Style="{StaticResource AppComboBox}" Width="90" Height="32" Margin="10,0,0,0" VerticalAlignment="Center"
-                          ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
-                <Button Style="{StaticResource PrimaryButton}" Height="32" Margin="10,0,0,0"
-                        Content="{loc:Loc Leave_NewRequest}" Command="{Binding NewCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}"
-                        ToolTip="{Binding CreateHint}" />
-                <Menu Background="Transparent" VerticalAlignment="Center" Margin="6,0,0,0">
-                    <MenuItem Header="{loc:Loc Common_More}" Height="32" Padding="8,0" VerticalContentAlignment="Center">
+        <!-- 1.72.0: the shared page header; ONE primary (« Nouvelle demande »); the rarer tools under « Plus » -->
+        <ui:PageHeader Grid.Row="0" Title="{loc:Loc Dashboard_Leave}" Subtitle="{loc:Loc Leave2_Subtitle}">
+            <StackPanel Orientation="Horizontal">
+                <Menu Background="Transparent" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <MenuItem Header="{loc:Loc Leave2_More}" Height="34" Padding="10,0" VerticalContentAlignment="Center" FontWeight="SemiBold"
+                              Foreground="{DynamicResource BrandText}" AutomationProperties.AutomationId="LeaveMore">
                         <MenuItem Header="{loc:Loc Leave_TeamBalances}" Command="{Binding BalancesCommand}" />
                         <MenuItem Header="{loc:Loc LeaveOpen_Title}" Command="{Binding OpeningCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}" />
                         <MenuItem Header="{loc:Loc Leave_Calendar}" Command="{Binding CalendarCommand}" />
@@ -78,8 +72,14 @@
                         <MenuItem Header="{loc:Loc Shell_Nav_Settings}" Command="{Binding SettingsCommand}" />
                     </MenuItem>
                 </Menu>
+                <TextBlock Text="{loc:Loc Leave2_Year}" Style="{StaticResource NoteText}" VerticalAlignment="Center" Margin="8,0,6,0" />
+                <ComboBox Style="{StaticResource AppComboBox}" Width="90" Height="34" VerticalAlignment="Center"
+                          ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" />
+                <Button Style="{StaticResource PrimaryButton}" Height="34" Margin="10,0,0,0"
+                        Content="{loc:Loc Leave_NewRequest}" Command="{Binding NewCommand}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVis}}"
+                        ToolTip="{Binding CreateHint}" />
             </StackPanel>
-        </Grid>
+        </ui:PageHeader>
 
         <TabControl Grid.Row="1" Margin="0,14,0,0" SelectedIndex="{Binding SelectedTab}">
             <TabItem Header="{loc:Loc Leave_TabRequests}">
