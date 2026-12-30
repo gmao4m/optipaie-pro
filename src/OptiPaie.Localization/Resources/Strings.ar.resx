@@ -3324,4 +3324,133 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Att_Today_Saved" xml:space="preserve">
     <value>{0}: {1} — حُفظ. لا شيء آخر للقيام به.</value>
   </data>
+  <data name="Kit_ProblemSaved" xml:space="preserve">
+    <value>تم حفظ التفاصيل في السجل لفريق الدعم. يمكنك مواصلة العمل.</value>
+  </data>
+  <data name="Kit_CopyForSupport" xml:space="preserve">
+    <value>نسخ التفاصيل لفريق الدعم</value>
+  </data>
+  <data name="Kit_Demo_Title" xml:space="preserve">
+    <value>الموظفون</value>
+  </data>
+  <data name="Kit_Demo_Subtitle" xml:space="preserve">
+    <value>قائمة موظفيك: أضف موظفا، افتح ملفه، واطبع وثائقه.</value>
+  </data>
+  <data name="Kit_Demo_Primary" xml:space="preserve">
+    <value>إضافة موظف</value>
+  </data>
+  <data name="Kit_Demo_Secondary" xml:space="preserve">
+    <value>استيراد من ملف إكسل</value>
+  </data>
+  <data name="Kit_Demo_Tertiary" xml:space="preserve">
+    <value>عرض الكل</value>
+  </data>
+  <data name="Kit_Demo_Danger" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Kit_Demo_Buttons" xml:space="preserve">
+    <value>الأزرار: زر رئيسي واحد في كل شاشة</value>
+  </data>
+  <data name="Kit_Demo_Figures" xml:space="preserve">
+    <value>الأرقام</value>
+  </data>
+  <data name="Kit_Demo_FigEffectif" xml:space="preserve">
+    <value>عدد الموظفين</value>
+  </data>
+  <data name="Kit_Demo_FigEffectifUnit" xml:space="preserve">
+    <value>موظفا</value>
+  </data>
+  <data name="Kit_Demo_FigEffectifCtx" xml:space="preserve">
+    <value>2 التحقوا هذا الشهر</value>
+  </data>
+  <data name="Kit_Demo_FigMasse" xml:space="preserve">
+    <value>كتلة الأجور لهذا الشهر</value>
+  </data>
+  <data name="Kit_Demo_FigMasseCtx" xml:space="preserve">
+    <value>بزيادة 2,4 % مقارنة بالشهر الماضي</value>
+  </data>
+  <data name="Kit_Demo_FigConges" xml:space="preserve">
+    <value>العطل الجارية</value>
+  </data>
+  <data name="Kit_Demo_FigCongesUnit" xml:space="preserve">
+    <value>أشخاص</value>
+  </data>
+  <data name="Kit_Demo_FigCongesCtx" xml:space="preserve">
+    <value>طلب واحد ينتظر الموافقة</value>
+  </data>
+  <data name="Kit_Demo_Table" xml:space="preserve">
+    <value>الجدول</value>
+  </data>
+  <data name="Kit_Demo_ColName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Kit_Demo_ColPost" xml:space="preserve">
+    <value>المنصب</value>
+  </data>
+  <data name="Kit_Demo_ColSalary" xml:space="preserve">
+    <value>الأجر القاعدي (دج)</value>
+  </data>
+  <data name="Kit_Demo_ColHired" xml:space="preserve">
+    <value>تاريخ الالتحاق</value>
+  </data>
+  <data name="Kit_Demo_ColState" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Kit_Demo_Chips" xml:space="preserve">
+    <value>الحالات: لون واحد لمعنى واحد</value>
+  </data>
+  <data name="Kit_Demo_ChipPresent" xml:space="preserve">
+    <value>حاضر</value>
+  </data>
+  <data name="Kit_Demo_ChipPaid" xml:space="preserve">
+    <value>مدفوع</value>
+  </data>
+  <data name="Kit_Demo_ChipLate" xml:space="preserve">
+    <value>متأخر</value>
+  </data>
+  <data name="Kit_Demo_ChipWaiting" xml:space="preserve">
+    <value>في الانتظار</value>
+  </data>
+  <data name="Kit_Demo_ChipAbsent" xml:space="preserve">
+    <value>غائب</value>
+  </data>
+  <data name="Kit_Demo_ChipInfo" xml:space="preserve">
+    <value>معلومة</value>
+  </data>
+  <data name="Kit_Demo_ChipClosed" xml:space="preserve">
+    <value>مغلق</value>
+  </data>
+  <data name="Kit_Demo_Form" xml:space="preserve">
+    <value>حقول الإدخال</value>
+  </data>
+  <data name="Kit_Demo_FieldName" xml:space="preserve">
+    <value>الاسم واللقب</value>
+  </data>
+  <data name="Kit_Demo_FieldNameHint" xml:space="preserve">
+    <value>كما في بطاقة التعريف</value>
+  </data>
+  <data name="Kit_Demo_FieldSalary" xml:space="preserve">
+    <value>الأجر القاعدي</value>
+  </data>
+  <data name="Kit_Demo_FieldSalaryHint" xml:space="preserve">
+    <value>بالدينار شهريا، مثلا 45 000</value>
+  </data>
+  <data name="Kit_Demo_FieldSalaryError" xml:space="preserve">
+    <value>لا يمكن أن يكون الأجر أقل من الأجر الأدنى المضمون (24 000 دج).</value>
+  </data>
+  <data name="Kit_Demo_Empty" xml:space="preserve">
+    <value>لا يوجد أي موظف حاليا</value>
+  </data>
+  <data name="Kit_Demo_EmptyHint" xml:space="preserve">
+    <value>أضف موظفك الأول لتحضير أجره ووثائقه.</value>
+  </data>
+  <data name="Kit_Demo_AdvancedBody" xml:space="preserve">
+    <value>الأوامر قليلة الاستعمال موجودة هنا، مطوية. لا تُحذف أبدا.</value>
+  </data>
+  <data name="Kit_Demo_Message" xml:space="preserve">
+    <value>رسالة</value>
+  </data>
+  <data name="Kit_Demo_MessageText" xml:space="preserve">
+    <value>تم حفظ أجور شهر ديسمبر. يمكنك الآن طباعة كشوف الأجور.</value>
+  </data>
 </root>

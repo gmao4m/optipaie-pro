@@ -43,11 +43,36 @@ namespace OptiPaie.Desktop.Common
         /// <summary>1.65.0: the message in the language of the program only.</summary>
         private static string One(string message) => OptiPaie.Desktop.Localization.ServiceText.Show(message);
 
+        /// <summary>1.72.0: every notice of the program in the one house window (ConfirmWindow.Notice), from any
+        /// thread. If that window cannot be shown (no application yet), the Windows box is the fallback.</summary>
+        private static void Notice(string message, string kind, string copyLabel = null, string copyText = null, string title = Caption)
+        {
+            System.Windows.Threading.Dispatcher ui = Application.Current?.Dispatcher;
+            if (ui != null && !ui.CheckAccess()) { ui.Invoke(() => Notice(message, kind, copyLabel, copyText, title)); return; }
+            try
+            {
+                if (Application.Current == null) throw new System.InvalidOperationException("no application");
+                var T = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+                Window owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current.MainWindow;
+                var window = ConfirmWindow.Notice(message, T["Common_Ok"], kind, copyLabel, copyText);
+                window.Title = title;
+                if (owner != null && owner.IsVisible) window.Owner = owner;
+                else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                App.ApplyFlowDirection(window);
+                window.ShowDialog();
+            }
+            catch
+            {
+                MessageBoxImage image = kind == "error" ? MessageBoxImage.Error : kind == "warning" ? MessageBoxImage.Warning : MessageBoxImage.Information;
+                MessageBox.Show(message, title, MessageBoxButton.OK, image, MessageBoxResult.OK, Reading);
+            }
+        }
+
         public static void Error(string message)
 
         {
 
-            MessageBox.Show(One(message), Caption, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, Reading);
+            Notice(One(message), "error");
 
         }
 
@@ -75,7 +100,7 @@ namespace OptiPaie.Desktop.Common
 
             CrashLog.Breadcrumb("Save not made: " + busy.Reason);
 
-            MessageBox.Show(One(busy.Message), Caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
+            Notice(One(busy.Message), "info");
 
             ((Application.Current?.MainWindow)?.DataContext as OptiPaie.Desktop.Shell.ShellViewModel)?.ShowCurrentData();
 
@@ -118,7 +143,7 @@ namespace OptiPaie.Desktop.Common
 
                 try { CrashLog.Fatal(businessMessage + " — " + payslip.Employee + " " + payslip.Period, payslip.InnerException ?? payslip); } catch { }
 
-                MessageBox.Show(One(payslip.Message), Caption, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, Reading);
+                Notice(One(payslip.Message), "warning");
 
                 return;
 
@@ -140,7 +165,11 @@ namespace OptiPaie.Desktop.Common
 
                 CrashLog.Fatal(businessMessage, ex); // also persist to crash.log for after-the-fact support
 
-                CrashDialog.Show(ex, CrashLog.Directory, details);
+                // 1.72.0: the customer reads one plain sentence; the technical detail is in the journal and
+                // « Copier le détail pour le support » puts it on the clipboard (it used to fill the screen).
+                var T = OptiPaie.Desktop.Localization.TranslationSource.Instance;
+                Notice(One(businessMessage) + System.Environment.NewLine + System.Environment.NewLine + T["Kit_ProblemSaved"], "error",
+                       T["Kit_CopyForSupport"], details);
 
             }
 
@@ -162,7 +191,7 @@ namespace OptiPaie.Desktop.Common
 
         {
 
-            MessageBox.Show(One(message), caption, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK, Reading);
+            Notice(One(message), "info", title: caption);
 
         }
 

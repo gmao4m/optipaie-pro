@@ -1,0 +1,122 @@
+<UserControl x:Class="OptiPaie.Desktop.Views.DesignKitView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls"
+             xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
+             FontFamily="{StaticResource AppFont}" Background="{DynamicResource Canvas}">
+    <!-- 1.72.0 — the design kit on one screen (every control, French and Arabic). It is not in the menu: it is the
+         reference a screen is checked against, rendered by tests/OptiPaie.UiTests/UxShots.cs. -->
+    <StackPanel Margin="{StaticResource PagePadding}">
+        <ui:PageHeader Title="{loc:Loc Kit_Demo_Title}" Subtitle="{loc:Loc Kit_Demo_Subtitle}">
+            <Button Content="{loc:Loc Kit_Demo_Primary}" Style="{StaticResource PrimaryButton}" />
+        </ui:PageHeader>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ui:FigureCard Label="{loc:Loc Kit_Demo_FigEffectif}" Value="48" Unit="{loc:Loc Kit_Demo_FigEffectifUnit}"
+                           Context="{loc:Loc Kit_Demo_FigEffectifCtx}" Icon="{StaticResource IconUsers}" />
+            <ui:FigureCard Grid.Column="1" Label="{loc:Loc Kit_Demo_FigMasse}" Value="2&#160;184&#160;500" Unit="{loc:Loc Common_CurrencyDa}"
+                           Context="{loc:Loc Kit_Demo_FigMasseCtx}" Icon="{StaticResource IconCash}" Kind="info" />
+            <ui:FigureCard Grid.Column="2" Label="{loc:Loc Kit_Demo_FigConges}" Value="3" Unit="{loc:Loc Kit_Demo_FigCongesUnit}"
+                           Context="{loc:Loc Kit_Demo_FigCongesCtx}" Icon="{StaticResource IconPlane}" Kind="pending" Margin="0,0,0,16" />
+        </Grid>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <Border Style="{StaticResource KitCard}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Kit_Demo_Buttons}" Style="{StaticResource CardTitle}" />
+                        <WrapPanel>
+                            <Button Content="{loc:Loc Kit_Demo_Primary}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" />
+                            <Button Content="{loc:Loc Kit_Demo_Secondary}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" />
+                            <Button Content="{loc:Loc Kit_Demo_Tertiary}" Style="{StaticResource TertiaryButton}" Margin="0,4,8,8" />
+                            <Button Content="{loc:Loc Kit_Demo_Danger}" Style="{StaticResource DangerButton}" Margin="0,0,8,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KitCard}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Kit_Demo_Chips}" Style="{StaticResource CardTitle}" />
+                        <WrapPanel>
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipPresent}" Kind="success" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipPaid}" Kind="success" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipLate}" Kind="pending" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipWaiting}" Kind="pending" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipAbsent}" Kind="danger" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipInfo}" Kind="info" Margin="0,0,8,8" />
+                            <ui:StatusChip Text="{loc:Loc Kit_Demo_ChipClosed}" Kind="neutral" Margin="0,0,8,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KitCard}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Kit_Demo_Form}" Style="{StaticResource CardTitle}" />
+                        <ui:FormField Label="{loc:Loc Kit_Demo_FieldName}" Hint="{loc:Loc Kit_Demo_FieldNameHint}">
+                            <TextBox Style="{StaticResource AppTextBox}" Text="BENALI Karim" />
+                        </ui:FormField>
+                        <ui:FormField Label="{loc:Loc Kit_Demo_FieldSalary}" Hint="{loc:Loc Kit_Demo_FieldSalaryHint}" Error="{loc:Loc Kit_Demo_FieldSalaryError}">
+                            <TextBox Style="{StaticResource AppTextBox}" Text="18&#160;000" FlowDirection="LeftToRight" />
+                        </ui:FormField>
+                        <ui:AdvancedOptions IsExpanded="True">
+                            <TextBlock Text="{loc:Loc Kit_Demo_AdvancedBody}" Style="{StaticResource NoteText}" />
+                        </ui:AdvancedOptions>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <Border Style="{StaticResource KitCard}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Kit_Demo_Table}" Style="{StaticResource CardTitle}" />
+                        <DataGrid x:Name="DemoGrid" Style="{StaticResource KitGrid}" Height="206">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{loc:Loc Kit_Demo_ColName}" Binding="{Binding Name}" Width="*" ElementStyle="{StaticResource TextCell}" />
+                                <DataGridTextColumn Header="{loc:Loc Kit_Demo_ColPost}" Binding="{Binding Post}" Width="*" ElementStyle="{StaticResource TextCell}" />
+                                <DataGridTextColumn Header="{loc:Loc Kit_Demo_ColSalary}" Binding="{Binding Salary}" Width="150" ElementStyle="{StaticResource NumCell}" />
+                                <DataGridTextColumn Header="{loc:Loc Kit_Demo_ColHired}" Binding="{Binding Hired}" Width="100" ElementStyle="{StaticResource NumCell}" />
+                                <DataGridTemplateColumn Header="{loc:Loc Kit_Demo_ColState}" Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate><ui:StatusChip Text="{Binding State}" Kind="{Binding Kind}" Margin="6,0" /></DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KitCard}">
+                    <ui:EmptyState Text="{loc:Loc Kit_Demo_Empty}" Hint="{loc:Loc Kit_Demo_EmptyHint}" ActionText="{loc:Loc Kit_Demo_Primary}"
+                                   Icon="{StaticResource IconUserPlus}" Margin="0,8" />
+                </Border>
+                <Border Style="{StaticResource KitCard}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Kit_Demo_Message}" Style="{StaticResource CardTitle}" />
+                        <Border Background="{DynamicResource Canvas}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="10" Padding="18,16">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="18" Margin="0,0,14,0" Background="{DynamicResource StatusInfoSoft}" VerticalAlignment="Top">
+                                        <TextBlock Text="i" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource StatusInfoText}" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{loc:Loc Kit_Demo_MessageText}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextPrimary}" LineHeight="21" />
+                                </Grid>
+                                <Button Content="{loc:Loc Common_Ok}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" MinWidth="104" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

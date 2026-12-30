@@ -3324,4 +3324,133 @@ Continuer ?</value></data>
   <data name="Att_Today_Saved" xml:space="preserve">
     <value>{0} : {1} — enregistré. Rien d'autre à faire.</value>
   </data>
+  <data name="Kit_ProblemSaved" xml:space="preserve">
+    <value>Le détail est enregistré dans le journal pour le support. Vous pouvez continuer à travailler.</value>
+  </data>
+  <data name="Kit_CopyForSupport" xml:space="preserve">
+    <value>Copier le détail pour le support</value>
+  </data>
+  <data name="Kit_Demo_Title" xml:space="preserve">
+    <value>Employés</value>
+  </data>
+  <data name="Kit_Demo_Subtitle" xml:space="preserve">
+    <value>La liste de vos salariés : ajoutez-en un, ouvrez sa fiche, imprimez ses documents.</value>
+  </data>
+  <data name="Kit_Demo_Primary" xml:space="preserve">
+    <value>Ajouter un salarié</value>
+  </data>
+  <data name="Kit_Demo_Secondary" xml:space="preserve">
+    <value>Importer depuis Excel</value>
+  </data>
+  <data name="Kit_Demo_Tertiary" xml:space="preserve">
+    <value>Voir tout</value>
+  </data>
+  <data name="Kit_Demo_Danger" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="Kit_Demo_Buttons" xml:space="preserve">
+    <value>Boutons : un seul principal par écran</value>
+  </data>
+  <data name="Kit_Demo_Figures" xml:space="preserve">
+    <value>Chiffres</value>
+  </data>
+  <data name="Kit_Demo_FigEffectif" xml:space="preserve">
+    <value>Effectif</value>
+  </data>
+  <data name="Kit_Demo_FigEffectifUnit" xml:space="preserve">
+    <value>salariés</value>
+  </data>
+  <data name="Kit_Demo_FigEffectifCtx" xml:space="preserve">
+    <value>2 arrivées ce mois</value>
+  </data>
+  <data name="Kit_Demo_FigMasse" xml:space="preserve">
+    <value>Masse salariale du mois</value>
+  </data>
+  <data name="Kit_Demo_FigMasseCtx" xml:space="preserve">
+    <value>+2,4 % par rapport au mois dernier</value>
+  </data>
+  <data name="Kit_Demo_FigConges" xml:space="preserve">
+    <value>Congés en cours</value>
+  </data>
+  <data name="Kit_Demo_FigCongesUnit" xml:space="preserve">
+    <value>personnes</value>
+  </data>
+  <data name="Kit_Demo_FigCongesCtx" xml:space="preserve">
+    <value>1 demande à approuver</value>
+  </data>
+  <data name="Kit_Demo_Table" xml:space="preserve">
+    <value>Tableau</value>
+  </data>
+  <data name="Kit_Demo_ColName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="Kit_Demo_ColPost" xml:space="preserve">
+    <value>Poste</value>
+  </data>
+  <data name="Kit_Demo_ColSalary" xml:space="preserve">
+    <value>Salaire de base (DA)</value>
+  </data>
+  <data name="Kit_Demo_ColHired" xml:space="preserve">
+    <value>Entrée le</value>
+  </data>
+  <data name="Kit_Demo_ColState" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="Kit_Demo_Chips" xml:space="preserve">
+    <value>États : une couleur, un sens</value>
+  </data>
+  <data name="Kit_Demo_ChipPresent" xml:space="preserve">
+    <value>Présent</value>
+  </data>
+  <data name="Kit_Demo_ChipPaid" xml:space="preserve">
+    <value>Payé</value>
+  </data>
+  <data name="Kit_Demo_ChipLate" xml:space="preserve">
+    <value>En retard</value>
+  </data>
+  <data name="Kit_Demo_ChipWaiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Kit_Demo_ChipAbsent" xml:space="preserve">
+    <value>Absent</value>
+  </data>
+  <data name="Kit_Demo_ChipInfo" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="Kit_Demo_ChipClosed" xml:space="preserve">
+    <value>Clôturé</value>
+  </data>
+  <data name="Kit_Demo_Form" xml:space="preserve">
+    <value>Champs de saisie</value>
+  </data>
+  <data name="Kit_Demo_FieldName" xml:space="preserve">
+    <value>Nom et prénom</value>
+  </data>
+  <data name="Kit_Demo_FieldNameHint" xml:space="preserve">
+    <value>Comme sur la carte d'identité</value>
+  </data>
+  <data name="Kit_Demo_FieldSalary" xml:space="preserve">
+    <value>Salaire de base</value>
+  </data>
+  <data name="Kit_Demo_FieldSalaryHint" xml:space="preserve">
+    <value>En dinars par mois, par exemple 45 000</value>
+  </data>
+  <data name="Kit_Demo_FieldSalaryError" xml:space="preserve">
+    <value>Le salaire ne peut pas être inférieur au SNMG (24 000 DA).</value>
+  </data>
+  <data name="Kit_Demo_Empty" xml:space="preserve">
+    <value>Aucun salarié pour le moment</value>
+  </data>
+  <data name="Kit_Demo_EmptyHint" xml:space="preserve">
+    <value>Ajoutez votre premier salarié pour préparer sa paie et ses documents.</value>
+  </data>
+  <data name="Kit_Demo_AdvancedBody" xml:space="preserve">
+    <value>Les commandes rarement utilisées sont ici, pliées. Elles ne sont jamais supprimées.</value>
+  </data>
+  <data name="Kit_Demo_Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Kit_Demo_MessageText" xml:space="preserve">
+    <value>La paie de décembre est enregistrée. Vous pouvez maintenant imprimer les fiches de paie.</value>
+  </data>
 </root>

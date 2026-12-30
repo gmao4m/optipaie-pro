@@ -94,4 +94,7 @@
     <SolidColorBrush x:Key="StatusPendingText" Color="#8A6118" />
     <SolidColorBrush x:Key="StatusDangerText" Color="#C4282D" />
 
+    <!-- 1.72.0 kit: the blue « information » chip. -->
+    <SolidColorBrush x:Key="StatusInfoSoft" Color="#E8EEFC" />
+    <SolidColorBrush x:Key="StatusInfoText" Color="#2F4FB8" />
 </ResourceDictionary>

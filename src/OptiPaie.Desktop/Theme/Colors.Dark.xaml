@@ -76,4 +76,7 @@
     <SolidColorBrush x:Key="ButtonDisabledFill" Color="#232B27" />
     <SolidColorBrush x:Key="ButtonDisabledText" Color="#7C887F" />
 
+    <!-- 1.72.0 kit: the blue « information » chip. -->
+    <SolidColorBrush x:Key="StatusInfoSoft" Color="#1C2540" />
+    <SolidColorBrush x:Key="StatusInfoText" Color="#9DB2F5" />
 </ResourceDictionary>
