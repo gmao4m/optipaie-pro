@@ -404,7 +404,7 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>Archive</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>Rapports</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>Déclarations CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>Attestations CNAS (ATS / DRT)</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
   <data name="AtsDrt_Title" xml:space="preserve"><value>ATS / DRT (CNAS)</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>Générez l'attestation de travail et de salaire (ATS) et la déclaration de reprise (DRT) — remplies automatiquement depuis le dossier de l'employé.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>Contrôle de préparation CNAS</value></data>

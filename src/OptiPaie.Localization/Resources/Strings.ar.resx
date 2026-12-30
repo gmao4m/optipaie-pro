@@ -404,7 +404,7 @@
   <data name="Shell_Nav_Archive" xml:space="preserve"><value>الأرشيف</value></data>
   <data name="Shell_Nav_Reports" xml:space="preserve"><value>التقارير</value></data>
   <data name="Shell_Nav_Cnas" xml:space="preserve"><value>تصريحات CNAS</value></data>
-  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS / DRT)</value></data>
+  <data name="Shell_Nav_Attestations" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
   <data name="AtsDrt_Title" xml:space="preserve"><value>شهادات CNAS (ATS/DRT)‎</value></data>
   <data name="AtsDrt_Subtitle" xml:space="preserve"><value>أنشئ شهادة العمل والأجر (ATS) وتصريح استئناف العمل (DRT) — تُملأ تلقائيًا من ملف الموظف.</value></data>
   <data name="Cnas_Title" xml:space="preserve"><value>التحقق من جاهزية CNAS</value></data>
