@@ -19,9 +19,17 @@ namespace OptiPaie.Desktop.Common
 
         public static ICommand Go { get; } = new RelayCommand(p => Navigate?.Invoke(p as string));
 
-        public static bool LoansAllowed => CanOpen?.Invoke("loans") ?? true;
-        public static bool LoansReportAllowed => CanOpen?.Invoke("loansreport") ?? true;
-        public static bool CnasAllowed => CanOpen?.Invoke("cnas") ?? true;
-        public static bool AttestationsAllowed => CanOpen?.Invoke("attestations") ?? true;
+        public static bool LoansAllowed => Allowed("loans");
+        public static bool LoansReportAllowed => Allowed("loansreport");
+        public static bool CnasAllowed => Allowed("cnas");
+        public static bool AttestationsAllowed => Allowed("attestations");
+
+        // Read while the screen is built. A failed role read must never stop the screen from opening: the tab is
+        // only a shortcut, and the shell's own Navigate still checks the role before it opens anything.
+        private static bool Allowed(string key)
+        {
+            try { return CanOpen?.Invoke(key) ?? true; }
+            catch (Exception) { return true; }
+        }
     }
 }
