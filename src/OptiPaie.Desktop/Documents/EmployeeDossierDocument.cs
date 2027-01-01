@@ -94,15 +94,7 @@ namespace OptiPaie.Desktop.Documents
                     Section(col, "Parcours de carrière", new[] { "Date", "Événement", "Détail" }, _d.Career, new float[] { 1.2f, 2, 3 });
                 });
 
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("Dossier employé · ").FontSize(7.5f).FontColor(Muted);
-                    t.Span(_d.CompanyName ?? "").FontSize(7.5f).FontColor(Muted);
-                    t.Span("   ·   page ").FontSize(7.5f).FontColor(Muted);
-                    t.CurrentPageNumber().FontSize(7.5f).FontColor(Muted);
-                    t.Span(" / ").FontSize(7.5f).FontColor(Muted);
-                    t.TotalPages().FontSize(7.5f).FontColor(Muted);
-                });
+                page.Footer().Element(c => OptiPaie.Services.Documents.HouseFooter.Footer(c, "Dossier employé · " + (_d.CompanyName ?? "")));   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 
@@ -143,20 +135,7 @@ namespace OptiPaie.Desktop.Documents
                 });
 
                 // « ملف الموظف · الشركة · صفحة 1 من 2 »: each word, name and number its own run.
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("ملف الموظف").FontSize(7.5f).FontColor(Muted);
-                    t.Span("   ·   ").FontSize(7.5f).FontColor(Muted);
-                    ArabicPdf.Spans(t, _d.CompanyName ?? "", s => s.FontSize(7.5f).FontColor(Muted));
-                    t.Span("   ·   ").FontSize(7.5f).FontColor(Muted);
-                    t.Span("صفحة").FontSize(7.5f).FontColor(Muted);
-                    t.Span(" ").FontSize(7.5f);
-                    t.CurrentPageNumber().FontSize(7.5f).FontColor(Muted);
-                    t.Span(" ").FontSize(7.5f);
-                    t.Span("من").FontSize(7.5f).FontColor(Muted);
-                    t.Span(" ").FontSize(7.5f);
-                    t.TotalPages().FontSize(7.5f).FontColor(Muted);
-                });
+                page.Footer().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 

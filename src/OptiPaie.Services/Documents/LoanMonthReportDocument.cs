@@ -130,6 +130,7 @@ namespace OptiPaie.Services.Documents
                         Pair(c, "Remboursé en espèces", "المسدَّد نقدًا", _r.RepaidByHand);
                         Pair(c, "Retenu sur un solde de tout compte", "المقتطع من تصفية كلّ الحسابات", _r.RepaidAtExit);
                     });
+                    col.Item().Element(c => HouseHeader.Signature(c, _ar));   // 1.73.0: the house signature block
                 });
 
                 page.Footer().Element(HouseFooter.Footer);   // 1.72.0: house footer

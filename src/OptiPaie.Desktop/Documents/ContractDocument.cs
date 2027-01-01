@@ -125,11 +125,7 @@ namespace OptiPaie.Desktop.Documents
                         .Text("Fait le " + Date(contract.SignedDate ?? DateTime.Today)).FontSize(9).FontColor("#555");
                 });
 
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
-                    t.Span(company?.NameFr ?? string.Empty).FontSize(8).FontColor("#999");
-                });
+                page.Footer().Element(c => OptiPaie.Services.Documents.HouseFooter.Footer(c, company?.NameFr));   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 

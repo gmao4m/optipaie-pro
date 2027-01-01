@@ -173,7 +173,7 @@ namespace OptiPaie.Desktop.ViewModels
             {
                 // 1.65.0: an internal report follows the program language (the CACOBATPH declarations stay French).
                 bool arabic = PrintsInArabic(_selectedReport?.Key, _services.Localization.IsRightToLeft);
-                var document = new ReportDocument(ForExport(_current, arabic, _selectedCompany), arabic);
+                var document = new ReportDocument(ForExport(_current, arabic, _selectedCompany), arabic, _selectedCompany);
                 Document.Create(document.Compose).GeneratePdf(path);
                 Open(path);
             }

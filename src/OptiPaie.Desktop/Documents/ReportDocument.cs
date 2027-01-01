@@ -19,10 +19,14 @@ namespace OptiPaie.Desktop.Documents
         private readonly ReportTable _table;
         private readonly HashSet<int> _numeric;
         private readonly bool _ar;
+        private readonly OptiPaie.Core.Dtos.MonthCloseCompany _company;
 
-        public ReportDocument(ReportTable table, bool arabic = false)
+        /// <param name="company">1.73.0: when given, the paper carries the house header (company, identifiers, green line)
+        /// and the signature block, like the month-end papers.</param>
+        public ReportDocument(ReportTable table, bool arabic = false, OptiPaie.Core.Entities.Company company = null)
         {
             _table = table;
+            _company = company == null ? null : OptiPaie.Services.Documents.HouseHeader.From(company);
             _numeric = new HashSet<int>(table.NumericColumns ?? new List<int>());
             _ar = arabic;
         }
@@ -43,12 +47,22 @@ namespace OptiPaie.Desktop.Documents
 
                 page.Header().Column(col =>
                 {
+                    if (_company != null)
+                    {
+                        OptiPaie.Services.Documents.HouseHeader.Block(col, _company, false, right =>
+                        {
+                            right.Item().AlignRight().Text(_table.Title ?? string.Empty).FontSize(14).Bold().FontColor("#1E2A33");
+                            if (!string.IsNullOrWhiteSpace(_table.Subtitle))
+                                right.Item().AlignRight().Text(_table.Subtitle).FontSize(9).FontColor("#0B5D3B").SemiBold();
+                        });
+                        return;
+                    }
                     col.Item().Text(_table.Title ?? string.Empty).FontSize(14).SemiBold();
                     if (!string.IsNullOrWhiteSpace(_table.Subtitle))
                         col.Item().Text(_table.Subtitle).FontSize(9).FontColor("#555");
                 });
 
-                page.Content().PaddingTop(10).Table(table =>
+                page.Content().PaddingTop(10).Column(body => { body.Item().Table(table =>
                 {
                     table.ColumnsDefinition(c =>
                     {
@@ -78,14 +92,10 @@ namespace OptiPaie.Desktop.Documents
                         }
                     }
                 });
-
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
-                    t.CurrentPageNumber().FontSize(8).FontColor("#999");
-                    t.Span(" / ").FontSize(8).FontColor("#999");
-                    t.TotalPages().FontSize(8).FontColor("#999");
+                    if (_company != null) body.Item().Element(c => OptiPaie.Services.Documents.HouseHeader.Signature(c, false));
                 });
+
+                page.Footer().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 
@@ -101,12 +111,22 @@ namespace OptiPaie.Desktop.Documents
 
                 page.Header().Column(col =>
                 {
+                    if (_company != null)
+                    {
+                        OptiPaie.Services.Documents.HouseHeader.Block(col, _company, true, right =>
+                        {
+                            ArabicPdf.Text(right.Item(), _table.Title, s => s.FontSize(14).Bold().FontColor("#1E2A33"));
+                            if (!string.IsNullOrWhiteSpace(_table.Subtitle))
+                                ArabicPdf.Text(right.Item(), _table.Subtitle, s => s.FontSize(9).SemiBold().FontColor("#0B5D3B"));
+                        });
+                        return;
+                    }
                     ArabicPdf.Text(col.Item(), _table.Title, s => s.FontSize(14).SemiBold());
                     if (!string.IsNullOrWhiteSpace(_table.Subtitle))
                         ArabicPdf.Text(col.Item(), _table.Subtitle, s => s.FontSize(9).FontColor("#555"));
                 });
 
-                page.Content().PaddingTop(10).Table(table =>
+                page.Content().PaddingTop(10).Column(body => { body.Item().Table(table =>
                 {
                     table.ColumnsDefinition(c =>
                     {
@@ -133,15 +153,11 @@ namespace OptiPaie.Desktop.Documents
                         }
                     }
                 });
+                    if (_company != null) body.Item().Element(c => OptiPaie.Services.Documents.HouseHeader.Signature(c, true));
+                });
 
                 // « OptiPaie PRO — 1 / 2 »: the product name and the page numbers, laid left to right as before.
-                page.Footer().ContentFromLeftToRight().AlignCenter().Text(t =>
-                {
-                    t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
-                    t.CurrentPageNumber().FontSize(8).FontColor("#999");
-                    t.Span(" / ").FontSize(8).FontColor("#999");
-                    t.TotalPages().FontSize(8).FontColor("#999");
-                });
+                page.Footer().ContentFromLeftToRight().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 

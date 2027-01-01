@@ -39,7 +39,7 @@ namespace OptiPaie.Tests
         private IBatchPayrollService _batch;
 
         private long _companyId;
-        private static readonly int Year = DateTime.Today.Year;
+        private static readonly int Year = DateTime.Today.Year - 1; // 1.73.0: a past year, so 1 February and June are never in the future (these tests broke every January)
         private const int Month = 6;
 
         [SetUp]

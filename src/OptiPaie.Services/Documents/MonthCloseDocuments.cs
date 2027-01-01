@@ -208,6 +208,7 @@ namespace OptiPaie.Services.Documents
                         MonthCloseLayout.SectionTitle(col, MonthCloseLayout.L(ar, "Totaux par mois", "المجاميع حسب الشهر"));
                         col.Item().Element(MonthTotals);
                     }
+                    col.Item().Element(c => HouseHeader.Signature(c, _ar));   // 1.73.0: the house signature block
                 });
             });
         }
@@ -412,6 +413,7 @@ namespace OptiPaie.Services.Documents
 
                     MonthCloseLayout.SectionTitle(col, MonthCloseLayout.L(ar, "Détail par salarié", "التفصيل حسب الموظف"));
                     col.Item().Element(Table);
+                    col.Item().Element(c => HouseHeader.Signature(c, _ar));   // 1.73.0: the house signature block
                 });
             });
         }

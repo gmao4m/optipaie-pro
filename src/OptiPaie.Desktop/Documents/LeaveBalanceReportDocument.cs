@@ -93,12 +93,7 @@ namespace OptiPaie.Desktop.Documents
                     }
                 });
 
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.CurrentPageNumber();
-                    t.Span(" / ");
-                    t.TotalPages();
-                });
+                page.Footer().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 
@@ -151,12 +146,7 @@ namespace OptiPaie.Desktop.Documents
                     }
                 });
 
-                page.Footer().ContentFromLeftToRight().AlignCenter().Text(t =>
-                {
-                    t.CurrentPageNumber();
-                    t.Span(" / ");
-                    t.TotalPages();
-                });
+                page.Footer().ContentFromLeftToRight().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 

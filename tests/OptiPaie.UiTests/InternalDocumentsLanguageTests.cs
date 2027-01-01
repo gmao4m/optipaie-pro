@@ -36,7 +36,8 @@ namespace OptiPaie.UiTests
         {
             Assert.That(pdf, Is.Not.Null.And.Not.Empty);
             Assert.That(EmbedsArabicFont(pdf), Is.True, "the Arabic print must embed the Arabic face");
-            string text = InternalDocumentSamples.Text(pdf);
+            // the product name in the house footer (« 01/01/2027 · OptiPaie PRO · 1 / 2 ») is a name, not a French word
+            string text = InternalDocumentSamples.Text(pdf).Replace("OptiPaie PRO", "");
             var left = frenchWords.Where(w => text.IndexOf(w, StringComparison.Ordinal) >= 0).ToList();
             Assert.That(left, Is.Empty, "French program words left in the Arabic print: " + string.Join(", ", left) + "\n" + text);
         }

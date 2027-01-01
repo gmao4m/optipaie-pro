@@ -66,13 +66,7 @@ namespace OptiPaie.Desktop.Documents
                     }
                 });
 
-                page.Footer().AlignCenter().Text(t =>
-                {
-                    t.Span("OptiPaie PRO — ").FontSize(8).FontColor("#999");
-                    t.CurrentPageNumber().FontSize(8).FontColor("#999");
-                    t.Span(" / ").FontSize(8).FontColor("#999");
-                    t.TotalPages().FontSize(8).FontColor("#999");
-                });
+                page.Footer().Element(OptiPaie.Services.Documents.HouseFooter.Footer);   // 1.73.0: the house footer (date · OptiPaie PRO · page / pages)
             });
         }
 
