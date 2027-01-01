@@ -35,6 +35,7 @@ namespace OptiPaie.UiTests
             ("dashboard",    "DashboardViewModel",       "DashboardView"),
             ("employees",    "EmployeesViewModel",       "EmployeesView"),
             ("attendance",   "AttendanceMatrixViewModel","AttendanceMatrixView"),
+            ("pointagesettings", "PointageSettingsViewModel", "PointageSettingsWindow"),
             ("payroll",      "PayrollViewModel",         "PayrollView"),
             ("leave",        "LeaveViewModel",           "LeaveView"),
             ("loans",        "LoanViewModel",            "LoanView"),
@@ -87,6 +88,15 @@ namespace OptiPaie.UiTests
                 services.CompanyContext.Active = services.Companies.Get(cid);
             }
 
+            // 1.73.0: UX_RECORDMODE = NotAsked | Manual | Device | Both, set on the copy before the pictures
+            string rm = Environment.GetEnvironmentVariable("UX_RECORDMODE");
+            if (!string.IsNullOrWhiteSpace(rm) && services.TimeClock != null)
+            {
+                var prefs = services.TimeClock.GetPrefs(services.CompanyContext.Active.Id);
+                prefs.RecordMode = (OptiPaie.Core.TimeClock.RecordMode)Enum.Parse(typeof(OptiPaie.Core.TimeClock.RecordMode), rm, true);
+                services.TimeClock.SavePrefs(services.CompanyContext.Active.Id, prefs);
+            }
+
             string outDir = Environment.GetEnvironmentVariable("UX_OUT") ?? Path.Combine(temp, "optipaie-ux-shots");
             string tag = Environment.GetEnvironmentVariable("UX_TAG") ?? "now";
             Directory.CreateDirectory(outDir);
@@ -104,11 +114,14 @@ namespace OptiPaie.UiTests
                     try
                     {
                         services.Localization.SetLanguage(lang);
-                        object vm = vmName == null ? null : BuildVm(asm, vmName, services);
+                        object vm = vmName == "PointageSettingsViewModel"
+                            ? new OptiPaie.Desktop.ViewModels.Attendance.PointageSettingsViewModel(services, services.TimeClock, services.CompanyContext.Active.Id)
+                            : vmName == null ? null : BuildVm(asm, vmName, services);
                         if (vmName != null && vm == null) { log.Add($"{key}/{lang}: VM {vmName} not built"); continue; }
                         if (vm != null) Activate(vm);
                         Type viewType = asm.GetTypes().First(t => t.Name == viewName);
                         var view = (FrameworkElement)Activator.CreateInstance(viewType);
+                        if (view is Window w0) { var inner = (FrameworkElement)w0.Content; w0.Content = null; inner.Width = Width - 40; view = inner; } // a window: its content
                         if (vm != null) view.DataContext = vm;
                         var host = new Border
                         {

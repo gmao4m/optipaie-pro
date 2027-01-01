@@ -1285,9 +1285,19 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             Word = !h.Known ? vm.One(h.Ignored ? "Ignoré / متجاهل" : "Numéro non relié / رقم غير مربوط")
                  : h.Count == 1 ? (vm.EntryOnly ? vm.One("Présent (arrivée) / حاضر (وصول)") : vm.One("Un seul pointage / بصمة واحدة")) : vm.One("Présent / حاضر");
             InAttendance = !h.Known ? (h.Ignored ? string.Empty : vm.One("Choisissez l'employé de ce numéro ci-dessus / اختر الموظف لهذا الرقم في الأعلى"))
-                : hand != null ? vm.One("Modifié à la main — gardé (pointeuse : " + vm.One(hand.DeviceText) + ") / عُدّل يدويا — يبقى (الجهاز: " + Arabic(hand.DeviceText) + ")")
+                : hand != null ? vm.One("Modifié à la main" + HandWho(hand, false) + " — gardé (pointeuse : " + vm.One(hand.DeviceText) + ") / عُدّل يدويا" + HandWho(hand, true) + " — يبقى (الجهاز: " + Arabic(hand.DeviceText) + ")")
                 : h.InAttendance ? vm.One("Déjà dans la présence / موجود في الحضور") : vm.One("Pas encore dans la présence / غير مسجل في الحضور بعد");
             RevertText = vm.One("Reprendre la pointeuse / الرجوع إلى قيمة الجهاز");
+        }
+
+        /// <summary>1.73.0: « par Karim, le 02/01/2027 09:14 » when the journal knows it.</summary>
+        private static string HandWho(HandDay h, bool ar)
+        {
+            string who = string.IsNullOrWhiteSpace(h.ChangedBy) ? null : h.ChangedBy.Trim();
+            string when = h.ChangedAtUtc.HasValue ? h.ChangedAtUtc.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : null;
+            if (who == null && when == null) return string.Empty;
+            return ar ? (who != null ? " من طرف " + who : "") + (when != null ? " يوم " + when : "")
+                      : (who != null ? " par " + who : "") + (when != null ? ", le " + when : "");
         }
 
         private static string Arabic(string bilingual)

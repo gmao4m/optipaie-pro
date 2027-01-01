@@ -195,6 +195,7 @@ namespace OptiPaie.Desktop.Composition
             loanService.Audit = auditService;
             assetService.Audit = auditService;
             employeeService.Audit = auditService;   // employee lifecycle + salary changes
+            attendanceService.Audit = auditService; // 1.73.0: who changed a day the fingerprint device had written
             atsService.Audit = auditService;         // recruitment: candidate hired -> employee
             // 1.63.0: where employees « sans contrat » appear - customer settings on one card (Paramètres), every change audited.
             var withoutContractRules = new WithoutContractRules(settingsService) { Audit = auditService, Access = access };

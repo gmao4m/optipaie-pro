@@ -21,6 +21,22 @@
 
         <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <!-- 1.73.0: how attendance is recorded — decides what the attendance screen shows; deletes nothing -->
+                <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding RecordTitle}" />
+                        <TextBlock Margin="0,4,0,8" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMuted}" Text="{Binding RecordIntro}" />
+                        <RadioButton GroupName="Record" Margin="0,3" IsChecked="{Binding RecordManual}" AutomationProperties.AutomationId="PtRecordManual">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding RecordManualText}" />
+                        </RadioButton>
+                        <RadioButton GroupName="Record" Margin="0,3" IsChecked="{Binding RecordDevice}" AutomationProperties.AutomationId="PtRecordDevice">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding RecordDeviceText}" />
+                        </RadioButton>
+                        <RadioButton GroupName="Record" Margin="0,3" IsChecked="{Binding RecordBoth}" AutomationProperties.AutomationId="PtRecordBoth">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding RecordBothText}" />
+                        </RadioButton>
+                    </StackPanel>
+                </Border>
                 <!-- the start time and the tolerance: one rule for the device and the screens typed by hand -->
                 <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,12">
                     <StackPanel>

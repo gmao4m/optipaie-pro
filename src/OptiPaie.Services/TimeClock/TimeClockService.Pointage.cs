@@ -46,7 +46,7 @@ namespace OptiPaie.Services.TimeClock
             Audit.Record("TimeClockSetup", companyId, AuditAction.Updated,
                 "Réglages du pointage : synchronisation " + (prefs.AutoSync ? "automatique" : "manuelle")
                 + ", présence " + (prefs.AutoInsert ? "automatique" : "à la demande")
-                + ", mode " + prefs.Mode
+                + ", mode " + prefs.Mode + ", présence " + prefs.RecordMode
                 + (prefs.CountFrom.HasValue ? ", compter à partir du " + prefs.CountFrom.Value.ToString("dd/MM/yyyy", Inv) : string.Empty));
             return Result.Ok();
         }
@@ -375,7 +375,22 @@ namespace OptiPaie.Services.TimeClock
                 {
                     if (!records.TryGetValue((w.EmployeeId, w.WorkDate.Date), out AttendanceRecord rec)) continue;
                     if (ValuesOf(rec).Fingerprint() == w.Fingerprint) continue;
-                    list.Add(new HandDay { EmployeeId = w.EmployeeId, Date = w.WorkDate.Date, DeviceText = DeviceText(w.Fingerprint) });
+                    list.Add(new HandDay { EmployeeId = w.EmployeeId, Date = w.WorkDate.Date, DeviceText = DeviceText(w.Fingerprint), ChangedAtUtc = rec.UpdatedAtUtc });
+                }
+                // 1.73.0: who — the journal line the attendance service writes for a hand change of a device day
+                foreach (var g in list.GroupBy(h => h.EmployeeId))
+                {
+                    List<AuditEntry> lines = uow.Audit.GetForEntity(OptiPaie.Services.AttendanceService.HandEditEntity, g.Key).ToList();
+                    if (lines.Count == 0) continue;
+                    foreach (HandDay h in g)
+                    {
+                        string day = h.Date.ToString("dd/MM/yyyy", Inv);
+                        AuditEntry last = lines.Where(a => a.Summary != null && a.Summary.StartsWith(day, StringComparison.Ordinal))
+                                               .OrderByDescending(a => a.CreatedAtUtc).FirstOrDefault();
+                        if (last == null) continue;
+                        h.ChangedBy = last.Actor;
+                        if (!h.ChangedAtUtc.HasValue || last.CreatedAtUtc > h.ChangedAtUtc.Value) h.ChangedAtUtc = last.CreatedAtUtc;
+                    }
                 }
                 return list;
             }

@@ -203,8 +203,77 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public string SearchHint => Tr("Rechercher un employé…", "البحث عن موظف…");
         private static string Tr(string fr, string ar) => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft ? ar : fr;
 
+        // ------------------------------------------------------------------ 1.73.0: how the company records attendance
+
+        private OptiPaie.Core.TimeClock.RecordMode _recordMode = OptiPaie.Core.TimeClock.RecordMode.NotAsked;
+        private bool _hasCompanyForMode;
+
+        /// <summary>The question « Comment enregistrez-vous la présence ? » — shown the first time, never again once answered.</summary>
+        public bool AskRecordMode => _hasCompanyForMode && _recordMode == OptiPaie.Core.TimeClock.RecordMode.NotAsked;
+
+        /// <summary>Device button, status line, « Réessayer »: only when the answer involves a device (or, not answered yet,
+        /// when a device is already linked). In « Saisie manuelle » nothing about a device shows.</summary>
+        public bool ShowDevice => _recordMode == OptiPaie.Core.TimeClock.RecordMode.Device || _recordMode == OptiPaie.Core.TimeClock.RecordMode.Both
+                                  || (_recordMode == OptiPaie.Core.TimeClock.RecordMode.NotAsked && _tcLinked);
+
+        public string RecordModeQuestion => RecordModeTexts.Question(Rtl);
+        public string RecordModeIntro => RecordModeTexts.Intro(Rtl);
+        public ObservableCollection<RecordModeOption> RecordModeOptions { get; } = new ObservableCollection<RecordModeOption>();
+        private static bool Rtl => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft;
+
+        private void LoadRecordMode(Company c)
+        {
+            _hasCompanyForMode = c != null && _services.TimeClock != null;
+            _recordMode = _hasCompanyForMode ? _services.TimeClock.GetPrefs(c.Id).RecordMode : OptiPaie.Core.TimeClock.RecordMode.NotAsked;
+            RecordModeOptions.Clear();
+            if (AskRecordMode)
+            {
+                var recommended = _tcLinked ? OptiPaie.Core.TimeClock.RecordMode.Both : OptiPaie.Core.TimeClock.RecordMode.Manual;
+                foreach (var m in new[] { OptiPaie.Core.TimeClock.RecordMode.Manual, OptiPaie.Core.TimeClock.RecordMode.Device, OptiPaie.Core.TimeClock.RecordMode.Both })
+                {
+                    var mode = m;
+                    RecordModeOptions.Add(new RecordModeOption
+                    {
+                        Mode = m, Title = RecordModeTexts.Title(m, Rtl), Text = RecordModeTexts.Text(m, Rtl),
+                        IsRecommended = m == recommended, RecommendedText = RecordModeTexts.Recommended(Rtl),
+                        Command = new RelayCommand(() => ChooseRecordMode(mode))
+                    });
+                }
+            }
+            Raise(nameof(AskRecordMode));
+            Raise(nameof(ShowDevice));
+            Raise(nameof(RecordModeQuestion));
+            Raise(nameof(RecordModeIntro));
+        }
+
+        /// <summary>Saves the answer. Changes only what the screen shows: no attendance day and no punch is touched.</summary>
+        public void ChooseRecordMode(OptiPaie.Core.TimeClock.RecordMode mode)
+        {
+            Company c = _selectedCompany ?? _services.CompanyContext.Active;
+            if (c == null || _services.TimeClock == null) return;
+            try
+            {
+                OptiPaie.Core.TimeClock.PointagePrefs p = _services.TimeClock.GetPrefs(c.Id);
+                p.RecordMode = mode;
+                Result r = _services.TimeClock.SavePrefs(c.Id, p);
+                if (r.IsFailure) { Dialogs.Error(r.Error); return; }
+            }
+            catch (Exception ex) { Dialogs.ErrorWithLog(Tr("Le choix n'a pas pu être enregistré.", "تعذّر حفظ الاختيار."), ex); return; }
+            PointageSync.Raise();
+            RefreshTimeClockLine();
+        }
+
         /// <summary>Reads the line again (after each automatic read, and when the screen opens). Never throws.</summary>
         public void RefreshTimeClockLine()
+        {
+            try { RefreshTimeClockLineCore(); }
+            finally
+            {
+                try { LoadRecordMode(_selectedCompany ?? _services.CompanyContext.Active); } catch (Exception) { /* advisory */ }
+            }
+        }
+
+        private void RefreshTimeClockLineCore()
         {
             try
             {
@@ -238,6 +307,10 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             // The active company comes from the single global selector in the header.
             _selectedCompany = _services.CompanyContext.Active;
             Raise(nameof(SelectedCompany));
+            // 1.73.0: the department list was only filled when the company changed from the old selector — opened from
+            // the menu it stayed « Tous », so the department filter did nothing. Filled on every opening now; the
+            // department chosen earlier in the session stays chosen if it still exists.
+            RebuildDepartments();
             // 1.67.0: today belongs to the month that pays it (the 20th of November is paid in December on a 15-to-14 period).
             if (_selectedYear == DateTime.Today.Year && _selectedMonth == DateTime.Today.Month) ShowPayMonthOfToday();
             Daily.Date = DateTime.Today; // opens on today; also triggers Daily.Load()
@@ -300,7 +373,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
                 Departments.Add(dept);
             }
 
-            _selectedDepartment = AllDepartments;
+            if (!Departments.Contains(_selectedDepartment, StringComparer.OrdinalIgnoreCase)) _selectedDepartment = AllDepartments;
             Raise(nameof(SelectedDepartment));
         }
 

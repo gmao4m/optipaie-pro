@@ -89,7 +89,9 @@
                 <Button Style="{StaticResource TertiaryButton}" Height="34" Margin="0,0,0,4" Padding="10,0" AutomationProperties.AutomationId="AttPointageSettings"
                         Content="{Binding PointageSettingsText}" ToolTip="{loc:Loc Week_Intro}" Command="{Binding PointageSettingsCommand}" />
                 <!-- 1.71.0 — « Lier une pointeuse » only when nothing is linked; else the honest line, which opens the device window -->
+                <!-- 1.73.0: only when the answer to « Comment enregistrez-vous la présence ? » involves a device (hidden, never deleted) -->
                 <Button Height="34" Margin="8,0,0,4" Padding="12,0" AutomationProperties.AutomationId="AttTimeClockLine"
+                        Visibility="{Binding ShowDevice, Converter={StaticResource BoolToVis}}"
                         Content="{Binding TimeClockLabel}" ToolTip="{Binding TimeClockDetail}" Command="{Binding TimeClockCommand}">
                     <Button.Style>
                         <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
@@ -107,7 +109,8 @@
                     </Button.Style>
                 </Button>
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="6,0,0,4" Padding="12,0" Content="{Binding RetryText}" Command="{Binding RetrySyncCommand}"
-                        Visibility="{Binding TimeClockProblem, Converter={StaticResource BoolToVis}}" />
+                        Visibility="{Binding TimeClockProblem, Converter={StaticResource BoolToVis}}"
+                        IsEnabled="{Binding ShowDevice}" />
                 <Button Style="{StaticResource SecondaryButton}" Height="34" Margin="8,0,0,4" Padding="12,0"
                         Content="{loc:Loc Att_Today_Reports}" Command="{Binding ReportsCommand}" />
             </WrapPanel>
@@ -405,5 +408,48 @@
                 </Grid>
             </Grid>
         </Expander>
+
+        <!-- 1.73.0: asked ONCE, the first time the section opens — then never again (changed in « Réglages du pointage ») -->
+        <Border Grid.Row="1" Grid.RowSpan="5" Background="{DynamicResource Canvas}" Panel.ZIndex="10"
+                Visibility="{Binding AskRecordMode, Converter={StaticResource BoolToVis}}" AutomationProperties.AutomationId="AttRecordModeQuestion">
+            <Border Style="{StaticResource KitCard}" MaxWidth="760" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,8,0,0" Padding="24,20">
+                <StackPanel>
+                    <TextBlock Text="{Binding RecordModeQuestion}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="{Binding RecordModeIntro}" Margin="0,6,0,14" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                    <ItemsControl ItemsSource="{Binding RecordModeOptions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding Command}" Margin="0,0,0,10" Cursor="Hand" HorizontalContentAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding Title}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
+                                                    CornerRadius="10" Padding="16,12">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                                        <Border Margin="10,0,0,0" Padding="8,1" CornerRadius="9" Background="{DynamicResource BrandSoft}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="{Binding RecommendedText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Text}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Brand}" />
+                                                    <Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoft}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </Border>
     </Grid>
 </UserControl>

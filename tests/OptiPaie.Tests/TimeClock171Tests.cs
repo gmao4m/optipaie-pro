@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using NUnit.Framework;
+using OptiPaie.Core.Dtos;
 using OptiPaie.Core.Entities;
 using OptiPaie.Core.Enums;
 using OptiPaie.Core.Interfaces.Repositories;
@@ -103,6 +104,16 @@ namespace OptiPaie.Tests
         {
             using (IUnitOfWork uow = _uow.Create())
                 uow.TimeClock.SaveDevice(new ClockDevice { CompanyId = _company, Name = "K40/ID", Model = "K40/ID", SerialNumber = Door, SourceKey = Door, Address = "192.168.100.100", Port = 4370, CreatedAtUtc = linkedOn });
+            // 1.73.0: the repository stamps the link date with the real clock; the tests mean « linked on linkedOn »
+            // (P8 began failing on 1 January 2027 when « now » moved a year past the test's December 2026).
+            using (var c = new SqliteConnectionFactory(Path.Combine(_dir, "test.db")).CreateOpenConnection())
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "UPDATE TimeClockDevices SET CreatedAtUtc = @d WHERE SourceKey = @k;";
+                cmd.Parameters.AddWithValue("@d", linkedOn.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                cmd.Parameters.AddWithValue("@k", Door);
+                cmd.ExecuteNonQuery();
+            }
         }
 
         private int Import(ClockReading r, DateTime from, DateTime to)
@@ -401,6 +412,74 @@ namespace OptiPaie.Tests
             Assert.That(w.Days[0].Start, Is.EqualTo("08:30"));
             Assert.That(w.Days[0].End, Is.EqualTo("17:30"), "the day keeps its length");
             Assert.That(w.Days[5].Kind, Is.EqualTo(DayKind.Rest));
+        }
+
+        // ------------------------------------------------------------------ 1.73.0
+
+        /// <summary>A journal that keeps its lines in the database, signed by one user (the real one signs with the session user).</summary>
+        private sealed class SignedAudit : OptiPaie.Core.Auditing.IAuditSink
+        {
+            private readonly IUnitOfWorkFactory _f; private readonly string _who;
+            public SignedAudit(IUnitOfWorkFactory f, string who) { _f = f; _who = who; }
+            public void Record(string entityType, long entityId, OptiPaie.Core.Auditing.AuditAction action, string summary, string oldValue = null, string newValue = null)
+            {
+                using (IUnitOfWork u = _f.Create())
+                    u.Audit.Insert(new AuditEntry { EntityType = entityType, EntityId = entityId, Action = action, Summary = summary, Actor = _who, CreatedAtUtc = DateTime.UtcNow });
+            }
+        }
+
+        private (long Days, long Punches) Counts()
+        {
+            using (var c = new SqliteConnectionFactory(Path.Combine(_dir, "test.db")).CreateOpenConnection())
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.CommandText = "SELECT (SELECT COUNT(*) FROM AttendanceRecords WHERE IsDeleted = 0), (SELECT COUNT(*) FROM TimeClockPunches)";
+                using (var r = cmd.ExecuteReader()) { r.Read(); return (r.GetInt64(0), r.GetInt64(1)); }
+            }
+        }
+
+        [Test]
+        public void P173_SwitchingTheRecordMode_LosesNoRow()
+        {
+            Device(new DateTime(2026, 12, 1));
+            ClockReading r = December();
+            Link(r);
+            DateTime from = new DateTime(2026, 12, 1), to = new DateTime(2026, 12, 29);
+            Import(r, from, to);
+            // days entered by hand as well (manual mode)
+            Assert.That(_attendance.SetDayStatusBulk(new[] { new AttendanceDayStatus(_emp[0], new DateTime(2026, 11, 30), AttendanceStatus.Absent),
+                                                           new AttendanceDayStatus(_emp[1], new DateTime(2026, 11, 29), AttendanceStatus.Present) }).IsSuccess);
+            var before = Counts();
+            Assert.That(before.Days, Is.GreaterThan(0)); Assert.That(before.Punches, Is.GreaterThan(0));
+            foreach (RecordMode m in new[] { RecordMode.Manual, RecordMode.Device, RecordMode.Both, RecordMode.Manual, RecordMode.Device })
+            {
+                PointagePrefs p = _svc.GetPrefs(_company); p.RecordMode = m;
+                Assert.That(_svc.SavePrefs(_company, p).IsSuccess);
+                Assert.That(_svc.GetPrefs(_company).RecordMode, Is.EqualTo(m));
+                Assert.That(Counts(), Is.EqualTo(before), "mode " + m + ": same attendance days, same punches");
+            }
+            TestContext.WriteLine($"attendance days {before.Days}, punches {before.Punches} — unchanged through Manual > Device > Both > Manual > Device");
+        }
+
+        [Test]
+        public void P173_ACorrectedDeviceDay_SaysWhoAndWhen_AndKeepsTheDeviceValue()
+        {
+            _attendance.Audit = new SignedAudit(_uow, "Karim (RH)");
+            Device(new DateTime(2026, 12, 1));
+            ClockReading r = December();
+            Link(r);
+            DateTime from = new DateTime(2026, 12, 1), to = new DateTime(2026, 12, 29);
+            Import(r, from, to);
+            Assert.That(_attendance.SetDayStatus(_emp[1], new DateTime(2026, 12, 9), AttendanceStatus.Absent).IsSuccess, "always allowed");
+            // a day the device never wrote: no journal line (nothing to compare with)
+            Assert.That(_attendance.SetDayStatus(_emp[1], new DateTime(2026, 11, 20), AttendanceStatus.Absent).IsSuccess);
+            HandDay h = _svc.HandDays(_company, from, to).Single();
+            Assert.That(h.ChangedBy, Is.EqualTo("Karim (RH)"));
+            Assert.That(h.ChangedAtUtc, Is.Not.Null);
+            Assert.That(h.DeviceText, Does.StartWith("Présent 07:51"), "the device's value stays beside it");
+            using (IUnitOfWork u = _uow.Create())
+                Assert.That(u.Audit.GetForEntity(AttendanceService.HandEditEntity, _emp[1]).Count(), Is.EqualTo(1), "only the device day is journaled");
+            TestContext.WriteLine($"{h.Date:dd/MM/yyyy}: changed by {h.ChangedBy} at {h.ChangedAtUtc:u}; device had « {h.DeviceText} »");
         }
     }
 }

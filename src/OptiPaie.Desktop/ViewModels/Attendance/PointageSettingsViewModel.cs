@@ -103,6 +103,19 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         public bool AutoSync { get => _autoSync; set => Set(ref _autoSync, value); }
         public bool AutoInsert { get => _autoInsert; set => Set(ref _autoInsert, value); }
         public DateTime? CountFrom { get => _countFrom; set { if (Set(ref _countFrom, value)) Raise(nameof(CountFromText)); } }
+        // 1.73.0 — « Comment enregistrez-vous la présence ? » (the same question the attendance screen asks once)
+        private RecordMode _record = RecordMode.Manual;
+        public string RecordTitle => RecordModeTexts.Question(_rtl);
+        public string RecordIntro => RecordModeTexts.Intro(_rtl);
+        public string RecordManualText => RecordModeTexts.Title(RecordMode.Manual, _rtl) + " — " + RecordModeTexts.Text(RecordMode.Manual, _rtl);
+        public string RecordDeviceText => RecordModeTexts.Title(RecordMode.Device, _rtl) + " — " + RecordModeTexts.Text(RecordMode.Device, _rtl);
+        public string RecordBothText => RecordModeTexts.Title(RecordMode.Both, _rtl) + " — " + RecordModeTexts.Text(RecordMode.Both, _rtl);
+        public bool RecordManual { get => _record == RecordMode.Manual; set { if (value) SetRecord(RecordMode.Manual); } }
+        public bool RecordDevice { get => _record == RecordMode.Device; set { if (value) SetRecord(RecordMode.Device); } }
+        public bool RecordBoth { get => _record == RecordMode.Both; set { if (value) SetRecord(RecordMode.Both); } }
+        private void SetRecord(RecordMode m) { _record = m; Raise(nameof(RecordManual)); Raise(nameof(RecordDevice)); Raise(nameof(RecordBoth)); }
+        private static bool _rtl => OptiPaie.Desktop.Localization.TranslationSource.Instance.IsRightToLeft;
+
         public bool ModeAuto { get => _mode == DeviceMode.Auto; set { if (value) SetMode(DeviceMode.Auto); } }
         public bool ModeEntryOnly { get => _mode == DeviceMode.EntryOnly; set { if (value) SetMode(DeviceMode.EntryOnly); } }
         public bool ModeBoth { get => _mode == DeviceMode.EntryAndExit; set { if (value) SetMode(DeviceMode.EntryAndExit); } }
@@ -214,6 +227,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             AutoSync = p.AutoSync;
             AutoInsert = p.AutoInsert;
             _mode = p.Mode;
+            SetRecord(p.RecordMode != RecordMode.NotAsked ? p.RecordMode : (_clock.GetDevices(_companyId).Count > 0 ? RecordMode.Both : RecordMode.Manual));
             _countFrom = _clock.CountFrom(_companyId);
             _confirmed = _clock.StartConfirmed(_companyId);
             try { _usualArrival = _clock.UsualArrival(_companyId); _usualDays = _clock.UsualWorkDays(_companyId); } catch (Exception) { }
@@ -278,6 +292,7 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
             p.AutoSync = AutoSync;
             p.AutoInsert = AutoInsert;
             p.Mode = _mode;
+            p.RecordMode = _record;
             p.CountFrom = _countFrom?.Date;
             Result pr = _clock.SavePrefs(_companyId, p);
             if (pr.IsFailure) { Status = One(Fr(pr.Error), Ar(pr.Error)); return; }

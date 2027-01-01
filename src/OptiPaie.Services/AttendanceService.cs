@@ -43,6 +43,13 @@ namespace OptiPaie.Services
 
         public Result<long> Save(AttendanceRecord record)
         {
+            Result<long> r = SaveCore(record);
+            if (r.IsSuccess && record != null) NoteHandEdits(new[] { (record.EmployeeId, record.WorkDate.Date, StatusWord(record.Status) + (string.IsNullOrWhiteSpace(record.CheckIn) ? string.Empty : " " + record.CheckIn)) });
+            return r;
+        }
+
+        private Result<long> SaveCore(AttendanceRecord record)
+        {
             RequireAttendance();
             if (record == null)
             {
@@ -123,6 +130,13 @@ namespace OptiPaie.Services
         }
 
         public Result SetDayHours(long employeeId, DateTime workDate, decimal hours, decimal nightHours, bool specialDay)
+        {
+            Result r = SetDayHoursCore(employeeId, workDate, hours, nightHours, specialDay);
+            if (r.IsSuccess) NoteHandEdits(new[] { (employeeId, workDate.Date, "heures " + hours.ToString("0.##", CultureInfo.InvariantCulture) + " h") });
+            return r;
+        }
+
+        private Result SetDayHoursCore(long employeeId, DateTime workDate, decimal hours, decimal nightHours, bool specialDay)
         {
             RequireAttendance();
             if (employeeId <= 0)
@@ -247,6 +261,14 @@ namespace OptiPaie.Services
 
         public Result SetDayStatusBulk(IEnumerable<AttendanceDayStatus> entries)
         {
+            var list = (entries ?? Enumerable.Empty<AttendanceDayStatus>()).ToList();
+            Result r = SetDayStatusBulkCore(list);
+            if (r.IsSuccess) NoteHandEdits(list.Where(e => e != null && e.EmployeeId > 0).Select(e => (e.EmployeeId, e.WorkDate.Date, StatusWord(e.Status))));
+            return r;
+        }
+
+        private Result SetDayStatusBulkCore(IEnumerable<AttendanceDayStatus> entries)
+        {
             RequireAttendance();
             List<AttendanceDayStatus> list = (entries ?? Enumerable.Empty<AttendanceDayStatus>())
                 .Where(e => e != null && e.EmployeeId > 0)
@@ -326,6 +348,13 @@ namespace OptiPaie.Services
         /// </summary>
         public Result ClearDay(long employeeId, DateTime workDate)
         {
+            Result r = ClearDayCore(employeeId, workDate);
+            if (r.IsSuccess) NoteHandEdits(new[] { (employeeId, workDate.Date, "effacé") });
+            return r;
+        }
+
+        private Result ClearDayCore(long employeeId, DateTime workDate)
+        {
             RequireAttendance();
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
@@ -352,6 +381,14 @@ namespace OptiPaie.Services
         /// Only EmployeeId + WorkDate of each entry are used.
         /// </summary>
         public Result ClearDayBulk(IEnumerable<AttendanceDayStatus> entries)
+        {
+            var list = (entries ?? Enumerable.Empty<AttendanceDayStatus>()).ToList();
+            Result r = ClearDayBulkCore(list);
+            if (r.IsSuccess) NoteHandEdits(list.Where(e => e != null && e.EmployeeId > 0).Select(e => (e.EmployeeId, e.WorkDate.Date, "effacé")));
+            return r;
+        }
+
+        private Result ClearDayBulkCore(IEnumerable<AttendanceDayStatus> entries)
         {
             RequireAttendance();
             List<AttendanceDayStatus> list = (entries ?? Enumerable.Empty<AttendanceDayStatus>())
@@ -786,5 +823,46 @@ namespace OptiPaie.Services
 
         private static DateTime FirstDay(int year, int month) => new DateTime(year, month, 1);
         private static DateTime LastDay(DateTime firstDay) => firstDay.AddMonths(1).AddDays(-1);
+
+        // ------------------------------------------------------------------ 1.73.0: who changed a device day
+
+        /// <summary>Optional: the audit journal (wired by the composition root). A day the fingerprint device had written and a
+        /// person then changed gets one line « dd/MM/yyyy modifié à la main : … » with who did it, so the device window can
+        /// show « corrigé par X le … » beside the device's own value. Best-effort: never blocks or fails a save.</summary>
+        public OptiPaie.Core.Auditing.IAuditSink Audit { get; set; } = OptiPaie.Core.Auditing.NullAuditSink.Instance;
+
+        public const string HandEditEntity = "AttendanceDay";
+
+        private void NoteHandEdits(IEnumerable<(long Employee, DateTime Day, string What)> days)
+        {
+            try
+            {
+                var list = (days ?? Enumerable.Empty<(long, DateTime, string)>()).ToList();
+                if (list.Count == 0 || Audit == null || Audit is OptiPaie.Core.Auditing.NullAuditSink) return;
+                IReadOnlyList<OptiPaie.Core.TimeClock.WrittenDay> written;
+                using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+                {
+                    written = uow.TimeClock.GetWrittenDays(list.Select(d => d.Employee).Distinct().ToList(), list.Min(d => d.Day), list.Max(d => d.Day));
+                }
+                if (written == null || written.Count == 0) return;
+                var byDevice = new HashSet<(long, DateTime)>(written.Select(w => (w.EmployeeId, w.WorkDate.Date)));
+                foreach (var d in list.Where(d => byDevice.Contains((d.Employee, d.Day))).Take(500))
+                {
+                    Audit.Record(HandEditEntity, d.Employee, OptiPaie.Core.Auditing.AuditAction.Updated,
+                        d.Day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + " modifié à la main : " + d.What);
+                }
+            }
+            catch (Exception) { /* the journal line is advisory */ }
+        }
+
+        private static string StatusWord(AttendanceStatus s)
+        {
+            switch (s)
+            {
+                case AttendanceStatus.Present: return "Présent";
+                case AttendanceStatus.Absent: return "Absent";
+                default: return s.ToString();
+            }
+        }
     }
 }

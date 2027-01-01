@@ -267,6 +267,21 @@ namespace OptiPaie.Core.TimeClock
         EntryAndExit = 2
     }
 
+    /// <summary>1.73.0 — « Comment enregistrez-vous la présence ? », asked once on the attendance screen, changeable in
+    /// « Réglages du pointage ». Only decides what the screen SHOWS (and whether the devices are read by themselves):
+    /// changing it never deletes or changes a single attendance day or punch.</summary>
+    public enum RecordMode
+    {
+        /// <summary>Not answered yet: the screen asks.</summary>
+        NotAsked = 0,
+        /// <summary>The manager enters attendance himself: no device button, status or reading anywhere.</summary>
+        Manual = 1,
+        /// <summary>Read from the fingerprint device.</summary>
+        Device = 2,
+        /// <summary>Device, with correction by hand.</summary>
+        Both = 3
+    }
+
     /// <summary>1.71.0 — the « Réglages du pointage » that are not the working week (one JSON setting per company).</summary>
     public sealed class PointagePrefs
     {
@@ -279,6 +294,8 @@ namespace OptiPaie.Core.TimeClock
         public DateTime? CountFrom { get; set; }
         /// <summary>The customer saved the start time and the tolerance at least once (until then, the screen says they are the defaults).</summary>
         public bool StartConfirmed { get; set; }
+        /// <summary>1.73.0 — how the company records attendance (see <see cref="RecordMode"/>).</summary>
+        public RecordMode RecordMode { get; set; }
     }
 
     /// <summary>1.71.0 — the last automatic (or manual) read, for the status line of the attendance screen.</summary>
@@ -307,6 +324,10 @@ namespace OptiPaie.Core.TimeClock
         public DateTime Date { get; set; }
         /// <summary>What the device had written (« Présent 07:52 »), to go back to it in one click.</summary>
         public string DeviceText { get; set; }
+        /// <summary>1.73.0: who changed it (the journal's user), when known.</summary>
+        public string ChangedBy { get; set; }
+        /// <summary>1.73.0: when it was last changed (the day's own time stamp).</summary>
+        public DateTime? ChangedAtUtc { get; set; }
     }
 
     /// <summary>One saved version of the whole setup. A new version applies from <see cref="EffectiveFrom"/>

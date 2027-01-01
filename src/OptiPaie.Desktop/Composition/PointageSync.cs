@@ -73,7 +73,9 @@ namespace OptiPaie.Desktop.Composition
                     try
                     {
                         if (clock.GetDevices(id).Count == 0) return;
-                        if (!clock.GetPrefs(id).AutoSync) return;
+                        PointagePrefs prefs = clock.GetPrefs(id);
+                        if (!prefs.AutoSync) return;
+                        if (prefs.RecordMode == RecordMode.Manual) return; // 1.73.0: « saisie manuelle » = no device reading at all
                         clock.SyncNow(id, token);
                     }
                     catch (Exception ex) { s.Logger?.Error("Pointage: automatic sync", ex); }
