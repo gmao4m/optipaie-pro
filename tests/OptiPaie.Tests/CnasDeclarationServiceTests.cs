@@ -36,7 +36,7 @@ namespace OptiPaie.Tests
         private IBatchPayrollService _batch;
         private ICnasDeclarationService _service;
 
-        private static readonly int Year = DateTime.Today.Year;
+        private static readonly int Year = DateTime.Today.Year - 1; // 1.73.0: a past year, so the months used are never in the future (these broke on 1 January)
         private const int Month = 6;
 
         [SetUp]

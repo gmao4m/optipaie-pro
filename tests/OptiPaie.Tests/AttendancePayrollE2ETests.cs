@@ -45,7 +45,7 @@ namespace OptiPaie.Tests
         private BatchPayrollService _batch;
 
         private long _companyId;
-        private static readonly int Year = DateTime.Today.Year;
+        private static readonly int Year = DateTime.Today.Year - 1; // 1.73.0: a past year, so the months used are never in the future (these broke on 1 January)
         private const int Month = 6; // June: 30 days, no civil holiday in the default basis
 
         [SetUp]

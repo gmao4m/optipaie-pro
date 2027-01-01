@@ -57,6 +57,32 @@ namespace OptiPaie.Desktop.Controls
             // The kept screens live in our own panel (no content presenter: nothing builds the view-model's template twice).
             AddLogicalChild(_host);
             AddVisualChild(_host);
+            Loaded += (o, e) => WatchWindow();
+        }
+
+        private Window _window;
+
+        /// <summary>1.73.0: when the window closes (leaving the program, or signing out before a new window opens),
+        /// its kept screens are let go at once. Otherwise the hidden screens of a closed window would keep answering
+        /// WPF's button checks until memory is cleaned, against a session that is no longer there.</summary>
+        private void WatchWindow()
+        {
+            Window w = Window.GetWindow(this);
+            if (w == null || ReferenceEquals(w, _window)) return;
+            if (_window != null) _window.Closed -= OnWindowClosed;
+            _window = w;
+            _window.Closed += OnWindowClosed;
+        }
+
+        private void OnWindowClosed(object sender, EventArgs e)
+        {
+            if (_window != null) _window.Closed -= OnWindowClosed;
+            _window = null;
+            foreach (var kv in _views) kv.Value.View.DataContext = null;
+            _views.Clear();
+            _host.Children.Clear();
+            _shown = null;
+            _placeholder = null;
         }
 
         /// <summary>The active section's view-model (bound to ShellViewModel.Current), or a ready-made element.</summary>
