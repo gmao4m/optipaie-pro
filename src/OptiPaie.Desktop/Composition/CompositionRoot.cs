@@ -362,6 +362,7 @@ namespace OptiPaie.Desktop.Composition
             appServices.MonthClose = new MonthCloseService(unitOfWorkFactory, cnasDeclarationService) { Rules = withoutContractRules };
             appServices.WithoutContractRules = withoutContractRules;
             // 1.57.0: built here, but it opens no socket and reads nothing until the user presses « Lier une pointeuse ».
+            appServices.Search = new OptiPaie.Services.Search.GlobalSearchService(unitOfWorkFactory); // 1.73.0: the search box at the top
             appServices.TimeClock = new OptiPaie.Services.TimeClock.TimeClockService(unitOfWorkFactory, appServices.MonthClose, attendanceService, access)
             {
                 Audit = auditService,

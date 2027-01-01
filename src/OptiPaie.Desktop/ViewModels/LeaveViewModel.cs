@@ -217,8 +217,17 @@ namespace OptiPaie.Desktop.ViewModels
         private bool _canCreate;
         private string _createHint = string.Empty;
 
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
         public LeaveViewModel(AppServices services)
         {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this,
+                () => (SelectedStatusFilter != null && SelectedStatusFilter.Key != "all" ? 1 : 0) + (SelectedEmployeeFilter != null && SelectedEmployeeFilter.Id != 0 ? 1 : 0)
+                      + (SelectedMonthFilter != null && SelectedMonthFilter.Month != 0 ? 1 : 0),
+                () => { SelectedStatusFilter = StatusFilters.FirstOrDefault(); SelectedEmployeeFilter = EmployeeFilters.FirstOrDefault(); SelectedMonthFilter = MonthFilters.FirstOrDefault(); },
+                nameof(SelectedStatusFilter), nameof(SelectedEmployeeFilter), nameof(SelectedMonthFilter));
+
             _services = services;
 
             for (int y = DateTime.Today.Year - 5; y <= DateTime.Today.Year + 1; y++) Years.Add(y);

@@ -41,6 +41,8 @@
                 </StackPanel>
                 <!-- The list refreshes automatically when the period changes (no Search button needed). -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <!-- 1.73.0: the same « filtre actif — Effacer » strip as every list -->
+                    <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" Margin="0,0,10,4" />
                     <Button Style="{StaticResource PrimaryButton}" Height="38" Margin="0,0,8,0"
                             Content="{loc:Loc Archive_PrintMonth}" ToolTip="{loc:Loc Archive_PrintMonthTip}" Command="{Binding PrintMonthCommand}"
                             IsEnabled="{Binding HasRows}" Visibility="{Binding CanExportPayslips, Converter={StaticResource BoolToVis}}" />

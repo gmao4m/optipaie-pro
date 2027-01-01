@@ -441,4 +441,35 @@
         </Style.Triggers>
     </Style>
 
+
+    <!-- 1.73.0: the same strip at the end of every list's filters: « 2 filtres actifs — Effacer ». Bind DataContext to the
+         screen's FilterState. Hidden when no filter is on; says it in words and with an icon, never by colour alone. -->
+    <Style x:Key="FilterClearButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="Command" Value="{Binding ClearCommand}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Text}" />
+        <Setter Property="AutomationProperties.AutomationId" Value="FilterClear" />
+        <Setter Property="Visibility" Value="Collapsed" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Height="30" CornerRadius="15" Padding="10,0,12,0" Background="{DynamicResource BrandSoft}"
+                            BorderBrush="{DynamicResource Brand}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Style="{StaticResource IconPath}" Width="13" Height="13" Stroke="{DynamicResource BrandText}" Data="{StaticResource IconFilter}" />
+                            <TextBlock Text="{Binding Text}" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Surface}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

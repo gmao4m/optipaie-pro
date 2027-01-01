@@ -13,7 +13,7 @@ namespace OptiPaie.Data.Context
     /// atomic by wrapping them in <see cref="BeginTransaction"/>/<see cref="Commit"/>.
     /// Disposing rolls back any open transaction and closes the connection.
     /// </summary>
-    internal sealed class UnitOfWork : IUnitOfWork
+    internal sealed class UnitOfWork : IUnitOfWork, IHasSearch
     {
         private readonly SQLiteConnection _connection;
         private SQLiteTransaction _transaction;
@@ -110,6 +110,10 @@ namespace OptiPaie.Data.Context
         public IWorkCertificateRepository Certificates => _certificates ?? (_certificates = new WorkCertificateRepository(this));
 
         public IAuditRepository Audit => _audit ?? (_audit = new AuditRepository(this));
+
+        // 1.73.0: the global search
+        private ISearchRepository _search;
+        public ISearchRepository Search => _search ?? (_search = new SearchRepository(this));
 
         public IUserRepository Users => _users ?? (_users = new UserRepository(this));
         public IDemoDataRepository DemoData => _demoData ?? (_demoData = new DemoDataRepository(this));

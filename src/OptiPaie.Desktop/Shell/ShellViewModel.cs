@@ -55,9 +55,13 @@ namespace OptiPaie.Desktop.Shell
         private NavItemViewModel _cnasNav;
         private NavItemViewModel _attestationsNav;
 
+        /// <summary>1.73.0 — the search box at the top of the window.</summary>
+        public GlobalSearchViewModel GlobalSearch { get; }
+
         public ShellViewModel(AppServices services)
         {
             _services = services;
+            GlobalSearch = new GlobalSearchViewModel(services, OpenSearchHit, key => CanShow(key));
             _registry = services.Modules;
             _gate = services.LicenseGate;
             // 1.72.0: the shared tab bars of paired screens open menu entries through this same navigation.
@@ -474,6 +478,68 @@ namespace OptiPaie.Desktop.Shell
             if (!CanShow("payroll")) return false;
             Navigate("payroll");
             return ReferenceEquals(Current, _payroll) && _payroll != null && _payroll.OpenFor(employeeId, year, month, loanId);
+        }
+
+        // ------------------------------------------------------------------ 1.73.0: a search result opens its screen on its item
+
+        private void OpenSearchHit(OptiPaie.Core.Search.SearchHit h)
+        {
+            if (h == null) return;
+            try
+            {
+                if (h.Kind == OptiPaie.Core.Search.SearchKind.Payslip) { OpenPayslipFor(h.EmployeeId, h.Year, h.Month, 0); return; }
+                Navigate(h.Section);
+                object vm = Current;
+                string name = h.TitleFr;
+                if (h.Kind != OptiPaie.Core.Search.SearchKind.Employee)
+                {
+                    string d = h.DetailFr ?? string.Empty; int cut = d.IndexOf(" · ", StringComparison.Ordinal);
+                    name = cut > 0 ? d.Substring(0, cut) : d;
+                }
+                // after the screen has loaded its rows
+                Application.Current?.Dispatcher.BeginInvoke(new Action(() => Focus(vm, h, name)), System.Windows.Threading.DispatcherPriority.ContextIdle);
+            }
+            catch (Exception ex) { _services.Logger?.Error("Search: open result", ex); }
+        }
+
+        /// <summary>Selects the employee or the item on the screen just opened, with the screen's own filters. Best effort: never throws.</summary>
+        private static void Focus(object vm, OptiPaie.Core.Search.SearchHit h, string name)
+        {
+            if (vm == null) return;
+            try
+            {
+                System.Type t = vm.GetType();
+                System.Reflection.PropertyInfo P(string n) => t.GetProperty(n, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+                if (h.Kind == OptiPaie.Core.Search.SearchKind.Period)
+                {
+                    P("SelectedYear")?.SetValue(vm, h.Year);
+                    P("SelectedMonth")?.SetValue(vm, h.Month);
+                    return;
+                }
+                // a name box (employees, attendance)
+                var search = P("Search");
+                if (search != null && search.PropertyType == typeof(string) && search.CanWrite) search.SetValue(vm, name);
+                // an employee filter (leave, loans)
+                var options = P("EmployeeFilters")?.GetValue(vm) as System.Collections.IEnumerable;
+                var chosen = P("SelectedEmployeeFilter");
+                if (options != null && chosen != null)
+                    foreach (object o in options)
+                        if (o is EmployeeFilterOption e && e.Id == h.EmployeeId) { chosen.SetValue(vm, o); break; }
+                // the row itself (contracts, certificates), or the employee (employees, payroll)
+                foreach (var (list, pick) in new[] { ("Contracts", "SelectedContract"), ("Certificates", "SelectedCertificate"), ("Employees", "SelectedEmployee") })
+                {
+                    var rows = P(list)?.GetValue(vm) as System.Collections.IEnumerable;
+                    var target = P(pick);
+                    if (rows == null || target == null) continue;
+                    long want = list == "Employees" ? h.EmployeeId : h.ItemId;
+                    foreach (object r in rows)
+                    {
+                        var idp = r.GetType().GetProperty("Id");
+                        if (idp != null && System.Convert.ToInt64(idp.GetValue(r)) == want) { target.SetValue(vm, r); break; }
+                    }
+                }
+            }
+            catch (Exception) { /* the screen stays open, unfiltered */ }
         }
 
         private void Navigate(string key)

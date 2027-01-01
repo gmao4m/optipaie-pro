@@ -44,8 +44,13 @@ namespace OptiPaie.Desktop.ViewModels
         private int _selectedMonth;
         private ArchiveRow _selectedRow;
 
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
         public ArchiveViewModel(AppServices services)
         {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this, () => string.IsNullOrWhiteSpace(SearchText) ? 0 : 1, () => SearchText = string.Empty, nameof(SearchText));
+
             _services = services;
             _fiche.Access = services.Authorization; // payslip reprint/export follows the role
 

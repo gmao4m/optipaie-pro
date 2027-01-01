@@ -113,6 +113,8 @@
             </Grid>
             <ComboBox Style="{StaticResource AppComboBox}" Width="130" Height="32" Margin="8,0,0,0" ItemsSource="{Binding Filters}" AutomationProperties.Name="Filtre"
                       SelectedItem="{Binding SelectedFilter}" DisplayMemberPath="Label" />
+            <!-- 1.73.0: the same « filtres actifs — Effacer » strip as every list -->
+            <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" />
         </StackPanel>
 
         <!-- One table -->

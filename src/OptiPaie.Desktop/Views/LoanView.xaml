@@ -119,6 +119,8 @@
                 <StackPanel Margin="0,0,8,0"><TextBlock Style="{StaticResource NoteText}" Text="{loc:Loc Payroll_Year}" Margin="2,0,0,3" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="86" Height="32" ItemsSource="{Binding Years}"
                           SelectedItem="{Binding SelectedYear}" ToolTip="{loc:Loc Loan_Filter_Year}" /></StackPanel>
+                <!-- 1.73.0: the same « filtres actifs — Effacer » strip as every list -->
+                <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" VerticalAlignment="Bottom" Margin="0,0,8,1" />
                 <Button Style="{StaticResource SecondaryButton}" Height="32" VerticalAlignment="Bottom" Content="{loc:Loc Loan_Report}"
                         Command="{Binding ReportCommand}" />
             </StackPanel>

@@ -320,6 +320,8 @@
                         </Grid>
                         <ComboBox Style="{StaticResource AppComboBox}" Width="170" Height="32" Margin="0,0,8,0" AutomationProperties.AutomationId="AttMonthStatus"
                                   ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatusFilter}" DisplayMemberPath="Label" />
+                        <!-- 1.73.0: the same « filtres actifs — Effacer » strip as every list -->
+                        <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" Margin="0,0,8,0" />
                         <Button Style="{StaticResource SecondaryButton}" Height="32" Margin="0,0,8,0" Content="{loc:Loc Att_CurrentMonth}" Command="{Binding TodayCommand}" />
                         <!-- 1.71.0 — « Calendrier de travail » moved into « Réglages du pointage »; this quiet link opens it -->
                         <Button Style="{StaticResource SecondaryButton}" Height="32" Content="{Binding PointageSettingsText}" Command="{Binding PointageSettingsCommand}" />

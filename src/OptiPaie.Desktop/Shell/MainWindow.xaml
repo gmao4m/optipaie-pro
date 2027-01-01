@@ -262,8 +262,85 @@
                         </ComboBox>
                     </StackPanel>
 
+                    <!-- 1.73.0: ONE search box for the whole program (Ctrl+K / Ctrl+F), results grouped by kind -->
+                    <Grid Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0" DataContext="{Binding GlobalSearch}">
+                        <Border x:Name="SearchShell" Width="380" Height="34" CornerRadius="9" Background="{DynamicResource SurfaceMuted}"
+                                BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Path Style="{StaticResource IconPath}" Width="15" Height="15" Margin="11,0,6,0" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconSearch}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Placeholder}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" VerticalAlignment="Center"
+                                           IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                                           Visibility="{Binding Text, ElementName=GlobalSearchBox, Converter={StaticResource EmptyToVis}}" />
+                                <TextBox x:Name="GlobalSearchBox" Grid.Column="1" Background="Transparent" BorderThickness="0" FontSize="13" VerticalContentAlignment="Center"
+                                         Foreground="{DynamicResource TextPrimary}" CaretBrush="{DynamicResource TextPrimary}"
+                                         Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="GlobalSearch"
+                                         AutomationProperties.Name="{Binding Placeholder}" PreviewKeyDown="GlobalSearchBox_PreviewKeyDown" GotKeyboardFocus="GlobalSearchBox_GotFocus" />
+                                <Button Grid.Column="2" Width="26" Height="26" Margin="0,0,4,0" Cursor="Hand" Command="{Binding ClearCommand}" ToolTip="Effacer"
+                                        Visibility="{Binding Text, ElementName=GlobalSearchBox, Converter={StaticResource NonEmptyToVis}}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="Transparent"><Path Style="{StaticResource IconPath}" Width="12" Height="12" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconClose}" /></Border>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Popup IsOpen="{Binding IsOpen}" PlacementTarget="{Binding ElementName=SearchShell}" Placement="Bottom" VerticalOffset="6" StaysOpen="False"
+                               AllowsTransparency="True" PopupAnimation="Fade" Width="520">
+                            <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="10" Padding="6"
+                                    FlowDirection="{Binding FlowDirection, ElementName=SearchShell}">
+                                <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="10,8" Foreground="{DynamicResource TextSecondary}"
+                                                   Visibility="{Binding Status, Converter={StaticResource NonEmptyToVis}}" />
+                                        <ItemsControl ItemsSource="{Binding Groups}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,2,0,6">
+                                                        <StackPanel Orientation="Horizontal" Margin="10,6,10,4">
+                                                            <Path Style="{StaticResource IconPath}" Width="13" Height="13" Stroke="{DynamicResource TextMuted}"
+                                                                  Data="{Binding Icon}" />
+                                                            <TextBlock Text="{Binding Title}" Margin="7,0,0,0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
+                                                        </StackPanel>
+                                                        <ItemsControl ItemsSource="{Binding Items}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Button Command="{Binding OpenCommand}" Cursor="Hand" HorizontalContentAlignment="Stretch" AutomationProperties.Name="{Binding Title}">
+                                                                        <Button.Template>
+                                                                            <ControlTemplate TargetType="Button">
+                                                                                <Border x:Name="b" Background="Transparent" CornerRadius="7" Padding="12,6">
+                                                                                    <StackPanel>
+                                                                                        <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                                                                        <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                                                                                    </StackPanel>
+                                                                                </Border>
+                                                                                <ControlTemplate.Triggers>
+                                                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoft}" /></Trigger>
+                                                                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoft}" /></Trigger>
+                                                                                </ControlTemplate.Triggers>
+                                                                            </ControlTemplate>
+                                                                        </Button.Template>
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+
                     <!-- 1.54.0: online users only - the time of the data shown (1.61.1: in the free middle column; 1.65.0: on two lines, cut with « … » only after them) -->
-                    <TextBlock Grid.Column="1" Text="{Binding OnlineLine}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,14,0" FontSize="12"
+                    <TextBlock Grid.Column="1" Text="{Binding OnlineLine}" MaxWidth="420" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="16,0,14,0" FontSize="12"
                                    AutomationProperties.AutomationId="OnlineLine" TextWrapping="Wrap" MaxHeight="40" TextTrimming="CharacterEllipsis" ToolTip="{Binding OnlineLine}"
                                    Visibility="{Binding OnlineLine, Converter={StaticResource NonEmptyToVis}}" Cursor="Hand">
                             <!-- 1.68.0: a click opens « Synchronisation » (Renvoyer, what has not arrived yet) -->

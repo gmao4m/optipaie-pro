@@ -43,8 +43,15 @@ namespace OptiPaie.Desktop.ViewModels
         private FilterOption _filter;
         private string _status = string.Empty;
 
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
         public LoanReportViewModel(AppServices services)
         {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this,
+                () => (string.IsNullOrWhiteSpace(Search) ? 0 : 1) + (SelectedFilter != null && SelectedFilter.Key != "all" ? 1 : 0),
+                () => { Search = string.Empty; SelectedFilter = Filters0(); }, nameof(Search), nameof(SelectedFilter));
+
             _services = services;
             for (int y = DateTime.Today.Year - 3; y <= DateTime.Today.Year + 1; y++) Years.Add(y);
             bool ar = services.Localization.IsRightToLeft;
@@ -74,6 +81,7 @@ namespace OptiPaie.Desktop.ViewModels
         public int SelectedMonth { get => _month; set { if (Set(ref _month, value)) Load(); } }
         public string Search { get => _search; set { if (Set(ref _search, value ?? string.Empty)) Fill(); } }
         public FilterOption SelectedFilter { get => _filter; set { if (Set(ref _filter, value)) Fill(); } }
+        private FilterOption Filters0() => Filters.Count > 0 ? Filters[0] : null;
 
         public string GrantedText => _report != null ? _report.GrantedThisMonth.ToString("N2", Fr) : "—";
         public string RepaidText => _report != null ? _report.RepaidThisMonth.ToString("N2", Fr) : "—";

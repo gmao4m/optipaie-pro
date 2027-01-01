@@ -50,6 +50,8 @@
                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
                         <TextBlock Text="{loc:Loc Employees_SearchPlaceholder}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="34,0,0,0"
                                    IsHitTestVisible="False" Visibility="{Binding Search, Converter={StaticResource EmptyToVis}}" />
+                        <!-- 1.73.0: the same « filtre actif — Effacer » strip as every list -->
+                        <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" HorizontalAlignment="Right" Margin="0,0,4,0" />
                     </Grid>
 
                     <ListBox x:Name="EmployeeList" Grid.Row="1" BorderThickness="0" Background="Transparent"

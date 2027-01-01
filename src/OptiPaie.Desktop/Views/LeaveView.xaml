@@ -110,6 +110,8 @@
                                   ItemsSource="{Binding MonthFilters}" SelectedItem="{Binding SelectedMonthFilter}"
                                   DisplayMemberPath="Label" />
                     </StackPanel>
+                    <!-- 1.73.0: the same « filtres actifs — Effacer » strip as every list -->
+                    <Button Style="{StaticResource FilterClearButton}" DataContext="{Binding FilterBar}" VerticalAlignment="Bottom" Margin="14,0,0,1" />
 
                     <!-- Persistent reason shown when a request cannot be created (never a fleeting pop-up). -->
                     <TextBlock VerticalAlignment="Bottom" Margin="18,0,0,6" MaxWidth="360" TextWrapping="Wrap"

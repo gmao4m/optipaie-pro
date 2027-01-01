@@ -269,5 +269,8 @@ namespace OptiPaie.Desktop.Composition
 
         /// <summary>ATS/DRT official attestations — fills the CNAS .docx templates from employee files.</summary>
         public IAtsDrtDocumentService AtsDrtDocuments { get; }
+
+        /// <summary>1.73.0 — the search box at the top of the window (read-only).</summary>
+        public OptiPaie.Services.Search.IGlobalSearchService Search { get; set; }
     }
 }

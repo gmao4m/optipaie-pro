@@ -26,6 +26,36 @@ namespace OptiPaie.Desktop.Shell
             NavRail.SizeChanged += (s, e) => { if (e.HeightChanged) FitNavigation(); };
             NavStack.SizeChanged += (s, e) => FitNavigation();     // entries shown/hidden (role, language, sign-in buttons)
             NavBottom.SizeChanged += (s, e) => FitNavigation();
+
+            // 1.73.0: Ctrl+K or Ctrl+F from anywhere puts the cursor in the search box
+            PreviewKeyDown += (s, e) =>
+            {
+                if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0
+                    && (e.Key == System.Windows.Input.Key.K || e.Key == System.Windows.Input.Key.F))
+                {
+                    GlobalSearchBox.Focus();
+                    GlobalSearchBox.SelectAll();
+                    e.Handled = true;
+                }
+            };
+        }
+
+        private void GlobalSearchBox_GotFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+        {
+            if (DataContext is ShellViewModel vm && vm.GlobalSearch.HasQuery && vm.GlobalSearch.Groups.Count > 0) vm.GlobalSearch.IsOpen = true;
+        }
+
+        /// <summary>Enter opens the first result, Down goes into the results, Escape closes them.</summary>
+        private void GlobalSearchBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (!(DataContext is ShellViewModel vm)) return;
+            if (e.Key == System.Windows.Input.Key.Escape) { vm.GlobalSearch.IsOpen = false; e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.Enter) { vm.GlobalSearch.OpenFirstCommand.Execute(null); e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.Down && vm.GlobalSearch.IsOpen)
+            {
+                GlobalSearchBox.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.Next));
+                e.Handled = true;
+            }
         }
 
         private const double NavFull = 42d, NavSmallest = 24d;

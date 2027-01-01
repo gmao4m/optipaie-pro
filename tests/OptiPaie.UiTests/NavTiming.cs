@@ -234,8 +234,63 @@ namespace OptiPaie.UiTests
                 }
                 OptiPaie.Desktop.Composition.ThemeManager.Apply(false);
             }
+            // 1.73.0 NAVT_SEARCH=q1|q2: type in the top search box of the real window, time it, and picture the results
+            string searches = Environment.GetEnvironmentVariable("NAVT_SEARCH");
+            if (!string.IsNullOrWhiteSpace(searches))
+            {
+                var gs = vm.GlobalSearch;
+                var box = (System.Windows.Controls.TextBox)shell.FindName("GlobalSearchBox");
+                var popup = FindPopup(shell);
+                var report = new List<string>();
+                int n = 0;
+                // a customer opens the program, then searches: the first search right away, the others after
+                foreach (string q0 in searches.Split('|').Select((q, i) => i == 0 ? q : q))
+                {
+                    string q = q0;
+                    box.Text = string.Empty; Pump();
+                    var sq = Stopwatch.StartNew();
+                    box.Focus();
+                    box.Text = q;                       // as if typed: the 180 ms wait, then the search off the screen thread
+                    Pump(() => gs.IsOpen && gs.ShownQuery == q);
+                    long ms = sq.ElapsedMilliseconds;
+                    Settle();
+                    report.Add($"« {q} »: {gs.Groups.Sum(g => g.Items.Count)} results in {gs.Groups.Count} groups; search itself {gs.LastMilliseconds} ms; typed-to-shown {ms} ms (includes the 180 ms pause after the last key)");
+                    if (popup?.Child is FrameworkElement child)
+                    {
+                        Settle();
+                        child.Measure(new Size(520, double.PositiveInfinity));
+                        child.Arrange(new Rect(child.DesiredSize));
+                        child.UpdateLayout();
+                        int pw = (int)Math.Ceiling(child.ActualWidth), ph = (int)Math.Ceiling(child.ActualHeight);
+                        var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(pw, ph, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                        // a right-to-left panel pictured on its own comes out mirrored (a WPF capture quirk, not the screen): draw it back
+                        var dv = new System.Windows.Media.DrawingVisual();
+                        using (var dc = dv.RenderOpen())
+                        {
+                            if (child.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new System.Windows.Media.ScaleTransform(-1, 1, pw / 2.0, 0));
+                            dc.DrawRectangle(new System.Windows.Media.VisualBrush(child) { Stretch = System.Windows.Media.Stretch.None, AlignmentX = System.Windows.Media.AlignmentX.Left, AlignmentY = System.Windows.Media.AlignmentY.Top }, null, new Rect(0, 0, pw, ph));
+                        }
+                        rtb.Render(dv);
+                        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                        using (var fs = File.Create(Path.Combine(outDir, $"search-{tag}-{lang}-{++n}.png"))) enc.Save(fs);
+                    }
+                }
+                File.WriteAllLines(Path.Combine(outDir, $"search-{tag}-{lang}.txt"), report);
+                foreach (string l in report) TestContext.Progress.WriteLine(l);
+            }
             shell.Close();
             Pump();
+        }
+
+        private static System.Windows.Controls.Primitives.Popup FindPopup(DependencyObject root)
+        {
+            foreach (object o in System.Windows.LogicalTreeHelper.GetChildren(root))
+            {
+                if (o is System.Windows.Controls.Primitives.Popup p && p.PlacementTarget is FrameworkElement fe && fe.Name == "SearchShell") return p;
+                if (o is DependencyObject d) { var f = FindPopup(d); if (f != null) return f; }
+            }
+            return null;
         }
 
         /// <summary>Waits until the database has been quiet for 250 ms (a screen may finish loading in the background).</summary>

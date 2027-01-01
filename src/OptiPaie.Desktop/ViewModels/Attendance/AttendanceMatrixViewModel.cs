@@ -47,8 +47,16 @@ namespace OptiPaie.Desktop.ViewModels.Attendance
         private string _kpiAttendance = "0 %", _kpiAbsence = "0 %", _kpiLate = "0 %";
         private string _kpiWorkingDays = "0", _kpiPresentToday = "0", _kpiOnLeave = "0", _kpiOnMission = "0", _kpiEmployees = "0";
 
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
         public AttendanceMatrixViewModel(AppServices services)
         {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this,
+                () => (string.IsNullOrWhiteSpace(Search) ? 0 : 1) + (_statusFilter.HasValue ? 1 : 0) + (string.Equals(SelectedDepartment, AllDepartments, StringComparison.Ordinal) ? 0 : 1),
+                () => { Search = string.Empty; SelectedStatusFilter = StatusFilters.FirstOrDefault(o => o.Status == null); SelectedDepartment = AllDepartments; },
+                nameof(Search), nameof(SelectedStatusFilter), nameof(SelectedDepartment));
+
             _services = services;
             Daily = new AttendanceDailyViewModel(services);
             ReportsCommand = new RelayCommand(OpenReports);

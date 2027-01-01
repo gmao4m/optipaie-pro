@@ -159,7 +159,15 @@ namespace OptiPaie.Desktop.ViewModels
 
         private readonly Func<long, int, int, long, bool> _openPayslip;
 
-        public LoanViewModel(AppServices services) : this(services, null) { }
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
+        public LoanViewModel(AppServices services) : this(services, null) {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this,
+                () => (SelectedState != null && SelectedState.Key != "all" ? 1 : 0) + (SelectedEmployeeFilter != null && SelectedEmployeeFilter.Id != 0 ? 1 : 0),
+                () => { SelectedState = StateFilters.FirstOrDefault(); SelectedEmployeeFilter = EmployeeFilters.FirstOrDefault(); },
+                nameof(SelectedState), nameof(SelectedEmployeeFilter));
+ }
 
         /// <param name="openPayslip">1.59.0: opens the payroll worksheet of (employee, year, month) with the advance in it;
         /// false when the role may not open the payroll.</param>
@@ -429,6 +437,7 @@ namespace OptiPaie.Desktop.ViewModels
 
         private void RebuildEmployeeFilter()
         {
+            long keep = _selectedEmployeeFilter?.Id ?? 0; // 1.73.0: the employee chosen stays chosen when the screen comes back
             EmployeeFilters.Clear();
             EmployeeFilters.Add(new EmployeeFilterOption(0, L("Common_All")));
             foreach (var pair in _allRows
@@ -440,7 +449,7 @@ namespace OptiPaie.Desktop.ViewModels
                 EmployeeFilters.Add(new EmployeeFilterOption(pair.EmployeeId, pair.EmployeeName ?? "—"));
             }
 
-            _selectedEmployeeFilter = EmployeeFilters[0];
+            _selectedEmployeeFilter = EmployeeFilters.FirstOrDefault(o => o.Id == keep) ?? EmployeeFilters[0];
             Raise(nameof(SelectedEmployeeFilter));
         }
 

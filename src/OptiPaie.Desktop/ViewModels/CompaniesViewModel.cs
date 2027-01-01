@@ -19,8 +19,13 @@ namespace OptiPaie.Desktop.ViewModels
         private Company _selected;
         private string _search = string.Empty;
 
+        /// <summary>1.73.0 — « N filtres actifs — Effacer », the same on every list.</summary>
+        public OptiPaie.Desktop.Mvvm.FilterState FilterBar { get; private set; }
+
         public CompaniesViewModel(AppServices services)
         {
+            FilterBar = new OptiPaie.Desktop.Mvvm.FilterState(this, () => string.IsNullOrWhiteSpace(Search) ? 0 : 1, () => Search = string.Empty, nameof(Search));
+
             _services = services;
             Companies = new ObservableCollection<Company>();
 
