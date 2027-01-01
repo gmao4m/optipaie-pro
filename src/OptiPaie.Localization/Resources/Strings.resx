@@ -664,7 +664,7 @@ Ce code reste valable tant que vous ne retirez pas son accès : il n'expire pas.
   <data name="Reports_ExportCsv" xml:space="preserve"><value>Exporter CSV (Excel)</value></data>
 
   <!-- Archive view -->
-  <data name="Archive_EmptyState" xml:space="preserve"><value>Aucun bulletin pour cette période.</value></data>
+  <data name="Archive_EmptyState" xml:space="preserve"><value>Aucun bulletin pour cette période. Changez l'année ou le mois en haut ; pour un mois pas encore payé, ouvrez « Paie ».</value></data>
 
   <!-- Settings view -->
   <data name="Settings_AppLanguage" xml:space="preserve"><value>Langue de l'application</value></data>
@@ -3601,7 +3601,7 @@ Continuer ?</value></data>
     <value>Ajoutez un ordinateur, un téléphone ou un véhicule, puis remettez-le à un employé : vous saurez toujours qui a quoi.</value>
   </data>
   <data name="Shell_Nav_Guide" xml:space="preserve"><value>Guide d'utilisation</value></data>
-  <data name="Guide_Search" xml:space="preserve"><value>Chercher dans le guide (ex. : avance, congé, CNAS)…</value></data>
+  <data name="Guide_Search" xml:space="preserve"><value>Chercher dans le guide…</value></data>
   <data name="Guide_ExportPdf" xml:space="preserve"><value>Enregistrer le guide en PDF</value></data>
   <data name="Guide_ExportPdfTip" xml:space="preserve"><value>Tout le guide en un seul fichier PDF, à imprimer ou à envoyer.</value></data>
   <data name="Guide_F1" xml:space="preserve"><value>Appuyez sur F1 n'importe où pour ouvrir la page de l'écran où vous êtes.</value></data>
@@ -3615,4 +3615,8 @@ Continuer ?</value></data>
   <data name="Guide_Results" xml:space="preserve"><value>{0} page(s) trouvée(s)</value></data>
   <data name="Guide_Saving" xml:space="preserve"><value>Création du PDF du guide… (quelques secondes)</value></data>
   <data name="Guide_SaveFailed" xml:space="preserve"><value>Le PDF du guide n'a pas pu être créé. Vérifiez que le dossier choisi accepte l'enregistrement, puis réessayez.</value></data>
+  <data name="AtsUi_GridEmpty" xml:space="preserve"><value>Aucune fiche de paie émise pour cet employé sur les {1} mois à partir de {0}. Choisissez un mois de départ où il a été payé, puis « Construire le tableau ».</value></data>
+  <data name="Guide_SearchTip" xml:space="preserve"><value>Tapez un mot, par exemple : avance, congé, CNAS, pointeuse.</value></data>
+  <data name="Dash2_TodoFirstEmployee" xml:space="preserve"><value>Ajoutez vos employés</value></data>
+  <data name="Dash2_TodoFirstEmployeeDetail" xml:space="preserve"><value>Un par un avec « Nouvel employé », ou tous d'un coup depuis un fichier Excel avec « Importer ».</value></data>
 </root>

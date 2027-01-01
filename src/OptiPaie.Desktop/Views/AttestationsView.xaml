@@ -1,4 +1,4 @@
-<UserControl x:Class="OptiPaie.Desktop.Views.AttestationsView"
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.AttestationsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
@@ -150,6 +150,11 @@
                                     Content="{loc:Loc AtsUi_BuildGrid}" Command="{Binding BuildGridCommand}"
                                     ToolTip="{loc:Loc Kit_PickEmployeeFirst}" ToolTipService.ShowOnDisabled="True" />
                         </StackPanel>
+                        <!-- 1.73.0: why the table is empty, and what to change -->
+                        <Border Background="{DynamicResource StatusInfoSoft}" CornerRadius="6" Padding="12,8" Margin="0,12,0,0"
+                                Visibility="{Binding GridEmptyNote, Converter={StaticResource NonEmptyToVis}}">
+                            <TextBlock Text="{Binding GridEmptyNote}" TextWrapping="Wrap" Foreground="{DynamicResource StatusInfoText}" />
+                        </Border>
                         <DataGrid Margin="0,12,0,0" ItemsSource="{Binding Contributions}" AutoGenerateColumns="False"
                                   HeadersVisibility="Column" CanUserAddRows="False" CanUserResizeRows="False"
                                   GridLinesVisibility="All" RowHeight="30" FontFamily="{StaticResource AppFont}" FontSize="12.5"

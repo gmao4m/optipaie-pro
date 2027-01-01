@@ -127,49 +127,73 @@
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Carried}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding CarriedText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding CarriedText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_YearRight}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding YearRightText}" AutomationProperties.AutomationId="LeaveYearRight" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding YearRightText}" AutomationProperties.AutomationId="LeaveYearRight" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_DaysTaken}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding TakenText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding TakenText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Reserved}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" Text="{Binding PendingText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" Text="{Binding PendingText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Available}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Salary}" Text="{Binding AvailableText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Salary}" Text="{Binding AvailableText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_EarnedToDateInfo}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding EarnedText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding EarnedText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Unpaid}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}" Text="{Binding UnpaidText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Deduction}" Text="{Binding UnpaidText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Kpi}" Visibility="{Binding HasRecovery, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" Text="{loc:Loc Leave_Recovery}" />
-                                <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding RecoveryText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="20" FontWeight="SemiBold" Text="{Binding RecoveryText}" />
+                                    <TextBlock Text="{loc:Loc Common_DaysAbbrev}" Margin="4,0,0,3" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondary}" /> <!-- 1.73.0: the unit -->
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </WrapPanel>

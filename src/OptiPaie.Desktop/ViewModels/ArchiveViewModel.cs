@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -138,8 +138,22 @@ namespace OptiPaie.Desktop.ViewModels
             // The active company comes from the single global selector in the header.
             _selectedCompany = _services.CompanyContext.Active;
             Raise(nameof(SelectedCompany));
+            // 1.73.0: the first time, a new year with no payslip yet (January) opens on the last year that has
+            // some, instead of an empty archive; the customer's own choice is kept afterwards
+            if (!_yearChosen && _selectedCompany != null && _selectedYear == DateTime.Now.Year)
+            {
+                _yearChosen = true;
+                if (_services.Archive.SearchRuns(_selectedCompany.Id, _selectedYear, null).Count == 0)
+                {
+                    int last = Years.Where(y => y < _selectedYear).OrderByDescending(y => y)
+                        .FirstOrDefault(y => _services.Archive.SearchRuns(_selectedCompany.Id, y, null).Count > 0);
+                    if (last != 0) { _selectedYear = last; Raise(nameof(SelectedYear)); }
+                }
+            }
             Search();
         }
+
+        private bool _yearChosen;
 
         private void Search()
         {

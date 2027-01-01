@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -55,6 +55,8 @@ namespace OptiPaie.UiTests
                 typeof(App).GetMethod("InitializeComponent", BindingFlags.Public | BindingFlags.Instance)?.Invoke(app, null);
             }
             Application.Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // the document fonts, loaded at start-up by the real program (App.xaml.cs): without them every PDF fails here
+            typeof(App).Assembly.GetType("OptiPaie.Desktop.Documents.PdfFonts").GetMethod("Register", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
 
             string source = Environment.GetEnvironmentVariable("UX_DB");
@@ -95,7 +97,9 @@ namespace OptiPaie.UiTests
                     UxShots.Activate(vm);
                     var view = (FrameworkElement)Activator.CreateInstance(asm.GetTypes().First(t => t.Name == viewName));
                     view.DataContext = vm;
-                    win = new Window { Width = 1362, Height = 900, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Content = view, Title = "audit-" + key };
+                    // a screen that is itself a window (« Réglages du pointage ») is shown as it is, off screen
+                    win = view as Window ?? new Window { Width = 1362, Height = 900, Content = view };
+                    win.Left = -10000; win.Top = -10000; win.ShowInTaskbar = false; win.ShowActivated = false; win.Title = "audit-" + key;
                     win.Show();
                     UxShots.Settle(1200);
                     _baseline = new HashSet<Window>(Application.Current.Windows.OfType<Window>());

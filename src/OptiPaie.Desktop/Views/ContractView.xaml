@@ -133,7 +133,7 @@
             <DataGrid.Columns>
                 <!-- 1.64.0: the name and the post share the free width (the name had ~70 px at 1366 and was cut); a long one ends in « … » with a tooltip. -->
                 <DataGridTextColumn Header="{loc:Loc Payroll_Employee}" Binding="{Binding EmployeeName}" Width="*" MinWidth="150" ElementStyle="{StaticResource TrimText}" />
-                <DataGridTemplateColumn Header="{loc:Loc Common_Type}" Width="150">
+                <DataGridTemplateColumn Header="{loc:Loc Common_Type}" Width="120">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border Style="{StaticResource TypePill}">

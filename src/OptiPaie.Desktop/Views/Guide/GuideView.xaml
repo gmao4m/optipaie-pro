@@ -29,7 +29,7 @@
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                         <TextBox x:Name="GuideSearchBox" Style="{StaticResource AppTextBox}" Height="34" Padding="30,0,28,0"
                                  Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="GuideSearch"
-                                 AutomationProperties.Name="{Binding SearchHint}" ToolTip="{Binding SearchHint}" />
+                                 AutomationProperties.Name="{Binding SearchHint}" ToolTip="{Binding SearchTip}" />
                         <Path Style="{StaticResource IconPath}" Width="15" Height="15" Stretch="Uniform" Stroke="{DynamicResource TextMuted}"
                               Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="9,0,0,0" IsHitTestVisible="False" />
                         <TextBlock Text="{Binding SearchHint}" Foreground="{DynamicResource TextMuted}" Margin="32,0,28,0" VerticalAlignment="Center"

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -382,7 +382,9 @@ namespace OptiPaie.UiTests
             "CSV", "xlsx", "xls", "ZKTeco", "IP", "TCP", "USB", "CDI", "CDD", "OK", "ID", "N°", "Windows", "Word", "BNA", "CPA", "BEA", "BADR", "BDL", "CNEP",
             "SARL", "EURL", "SPA", "SNC", "Algérie", "Poste", "CACOBATPH", "MAJ", "AM", "PM", "dd", "MM", "yyyy", "e", "mail", "email", "www", "http", "https",
             // 1.65.0: the language switch names each language in itself; the key as it is printed on the keyboard; the licence key's shape
-            "Français", "Enter", "PAY-XXXX-XXXX-XXXX"
+            "Français", "Enter", "PAY-XXXX-XXXX-XXXX",
+            // 1.73.0: the keyboard key of the search (Ctrl+K), printed as on the keyboard; the installer's file name in the guide
+            "Ctrl", "OptiPaie-PRO-Setup", "exe"
         };
 
         public static IEnumerable<Finding> Read(Window w, string screen, string lang, HashSet<string> data)

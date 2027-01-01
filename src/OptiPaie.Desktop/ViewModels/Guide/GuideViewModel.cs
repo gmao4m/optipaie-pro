@@ -59,6 +59,7 @@ namespace OptiPaie.Desktop.ViewModels.Guide
         public string Title => L("Shell_Nav_Guide");
         public string Subtitle => L("Guide_F1");
         public string SearchHint => L("Guide_Search");
+        public string SearchTip => L("Guide_SearchTip");
         public string ExportText => L("Guide_ExportPdf");
         public string ExportTip => L("Guide_ExportPdfTip");
         public string Status { get => _status; private set => Set(ref _status, value); }
@@ -104,7 +105,7 @@ namespace OptiPaie.Desktop.ViewModels.Guide
             string keep = _selected?.Feature?.Id;
             Load();
             if (keep != null) Selected = Items.FirstOrDefault(i => !i.IsHeader && i.Feature.Id == keep);
-            foreach (string n in new[] { nameof(Title), nameof(Subtitle), nameof(SearchHint), nameof(ExportText), nameof(ExportTip) }) Raise(n);
+            foreach (string n in new[] { nameof(Title), nameof(Subtitle), nameof(SearchHint), nameof(SearchTip), nameof(ExportText), nameof(ExportTip) }) Raise(n);
         }
 
         private void Load()

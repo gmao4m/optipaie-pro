@@ -664,7 +664,7 @@ Les colonnes ne correspondent pas au modèle. Colonnes obligatoires manquantes :
   <data name="Reports_ExportCsv" xml:space="preserve"><value>تصدير CSV (Excel)‎</value></data>
 
   <!-- Archive view -->
-  <data name="Archive_EmptyState" xml:space="preserve"><value>لا يوجد كشف لهذه الفترة.</value></data>
+  <data name="Archive_EmptyState" xml:space="preserve"><value>لا توجد كشوف لهذه الفترة. غيّر السنة أو الشهر في الأعلى؛ ولشهر لم يُدفع بعد، افتح «الأجور».</value></data>
 
   <!-- Settings view -->
   <data name="Settings_AppLanguage" xml:space="preserve"><value>لغة التطبيق</value></data>
@@ -3601,7 +3601,7 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
     <value>أضف حاسوباً أو هاتفاً أو سيارة، ثم سلّمه لموظف: تعرف دائماً من عنده ماذا.</value>
   </data>
   <data name="Shell_Nav_Guide" xml:space="preserve"><value>دليل الاستخدام</value></data>
-  <data name="Guide_Search" xml:space="preserve"><value>ابحث في الدليل (مثال: تسبيق، عطلة، CNAS)…</value></data>
+  <data name="Guide_Search" xml:space="preserve"><value>ابحث في الدليل…</value></data>
   <data name="Guide_ExportPdf" xml:space="preserve"><value>حفظ الدليل بصيغة PDF</value></data>
   <data name="Guide_ExportPdfTip" xml:space="preserve"><value>الدليل كاملًا في ملف PDF واحد، للطباعة أو الإرسال.</value></data>
   <data name="Guide_F1" xml:space="preserve"><value>اضغط F1 في أي مكان لفتح صفحة الشاشة التي أنت فيها.</value></data>
@@ -3615,4 +3615,8 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Guide_Results" xml:space="preserve"><value>{0} صفحة</value></data>
   <data name="Guide_Saving" xml:space="preserve"><value>جارٍ إنشاء ملف PDF للدليل… (بضع ثوانٍ)</value></data>
   <data name="Guide_SaveFailed" xml:space="preserve"><value>تعذّر إنشاء ملف PDF للدليل. تأكد أن المجلد المختار يقبل الحفظ، ثم أعد المحاولة.</value></data>
+  <data name="AtsUi_GridEmpty" xml:space="preserve"><value>لا يوجد كشف راتب صادر لهذا الموظف في الأشهر الـ {1} ابتداءً من {0}. اختر شهر بداية تقاضى فيه أجرًا، ثم «إنشاء الجدول».</value></data>
+  <data name="Guide_SearchTip" xml:space="preserve"><value>اكتب كلمة، مثلًا: تسبيق، عطلة، CNAS، جهاز البصمة.</value></data>
+  <data name="Dash2_TodoFirstEmployee" xml:space="preserve"><value>أضف موظفيك</value></data>
+  <data name="Dash2_TodoFirstEmployeeDetail" xml:space="preserve"><value>واحدًا واحدًا بـ«موظف جديد»، أو كلهم مرة واحدة من ملف Excel بـ«استيراد».</value></data>
 </root>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -267,7 +267,15 @@ namespace OptiPaie.Desktop.ViewModels
                 string shown = arabicScreen ? OptiPaie.Desktop.Localization.UiMonths.ArabicName(month.Month) + " " + month.Year : row.MonthLabel;
                 Contributions.Add(new ContributionRow(row, shown));
             }
+            // 1.73.0: an empty table is never left without a word
+            GridEmptyNote = Contributions.Count == 0
+                ? string.Format(_services.Localization.GetString("AtsUi_GridEmpty"), _gridStartDate.ToString("MM/yyyy"), count)
+                : null;
         }
+
+        private string _gridEmptyNote;
+        /// <summary>1.73.0: why the table stayed empty (no payslip issued in those months), and what to change.</summary>
+        public string GridEmptyNote { get => _gridEmptyNote; private set => Set(ref _gridEmptyNote, value); }
 
         private void RaisePreviews()
         {

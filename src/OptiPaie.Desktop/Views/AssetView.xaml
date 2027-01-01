@@ -153,8 +153,18 @@
                        Icon="{StaticResource IconLaptop}" Text="{loc:Loc Asset2_Empty}" Hint="{loc:Loc Asset2_EmptyHint}"
                        ActionText="{loc:Loc Asset_New}" Command="{Binding NewCommand}" />
 
-        <TextBlock Grid.Row="2" Margin="0,18,0,0" Style="{StaticResource EmptyStateMessage}" Text="{loc:Loc Msg_NoData}"
-                   Visibility="{Binding HasItems, ElementName=AssetsGrid, Converter={StaticResource InverseBoolToVis}}" />
+        <!-- 1.73.0: this short line is for a list emptied by a search or a filter; with no equipment at all, the
+             message above (with its button) is shown alone — the two were drawn on top of each other -->
+        <TextBlock Grid.Row="2" Margin="0,18,0,0" Text="{loc:Loc Msg_NoData}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateMessage}">
+                    <Setter Property="Visibility" Value="{Binding HasItems, ElementName=AssetsGrid, Converter={StaticResource InverseBoolToVis}}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Assets.Count}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
 
         <Grid Grid.Row="3" Margin="0,14,0,0">
             <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Left" Text="{Binding StatusMessage}" />

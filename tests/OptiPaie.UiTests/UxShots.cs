@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -52,6 +52,7 @@ namespace OptiPaie.UiTests
             ("reports",      "ReportsViewModel",         "ReportsView"),
             ("settings",     "SettingsViewModel",        "SettingsView"),
             ("companies",    "CompaniesViewModel",       "CompaniesView"),
+            ("guide",        "GuideViewModel",           "GuideView"),
         };
 
         [Test]
@@ -189,6 +190,9 @@ namespace OptiPaie.UiTests
                     if (p.Length == 1 && p[0].ParameterType.IsInstanceOfType(services)) return c.Invoke(new object[] { services });
                     if (p.Length == 2 && p[0].ParameterType.IsInstanceOfType(services) && typeof(Delegate).IsAssignableFrom(p[1].ParameterType))
                         return c.Invoke(new object[] { services, nav });
+                    // « Réglages du pointage »: (services, clock, company) — the way the attendance screen opens it
+                    if (p.Length == 3 && p[0].ParameterType.IsInstanceOfType(services) && p[1].ParameterType.IsInstanceOfType(services.TimeClock) && p[2].ParameterType == typeof(long))
+                        return c.Invoke(new object[] { services, services.TimeClock, services.CompanyContext.ActiveId });
                 }
                 catch { }
             }

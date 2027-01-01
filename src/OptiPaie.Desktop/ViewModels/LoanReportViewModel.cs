@@ -83,9 +83,9 @@ namespace OptiPaie.Desktop.ViewModels
         public FilterOption SelectedFilter { get => _filter; set { if (Set(ref _filter, value)) Fill(); } }
         private FilterOption Filters0() => Filters.Count > 0 ? Filters[0] : null;
 
-        public string GrantedText => _report != null ? _report.GrantedThisMonth.ToString("N2", Fr) : "—";
-        public string RepaidText => _report != null ? _report.RepaidThisMonth.ToString("N2", Fr) : "—";
-        public string OwedText => _report != null ? _report.OwedToday.ToString("N2", Fr) : "—";
+        public string GrantedText => _report != null ? _report.GrantedThisMonth.ToString("N2", Fr) + " DA" : "—";   // 1.73.0: every amount carries its unit
+        public string RepaidText => _report != null ? _report.RepaidThisMonth.ToString("N2", Fr) + " DA" : "—";   // 1.73.0: every amount carries its unit
+        public string OwedText => _report != null ? _report.OwedToday.ToString("N2", Fr) + " DA" : "—";   // 1.73.0: every amount carries its unit
 
         public string RepaidDetail => _report == null ? string.Empty : string.Format(Fr, L("LoanReport_RepaidDetail"),
             _report.RepaidOnPayslips.ToString("N2", Fr), _report.RepaidByHand.ToString("N2", Fr), _report.RepaidAtExit.ToString("N2", Fr));

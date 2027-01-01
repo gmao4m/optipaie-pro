@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -352,6 +352,9 @@ namespace OptiPaie.Desktop.ViewModels
             ContractsContext = o.Deadlines.Count == 0 ? L("Dash2_ContractsNone") : L("Dash2_ContractsCtx");
 
             Todo.Clear();
+            // 1.73.0: a company with nobody in it yet gets its first step here instead of « tout est à jour »
+            if (o.Workforce != null && o.Workforce.Headcount == 0)
+                Todo.Add(new QueueRow { Title = L("Dash2_TodoFirstEmployee"), Detail = L("Dash2_TodoFirstEmployeeDetail"), ModuleKey = "employees" });
             foreach (QueueRow r in Approvals) Todo.Add(r);
             foreach (QueueRow r in Deadlines) Todo.Add(r);
             TodoHeader = L("Dash2_Todo") + (Todo.Count > 0 ? " (" + Todo.Count.ToString(Fr) + ")" : string.Empty);
