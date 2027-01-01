@@ -100,6 +100,16 @@ namespace OptiPaie.Services
             }
         }
 
+        public IReadOnlyDictionary<long, IReadOnlyList<EmployeeContractKind>> GetContractKindsByEmployee(long companyId)
+        {
+            using (IUnitOfWork uow = _unitOfWorkFactory.Create())
+            {
+                return uow.Employees.GetContractKindsForCompany(companyId)
+                    .GroupBy(k => k.EmployeeId)
+                    .ToDictionary(g => g.Key, g => (IReadOnlyList<EmployeeContractKind>)g.OrderBy(k => k.FromDate).ThenBy(k => k.Id).ToList());
+            }
+        }
+
         public IReadOnlyDictionary<long, bool> WithoutContractIn(long companyId, int year, int month)
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())

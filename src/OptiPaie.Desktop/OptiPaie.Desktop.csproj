@@ -48,6 +48,9 @@
        background and the values on top, so the client prints the COMPLETE filled form on plain
        paper. A support agent can also nudge any mm coordinate in the JSON without recompiling. -->
   <ItemGroup>
+    <Content Include="Licenses\TablerIcons-LICENSE.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="Assets\AtsDrtTemplates\form-layout.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

@@ -51,6 +51,8 @@ namespace OptiPaie.Desktop.Composition
                 }
 
                 IsDark = dark;
+                // 1.73.0: the newly merged palette's entries start deferred too (see ResourceInflater)
+                Diagnostics.ResourceInflater.Inflate(app);
             }
             catch (Exception ex)
             {

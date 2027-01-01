@@ -137,6 +137,7 @@ namespace OptiPaie.Desktop.ViewModels
                     return;
                 }
                 _services.Users.SetLoginEnabled(value);
+                (_services.Authorization as OptiPaie.Desktop.Composition.SessionAccessContext)?.Refresh(); // 1.73.0: no remembered answer
                 Raise(nameof(LoginEnabled));
                 StatusMessage = L(value ? "Users_LoginOn" : "Users_LoginOff");
             }
@@ -259,6 +260,7 @@ namespace OptiPaie.Desktop.ViewModels
         {
             Result<long> r = _services.Users.Create(_newUsername, _newFullName, TypedPassword(), _newRole.Value, _newDepartment, mustChangePassword: true); // 1.61.0: he chooses his own at first sign-in
             if (r.IsFailure) { Dialogs.Error(Err(r)); return; }
+            (_services.Authorization as OptiPaie.Desktop.Composition.SessionAccessContext)?.Refresh(); // 1.73.0: no remembered answer
 
             NewUsername = NewFullName = NewDepartment = string.Empty;
             ClearPassword?.Invoke();

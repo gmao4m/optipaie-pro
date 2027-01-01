@@ -39,7 +39,7 @@
                         <TextBlock Text="{Binding CurrentVersion}" FontWeight="SemiBold" Margin="0,2,0,0" />
                     </StackPanel>
                 </Border>
-                <Path Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource TextMuted}" Data="{StaticResource IconArrowRight}" VerticalAlignment="Center" />
+                <Path Style="{StaticResource IconPathMirror}" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconArrowRight}" VerticalAlignment="Center" />
                 <Border Background="{DynamicResource BrandSoft}" CornerRadius="8" Padding="12,8" Margin="10,0,0,0">
                     <StackPanel>
                         <TextBlock Text="{loc:Loc Upd_NewVersion}" Style="{StaticResource Caption}" />

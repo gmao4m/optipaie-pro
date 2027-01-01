@@ -314,7 +314,12 @@ namespace OptiPaie.Services
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                return uow.Assets.GetByCompany(companyId).Select(a => Summarise(uow, a)).ToList();
+                // 1.73.0 SPEED: open assignments and employees of the company in one read each (were two reads per item)
+                var open = new Dictionary<long, AssetAssignment>();
+                foreach (AssetAssignment a in uow.Assets.GetOpenAssignmentsByCompany(companyId))
+                    if (!open.ContainsKey(a.AssetId)) open[a.AssetId] = a;
+                Dictionary<long, Employee> people = uow.Employees.GetByCompany(companyId, true).ToDictionary(x => x.Id);
+                return uow.Assets.GetByCompany(companyId).Select(a => Summarise(uow, a, open, people)).ToList();
             }
         }
 
@@ -372,7 +377,8 @@ namespace OptiPaie.Services
 
         // -- internals ---------------------------------------------------------
 
-        private static AssetSummary Summarise(IUnitOfWork uow, Asset asset)
+        private static AssetSummary Summarise(IUnitOfWork uow, Asset asset,
+            IReadOnlyDictionary<long, AssetAssignment> openByAsset = null, IReadOnlyDictionary<long, Employee> people = null)
         {
             var summary = new AssetSummary
             {
@@ -386,12 +392,16 @@ namespace OptiPaie.Services
                 IsShared = asset.IsShared
             };
 
-            AssetAssignment open = uow.Assets.GetOpenAssignment(asset.Id);
+            AssetAssignment open = openByAsset != null
+                ? (openByAsset.TryGetValue(asset.Id, out AssetAssignment known) ? known : null)
+                : uow.Assets.GetOpenAssignment(asset.Id);
             if (open != null)
             {
                 summary.HolderId = open.EmployeeId;
                 summary.AssignedDate = open.AssignedDate;
-                summary.HolderName = EmployeeName(uow, open.EmployeeId);
+                summary.HolderName = people != null && people.TryGetValue(open.EmployeeId, out Employee e)
+                    ? (e.LastNameFr + " " + e.FirstNameFr).Trim()
+                    : EmployeeName(uow, open.EmployeeId);
             }
 
             return summary;

@@ -177,7 +177,7 @@
                                         Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}"
                                         Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                         CommandParameter="{Binding}">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource Deduction}" Data="{StaticResource IconTrash}" />
+                                    <Path Style="{StaticResource IconPath}" Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Deduction}" Data="{StaticResource IconTrash}" />
                                 </Button>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>

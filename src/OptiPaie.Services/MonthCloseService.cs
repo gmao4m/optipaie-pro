@@ -120,7 +120,9 @@ namespace OptiPaie.Services
         private static List<Slip> Load(IUnitOfWork uow, long companyId, int year, int? month)
         {
             var slips = new List<Slip>();
-            var employees = new Dictionary<long, Employee>();
+            // 1.73.0 SPEED: the company's employees in one read (was one read per payslip's employee); a removed
+            // employee (in the bin) is still read on its own below, exactly as before.
+            var employees = uow.Employees.GetByCompany(companyId, true).ToDictionary(x => x.Id);
             foreach (PayrollRun run in uow.PayrollRuns.Search(companyId, year, month)
                          .Where(r => r.CompanyId == companyId && r.PeriodYear == year && (!month.HasValue || r.PeriodMonth == month.Value))
                          .OrderBy(r => r.PeriodMonth))

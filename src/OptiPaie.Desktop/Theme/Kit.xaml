@@ -86,18 +86,37 @@
                 <ControlTemplate TargetType="{x:Type ui:PageHeader}">
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <!-- 1.73.0: the section's icon in its own quiet colour, and a thin line of that colour under the title -->
+                        <Border x:Name="tile" Width="44" Height="44" CornerRadius="12" Margin="0,0,14,0" VerticalAlignment="Center"
+                                Background="{TemplateBinding AccentSoft}">
+                            <Path Style="{StaticResource IconPath}" Data="{TemplateBinding SectionIcon}" Stroke="{TemplateBinding Accent}"
+                                  StrokeThickness="1.9" Width="22" Height="22" />
+                        </Border>
+                        <Border x:Name="line" Grid.Row="1" Grid.ColumnSpan="3" Height="2" Width="56" CornerRadius="1" HorizontalAlignment="Left"
+                                Margin="0,12,0,0" Background="{TemplateBinding Accent}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                             <TextBlock Text="{TemplateBinding Title}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
                                        TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="PageHeaderTitle" />
                             <TextBlock Text="{TemplateBinding Subtitle}" FontSize="14" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"
                                        TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
                                        Visibility="{Binding Subtitle, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource KitShown}}" />
                         </StackPanel>
-                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                        <ContentPresenter Grid.Column="2" VerticalAlignment="Center" />
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="SectionIcon" Value="{x:Null}">
+                            <Setter TargetName="tile" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="line" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -115,7 +134,7 @@
                 <ControlTemplate TargetType="{x:Type ui:EmptyState}">
                     <StackPanel MaxWidth="420" HorizontalAlignment="Center">
                         <Border Width="56" Height="56" CornerRadius="28" Background="{DynamicResource BrandSoft}" HorizontalAlignment="Center">
-                            <Path Data="{TemplateBinding Icon}" Fill="{DynamicResource Brand}" Width="26" Height="26" Stretch="Uniform" />
+                            <Path Style="{StaticResource IconPath}" Data="{TemplateBinding Icon}" Stroke="{DynamicResource Brand}" Width="26" Height="26" Stretch="Uniform" />
                         </Border>
                         <TextBlock Text="{TemplateBinding Text}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
                                    TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,0" AutomationProperties.AutomationId="EmptyStateText" />
@@ -143,10 +162,35 @@
                 <ControlTemplate TargetType="{x:Type ui:StatusChip}">
                     <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="10,3" MinHeight="22">
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" Fill="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <!-- 1.73.0: an icon as well as the colour, so the state is never told by colour alone -->
+                            <Ellipse x:Name="dot" Width="6" Height="6" Fill="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <Path x:Name="ic" Style="{StaticResource IconPath}" Width="13" Height="13" StrokeThickness="2" Margin="0,0,5,0"
+                                  Stroke="{TemplateBinding Foreground}" VerticalAlignment="Center" Visibility="Collapsed" />
                             <TextBlock Text="{TemplateBinding Text}" FontSize="12" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Kind" Value="success">
+                            <Setter TargetName="ic" Property="Data" Value="{StaticResource IconSuccess}" />
+                            <Setter TargetName="ic" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="dot" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Kind" Value="pending">
+                            <Setter TargetName="ic" Property="Data" Value="{StaticResource IconClock}" />
+                            <Setter TargetName="ic" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="dot" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Kind" Value="danger">
+                            <Setter TargetName="ic" Property="Data" Value="{StaticResource IconDanger}" />
+                            <Setter TargetName="ic" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="dot" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="Kind" Value="info">
+                            <Setter TargetName="ic" Property="Data" Value="{StaticResource IconInfo}" />
+                            <Setter TargetName="ic" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="dot" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -252,7 +296,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ui:FigureCard}">
                     <Border x:Name="b" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="12"
-                            Padding="18,16" Effect="{DynamicResource CardShadowEffect}">
+                            Padding="18,16">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -267,7 +311,7 @@
                                 <TextBlock Text="{TemplateBinding Label}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
                                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" x:Name="ic" Width="30" Height="30" CornerRadius="15" Background="{DynamicResource BrandSoft}">
-                                    <Path x:Name="icp" Data="{TemplateBinding Icon}" Fill="{DynamicResource Brand}" Width="15" Height="15" Stretch="Uniform" />
+                                    <Path Style="{StaticResource IconPath}" x:Name="icp" Data="{TemplateBinding Icon}" Stroke="{DynamicResource Brand}" Width="15" Height="15" Stretch="Uniform" />
                                 </Border>
                             </Grid>
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
@@ -285,15 +329,15 @@
                         </Trigger>
                         <Trigger Property="Kind" Value="pending">
                             <Setter TargetName="ic" Property="Background" Value="{DynamicResource StatusPendingSoft}" />
-                            <Setter TargetName="icp" Property="Fill" Value="{DynamicResource StatusPendingText}" />
+                            <Setter TargetName="icp" Property="Stroke" Value="{DynamicResource StatusPendingText}" />
                         </Trigger>
                         <Trigger Property="Kind" Value="danger">
                             <Setter TargetName="ic" Property="Background" Value="{DynamicResource StatusDangerSoft}" />
-                            <Setter TargetName="icp" Property="Fill" Value="{DynamicResource StatusDangerText}" />
+                            <Setter TargetName="icp" Property="Stroke" Value="{DynamicResource StatusDangerText}" />
                         </Trigger>
                         <Trigger Property="Kind" Value="info">
                             <Setter TargetName="ic" Property="Background" Value="{DynamicResource StatusInfoSoft}" />
-                            <Setter TargetName="icp" Property="Fill" Value="{DynamicResource StatusInfoText}" />
+                            <Setter TargetName="icp" Property="Stroke" Value="{DynamicResource StatusInfoText}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -353,7 +397,8 @@
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="16,7" />
-        <Setter Property="Effect" Value="{DynamicResource HeroShadowEffect}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
     <Style x:Key="SegmentOnText" TargetType="TextBlock">
         <Setter Property="FontSize" Value="14" />

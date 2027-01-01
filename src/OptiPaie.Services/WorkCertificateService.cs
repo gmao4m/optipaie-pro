@@ -180,15 +180,17 @@ namespace OptiPaie.Services
         {
             using (IUnitOfWork uow = _unitOfWorkFactory.Create())
             {
-                return uow.Certificates.GetByCompany(companyId).Select(c => Summarise(uow, c)).ToList();
+                // 1.73.0 SPEED: the company's employees in one read (was one read per certificate)
+                Dictionary<long, Employee> people = uow.Employees.GetByCompany(companyId, true).ToDictionary(x => x.Id);
+                return uow.Certificates.GetByCompany(companyId).Select(c => Summarise(uow, c, people)).ToList();
             }
         }
 
         // -- internals ---------------------------------------------------------
 
-        private static CertificateSummary Summarise(IUnitOfWork uow, WorkCertificate certificate)
+        private static CertificateSummary Summarise(IUnitOfWork uow, WorkCertificate certificate, IReadOnlyDictionary<long, Employee> known = null)
         {
-            Employee employee = uow.Employees.GetById(certificate.EmployeeId);
+            Employee employee = known != null && known.TryGetValue(certificate.EmployeeId, out Employee k) ? k : uow.Employees.GetById(certificate.EmployeeId);
 
             return new CertificateSummary
             {

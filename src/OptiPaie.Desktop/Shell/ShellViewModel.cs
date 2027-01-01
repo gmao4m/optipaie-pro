@@ -49,6 +49,9 @@ namespace OptiPaie.Desktop.Shell
 
         private object _current;
         private string _activeKey;
+
+        /// <summary>1.73.0: the open section's key (drives its header icon and accent colour).</summary>
+        public string ActiveKey => _activeKey;
         private NavItemViewModel _cnasNav;
         private NavItemViewModel _attestationsNav;
 
@@ -437,6 +440,8 @@ namespace OptiPaie.Desktop.Shell
 
         private NavItemViewModel NewItem(string key, string title, string iconKey, bool isModule)
         {
+            // 1.73.0: the section's own icon (SectionLook), the same one its header shows; the entry itself is unchanged.
+            iconKey = SectionLook.IconKey(key) ?? iconKey;
             Geometry icon = Application.Current != null
                 ? Application.Current.TryFindResource(iconKey) as Geometry
                 : null;
@@ -557,6 +562,7 @@ namespace OptiPaie.Desktop.Shell
             }
 
             _activeKey = key;
+            Raise(nameof(ActiveKey)); // before Current: the screen host stamps the section on the screen it shows
             _wasLocked = false;
             // 1.64.0: the salary gate is read here, outside the screen's layout (see SalaryMaskConverter).
             OptiPaie.Desktop.Converters.SalaryMaskConverter.Refresh(_services.Authorization);

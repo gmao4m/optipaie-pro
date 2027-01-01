@@ -30,6 +30,9 @@ namespace OptiPaie.Core.Interfaces.Repositories
         /// <summary>The open (not-yet-returned) assignment of an asset, or null.</summary>
         AssetAssignment GetOpenAssignment(long assetId);
 
+        /// <summary>1.73.0: every open assignment of one company's assets in ONE read, oldest row first.</summary>
+        IEnumerable<AssetAssignment> GetOpenAssignmentsByCompany(long companyId);
+
         /// <summary>Assignment history of one asset, most recent first.</summary>
         IEnumerable<AssetAssignment> GetAssignmentsByAsset(long assetId);
 

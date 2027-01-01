@@ -103,6 +103,14 @@ namespace OptiPaie.Data.Repositories
                 new { assetId }, Transaction);
         }
 
+        public IEnumerable<AssetAssignment> GetOpenAssignmentsByCompany(long companyId)
+        {
+            return Connection.Query<AssetAssignment>(
+                "SELECT a.* FROM AssetAssignments a INNER JOIN Assets s ON s.Id = a.AssetId " +
+                "WHERE s.CompanyId = @companyId AND a.ReturnedDate IS NULL AND a.IsDeleted = 0 ORDER BY a.Id;",
+                new { companyId }, Transaction);
+        }
+
         public IEnumerable<AssetAssignment> GetAssignmentsByAsset(long assetId)
         {
             return Connection.Query<AssetAssignment>(

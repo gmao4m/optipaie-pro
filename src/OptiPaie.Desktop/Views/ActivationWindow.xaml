@@ -35,7 +35,7 @@
             </StackPanel>
             <StackPanel>
                 <Border Width="50" Height="50" CornerRadius="14" Background="#22FFFFFF" HorizontalAlignment="Left">
-                    <Path Width="26" Height="26" Stretch="Uniform" Fill="{DynamicResource TextOnBrand}"
+                    <Path Style="{StaticResource IconPath}" Width="26" Height="26" Stretch="Uniform" Stroke="{DynamicResource TextOnBrand}"
                           Data="{StaticResource IconWallet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock Text="{Binding ProductName}" Foreground="{DynamicResource TextOnBrand}"

@@ -87,10 +87,10 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0">
                             <DockPanel>
-                                <Path x:Name="ic" DockPanel.Dock="Left" Width="19" Height="19" Stretch="Uniform"
-                                      Fill="{DynamicResource TextSecondary}" Data="{Binding Icon}" VerticalAlignment="Center" />
-                                <Path x:Name="lk" DockPanel.Dock="Right" Width="14" Height="14" Stretch="Uniform"
-                                      Fill="{DynamicResource TextMuted}" Data="{StaticResource IconLock}" VerticalAlignment="Center"
+                                <Path Style="{StaticResource IconPath}" x:Name="ic" DockPanel.Dock="Left" Width="19" Height="19" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}" Data="{Binding Icon}" VerticalAlignment="Center" />
+                                <Path Style="{StaticResource IconPath}" x:Name="lk" DockPanel.Dock="Right" Width="14" Height="14" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconLock}" VerticalAlignment="Center"
                                       Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock x:Name="tx" Margin="12,0,0,0" VerticalAlignment="Center"
                                            Foreground="{DynamicResource TextSecondary}" Text="{Binding Title}"
@@ -103,7 +103,7 @@
                             </Trigger>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                 <Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoft}" />
-                                <Setter TargetName="ic" Property="Fill" Value="{DynamicResource BrandText}" />
+                                <Setter TargetName="ic" Property="Stroke" Value="{DynamicResource BrandText}" />
                                 <Setter TargetName="tx" Property="Foreground" Value="{DynamicResource BrandText}" />
                                 <Setter TargetName="tx" Property="FontWeight" Value="SemiBold" />
                             </DataTrigger>
@@ -126,7 +126,7 @@
                 <!-- Brand -->
                 <StackPanel x:Name="NavBrand" DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource NavBrandMargin}">
                     <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Brand}">
-                        <Path Width="17" Height="17" Stretch="Uniform" Fill="{DynamicResource TextOnBrand}" Data="{StaticResource IconWallet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource IconPath}" Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource TextOnBrand}" Data="{StaticResource IconWallet}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Text="OptiPaie" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                 </StackPanel>
@@ -143,7 +143,7 @@
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0,2,0">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource TextSecondary}" Data="{StaticResource IconKey}" VerticalAlignment="Center" />
+                                        <Path Style="{StaticResource IconPath}" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource TextSecondary}" Data="{StaticResource IconKey}" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc Shell_ChangePassword}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" FontSize="13.5" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
@@ -164,7 +164,7 @@
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource TextSecondary}" Data="{StaticResource IconUserPlus}" VerticalAlignment="Center" />
+                                        <Path Style="{StaticResource IconPath}" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource TextSecondary}" Data="{StaticResource IconUserPlus}" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc Shell_CreateOwner}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" FontSize="13.5" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
@@ -183,7 +183,7 @@
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,0">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource Deduction}" Data="{StaticResource IconLock}" VerticalAlignment="Center" />
+                                        <Path Style="{StaticResource IconPath}" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource Deduction}" Data="{StaticResource IconLock}" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc Shell_SignOut}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Deduction}" FontSize="13.5" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </Border>
@@ -237,7 +237,7 @@
                     <!-- Global company selector: the single, always-visible active-company
                          switch every module reads from. Shows the active company's logo + name. -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0">
-                        <Path Width="15" Height="15" Stretch="Uniform" Fill="{DynamicResource TextMuted}"
+                        <Path Style="{StaticResource IconPath}" Width="15" Height="15" Stretch="Uniform" Stroke="{DynamicResource TextMuted}"
                               Data="{StaticResource IconBuilding}" VerticalAlignment="Center" />
                         <TextBlock Text="{loc:Loc Shell_ActiveCompany}" Margin="8,0,10,0" VerticalAlignment="Center"
                                    FontSize="11.5" Foreground="{DynamicResource TextMuted}" />
@@ -250,9 +250,9 @@
                                     <StackPanel Orientation="Horizontal">
                                         <Border Width="22" Height="22" CornerRadius="5" Background="{DynamicResource BrandSoft}" VerticalAlignment="Center">
                                             <Grid>
-                                                <Path Width="12" Height="12" Stretch="Uniform" Fill="{DynamicResource BrandText}"
+                                                <Path Style="{StaticResource IconPath}" Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrandText}"
                                                       Data="{StaticResource IconBuilding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                <Image Source="{Binding Logo, Converter={StaticResource BytesToImage}}" Width="22" Height="22" Stretch="UniformToFill" />
+                                                <Image Source="{Binding Logo, Converter={StaticResource BytesToImage}, ConverterParameter=64}" Width="22" Height="22" Stretch="UniformToFill" />
                                             </Grid>
                                         </Border>
                                         <TextBlock Text="{Binding NameFr}" Margin="9,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -290,7 +290,7 @@
                                 VerticalAlignment="Center"
                                 Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
-                                <Path Width="13" Height="13" Stretch="Uniform" Fill="{DynamicResource BrandText}"
+                                <Path Style="{StaticResource IconPath}" Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrandText}"
                                       Data="{StaticResource IconUsers}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding SessionUserText}" Margin="7,0,0,0" VerticalAlignment="Center"
                                            FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" />
@@ -315,7 +315,7 @@
                                 <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
                                     <!-- 1.64.0: the count sits AFTER the word, never on top of it (« Alertes » was hidden under « 9+ »). -->
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource TextSecondary}"
+                                        <Path Style="{StaticResource IconPath}" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource TextSecondary}"
                                               Data="{StaticResource IconClock}" VerticalAlignment="Center" />
                                         <TextBlock Text="{loc:Loc Shell_Alerts}" Margin="7,0,0,0" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextSecondary}" FontSize="12.5" FontWeight="SemiBold" />
@@ -382,7 +382,7 @@
             </Border>
 
             <!-- SafeModuleHost: a broken module view falls back to a placeholder, never a dead window. -->
-            <ctl:SafeModuleHost Grid.Row="1" Content="{Binding Current}" />
+            <ctl:SafeModuleHost Grid.Row="1" SectionKey="{Binding ActiveKey}" Content="{Binding Current}" />
         </Grid>
     </Grid>
 </Window>

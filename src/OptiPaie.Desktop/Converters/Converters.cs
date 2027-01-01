@@ -41,6 +41,9 @@ namespace OptiPaie.Desktop.Converters
                 image.BeginInit();
                 image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
                 image.StreamSource = new System.IO.MemoryStream(bytes);
+                // 1.73.0 SPEED: decode at display size (a logo is shown at most ~120 px wide; the header shows it at
+                // 22 px and passes 64), not at the full size of the picture the customer chose.
+                image.DecodePixelWidth = parameter != null && int.TryParse(parameter.ToString(), out int w) && w > 0 ? w : 256;
                 image.EndInit();
                 image.Freeze();
                 return image;

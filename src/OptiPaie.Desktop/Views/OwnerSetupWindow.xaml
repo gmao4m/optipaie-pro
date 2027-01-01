@@ -8,7 +8,7 @@
         <Border Style="{StaticResource Card}" Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="30">
             <StackPanel>
                 <Border Width="46" Height="46" CornerRadius="12" Background="{DynamicResource Brand}" HorizontalAlignment="Center">
-                    <Path Width="24" Height="24" Stretch="Uniform" Fill="{DynamicResource TextOnBrand}" Data="{StaticResource IconWallet}"
+                    <Path Style="{StaticResource IconPath}" Width="24" Height="24" Stretch="Uniform" Stroke="{DynamicResource TextOnBrand}" Data="{StaticResource IconWallet}"
                           HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <TextBlock Text="{Binding ProductName}" HorizontalAlignment="Center" Margin="0,12,0,0"

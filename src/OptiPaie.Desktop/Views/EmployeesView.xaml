@@ -46,7 +46,7 @@
 
                     <Grid Grid.Row="0" Margin="12">
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="34,0,10,0" />
-                        <Path Width="16" Height="16" Stretch="Uniform" Fill="{DynamicResource TextMuted}" Data="{StaticResource IconSearch}"
+                        <Path Style="{StaticResource IconPath}" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconSearch}"
                               HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
                         <TextBlock Text="{loc:Loc Employees_SearchPlaceholder}" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="34,0,0,0"
                                    IsHitTestVisible="False" Visibility="{Binding Search, Converter={StaticResource EmptyToVis}}" />

@@ -14,7 +14,6 @@
             <Setter Property="Padding" Value="16,13" />
             <Setter Property="Margin" Value="0,0,14,0" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Effect" Value="{DynamicResource HeroShadowEffect}" />
         </Style>
         <Style x:Key="HeroIcon" TargetType="Border">
             <Setter Property="Width" Value="34" />
@@ -156,7 +155,7 @@
                             <TextBlock Style="{StaticResource CardTitle}" Text="{Binding TodoHeader}" Margin="0,0,0,8" />
                             <ItemsControl ItemsSource="{Binding Todo}" ItemTemplate="{StaticResource TodoRow}" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,2" Visibility="{Binding HasTodo, Converter={StaticResource InverseBoolToVis}}">
-                                                                <Path Data="{StaticResource IconCheck}" Fill="{DynamicResource StatusSuccessText}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                                                                <Path Style="{StaticResource IconPath}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource StatusSuccessText}" Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
                                 <TextBlock Text="{loc:Loc Dash2_TodoEmpty}" Margin="10,0,0,0" FontSize="14" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>

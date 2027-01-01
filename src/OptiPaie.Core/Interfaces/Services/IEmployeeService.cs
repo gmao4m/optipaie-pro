@@ -27,6 +27,10 @@ namespace OptiPaie.Core.Interfaces.Services
         /// <summary>1.63.0: for every employee of a company, true when he is « sans contrat » in that month.</summary>
         IReadOnlyDictionary<long, bool> WithoutContractIn(long companyId, int year, int month);
 
+        /// <summary>1.73.0: every employee's contract-kind history of one company in ONE read (employee id → his
+        /// periods, oldest first). An employee with no row is absent from the dictionary.</summary>
+        IReadOnlyDictionary<long, IReadOnlyList<EmployeeContractKind>> GetContractKindsByEmployee(long companyId);
+
         /// <summary>
         /// 1.63.0: makes the employee « avec » or « sans contrat » from the first day of a month, forward only.
         /// Refused when that month or a later one already has a saved payslip for him: a paid month never changes.

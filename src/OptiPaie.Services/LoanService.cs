@@ -429,10 +429,12 @@ namespace OptiPaie.Services
                 };
 
                 var rows = new Dictionary<long, LoanMonthReportRow>();
-                var issuedByEmployee = new Dictionary<long, IReadOnlyCollection<int>>();
+                // 1.73.0 SPEED: the company's movements, repayments and issued months in one read each (were three
+                // reads per loan); same loans (same company / not-removed filter), same order.
+                CompanyLedger ledger = CompanyLedger.Read(uow, companyId);
                 foreach (Loan loan in uow.Loans.GetByCompany(companyId))
                 {
-                    List<LoanMovement> movements = uow.Loans.GetMovements(loan.Id).ToList();
+                    List<LoanMovement> movements = ledger.Movements(loan.Id).ToList();
                     decimal granted = 0m, onPayslips = 0m, byHand = 0m, atExit = 0m;
                     foreach (LoanMovement m in movements)
                     {
@@ -475,13 +477,8 @@ namespace OptiPaie.Services
                     // The next instalment: the earliest month any of the employee's loans asks.
                     if (owed > 0m && loan.Status == LoanStatus.Active)
                     {
-                        if (!issuedByEmployee.TryGetValue(loan.EmployeeId, out IReadOnlyCollection<int> issued))
-                        {
-                            issued = uow.Loans.GetIssuedPeriods(loan.EmployeeId);
-                            issuedByEmployee[loan.EmployeeId] = issued;
-                        }
-
-                        LoanSummary s = Summarise(uow, loan, issued);
+                        IReadOnlyCollection<int> issued = ledger.Issued(loan.EmployeeId);
+                        LoanSummary s = Summarise(loan, ledger.Movements(loan.Id).ToList(), ledger.Repayments(loan.Id).ToList(), issued);
                         if (s.NextYear.HasValue && s.NextMonth.HasValue)
                         {
                             decimal amount = Math.Min(loan.MonthlyInstallment + Math.Max(0m, s.Carry), owed);

@@ -228,12 +228,16 @@ namespace OptiPaie.Services
 
             var rows = new List<CnasMovementRow>();
             // 1.63.0: a hire or an exit of an employee « sans contrat » in that month is no CNAS movement.
+            // 1.73.0 SPEED: the whole company's contract kinds in one read (was one read per employee), the setting read once
             var kinds = new Dictionary<long, IReadOnlyList<EmployeeContractKind>>();
+            foreach (var kv in _employees.GetContractKindsByEmployee(companyId)) kinds[kv.Key] = kv.Value;
+            IReadOnlyList<EmployeeContractKind> none = new List<EmployeeContractKind>();
+            bool switchIsEntry = (Rules ?? WithoutContractRules.Defaults).SwitchIsCnasEntry;
             bool Without(Employee emp, DateTime d)
             {
                 if (!kinds.TryGetValue(emp.Id, out IReadOnlyList<EmployeeContractKind> k))
                 {
-                    k = _employees.GetContractKinds(emp.Id);
+                    k = none;
                     kinds[emp.Id] = k;
                 }
                 return EmployeeContractKind.IsWithoutContract(k, d.Year, d.Month);
@@ -253,9 +257,9 @@ namespace OptiPaie.Services
 
                 // 1.63.0 (owner's decision, a setting): moving from « sans contrat » to « avec contrat » IS a CNAS entry,
                 // dated the first day of the month the change applies from.
-                if ((Rules ?? WithoutContractRules.Defaults).SwitchIsCnasEntry)
+                if (switchIsEntry)
                 {
-                    Without(e, e.HireDate); // loads his kinds once
+                    Without(e, e.HireDate); // makes sure he has an entry
                     IReadOnlyList<ContractKindPeriod> periods = EmployeeContractKind.Periods(kinds[e.Id], e.HireDate);
                     for (int i = 1; i < periods.Count; i++)
                     {

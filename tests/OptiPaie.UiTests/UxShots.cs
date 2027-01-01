@@ -116,6 +116,7 @@ namespace OptiPaie.UiTests
                             FlowDirection = services.Localization.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
                             Child = view
                         };
+                        OptiPaie.Desktop.Controls.SectionLookProps.SetKey(host, key == "certificates" ? "work_certificate" : key); // 1.73.0: the section's icon + accent
                         var win = new Window { Width = Width + 2, Height = 900, Left = -10000, Top = -10000, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, Content = host };
                         win.Show();
                         Settle(1500);

@@ -114,7 +114,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal">
                                     <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource BrandSoft}" VerticalAlignment="Center">
-                                        <Path Width="17" Height="17" Stretch="Uniform" Fill="{DynamicResource BrandText}" Data="{StaticResource IconFileCheck}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Path Style="{StaticResource IconPath}" Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource BrandText}" Data="{StaticResource IconFileCheck}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                         <TextBlock FontWeight="SemiBold" Text="{Binding EmployeeName}" />
@@ -150,7 +150,7 @@
 
                 <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                     <Border Width="60" Height="60" CornerRadius="16" Background="{DynamicResource SurfaceMuted}" HorizontalAlignment="Center">
-                        <Path Width="28" Height="28" Stretch="Uniform" Fill="{DynamicResource TextMuted}" Data="{StaticResource IconArchive}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Path Style="{StaticResource IconPath}" Width="28" Height="28" Stretch="Uniform" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconArchive}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" HorizontalAlignment="Center" Text="{loc:Loc Archive_EmptyState}" />
                 </StackPanel>

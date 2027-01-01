@@ -97,4 +97,49 @@
     <!-- 1.72.0 kit: the blue « information » chip. -->
     <SolidColorBrush x:Key="StatusInfoSoft" Color="#E8EEFC" />
     <SolidColorBrush x:Key="StatusInfoText" Color="#2F4FB8" />
+    <!-- The 4th semantic colour (information), next to success / warning / danger above. -->
+    <SolidColorBrush x:Key="StatusInfo" Color="#3E63DD" />
+
+    <!-- 1.73.0 SECTION ACCENTS: one quiet colour per section, used ONLY for its header icon and the thin line under
+         its title (never buttons, text or backgrounds). Keys: SectionAccent_<section>, SectionAccentSoft_<section>. -->
+    <SolidColorBrush x:Key="SectionAccent_dashboard" Color="#0E9F6E" />
+    <SolidColorBrush x:Key="SectionAccentSoft_dashboard" Color="#E2F3EE" />
+    <SolidColorBrush x:Key="SectionAccent_companies" Color="#475569" />
+    <SolidColorBrush x:Key="SectionAccentSoft_companies" Color="#E9EBED" />
+    <SolidColorBrush x:Key="SectionAccent_employees" Color="#2563EB" />
+    <SolidColorBrush x:Key="SectionAccentSoft_employees" Color="#E5ECFD" />
+    <SolidColorBrush x:Key="SectionAccent_payroll" Color="#0D9488" />
+    <SolidColorBrush x:Key="SectionAccentSoft_payroll" Color="#E2F2F1" />
+    <SolidColorBrush x:Key="SectionAccent_cnas" Color="#4F46E5" />
+    <SolidColorBrush x:Key="SectionAccentSoft_cnas" Color="#EAE9FC" />
+    <SolidColorBrush x:Key="SectionAccent_attestations" Color="#0369A1" />
+    <SolidColorBrush x:Key="SectionAccentSoft_attestations" Color="#E1EDF4" />
+    <SolidColorBrush x:Key="SectionAccent_ats" Color="#DB2777" />
+    <SolidColorBrush x:Key="SectionAccentSoft_ats" Color="#FBE5EF" />
+    <SolidColorBrush x:Key="SectionAccent_attendance" Color="#B45309" />
+    <SolidColorBrush x:Key="SectionAccentSoft_attendance" Color="#F6EAE1" />
+    <SolidColorBrush x:Key="SectionAccent_leave" Color="#0891B2" />
+    <SolidColorBrush x:Key="SectionAccentSoft_leave" Color="#E1F2F6" />
+    <SolidColorBrush x:Key="SectionAccent_loans" Color="#7C3AED" />
+    <SolidColorBrush x:Key="SectionAccentSoft_loans" Color="#EFE7FD" />
+    <SolidColorBrush x:Key="SectionAccent_loansreport" Color="#9333EA" />
+    <SolidColorBrush x:Key="SectionAccentSoft_loansreport" Color="#F2E7FC" />
+    <SolidColorBrush x:Key="SectionAccent_performance" Color="#EA580C" />
+    <SolidColorBrush x:Key="SectionAccentSoft_performance" Color="#FCEBE2" />
+    <SolidColorBrush x:Key="SectionAccent_contracts" Color="#4D7C0F" />
+    <SolidColorBrush x:Key="SectionAccentSoft_contracts" Color="#EAEFE2" />
+    <SolidColorBrush x:Key="SectionAccent_training" Color="#C026D3" />
+    <SolidColorBrush x:Key="SectionAccentSoft_training" Color="#F7E5FA" />
+    <SolidColorBrush x:Key="SectionAccent_assets" Color="#92400E" />
+    <SolidColorBrush x:Key="SectionAccentSoft_assets" Color="#F2E8E2" />
+    <SolidColorBrush x:Key="SectionAccent_work_certificate" Color="#57534E" />
+    <SolidColorBrush x:Key="SectionAccentSoft_work_certificate" Color="#EBEAEA" />
+    <SolidColorBrush x:Key="SectionAccent_archive" Color="#6B7280" />
+    <SolidColorBrush x:Key="SectionAccentSoft_archive" Color="#EDEEF0" />
+    <SolidColorBrush x:Key="SectionAccent_reports" Color="#0284C7" />
+    <SolidColorBrush x:Key="SectionAccentSoft_reports" Color="#E1F0F8" />
+    <SolidColorBrush x:Key="SectionAccent_settings" Color="#52525B" />
+    <SolidColorBrush x:Key="SectionAccentSoft_settings" Color="#EAEAEB" />
+    <SolidColorBrush x:Key="SectionAccent_guide" Color="#0E9F6E" />
+    <SolidColorBrush x:Key="SectionAccentSoft_guide" Color="#E2F3EE" />
 </ResourceDictionary>

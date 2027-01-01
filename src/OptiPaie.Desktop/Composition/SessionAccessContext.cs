@@ -24,12 +24,37 @@ namespace OptiPaie.Desktop.Composition
             _session = session;
             _users = users;
             _owner = owner;
+            _enforcedKnown = false;
         }
 
         /// <summary>1.54.0: on an online user's PC the permissions always apply (there is no login switch there).</summary>
         public bool Always { get; set; }
 
-        public bool IsEnforced => Always || _users != null && _users.IsLoginRequired();
+        /// <summary>1.73.0 SPEED: read at most once a second. Screens ask this for EVERY row they show (300 database reads
+        /// to open « Contrats » with 300 employees on 1.72.0); the answer only changes when an administrator switches the
+        /// sign-in on or off or adds the first user, and a second's delay there changes nothing for anyone.
+        /// <see cref="Refresh"/> forgets it at once (the users screen calls it after a change).</summary>
+        public bool IsEnforced
+        {
+            get
+            {
+                if (Always) return true;
+                if (_users == null) return false;
+                int now = System.Environment.TickCount;
+                if (_enforcedKnown && unchecked(now - _enforcedAt) >= 0 && unchecked(now - _enforcedAt) < 1000) return _enforced;
+                bool value = _users.IsLoginRequired();
+                _enforced = value;
+                _enforcedAt = now;
+                _enforcedKnown = true;
+                return value;
+            }
+        }
+
+        private volatile bool _enforced, _enforcedKnown;
+        private int _enforcedAt;
+
+        /// <summary>Forgets the remembered sign-in answer (after the sign-in switch or the users change).</summary>
+        public void Refresh() => _enforcedKnown = false;
 
         public UserRole CurrentRole =>
             _session != null && _session.Current != null ? _session.Current.Role : UserRole.Admin;

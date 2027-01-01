@@ -9,6 +9,8 @@ namespace OptiPaie.Desktop.Shell
         {
             // 1.64.3: no graphics acceleration -> the soft shadows are switched off (drawn by the processor, they cost most)
             OptiPaie.Desktop.Diagnostics.RenderSettings.Apply(Application.Current);
+            // 1.73.0: shared colours/styles read once, before any screen refers to them (see ResourceInflater)
+            OptiPaie.Desktop.Diagnostics.ResourceInflater.Inflate(Application.Current);
             InitializeComponent();
             OptiPaie.Desktop.Diagnostics.ClickDiagnostic.Attach(this);
 
