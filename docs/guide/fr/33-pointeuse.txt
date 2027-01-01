@@ -10,4 +10,5 @@ why: plus de recopie des heures d'arrivée à la main ; les retards et les absen
 img: device | La fenêtre « Pointeuse à empreinte ».
 text: Rien n'est supprimé ni modifié sur la pointeuse. Si elle ne répond pas : « Réessayer » ou « Passer par la clé USB ».
 watch: ce qui est lu dans cette fenêtre n'est pas encore enregistré. Vérifiez la liste avant de la garder.
+fix: si la pointeuse ne répond pas, vérifiez qu'elle est allumée et sur le même réseau ; la phrase d'état de la fenêtre dit où la lecture bloque.
 terms: pointeuse; empreinte; clé USB; réseau; adresse de la pointeuse

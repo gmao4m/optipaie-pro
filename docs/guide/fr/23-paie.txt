@@ -10,6 +10,7 @@ why: la CNAS, l'abattement et l'IRG sont calculés pour vous ; plus d'erreur de 
 5. Cliquez « Enregistrer la paie ».
 img: payslip | La fiche de décembre de HADDAD Farid : 1 absence, un prêt repris.
 text: « Primes fixes » donne une même prime à plusieurs employés, d'un mois à un autre ; « Gérer les rubriques » crée vos propres primes et retenues.
+fix: si le calcul est refusé, le message nomme la cause (contrat, salaire de base, mois déjà émis) : corrigez-la.
 terms: fiche de paie; net à payer; IRG; CNAS; abattement; primes; rubriques
 
 @feature payslip-review | Vérifier avant d'émettre
@@ -19,6 +20,7 @@ why: une absence saisie par erreur se voit ici, avant que la fiche soit émise, 
 7. Cliquez « Confirmer et émettre » : la fiche est enregistrée. « Annuler » revient sans rien garder.
 img: payslip-review | La revue avant émission.
 watch: une fiche émise n'est plus recalculée. Pour la corriger, refaites la paie du mois : l'ancienne fiche est annulée et reste visible dans l'« Archive ».
+fix: si un montant vous paraît faux, ne l'émettez pas : ouvrez la fiche de l'employé et vérifiez son salaire et ses primes.
 terms: revue avant émission; émettre; corriger une fiche
 
 @feature payslip-month | Calculer la paie de tout le personnel
@@ -31,6 +33,7 @@ why: 30 fiches en une seule action au lieu d'une matinée ; les avances et les �
 5. Cliquez « Confirmer et émettre ».
 img: month-run | La fenêtre « Traiter tout le mois ».
 text: Pour ne pas reprendre une échéance ce mois-ci, décochez sa ligne : elle passe au mois suivant.
+fix: si des employés sont signalés, lisez leur ligne : elle dit ce qui manque ; les autres fiches sont émises normalement.
 terms: traiter tout le mois; paie du mois; bloqués; échéance reportée
 
 @feature payslip-again | Quand une partie de la paie est déjà émise
@@ -39,6 +42,7 @@ why: vous ne payez jamais deux fois la même personne, et une avance n'est jamai
 6. « Non » garde les fiches déjà émises et ne traite que les employés sans fiche.
 7. « Oui » refait leurs fiches : les anciennes sont annulées et restent dans l'« Archive » ; leurs retenues de prêts et d'avances sont rendues puis reprises une seule fois.
 img: month-already | La question posée quand des fiches existent déjà.
+fix: si vous ne voulez pas refaire une fiche émise, répondez « Non » : seules les fiches manquantes sont calculées.
 terms: paie déjà émise; refaire la paie; archive
 
 @feature payslip-print | Voir et imprimer les fiches de paie
@@ -49,4 +53,5 @@ why: une fiche claire, toujours la même, que l'employé signe sans poser de que
 3. Pour revoir une ancienne fiche, cliquez « Archive », puis le bouton « › » au bout de sa ligne : elle s'ouvre dans votre lecteur PDF.
 4. Pour imprimer tout un mois, choisissez l'« Année » et le « Mois » dans « Archive », puis « Imprimer le mois ».
 img: payslip-pdf | La fiche de paie telle qu'elle s'imprime.
+fix: si le PDF ne s'ouvre pas, installez un lecteur PDF, ou ouvrez le fichier enregistré depuis son dossier.
 terms: imprimer; aperçu; PDF; archive

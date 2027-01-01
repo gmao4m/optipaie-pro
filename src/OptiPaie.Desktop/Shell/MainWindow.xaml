@@ -4,6 +4,8 @@
         xmlns:vm="clr-namespace:OptiPaie.Desktop.ViewModels"
         xmlns:vma="clr-namespace:OptiPaie.Desktop.ViewModels.Attendance"
         xmlns:views="clr-namespace:OptiPaie.Desktop.Views"
+        xmlns:guidevm="clr-namespace:OptiPaie.Desktop.ViewModels.Guide"
+        xmlns:guideviews="clr-namespace:OptiPaie.Desktop.Views.Guide"
         xmlns:ctl="clr-namespace:OptiPaie.Desktop.Controls"
         xmlns:loc="clr-namespace:OptiPaie.Desktop.Localization"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
@@ -26,6 +28,9 @@
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
             <views:ReportsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type guidevm:GuideViewModel}">
+            <guideviews:GuideView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:CnasHubViewModel}">
             <views:CnasHubView />

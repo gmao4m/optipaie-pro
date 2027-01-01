@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace OptiPaie.Desktop.Shell
 {
@@ -39,5 +39,15 @@ namespace OptiPaie.Desktop.Shell
         public static string AccentKey(string sectionKey) => "SectionAccent_" + sectionKey;
 
         public static string AccentSoftKey(string sectionKey) => "SectionAccentSoft_" + sectionKey;
+    }
+
+    /// <summary>1.73.0: every section key (tests check that F1 knows a guide page for each).</summary>
+    public static class SectionLookKeys
+    {
+        public static System.Collections.Generic.IEnumerable<string> All => new[]
+        {
+            "dashboard", "companies", "employees", "payroll", "cnas", "attestations", "ats", "attendance", "leave", "loans",
+            "loansreport", "performance", "contracts", "training", "assets", "work_certificate", "archive", "reports", "settings", "guide",
+        };
     }
 }

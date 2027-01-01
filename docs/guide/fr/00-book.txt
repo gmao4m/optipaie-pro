@@ -11,6 +11,7 @@ index-title: Index
 what-label: Ce que c'est :
 why-label: Pourquoi c'est important :
 how-label: Comment faire
+fix-label: Si ça ne marche pas :
 watch-label: Attention :
 howto-title: Comment lire ce guide
 howto-1: Le guide suit votre travail, pas le menu : la première heure, puis le premier mois, puis tout le reste.

@@ -8,6 +8,7 @@ why: vous ne touchez que les exceptions ; pour 30 employés, le pointage d'une j
 3. La ligne des totaux compte les présents, les absents, les congés et les demi-journées.
 img: today | Le pointage du jour : tout le monde est présent par défaut.
 text: La légende rappelle les lettres : P présent, A absent, C congé payé, ½ demi-journée, J absence justifiée, R retard, M mission.
+fix: si la liste est vide, vérifiez le mois et le département choisis, puis cliquez « Effacer » sur les filtres.
 terms: pointage; présence; légende; jour
 
 @feature exceptions | Une absence, un retard, des heures supplémentaires
@@ -20,4 +21,16 @@ why: seule l'absence injustifiée (et la moitié d'une demi-journée) réduit la
 img: today-after | Une absence (1), un retard (2) et 2 heures supplémentaires (3).
 text: Les heures supplémentaires sont payées +50 %, et +75 % la nuit, selon le « Calendrier de travail ».
 watch: un employé noté « A » perd une journée de salaire. Pour une absence avec justificatif, choisissez « J ».
+fix: si vous avez cliqué la mauvaise lettre, cliquez simplement la bonne : le jour est corrigé tout de suite.
 terms: absence; retard; heures supplémentaires; absence justifiée; mission; demi-journée
+
+@feature record-mode | Saisie manuelle, pointeuse, ou les deux
+what: la première fois que vous ouvrez « Pointage », le programme demande une seule fois : « Comment enregistrez-vous la présence ? ».
+why: l'écran ne montre ensuite que ce qui vous sert : sans pointeuse, aucun bouton d'appareil ; avec une pointeuse, son état et sa dernière lecture.
+1. « Saisie manuelle » : vous saisissez la présence vous-même, sur une grille simple.
+2. « Pointeuse (appareil d'empreinte) » : la présence est lue sur l'appareil, toute seule, à intervalle régulier.
+3. « Les deux » : la pointeuse enregistre, et vous corrigez à la main un jour faux ; le jour corrigé garde le nom de qui l'a changé, quand, et la valeur de la pointeuse à côté.
+img: record-mode | La question posée une seule fois à l'ouverture du pointage.
+text: Vous pouvez changer de choix à tout moment dans « Réglages du pointage » : aucun jour déjà saisi n'est effacé.
+fix: si la question ne s'affiche plus et que vous voulez changer, ouvrez « Réglages du pointage », premier cadre.
+terms: mode de pointage; saisie manuelle; pointeuse; correction à la main

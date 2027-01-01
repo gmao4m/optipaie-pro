@@ -9,4 +9,5 @@ why: l'employé qui demande une attestation pour sa banque l'a en deux minutes, 
 4. Tapez l'« Objet / destinataire », par exemple Banque.
 5. Cliquez « Enregistrer ». L'attestation s'ajoute à la liste ; le bouton « … » de sa ligne donne ses actions.
 img: certificate-new | Une nouvelle attestation.
+fix: si le nom sort mal écrit, corrigez le nom en français dans la fiche de l'employé : les attestations sont en français.
 terms: attestation de travail; attestation de salaire; référence; ancienneté

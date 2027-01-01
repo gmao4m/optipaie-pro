@@ -1,0 +1,205 @@
+﻿<UserControl x:Class="OptiPaie.Desktop.Views.Guide.GuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:OptiPaie.Desktop.Controls">
+    <!-- 1.73.0: the user guide inside the program. Left: search + chapters and pages. Right: the page. -->
+    <Grid Margin="{StaticResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Padding="14,8"
+                    Content="{Binding ExportText}" Command="{Binding ExportPdfCommand}" ToolTip="{Binding ExportTip}"
+                    AutomationProperties.AutomationId="GuideExportPdf" />
+            <ui:PageHeader Title="{Binding Title}" Subtitle="{Binding Subtitle}" />
+        </DockPanel>
+
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- the list -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <TextBox x:Name="GuideSearchBox" Style="{StaticResource AppTextBox}" Height="34" Padding="30,0,28,0"
+                                 Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="GuideSearch"
+                                 AutomationProperties.Name="{Binding SearchHint}" ToolTip="{Binding SearchHint}" />
+                        <Path Style="{StaticResource IconPath}" Width="15" Height="15" Stretch="Uniform" Stroke="{DynamicResource TextMuted}"
+                              Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="9,0,0,0" IsHitTestVisible="False" />
+                        <TextBlock Text="{Binding SearchHint}" Foreground="{DynamicResource TextMuted}" Margin="32,0,28,0" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" IsHitTestVisible="False" FontSize="{StaticResource FontSizeSm}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button HorizontalAlignment="Right" Width="24" Height="24" Margin="0,0,4,0" Command="{Binding ClearSearchCommand}"
+                                Background="Transparent" BorderThickness="0" Cursor="Hand" AutomationProperties.AutomationId="GuideSearchClear">
+                            <Path Style="{StaticResource IconPath}" Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource TextMuted}" Data="{StaticResource IconClose}" />
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Search}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}"
+                               FontSize="{StaticResource FontSizeSm}" Margin="2,0,2,8">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ListBox x:Name="GuideList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.AutomationId="GuideList">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Padding" Value="8,6" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="Cursor" Value="Arrow" />
+                                        <Setter Property="Padding" Value="4,12,4,4" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+                                            <Setter Property="Margin" Value="10,0,0,0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource BrandText}" />
+                                                    <Setter Property="Margin" Value="0" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <!-- the page -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="28,22"
+                              AutomationProperties.AutomationId="GuidePage">
+                    <StackPanel DataContext="{Binding Page}" MaxWidth="860" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Visibility="{Binding HasWhat, Converter={StaticResource BoolToVis}}">
+                            <Run Text="{Binding WhatLabel, Mode=OneWay}" FontWeight="SemiBold" /> <Run Text="{Binding What, Mode=OneWay}" />
+                        </TextBlock>
+                        <Border Background="{DynamicResource BrandSoft}" CornerRadius="6" Padding="12,9" Margin="0,0,0,12"
+                                Visibility="{Binding HasWhy, Converter={StaticResource BoolToVis}}">
+                            <TextBlock TextWrapping="Wrap">
+                                <Run Text="{Binding WhyLabel, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource BrandText}" /> <Run Text="{Binding Why, Mode=OneWay}" />
+                            </TextBlock>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Blocks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,12">
+                                        <!-- text -->
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Visibility="{Binding IsText, Converter={StaticResource BoolToVis}}" />
+                                        <!-- steps -->
+                                        <StackPanel Visibility="{Binding IsSteps, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                            <ItemsControl ItemsSource="{Binding Steps}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,0,0,6">
+                                                            <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" Background="{DynamicResource Brand}" Margin="0,0,10,0" VerticalAlignment="Top">
+                                                                <TextBlock Text="{Binding No}" Foreground="{DynamicResource TextOnBrand}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource FontSizeSm}" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <!-- picture: a real screenshot of the program -->
+                                        <StackPanel Visibility="{Binding IsImage, Converter={StaticResource BoolToVis}}" HorizontalAlignment="Left">
+                                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="4" Padding="2">
+                                                <Image Source="{Binding Image}" MaxWidth="820" MaxHeight="620" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Caption}" Foreground="{DynamicResource TextSecondary}" FontSize="{StaticResource FontSizeSm}"
+                                                       HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                        <!-- watch out -->
+                                        <Border Visibility="{Binding IsWatch, Converter={StaticResource BoolToVis}}" Background="{DynamicResource StatusPendingSoft}"
+                                                BorderBrush="{DynamicResource StatusPending}" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                                            <DockPanel>
+                                                <Path DockPanel.Dock="Left" Style="{StaticResource IconPath}" Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource StatusPendingText}" Data="{StaticResource IconWarning}" Margin="0,1,10,0" VerticalAlignment="Top" />
+                                                <TextBlock TextWrapping="Wrap">
+                                                    <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource StatusPendingText}" /> <Run Text="{Binding Text, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- if it does not work -->
+                                        <Border Visibility="{Binding IsFix, Converter={StaticResource BoolToVis}}" Background="{DynamicResource StatusInfoSoft}"
+                                                BorderBrush="{DynamicResource StatusInfo}" BorderThickness="1" CornerRadius="6" Padding="12,9">
+                                            <DockPanel>
+                                                <Path DockPanel.Dock="Left" Style="{StaticResource IconPath}" Width="17" Height="17" Stretch="Uniform" Stroke="{DynamicResource StatusInfoText}" Data="{StaticResource IconHelp}" Margin="0,1,10,0" VerticalAlignment="Top" />
+                                                <TextBlock TextWrapping="Wrap">
+                                                    <Run Text="{Binding Label, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource StatusInfoText}" /> <Run Text="{Binding Text, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </DockPanel>
+                                        </Border>
+                                        <!-- question and answer -->
+                                        <StackPanel Visibility="{Binding IsQa, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Answer}" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{DynamicResource TextSecondary}" />
+                                        </StackPanel>
+                                        <!-- table -->
+                                        <ItemsControl ItemsSource="{Binding Rows}" Visibility="{Binding IsTable, Converter={StaticResource BoolToVis}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="4,6">
+                                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsHead}" Value="True"><Setter Property="FontWeight" Value="SemiBold" /></DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -233,6 +233,15 @@ namespace GuideBook
                     e.Text(T(blk.Text)); break;
                 case "watch":
                     Watch(e.ShowEntire(), blk.Text); break; // a watch box is never cut in two
+                case "fix":
+                    // 1.73.0: « Si ça ne marche pas : » — what to do when the steps did not work; a thin green rule at the start
+                    (_b.Rtl ? e.ShowEntire().BorderRight(3).BorderColor(Green).PaddingRight(8) : e.ShowEntire().BorderLeft(3).BorderColor(Green).PaddingLeft(8))
+                     .PaddingVertical(2).Text(t =>
+                    {
+                        t.Span(T(_b.W("fix-label")) + "  ").Bold().FontColor(Green);
+                        t.Span(T(blk.Text));
+                    });
+                    break;
                 case "steps":
                     e.Column(col =>
                     {

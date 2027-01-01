@@ -9,6 +9,7 @@ why: un seul écran pour tout ce qui ne change presque jamais ; vous savez où r
 4. « Vérifier les mises à jour » cherche une nouvelle version du programme.
 img: settings-top | Le haut de l'écran « Paramètres ».
 watch: « Calcul de l'IRG et de la CNAS » est activé. Ne le désactivez que si votre entreprise n'applique pas les retenues légales.
+fix: si l'écran ne change pas de langue, fermez et rouvrez le programme.
 terms: paramètres; langue; arabe; licence; mise à jour; taux CNAS
 
 @feature backup | Faire une sauvegarde, et la restaurer
@@ -19,6 +20,7 @@ why: un disque qui lâche, un ordinateur volé : sans sauvegarde, c'est une ann�
 3. Pour revenir à une sauvegarde, cliquez « Restaurer une sauvegarde » et choisissez le fichier dans la fenêtre de Windows.
 img: settings-backup | Le cadre « Données et sécurité ».
 watch: restaurer remplace les données actuelles par celles de la sauvegarde. Faites d'abord une sauvegarde du jour.
+fix: si la restauration est refusée, le fichier choisi n'est pas une sauvegarde du programme : choisissez le fichier créé par la sauvegarde.
 terms: sauvegarde; restaurer; clé USB; base de données
 
 @feature slowness | Le diagnostic de lenteur
@@ -27,4 +29,5 @@ why: au lieu de décrire au téléphone “ça rame”, vous envoyez un fichier 
 1. Dans « Paramètres », cliquez « Activer le diagnostic ».
 2. Travaillez quelques minutes comme d'habitude.
 3. Cliquez « Enregistrer le fichier » et envoyez-le à votre vendeur.
+fix: si le programme reste lent, envoyez le rapport du diagnostic à votre vendeur : il montre où le temps est perdu.
 terms: lenteur; diagnostic

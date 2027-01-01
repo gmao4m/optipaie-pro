@@ -9,4 +9,5 @@ why: au départ d'un employé, vous savez exactement ce qu'il doit rendre ; rien
 4. Cliquez « Enregistrer ».
 img: asset-new | Un nouveau bien.
 text: Cochez « Bien partagé (plusieurs détenteurs simultanés) » pour un bien utilisé par plusieurs personnes. Les compteurs du haut donnent les biens disponibles, attribués et leur valeur totale.
+fix: si un bien ne peut pas être remis, il est déjà chez un autre employé : reprenez-le d'abord.
 terms: biens; équipements; détenteur; inventaire; numéro de série

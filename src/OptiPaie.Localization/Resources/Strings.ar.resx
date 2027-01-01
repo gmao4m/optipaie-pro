@@ -3600,4 +3600,19 @@ Des paies ont été faites avec une ancienne version du programme. Les prêts et
   <data name="Asset2_EmptyHint" xml:space="preserve">
     <value>أضف حاسوباً أو هاتفاً أو سيارة، ثم سلّمه لموظف: تعرف دائماً من عنده ماذا.</value>
   </data>
+  <data name="Shell_Nav_Guide" xml:space="preserve"><value>دليل الاستخدام</value></data>
+  <data name="Guide_Search" xml:space="preserve"><value>ابحث في الدليل (مثال: تسبيق، عطلة، CNAS)…</value></data>
+  <data name="Guide_ExportPdf" xml:space="preserve"><value>حفظ الدليل بصيغة PDF</value></data>
+  <data name="Guide_ExportPdfTip" xml:space="preserve"><value>الدليل كاملًا في ملف PDF واحد، للطباعة أو الإرسال.</value></data>
+  <data name="Guide_F1" xml:space="preserve"><value>اضغط F1 في أي مكان لفتح صفحة الشاشة التي أنت فيها.</value></data>
+  <data name="Guide_NoResult" xml:space="preserve"><value>لا توجد صفحة تتحدث عن « {0} ». جرّب كلمة أخرى. للبحث عن موظف أو كشف، استعمل البحث في الأعلى (Ctrl+K).</value></data>
+  <data name="Guide_What" xml:space="preserve"><value>ما هذا:</value></data>
+  <data name="Guide_Why" xml:space="preserve"><value>لماذا هذا مهم:</value></data>
+  <data name="Guide_How" xml:space="preserve"><value>كيف تفعل ذلك</value></data>
+  <data name="Guide_Watch" xml:space="preserve"><value>انتبه:</value></data>
+  <data name="Guide_IfWrong" xml:space="preserve"><value>إذا لم ينجح ذلك:</value></data>
+  <data name="Guide_Saved" xml:space="preserve"><value>تم حفظ الدليل: {0}</value></data>
+  <data name="Guide_Results" xml:space="preserve"><value>{0} صفحة</value></data>
+  <data name="Guide_Saving" xml:space="preserve"><value>جارٍ إنشاء ملف PDF للدليل… (بضع ثوانٍ)</value></data>
+  <data name="Guide_SaveFailed" xml:space="preserve"><value>تعذّر إنشاء ملف PDF للدليل. تأكد أن المجلد المختار يقبل الحفظ، ثم أعد المحاولة.</value></data>
 </root>

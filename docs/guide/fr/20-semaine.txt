@@ -11,6 +11,7 @@ why: un vendredi travaillé compté comme un jour normal, ou une absence retiré
 5. Cliquez « Enregistrer ».
 img: week-company | La fenêtre « Calendrier de travail ».
 watch: changer la base ne touche que les paies futures. Aucune paie déjà émise n'est recalculée.
+fix: si un jour de repos compte comme absence, vérifiez les cases cochées de la semaine, puis « Enregistrer ».
 terms: calendrier de travail; jours de repos; proratisation; majoration; heures supplémentaires
 
 @feature week-employee | Un employé qui travaille d'autres jours
@@ -21,4 +22,5 @@ why: son jour de repos n'est jamais compté comme une absence : pas de retenue i
 3. Cliquez « Appliquer aux cochés » : la ligne du haut compte les employés qui ont leur propre semaine.
 img: week-employees | La semaine propre d'un agent de sécurité.
 text: « Comme l'entreprise » remet un employé sur la semaine de l'entreprise.
+fix: si l'employé reste sur la semaine de l'entreprise, vérifiez qu'il était coché avant « Appliquer aux cochés ».
 terms: semaine de travail; gardien; jour de repos

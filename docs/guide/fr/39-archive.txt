@@ -8,6 +8,7 @@ why: un employé demande sa fiche de mars de l'an dernier : elle est là, identi
 3. Le bouton « › » au bout d'une ligne ouvre la fiche dans votre lecteur PDF ; « Imprimer le mois » imprime toutes les fiches du mois ; « Exporter Excel » sort la liste.
 img: archive | L'archive des fiches de paie.
 text: Les fiches annulées par une correction restent visibles, à part, sous « Bulletins annulés / corrigés ».
+fix: si une fiche manque, vérifiez l'année et le mois, puis cherchez le nom ; une fiche annulée est sous « Bulletins annulés / corrigés ».
 terms: archive; réimprimer; fiches annulées
 
 @feature employee-file | Le dossier complet d'un employé
@@ -17,4 +18,5 @@ why: avant un entretien avec un employé, vous avez toute sa situation devant vo
 2. Lisez chaque cadre ; « Voir tout → » ouvre l'écran complet du cadre.
 3. « Exporter le dossier » enregistre le dossier ; « Modifier » ouvre sa fiche.
 img: employee-file | Le dossier d'une employée.
+fix: si le dossier ne s'imprime pas, fermez le PDF précédent resté ouvert, puis recommencez.
 terms: dossier de l'employé; fiche employé

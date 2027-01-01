@@ -8,4 +8,5 @@ why: la liste que demande l'inspection du travail ou la banque sort en deux clic
 3. Cliquez « Exporter » (le bouton à petite flèche) en bas à droite, puis « Exporter PDF » ou « Exporter CSV (Excel) ».
 img: reports | Le rapport de l'effectif et le menu d'export.
 text: Le PDF et le fichier CSV sortent dans la langue du programme : ce sont des documents internes.
+fix: si un rapport est vide, vérifiez l'année et le mois choisis ; un rapport du mois a besoin de la paie émise.
 terms: rapports; effectif; export Excel

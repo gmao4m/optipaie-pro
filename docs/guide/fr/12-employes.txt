@@ -12,6 +12,7 @@ img: employee-new-2 | Le poste et le salaire de base.
 6. Plus bas, choisissez le « Mode de paiement » et tapez le RIB si le salaire est viré.
 7. Cliquez « Enregistrer » : l'employé apparaît dans la liste, avec son contrat.
 watch: « Garder en brouillon » enregistre la fiche avec un contrat en brouillon, pas encore en vigueur. Le moment venu, activez-le dans « Contrats ».
+fix: si la fiche refuse d'enregistrer, le message nomme le champ à compléter ; sinon gardez-la en brouillon et revenez-y.
 terms: nouvel employé; salaire de base; contrat; RIB; mode de paiement; brouillon
 
 @feature employee-import | Importer tous vos employés depuis Excel
@@ -24,4 +25,5 @@ why: 30 employés tapés un par un, c'est une demi-journée ; avec l'import, c'e
 5. Cliquez « Importer » : un message confirme le nombre d'employés créés.
 img: import-preview | La fenêtre « Importer des employés » avant d'importer.
 watch: rien n'est enregistré avant le dernier « Importer ». Un employé déjà présent est ignoré : vous pouvez importer le même fichier corrigé sans créer de doublon.
+fix: si des lignes restent « à vérifier », ouvrez chaque employé créé et complétez les valeurs signalées.
 terms: import Excel; modèle d'import; doublon; Excel

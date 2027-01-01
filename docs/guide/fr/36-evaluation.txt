@@ -10,4 +10,5 @@ why: une augmentation ou une promotion s'appuie sur une note écrite, la même p
 5. Quand tout le monde est évalué, cliquez « Clôturer » pour fermer la période.
 img: eval-grid | La grille d'évaluation d'un employé.
 text: « Enregistrer un comportement » note un fait positif ou négatif ; il apparaît dans la grille.
+fix: si l'évaluation ne s'enregistre pas, le message nomme le critère qui n'a pas de note : notez-le.
 terms: évaluation; période d'évaluation; promotion; critères; score global; comportement

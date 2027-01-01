@@ -9,6 +9,7 @@ why: en ouvrant le programme le matin, vous voyez tout de suite ce qui demande v
 4. Plus bas, la partie « Effectif » donne l'âge moyen, les départs en retraite, les entrées, les sorties et le taux de rotation.
 img: dashboard | Le tableau de bord.
 text: Les boutons du haut ouvrent directement « Nouvel employé », « Pointage », « Congés » et « Établir une paie ».
+fix: si un chiffre vous paraît faux, cliquez-le : il ouvre la partie d'où il vient, avec le détail.
 terms: tableau de bord; masse salariale; effectif; taux de rotation; échéances
 
 @feature recruitment | Le recrutement
@@ -19,4 +20,5 @@ why: aucun candidat n'est oublié entre deux entretiens, et chaque poste sait o�
 3. Le bouton sur la ligne du candidat le fait passer à l'étape suivante : « Présélection », puis « Entretien »…
 img: recruitment | Un poste ouvert et une candidate en présélection.
 text: Une fois le candidat enregistré, sa fiche permet d'ajouter les entretiens et le CV.
+fix: si un candidat ne passe pas à l'étape suivante, l'étape précédente n'est pas terminée : le message la nomme.
 terms: recrutement; poste ouvert; candidat; présélection; entretien

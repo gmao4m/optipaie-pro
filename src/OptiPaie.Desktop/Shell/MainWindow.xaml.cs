@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using OptiPaie.Desktop.Composition;
 
 namespace OptiPaie.Desktop.Shell
@@ -35,6 +35,12 @@ namespace OptiPaie.Desktop.Shell
                 {
                     GlobalSearchBox.Focus();
                     GlobalSearchBox.SelectAll();
+                    e.Handled = true;
+                }
+                // 1.73.0: F1 anywhere opens the guide at the page of the screen on show
+                else if (e.Key == System.Windows.Input.Key.F1 && DataContext is ShellViewModel shell)
+                {
+                    shell.OpenGuideForCurrent();
                     e.Handled = true;
                 }
             };

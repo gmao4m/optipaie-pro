@@ -11,4 +11,5 @@ why: rien n'est recalculé ni retapé : les totaux sont exactement ceux des fich
 img: close-book | Le livre de paie de novembre.
 img: close-irg | L'IRG retenu et les cotisations CNAS du mois.
 watch: un employé payé par virement sans RIB est signalé en orange sous la liste « Paiements » : complétez sa fiche avant d'envoyer le virement.
+fix: si la clôture est vide, émettez d'abord la paie du mois ; si les totaux sont en rouge, lisez la ligne qui nomme l'écart.
 terms: clôture du mois; livre de paie; G50; IRG retenu; virement; CCP; espèces; chèque; RIB

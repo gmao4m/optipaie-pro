@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -14,6 +14,7 @@ namespace GuideBook
     ///   @chapter Title                  a chapter (new page; its title is the running header)
     ///   @feature id | Title             one feature (never split across two pages)
     ///   what: / why: / watch: / text:   the blocks of a feature
+    ///   fix:                            1.73.0: what to do when it does not work
     ///   1. ... 2. ...                   the steps (numbers match the numbers on the picture)
     ///   img: name | caption             a picture from docs/guide/images/LANG/name.png
     ///   terms: a; b; c                  words for the index
@@ -31,10 +32,18 @@ namespace GuideBook
 
         public IEnumerable<Feature> AllFeatures() => Parts.SelectMany(p => p.Chapters).SelectMany(c => c.Features);
 
-        public static Book Load(string folder, string lang)
+        public static Book Load(string folder, string lang) =>
+            Load(ReadLines(Path.Combine(folder, "00-book.txt")),
+                 Directory.GetFiles(folder, "*.txt").Where(f => !Path.GetFileName(f).StartsWith("00"))
+                          .Select(f => new KeyValuePair<string, IEnumerable<string>>(Path.GetFileName(f), ReadLines(f))),
+                 lang);
+
+        /// <summary>1.73.0: the same reading from text already in memory (the program carries the guide inside it).
+        /// <paramref name="chapters"/>: file name → its lines; read in file-name order, like the folder.</summary>
+        public static Book Load(IEnumerable<string> bookLines, IEnumerable<KeyValuePair<string, IEnumerable<string>>> chapters, string lang)
         {
             var b = new Book { Lang = lang };
-            foreach (string line in ReadLines(Path.Combine(folder, "00-book.txt")))
+            foreach (string line in bookLines.Where(l => !l.TrimStart().StartsWith("#")))
             {
                 int i = line.IndexOf(':');
                 if (i <= 0) continue;
@@ -48,15 +57,15 @@ namespace GuideBook
             }
 
             Part part = null; Chapter chap = null; Feature feat = null; Block table = null; Block qa = null;
-            foreach (string file in Directory.GetFiles(folder, "*.txt").Where(f => !Path.GetFileName(f).StartsWith("00")).OrderBy(f => f, StringComparer.Ordinal))
+            foreach (var file in chapters.OrderBy(f => f.Key, StringComparer.Ordinal))
             {
                 int n = 0;
-                foreach (string raw in ReadLines(file))
+                foreach (string raw in file.Value.Where(l => !l.TrimStart().StartsWith("#")))
                 {
                     n++;
                     string line = raw.TrimEnd();
                     if (line.Length == 0) { table = null; continue; }
-                    string where = Path.GetFileName(file) + ":" + n;
+                    string where = file.Key + ":" + n;
                     if (line.StartsWith("@part "))
                     {
                         var p = Split(line.Substring(6));
@@ -93,6 +102,7 @@ namespace GuideBook
                         case "why": feat.Why = val; break;
                         case "terms": feat.Terms.AddRange(val.Split(';').Select(t => t.Trim()).Where(t => t.Length > 0)); break;
                         case "watch": feat.Blocks.Add(new Block { Kind = "watch", Text = val }); break;
+                        case "fix": feat.Blocks.Add(new Block { Kind = "fix", Text = val }); break;
                         case "text": feat.Blocks.Add(new Block { Kind = "text", Text = val }); break;
                         case "img":
                             var ip = Split(val);

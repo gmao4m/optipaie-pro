@@ -27,6 +27,8 @@ namespace OptiPaie.Desktop.Shell
 
         private DashboardViewModel _dashboard;
         private ReportsViewModel _reports;
+        private OptiPaie.Desktop.ViewModels.Guide.GuideViewModel _guide;
+        private string _guideFor;   // F1: the section whose guide page to open
         private EmployeesViewModel _employees;
         private CompaniesViewModel _companies;
         private PayrollViewModel _payroll;
@@ -371,6 +373,11 @@ namespace OptiPaie.Desktop.Shell
                 SettingsNav.Add(settings);
                 _allNav.Add(settings);
             }
+
+            // 1.73.0: the user guide — the one entry added to the menu, at its very bottom; open to every role.
+            NavItemViewModel guide = NewItem("guide", L("Shell_Nav_Guide"), "IconBook", false);
+            SettingsNav.Add(guide);
+            _allNav.Add(guide);
         }
 
         private string L(string key) => _services.Localization.GetString(key);
@@ -542,6 +549,13 @@ namespace OptiPaie.Desktop.Shell
             catch (Exception) { /* the screen stays open, unfiltered */ }
         }
 
+        /// <summary>1.73.0 — F1: opens the guide at the page that explains the section on screen.</summary>
+        public void OpenGuideForCurrent()
+        {
+            _guideFor = _activeKey ?? "dashboard";
+            Navigate("guide");
+        }
+
         private void Navigate(string key)
         {
             OptiPaie.Desktop.Diagnostics.ClickDiagnostic.BeginClick(key);   // 1.64.3: only when the customer turned it on
@@ -581,6 +595,9 @@ namespace OptiPaie.Desktop.Shell
                     break;
                 case "reports":
                     target = _reports ?? (_reports = new ReportsViewModel(_services));
+                    break;
+                case "guide":
+                    target = _guide ?? (_guide = new OptiPaie.Desktop.ViewModels.Guide.GuideViewModel(_services));
                     break;
                 case "loansreport":
                     target = _loansReport ?? (_loansReport = new LoanReportViewModel(_services));
@@ -640,6 +657,7 @@ namespace OptiPaie.Desktop.Shell
             UpdateSelection(key);
 
             SafeActivate(target);
+            if (target is OptiPaie.Desktop.ViewModels.Guide.GuideViewModel g && _guideFor != null) { g.OpenFor(_guideFor); _guideFor = null; }
 
             // Alerts may have changed after acting on a screen — keep the bell current.
             RefreshNotifications();

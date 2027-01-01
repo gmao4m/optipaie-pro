@@ -11,6 +11,7 @@ img: decl-check | Le contrôle : cinq salariés à corriger.
 img: decl-dac | Le récapitulatif DAC du mois.
 text: Les « Mouvements de la période (entrées / sorties) » listent les entrées et les sorties du mois.
 watch: le programme ne dépose rien : recopiez chaque ligne telle qu'elle est affichée. Additionner des lignes arrondies peut donner 0,01 DA d'écart.
+fix: si le contrôle est en rouge, corrigez la fiche de chaque salarié nommé (N° de sécurité sociale, date de naissance), puis revenez.
 terms: DAC; contrôle de préparation; N° de sécurité sociale; effectif; assiette cotisable; mouvements
 
 @feature decl-das | La déclaration annuelle (DAS)
@@ -21,6 +22,7 @@ why: les salaires de toute l'année sont repris des fiches émises : pas de tabl
 3. Cliquez « Générer les fichiers DAS ».
 img: decl-das | L'onglet DAS.
 watch: le programme le rappelle lui-même : vérifiez votre premier dépôt sur le portail, le format a été reproduit à partir de fichiers de 2021.
+fix: si le portail refuse le fichier, notez le message exact et envoyez-le à votre vendeur avec le fichier.
 terms: DAS; déclaration annuelle; fichiers DAS
 
 @feature ats-drt | Attestation de travail et de salaire (ATS) et déclaration de reprise (DRT)
@@ -32,4 +34,5 @@ why: le tableau des douze mois de salaire se construit seul à partir des fiches
 4. Dans la partie 3, vérifiez le « Mois de début » et le « Nombre de mois », puis cliquez « Construire le tableau ».
 5. Cliquez « Générer l'attestation ».
 img: atsdrt | L'attestation ATS d'un employé.
+fix: si un champ reste vide sur l'attestation, complétez la fiche de l'employé, puis imprimez de nouveau.
 terms: ATS; DRT; attestation de travail et de salaire; déclaration de reprise; arrêt de travail

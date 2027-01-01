@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.SQLite;
@@ -233,6 +233,59 @@ namespace OptiPaie.UiTests
                     }
                 }
                 OptiPaie.Desktop.Composition.ThemeManager.Apply(false);
+            }
+            // 1.73.0 NAVT_F1=section1,section2: F1 on a section opens the guide at that section's page (picture of each)
+            // NAVT_GUIDESEARCH=q1|q2: a search inside the guide, its result count and first page (picture of each)
+            string f1Keys = Environment.GetEnvironmentVariable("NAVT_F1");
+            string guideSearches = Environment.GetEnvironmentVariable("NAVT_GUIDESEARCH");
+            if (!string.IsNullOrWhiteSpace(f1Keys) || !string.IsNullOrWhiteSpace(guideSearches))
+            {
+                var glines = new List<string>();
+                void ShotWin(string name)
+                {
+                    Settle(); Settle();
+                    var root = (FrameworkElement)shell.Content;
+                    int rw = (int)root.ActualWidth, rh = (int)root.ActualHeight;
+                    var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(rw, rh, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                    // a right-to-left window pictured on its own comes out mirrored (a WPF capture quirk, not the screen): draw it back
+                    var dv = new System.Windows.Media.DrawingVisual();
+                    using (var dc = dv.RenderOpen())
+                    {
+                        if (root.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new System.Windows.Media.ScaleTransform(-1, 1, rw / 2.0, 0));
+                        dc.DrawRectangle(new System.Windows.Media.VisualBrush(root) { Stretch = System.Windows.Media.Stretch.None, AlignmentX = System.Windows.Media.AlignmentX.Left, AlignmentY = System.Windows.Media.AlignmentY.Top }, null, new Rect(0, 0, rw, rh));
+                    }
+                    rtb.Render(dv);
+                    var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                    using (var fs = File.Create(Path.Combine(outDir, $"guide-{tag}-{lang}-{name}.png"))) enc.Save(fs);
+                }
+                foreach (string k in (f1Keys ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var item = items.FirstOrDefault(n => n.Key == k.Trim());
+                    if (item == null) { glines.Add("F1	" + k + "	NOT IN MENU"); continue; }
+                    item.Command.Execute(null);
+                    Pump(() => !(Prop(vm.Current, "IsLoading") is bool b3) || !b3); Settle();
+                    var sw1 = Stopwatch.StartNew();
+                    vm.OpenGuideForCurrent();
+                    Settle();
+                    sw1.Stop();
+                    var g = vm.Current as OptiPaie.Desktop.ViewModels.Guide.GuideViewModel;
+                    glines.Add($"F1\t{k}\t{(g == null ? "NOT THE GUIDE" : g.Selected?.Feature?.Id + " | " + g.Selected?.Text)}\t{sw1.ElapsedMilliseconds} ms");
+                    ShotWin("f1-" + k.Trim());
+                }
+                foreach (string q in (guideSearches ?? "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var g = vm.Current as OptiPaie.Desktop.ViewModels.Guide.GuideViewModel;
+                    if (g == null) { vm.SettingsNav.First(n => n.Key == "guide").Command.Execute(null); Settle(); g = (OptiPaie.Desktop.ViewModels.Guide.GuideViewModel)vm.Current; }
+                    var sw2 = Stopwatch.StartNew();
+                    g.Search = q;
+                    Pump(() => g.ShownSearch == q || sw2.ElapsedMilliseconds > 3000);
+                    sw2.Stop();
+                    glines.Add($"SEARCH\t{q}\t{g.Items.Count} pages\tfirst: {g.Items.FirstOrDefault()?.Text}\t{sw2.ElapsedMilliseconds} ms incl. 150 ms pause");
+                    ShotWin("search-" + string.Concat(q.Where(char.IsLetterOrDigit)).ToLowerInvariant());
+                }
+                File.WriteAllLines(Path.Combine(outDir, "guide-" + tag + "-" + lang + ".txt"), glines);
+                TestContext.Progress.WriteLine(string.Join(Environment.NewLine, glines));
             }
             // 1.73.0 NAVT_SEARCH=q1|q2: type in the top search box of the real window, time it, and picture the results
             string searches = Environment.GetEnvironmentVariable("NAVT_SEARCH");

@@ -8,4 +8,5 @@ why: vous payez tout le monde dans le même programme, et vous choisissez, docum
 3. Le texte sous chaque case dit exactement ce qu'elle change.
 img: settings-nocontract | Le cadre « Employés sans contrat ».
 watch: ces employés restent toujours hors des déclarations officielles : DAC, DAS, mouvements CNAS, ATS/DRT et totaux IRG/CNAS du mois.
+fix: si un employé apparaît « sans contrat » par erreur, ouvrez « Contrats » et activez son contrat.
 terms: sans contrat; registre du personnel; solde de tout compte

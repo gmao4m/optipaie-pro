@@ -7,6 +7,7 @@ why: le nom, l'adresse et les numéros de l'entreprise s'impriment sur chaque fi
 2. Pour corriger celle qui existe, choisissez-la dans la liste et cliquez « Modifier ».
 img: companies-list | L'écran « Entreprises ».
 text: Si vous gérez plusieurs entreprises, choisissez celle du jour dans « Entreprise active », en haut de l'écran.
+fix: si « Enregistrer » refuse, le message nomme le champ manquant (souvent le NIF) : remplissez-le et recommencez.
 terms: entreprise; entreprise active; plusieurs entreprises
 
 @feature company-details | Les informations de l'entreprise
@@ -19,6 +20,7 @@ why: le N° CNAS employeur figure sur la DAC et sur chaque fiche de paie ; un NI
 5. Tapez le « N° CNAS employeur ».
 img: company-edit-2 | Les identifiants légaux.
 watch: le « N° CNAS employeur » est repris tel quel sur la DAC et sur chaque fiche de paie : vérifiez-le chiffre par chiffre.
+fix: si un numéro est refusé, comptez ses chiffres : le NIF et le NIS ont 15 chiffres.
 terms: NIF; NIS; RC; N° CNAS employeur; adresse
 
 @feature company-logo | Le logo, les départements, et enregistrer
@@ -28,4 +30,5 @@ text: Pour ajouter un département : tapez son nom dans « Nom du nouveau dépar
 6. Cliquez « Choisir un logo… » et choisissez l'image de votre logo.
 7. Cliquez « Enregistrer » : la fenêtre se ferme, les informations sont gardées.
 img: company-edit-3 | Les départements, le logo, et « Enregistrer ».
+fix: si le logo n'apparaît pas, choisissez une image PNG ou JPG de moins de 2 Mo.
 terms: logo; départements; BTPH; CACOBATPH

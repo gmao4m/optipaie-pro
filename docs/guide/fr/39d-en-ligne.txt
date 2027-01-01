@@ -9,6 +9,7 @@ why: votre PC reste l'original : les données restent chez vous, l'autre PC en r
 4. Le bas de la fenêtre montre les places : par exemple « Utilisateurs en ligne : 3 sur 3 · jusqu'au 20/12/2027 ». « Renouveler ou ajouter des places » sert quand elles sont toutes prises ou que la date approche.
 img: online-switch | Étape 2 : la case « Utilisateur en ligne » (1) et le nombre de places (2).
 text: Chaque personne en ligne a sa ligne dans « Utilisateurs », avec trois boutons : « Réinitialiser le PC », « Retirer l'accès » et « Supprimer l'utilisateur ».
+fix: si le collègue ne peut pas être mis en ligne, le message dit pourquoi (plus de place dans l'abonnement, abonnement terminé).
 terms: utilisateur en ligne; abonnement; places; Internet
 
 @feature online-code | Le code de connexion : où le trouver, quoi envoyer
@@ -20,6 +21,7 @@ why: ce code relie son PC à votre programme, et à lui seul.
 img: online-code | Étape 1 : la fenêtre du code de connexion (le code est caché sur l'image).
 img: online-codes | Étape 3 : la carte « Codes de connexion des utilisateurs en ligne » (code caché).
 watch: le code donne accès à votre entreprise. Ne l'envoyez qu'à la personne concernée. Dans ce guide, les codes, les clés et les noms des PC sont cachés.
+fix: si le code est refusé sur l'autre PC, recopiez-le exactement, ou créez-en un nouveau.
 terms: code de connexion; copier le code
 
 @feature online-join | Son PC rejoint l'entreprise
@@ -38,6 +40,7 @@ img: online-approve | Étape 4 : la question sur votre PC (nom du PC caché).
 img: online-given | Étape 5 : le nom d'utilisateur et le mot de passe donnés par le responsable.
 img: online-own-password | Étape 6 : il choisit son propre mot de passe.
 text: Ensuite il ne voit que les sections de son rôle, avec son nom et son rôle en haut de l'écran. Mot de passe oublié : cliquez « Réinitialiser le mot de passe » dans « Utilisateurs » ; à sa prochaine ouverture, il en choisit un nouveau.
+fix: si l'autre PC ne rejoint pas, vérifiez qu'il a Internet et la même version du programme que le vôtre.
 terms: rejoindre; nouveau PC; autoriser; refuser; premier écran
 
 @feature online-roles | Ce que chaque rôle ouvre, et les salaires sur son PC
@@ -51,6 +54,7 @@ why: une personne qui ne doit pas voir les salaires ne les reçoit pas du tout s
 | Consultation | Consultation seulement, sans la paie ni la CNAS | Non : aucun montant de salaire sur son PC |
 img: online-role | L'écran d'une gestionnaire de paie : ses sections seulement, son nom et son rôle en haut.
 watch: tous les rôles, même « Consultation », voient les montants des avances et des prêts. Pour quelqu'un qui ne doit pas voir les salaires, choisissez « Consultation ».
+fix: si un collègue ne voit pas une partie, changez son rôle dans « Utilisateurs » ; il la voit à sa prochaine ouverture.
 terms: rôles; salaires; consultation; confidentialité
 
 @feature online-together | Travailler ensemble au quotidien
@@ -61,6 +65,7 @@ img: online-same-section | Le message quand une autre personne travaille déjà 
 text: Votre PC est fermé : il peut quand même ajouter des pointages, des congés et des avances. Ils sont gardés et arrivent au bureau une seule fois, à votre prochaine ouverture.
 text: Pas d'Internet chez lui : il consulte et imprime les dernières données reçues (« Données du … » montre leur date). Il n'enregistre rien jusqu'au retour de la connexion.
 img: online-no-internet | Pas d'Internet : le programme le dit, et rien n'est enregistré.
+fix: si une saisie n'est pas arrivée, elle attend sur le PC du collègue : elle part dès que votre programme est ouvert.
 terms: même section; hors ligne; pas d'Internet; bureau fermé
 
 @feature online-end | Changer de PC, retirer l'accès, fin d'abonnement
@@ -74,4 +79,5 @@ text: Toutes les places sont prises : le programme affiche « Toutes les places 
 watch: à la fin de l'abonnement, les personnes en ligne ne peuvent plus enregistrer (elles gardent la consultation et l'impression). Votre programme à vous ne s'arrête jamais : vous calculez la paie, vous imprimez, toutes vos données restent chez vous, sans Internet et pour toujours.
 img: online-ended | Fin de l'abonnement, sur le PC de la personne en ligne : elle consulte encore.
 img: online-ended-office | Fin de l'abonnement, sur votre PC : une ligne le rappelle en haut, et votre programme continue.
+fix: si un ancien PC garde l'accès, retirez-le dans la liste des personnes en ligne : il ne peut plus enregistrer.
 terms: changer de PC; retirer l'accès; fin d'abonnement; places

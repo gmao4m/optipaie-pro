@@ -9,4 +9,5 @@ why: un CDD qui se termine sans que personne ne le voie, c'est un salarié qui t
 img: contracts-menu | Les actions d'un contrat.
 text: « Nouveau contrat » crée un contrat : type, salaire de base, poste, date de début, période d'essai, préavis.
 watch: « Activer le contrat » applique son salaire, son type et son poste à l'employé. Vérifiez le salaire avant d'activer.
+fix: si « Activer » refuse, un autre contrat est déjà en vigueur : terminez-le d'abord.
 terms: contrat; CDD; CDI; renouvellement; résiliation; échéance; période d'essai; préavis

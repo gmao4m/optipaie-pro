@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
     OptiPaie DZ — new premium WPF client (2026 rebuild). Targets .NET Framework 4.8
@@ -73,4 +73,17 @@
     <Resource Include="Assets\Fonts\*.CompositeFont" />
   </ItemGroup>
 
+
+  <!-- 1.73.0: the user guide inside the program, offline. The SAME chapter files and pictures as the printed
+       guide (docs/guide), read by the SAME reader and laid out by the SAME book builder (tools/GuideBook). -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\GuideBook\BookSource.cs" Link="Guide\Book\BookSource.cs" />
+    <Compile Include="..\..\tools\GuideBook\BookDocument.cs" Link="Guide\Book\BookDocument.cs" />
+    <Compile Include="..\..\tools\GuideBook\Bidi.cs" Link="Guide\Book\Bidi.cs" />
+    <EmbeddedResource Include="..\..\docs\guide\fr\*.txt" LogicalName="Guide/fr/%(Filename)%(Extension)" Link="Guide\fr\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\docs\guide\ar\*.txt" LogicalName="Guide/ar/%(Filename)%(Extension)" Link="Guide\ar\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\docs\guide\images\fr\*.png" LogicalName="Guide/images/fr/%(Filename)%(Extension)" Link="Guide\images\fr\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\docs\guide\images\ar\*.png" LogicalName="Guide/images/ar/%(Filename)%(Extension)" Link="Guide\images\ar\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\docs\guide\images\logo.png" LogicalName="Guide/images/logo.png" Link="Guide\images\logo.png" />
+  </ItemGroup>
 </Project>

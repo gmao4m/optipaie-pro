@@ -3600,4 +3600,19 @@ Continuer ?</value></data>
   <data name="Asset2_EmptyHint" xml:space="preserve">
     <value>Ajoutez un ordinateur, un téléphone ou un véhicule, puis remettez-le à un employé : vous saurez toujours qui a quoi.</value>
   </data>
+  <data name="Shell_Nav_Guide" xml:space="preserve"><value>Guide d'utilisation</value></data>
+  <data name="Guide_Search" xml:space="preserve"><value>Chercher dans le guide (ex. : avance, congé, CNAS)…</value></data>
+  <data name="Guide_ExportPdf" xml:space="preserve"><value>Enregistrer le guide en PDF</value></data>
+  <data name="Guide_ExportPdfTip" xml:space="preserve"><value>Tout le guide en un seul fichier PDF, à imprimer ou à envoyer.</value></data>
+  <data name="Guide_F1" xml:space="preserve"><value>Appuyez sur F1 n'importe où pour ouvrir la page de l'écran où vous êtes.</value></data>
+  <data name="Guide_NoResult" xml:space="preserve"><value>Aucune page ne parle de « {0} ». Essayez un autre mot. Pour trouver un employé ou une fiche, utilisez la recherche en haut (Ctrl+K).</value></data>
+  <data name="Guide_What" xml:space="preserve"><value>Ce que c'est :</value></data>
+  <data name="Guide_Why" xml:space="preserve"><value>Pourquoi c'est important :</value></data>
+  <data name="Guide_How" xml:space="preserve"><value>Comment faire</value></data>
+  <data name="Guide_Watch" xml:space="preserve"><value>Attention :</value></data>
+  <data name="Guide_IfWrong" xml:space="preserve"><value>Si ça ne marche pas :</value></data>
+  <data name="Guide_Saved" xml:space="preserve"><value>Le guide est enregistré : {0}</value></data>
+  <data name="Guide_Results" xml:space="preserve"><value>{0} page(s) trouvée(s)</value></data>
+  <data name="Guide_Saving" xml:space="preserve"><value>Création du PDF du guide… (quelques secondes)</value></data>
+  <data name="Guide_SaveFailed" xml:space="preserve"><value>Le PDF du guide n'a pas pu être créé. Vérifiez que le dossier choisi accepte l'enregistrement, puis réessayez.</value></data>
 </root>

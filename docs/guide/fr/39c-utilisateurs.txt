@@ -10,4 +10,5 @@ why: chacun ne voit que ce que son rôle permet, et chaque modification garde le
 img: users | La fenêtre « Utilisateurs & accès ».
 text: « Activer / Désactiver » bloque un compte sans l'effacer.
 watch: « Exiger une connexion au démarrage » demande un mot de passe à chaque ouverture : créez d'abord un administrateur actif.
+fix: si un collègue ne peut plus se connecter, l'administrateur ouvre « Utilisateurs » et réinitialise son mot de passe.
 terms: utilisateurs; rôle; administrateur; mot de passe; connexion

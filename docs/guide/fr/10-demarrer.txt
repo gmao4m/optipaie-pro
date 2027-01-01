@@ -9,6 +9,7 @@ why: une installation propre prend cinq minutes ; vos données restent sur votre
 3. Ouvrez OptiPaie PRO avec l'icône créée sur le bureau ou dans le menu Démarrer.
 text: Le programme fonctionne sur Windows 7, 8, 10 et 11.
 watch: installez le programme une seule fois par ordinateur. Pour un deuxième poste, voyez le chapitre sur les utilisateurs.
+fix: si Windows bloque l'installation, faites un clic droit sur le fichier, « Propriétés », cochez « Débloquer », puis relancez-le.
 terms: installation; Setup.exe; Windows 7
 
 @feature start | Le premier écran : votre clé ou l'essai gratuit
@@ -21,6 +22,7 @@ why: c'est ce qui lie le programme à votre entreprise ; ensuite il s'ouvre dire
 5. Cliquez « Commencer » : le programme s'ouvre sur le tableau de bord.
 img: welcome-top | Le premier écran : e-mail, mot de passe, entreprise, clé.
 text: Pas d'Internet ? Cliquez « Pas d'Internet ? Ouvrir avec un code de mon vendeur » et tapez le code que votre vendeur vous donne.
+fix: si la clé est refusée, recopiez-la lettre par lettre (sans espace) ; sans Internet, utilisez « Pas d'Internet ? ».
 terms: clé de licence; premier écran; activation; mot de passe
 
 @feature trial | Essayer le programme pendant 48 heures
@@ -31,6 +33,7 @@ why: vous voyez votre vraie paie, avec vos vrais employés, avant de payer quoi 
 3. Pour essayer, cliquez « Démarrer l'essai gratuit — 48 h, tous les modules » : le programme s'ouvre tout de suite.
 img: welcome-bottom | Le bas du premier écran : les autres façons d'entrer.
 watch: à la fin des 48 heures, il faut une clé pour continuer. Ce que vous avez saisi reste enregistré sur l'ordinateur.
+fix: si l'essai est terminé, rien n'est perdu : activez une clé dans « Paramètres », cadre « Licence ».
 terms: essai gratuit; changer d'ordinateur
 
 @feature owner | Créer le compte du propriétaire
@@ -44,4 +47,25 @@ why: si vous oubliez votre mot de passe, seul ce compte et son code de récupér
 6. Cliquez « Terminer » : le menu affiche maintenant « Se déconnecter ».
 img: owner-recovery-code | Le code de récupération (caché sur l'image) ne s'affiche qu'une fois.
 watch: ce code n'est montré qu'une seule fois. Sans lui, un mot de passe oublié bloque le compte propriétaire.
+fix: si le mot de passe est refusé, il doit avoir au moins 10 caractères ; tapez-le deux fois à l'identique.
 terms: propriétaire; code de récupération; mot de passe oublié
+
+@feature search | Trouver n'importe quoi en tapant son nom
+what: la case « Rechercher un employé, un bulletin, un contrat… » en haut de chaque écran cherche partout : employés, fiches de paie, contrats, congés, prêts, documents et mois.
+why: plus besoin de savoir dans quelle partie se trouve une information : tapez un nom, un numéro ou un mois, le résultat s'ouvre d'un clic.
+1. Cliquez la case de recherche en haut, ou appuyez sur Ctrl+K depuis n'importe quel écran.
+2. Tapez un nom (même partiel, sans accents, ou en arabe), un N° de sécurité sociale, ou un mois comme « novembre 2026 ».
+3. Les résultats arrivent pendant que vous tapez, rangés par sorte : cliquez celui qui vous intéresse, ou appuyez sur Entrée pour ouvrir le premier.
+img: search | Une recherche : les fiches, les contrats et les prêts d'un même employé.
+text: Chaque liste du programme a aussi ses filtres ; quand un filtre est actif, le bouton « 1 filtre actif — Effacer » apparaît : un clic les enlève tous.
+fix: si rien n'est trouvé, tapez moins de lettres (le début du nom suffit) ou vérifiez l'entreprise choisie en haut.
+terms: recherche; Ctrl+K; trouver; filtre; effacer les filtres
+
+@feature guide-f1 | Ce guide, dans le programme
+what: l'entrée « Guide d'utilisation », tout en bas du menu, ouvre ce guide, même sans Internet.
+why: la réponse est toujours à un clic, sur l'écran où vous êtes.
+1. Appuyez sur F1 n'importe où : le guide s'ouvre à la page de l'écran où vous êtes.
+2. Tapez un mot dans la case de recherche du guide (par exemple « avance » ou « CNAS »).
+3. « Enregistrer le guide en PDF » crée le guide complet en un seul fichier, à imprimer ou à envoyer.
+fix: si une page vous semble différente de votre écran, votre programme n'est peut-être pas à jour : ouvrez « Paramètres » et installez la mise à jour.
+terms: guide; aide; F1; PDF du guide

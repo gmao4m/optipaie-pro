@@ -18,4 +18,5 @@ why: un geste oublié, c'est une pénalité ou une fiche refaite. Gardez ce tabl
 | Fin d'année | Le livre de paie de toute l'année | « Clôture du mois », « Toute l'année » |
 | Fin d'année | Soldes de congés, évaluations | « Gestion des congés », « Soldes » ; « Évaluation & promotions » |
 watch: le programme ne dépose rien à la CNAS : il prépare les fichiers, vous les déposez sur le portail.
+fix: si une date vous échappe, relisez ce tableau au début de chaque mois ; le programme ne dépose rien à votre place.
 terms: calendrier; fin de mois; fin d'année; trimestre; DAS; DAC
